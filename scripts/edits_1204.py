@@ -833,6 +833,18 @@ edit(CG + "storage/IOWorker",
      ("		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			worker.synchronize(true);\n		}\n",
       "		java.util.List<CompletableFuture<Void>> all = new java.util.ArrayList<>();\n		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			all.add(worker.synchronize(true));\n		}\n\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n"))
 
+# An automatic save skips chunks while something around them is still being made. On a slow computer that can be always, and
+# then what was built there is never saved until Save and Quit. A finished chunk can be saved at any time.
+edit("net/minecraft/server/level/ChunkMap",
+     ("			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n",
+      "			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n			if (v1 == null) {\n				v1 = v0.getFullChunk();\n				" + HOSTED + "WorldHost.busyChunk(v1 != null);\n			}\n\n"),
+     # decompiler: generics
+     (")).thenApplyAsync(v1 -> {\n			this.level.getProfiler().incrementCounter(\"chunkLoad\");", ")).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {\n			this.level.getProfiler().incrementCounter(\"chunkLoad\");"),
+     ("v1.<Either>thenApplyAsync(\n				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2))", "v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(\n				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2))"))
+# --- the player in this browser can't time out in their own world: the tab may have been in the background for hours
+edit("net/minecraft/server/network/ServerCommonPacketListenerImpl",
+     ("		if (v0 - this.keepAliveTime >= 15000L) {\n", "		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {\n"))
+
 # --- chunks from before 1.18 need their edges blended into new ones, and Minecraft looks for them in every chunk around.
 # A world that was made here can't have any.
 edit(CG + "storage/IOWorker",

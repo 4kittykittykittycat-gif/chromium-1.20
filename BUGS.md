@@ -342,21 +342,21 @@ Real cause: the random first name of the profile was never saved.
 Fix, and commit: EaglerProfile keeps and saves the name of the first start.
 Tested again in build: link 38: same player in five starts
 
-## B-044 | open | lost worlds
+## B-044 | fixed | lost worlds
 What happens: after opening a world the player falls through the ground, down to -363, and everything is black.
 How to make it happen: open a world on a slow computer, so that the ground arrives some seconds late.
 Found in build: link 38
 Real cause: the client says about every chunk that it is there, so the player falls through the ones that aren't. On a computer they arrive at once.
 Fix, and commit: the player only moves when the chunk is there, or when flying (edits_1204.py, LocalPlayer).
-Tested again in build:
+Tested again in build: link 39: on the ground in all four starts
 
-## B-045 | open | mouse
+## B-045 | fixed | mouse
 What happens: pressing Escape twice quickly closes only one screen.
 How to make it happen: Options, Music & Sounds, Escape twice within a quarter of a second.
 Found in build: link 38
 Real cause: one Escape can arrive as a key and as a lost mouse lock, so everything within 250 ms counted as the same press.
 Fix, and commit: only a key after a lost lock (or the other way round) is the same press.
-Tested again in build:
+Tested again in build: link 39
 
 ## B-046 | open | visual
 What happens: fonts in .ttf files from resource packs show as the normal font.
@@ -372,4 +372,20 @@ How to make it happen: join a server, get kicked, move the mouse out of the page
 Found in build: 1.20.3's first run (test M9)
 Real cause: menus over a world keep the lock on purpose, and nothing gave it back when the world was gone.
 Fix, and commit: PlatformInput.leftWorld when the world is gone.
+Tested again in build:
+
+## B-048 | open | lost worlds
+What happens: a block that was there for two automatic saves is gone when the tab is closed without saving.
+How to make it happen: slow computer, new world, place a block at once, wait 90 seconds, close the tab.
+Found in build: link 39 (it was fine in links 36 and 37)
+Real cause: probably that an automatic save skips every chunk with work going on around it. The game now says in its log how many that were.
+Fix, and commit: finished chunks are saved also then (edits_1204.py, ChunkMap).
+Tested again in build:
+
+## B-049 | open | crash or freeze
+What happens: some seconds after coming back to a tab that was in the background, "Connection Lost: Timed out" in your own world.
+How to make it happen: play, switch to another tab for 100 seconds, come back, wait 15 seconds.
+Found in build: link 39
+Real cause: the world asks every 15 seconds if the player is still there. The answer was still on its way when the tab went to sleep.
+Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
 Tested again in build:

@@ -4,6 +4,11 @@
  	public void tick() {
 +		eaglercraftonline.RealmGuard.tick(this);
  		if (this.ackBlockChangesUpTo > -1) {
+@@ -297,3 +298,3 @@
+ 		long v0 = Util.getMillis();
+-		if (v0 - this.keepAliveTime >= 15000L) {
++		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {
 @@ -370,2 +371,6 @@
  		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.serverLevel());
 +		if (eaglercraftonline.RealmGuard.blocked(this.player)) {

@@ -515,11 +515,17 @@ def t_sound(g):
     g.pg.wait_for_timeout(4000)
     flat(g)
     g.pg.wait_for_timeout(3000)
+    ask(g, "/kill @e[type=!player]", "/stopsound @s")
+    g.pg.wait_for_timeout(3000)
+    g.pg.evaluate("""(() => { const S = __sound; S.lengths = []; const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...a) { S.lengths.push(this.buffer ? Math.round(this.buffer.duration * 1000) : 0); return start.apply(this, a); }; })()""")
     a = sound()
     for _ in range(5):
         ask(g, "/playsound minecraft:block.note_block.bell master @s", wait=800)
     b = sound()
-    check("sound: a sound is played once", 5 <= b["started"] - a["started"] <= 7, f"5 sounds, {b['started'] - a['started']} started")
+    lengths = g.pg.evaluate("__sound.lengths")
+    same = max((lengths.count(n) for n in lengths), default=0)  # other sounds of the world can come in between
+    check("sound: a sound is played once", 5 <= same <= 6, f"5 sounds, {b['started'] - a['started']} started, lengths in ms {lengths}")
     other = g.ctx.new_page()
     other.goto("about:blank")
     other.bring_to_front()
@@ -606,7 +612,7 @@ def t_again(g):
 TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "again": t_again}
 
 
-def t_mouse2(g):
+def t_mousetwo(g):
     """The mouse tests that need more than a world: fullscreen, dimension, crash, browsers without raw movement or without any lock."""
     check = P.check
     locked = lambda: g.pg.evaluate("!!document.pointerLockElement")
@@ -687,4 +693,4 @@ def t_mouse2(g):
         check("M11 " + name, fine and not g.pg.evaluate("!!window.__stopped"), f"locked {s['grabbed']}, hint {hint!r}, screen {s['screen']!r}")
 
 
-TESTS["mouse2"] = t_mouse2
+TESTS["mousetwo"] = t_mousetwo
