@@ -8,6 +8,35 @@
 
 	var isWorkerRealm = (typeof importScripts === "function") && (typeof document === "undefined");
 
+	// Browsers stretch setTimeout(0) to 4 ms. The game's threads take turns thousands of times while a world is made, so
+	// a turn that is due right away goes through a message instead, which takes a few microseconds.
+	function fastTurns(imports) {
+		var due = [], byId = new Map(), next = -1, channel = new MessageChannel(), asked = false;
+		channel.port1.onmessage = function () {
+			asked = false;
+			var turn = due.shift();
+			while (turn && turn.gone) { turn = due.shift(); }
+			if (due.length) { ask(); }
+			if (turn) { byId.delete(turn.id); turn.run(turn.event); }
+		};
+		function ask() { if (!asked) { asked = true; channel.port2.postMessage(0); } }
+		imports.teavmAsync = {
+			offer: function (event, run, time) {
+				var wait = time - Date.now();
+				if (wait > 0) { return setTimeout(function () { run(event); }, wait); }
+				var turn = { id: next, event: event, run: run, gone: false };
+				next = next <= -2000000000 ? -1 : next - 1;
+				due.push(turn); byId.set(turn.id, turn); ask();
+				return turn.id;
+			},
+			kill: function (id) {
+				if (id > 0) { clearTimeout(id); return; }
+				var turn = byId.get(id);
+				if (turn) { turn.gone = true; byId.delete(id); }
+			}
+		};
+	}
+
 	// Instantiate a precompiled module through TeaVM's import glue.
 	function instantiateWasmGC(module, options) {
 		options = options || {};
@@ -17,6 +46,7 @@
 		if (typeof options.installImports !== "undefined") {
 			options.installImports(imports);
 		}
+		if (imports.teavmAsync) { fastTurns(imports); }
 		return WebAssembly.instantiate(module, imports).then(function (instance) {
 			controller.supplyExports(instance.exports);
 			for (var key in instance.exports) {

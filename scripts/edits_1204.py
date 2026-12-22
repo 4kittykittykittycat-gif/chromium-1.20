@@ -730,3 +730,5 @@ edit("net/minecraft/world/level/storage/PrimaryLevelData", # a world nobody has 
      ("CompoundTag.CODEC.parse(v0.get(\"Player\").orElseEmptyMap()).result().orElse(null)", "CompoundTag.CODEC.parse(v0.get(\"Player\").orElseEmptyMap()).result().filter(v6 -> !v6.isEmpty()).orElse(null)"))
 edit("com/mojang/blaze3d/platform/GlStateManager", # a workaround for old Linux drivers: four more calls for every buffer that is deleted
      ("ON_LINUX = Util.getPlatform() == Util.OS.LINUX;", "ON_LINUX = false;"))
+edit("net/minecraft/util/thread/BlockableEventLoop", # see GreenExecutor: these two waits took up to 8 ms, thousands of times per world
+     ("		Thread.yield();\n		LockSupport.parkNanos(\"waiting for tasks\", 100000L);\n", "		" + HOSTED + "GreenExecutor.waitForTasks();\n"))

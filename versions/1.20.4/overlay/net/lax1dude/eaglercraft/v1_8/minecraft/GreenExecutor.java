@@ -5,9 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import net.lax1dude.eaglercraft.v1_8.EagRuntime;
-import net.lax1dude.eaglercraft.v1_8.EagUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,12 +27,22 @@ public final class GreenExecutor extends AbstractExecutorService {
 	private final int maxThreads;
 	private final ArrayDeque<Runnable> tasks = new ArrayDeque<>();
 	private int threads;
+	private static int busy;
 	private int counter;
 	private boolean shutdown;
 
 	public GreenExecutor(String name, int maxThreads) {
 		this.name = name;
 		this.maxThreads = maxThreads;
+	}
+
+	/** Somebody who waits for a task: lets the others go on, or rests a little when there is nothing to wait for. */
+	public static void waitForTasks() {
+		if (busy > 0) {
+			Thread.yield();
+		} else {
+			LockSupport.parkNanos(1000000L);
+		}
 	}
 
 	@Override
@@ -46,6 +56,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 				return;
 			}
 			this.threads++;
+			busy++;
 			this.counter++;
 		}
 		Thread t = new Thread(this::drain, this.name + "-" + this.counter);
@@ -60,6 +71,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 				task = this.tasks.pollFirst();
 				if (task == null) {
 					this.threads--;
+					busy--;
 					this.tasks.notifyAll();
 					return;
 				}
@@ -70,7 +82,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 				LOGGER.error("Task failed on {}", this.name, t);
 			}
 			if (EagRuntime.steadyTimeMillis() >= turnEnds) {
-				EagUtils.sleep(0);
+				Thread.yield();
 				long now = EagRuntime.steadyTimeMillis();
 				if (now >= turnEnds) {
 					turnEnds = now + sliceMillis;

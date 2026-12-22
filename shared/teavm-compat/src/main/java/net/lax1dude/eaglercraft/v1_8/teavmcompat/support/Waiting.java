@@ -11,7 +11,7 @@ public final class Waiting {
 
 	/** Lets others run. The first rounds come back as soon as possible, later ones after 1 to 4 ms. */
 	public static void pause(int round) throws InterruptedException {
-		Thread.sleep(round < 4 ? 0L : round < 200 ? 1L : 4L);
+		Thread.sleep(round < 32 ? 0L : round < 200 ? 1L : 4L);
 	}
 
 	/** For waits that can't be interrupted. */
