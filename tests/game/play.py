@@ -333,9 +333,12 @@ def leave(g):
     g.key("Escape")
     s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
     g.shot("pause")
-    # on a server the button says Disconnect
-    g.click("Save and Quit" if any("Save and Quit" in w["text"] for w in s["widgets"]) else "Disconnect")
-    g.menu()
+    if any("Save and Quit" in w["text"] for w in s["widgets"]):
+        g.click("Save and Quit")
+        g.menu()
+    else:
+        g.click("Disconnect")  # a server: back to the list
+        g.until("the menus", lambda s: "world" not in s and s["screen"] in ("JoinMultiplayerScreen", "TitleScreen"), 60)
 
 
 # ---------------------------------------------------------------- tests
