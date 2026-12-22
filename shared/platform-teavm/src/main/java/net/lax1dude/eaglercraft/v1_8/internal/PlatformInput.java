@@ -1896,6 +1896,14 @@ public class PlatformInput {
 		mouseDY = 0.0D;
 	}
 
+	/** The world is gone (left, kicked, connection lost): menus from here on use the browser's own cursor again. */
+	public static void leftWorld() {
+		if(!pointerLockRequested && isPointerLockedImpl()) {
+			if(virtualCursor) exitVirtualCursor();
+			callExitPointerLock(win.getDocument());
+		}
+	}
+
 	private static boolean tryGrabCursorHook() {
 		if(remoteDesktopMouseMode) {
 			return false;

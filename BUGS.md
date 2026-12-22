@@ -365,3 +365,11 @@ Found in build: none, found by chat D by reading (B-601)
 Real cause: STBTruetype was empty.
 Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
 Tested again in build:
+
+## B-047 | open | mouse
+What happens: after leaving a world, a kick or a lost connection the browser still holds the mouse. Menus work with the game's own cursor, but the mouse can't leave the page without Escape.
+How to make it happen: join a server, get kicked, move the mouse out of the page.
+Found in build: 1.20.3's first run (test M9)
+Real cause: menus over a world keep the lock on purpose, and nothing gave it back when the world was gone.
+Fix, and commit: PlatformInput.leftWorld when the world is gone.
+Tested again in build:

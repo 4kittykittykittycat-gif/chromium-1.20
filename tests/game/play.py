@@ -402,6 +402,8 @@ def t_world(g):
     end = g.state()["world"]
     leave(g)
     check("save and quit", True)
+    g.pg.wait_for_timeout(500)
+    check("the browser's own mouse is back in the main menu", not g.pg.evaluate("!!document.pointerLockElement"))
     g.shot("after-quit")
     g.reload()
     g.menu()
