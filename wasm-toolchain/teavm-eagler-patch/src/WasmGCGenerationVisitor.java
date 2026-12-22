@@ -53,6 +53,7 @@ import org.teavm.backend.wasm.model.WasmModule;
 import org.teavm.backend.wasm.model.WasmStructure;
 import org.teavm.backend.wasm.model.WasmTag;
 import org.teavm.backend.wasm.model.WasmType;
+import org.teavm.backend.wasm.runtime.gc.WasmGCSupport;
 import org.teavm.backend.wasm.model.expression.WasmArrayGet;
 import org.teavm.backend.wasm.model.expression.WasmArrayLength;
 import org.teavm.backend.wasm.model.expression.WasmArraySet;
@@ -545,8 +546,14 @@ public class WasmGCGenerationVisitor extends BaseWasmGenerationVisitor {
     @Override
     public void visit(NewArrayExpr expr) {
         accept(expr.getLength(), WasmType.INT32);
+        var length = result;
+        if (!(expr.getLength() instanceof ConstantExpr)) { // Eaglercraft Online: an exception instead of a stop
+            length = new WasmCall(context.functions().forStaticMethod(new MethodReference(WasmGCSupport.class, "arraySize",
+                    int.class, int.class)), length);
+            length.setLocation(expr.getLocation());
+        }
         var function = context.classInfoProvider().getArrayConstructor(expr.getType());
-        var call = new WasmCall(function, classLiteral(expr.getType()), result);
+        var call = new WasmCall(function, classLiteral(expr.getType()), length);
         call.setLocation(expr.getLocation());
         result = call;
     }

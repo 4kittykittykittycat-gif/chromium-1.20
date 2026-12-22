@@ -28,13 +28,22 @@ def says(g, command, wait=1200):
     return " / ".join(g.state()["chat"][:2])
 
 
+def passed(g, condition, answer=8):
+    """Whether "/execute <condition>" is true. The world says a new word when it is: the order of lines in chat can't confuse that."""
+    word = f"yes{int(time.time() * 1000) % 1000000}"
+    g.command(f"/{condition.lstrip('/')} run say {word}")
+    end = time.time() + answer
+    while time.time() < end:
+        if any(word in c for c in g.state()["chat"]):
+            return True
+        g.pg.wait_for_timeout(200)
+    return False
+
+
 def is_block(g, x, y, z, block, wait=15):
     end = time.time() + wait
     while True:
-        # the answer has to be a new line, also when it says the same as the one before
-        g.command(f"/say {int(time.time() * 1000) % 100000}")
-        a = says(g, f"/execute if block {x} {y} {z} {block}")
-        if "passed" in a.split(" / ")[0].lower():
+        if passed(g, f"/execute if block {x} {y} {z} {block}", 4):
             return True
         if time.time() > end:
             return False
@@ -184,9 +193,12 @@ def t_rules(g):
     ask(g, "/gamemode creative")
     # mobs move by themselves
     ask(g, f"/summon chicken {x + 1} {y} {z - 4}", "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos")
-    a = g.state()["chat"][0]
-    g.pg.wait_for_timeout(15000)
-    b = says(g, "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos").split(" / ")[0]
+    a = b = g.state()["chat"][0]
+    for _ in range(5):  # a chicken can stand still for a while
+        g.pg.wait_for_timeout(12000)
+        b = says(g, "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos").split(" / ")[0]
+        if a != b:
+            break
     check("rules: mobs walk around", a != b, f"{a[-60:]} -> {b[-60:]}")
     # 20 ticks a second, no more. On the slow test machine it can be less.
     ask(g, "/kill @e[type=!player]")
@@ -808,11 +820,6 @@ DAMAGE = """async ([want, how]) => { const done = [];
   return done; }"""
 
 
-def passed(g, command):
-    g.command(f"/say {int(time.time() * 1000) % 100000}")
-    return "passed" in says(g, command).split(" / ")[0].lower()
-
-
 def play_on(g):
     for _ in range(4):
         if g.state()["screen"] == "":
@@ -1036,3 +1043,157 @@ def t_rest(g):
 
 
 TESTS["rest"] = t_rest
+
+
+def every_pack(version):
+    """A data pack that makes everything the game has: its lists come from the game's own files."""
+    import os
+    jar = zipfile.ZipFile(P.Path(os.environ["SERVER_DIR"]).parent / "client.jar")
+    names = json.loads(jar.read("assets/minecraft/lang/en_us.json"))
+    later = re.compile(r"chiseled_copper|copper_(grate|bulb|door|trapdoor)|^crafter|tuff_(slab|stairs|wall|brick)|polished_tuff|chiseled_tuff|^trial_|breeze|wind_charge|gust")  # only with the 1.21 experiment
+    of = lambda kind: sorted(k.split(".")[2] for k in names if k.startswith(kind + ".minecraft.") and k.count(".") == 2 and not later.search(k.split(".")[2]))
+    files = lambda folder: sorted(n[len(folder):-5] for n in jar.namelist() if n.startswith(folder) and n.endswith(".json") and not later.search(n[len(folder):-5]))
+    out = {}
+    mobs = [m for m in of("entity") if m not in ("player", "fishing_bobber", "ender_dragon", "wither", "killer_bunny", "lightning_bolt", "tnt_minecart", "tnt", "end_crystal", "marker", "falling_block_type")]
+    for i in range(0, len(mobs), 12):
+        out[f"mobs{i // 12}"] = [f"summon minecraft:{m} ~{(k % 6) * 3 - 7} ~1 ~{(k // 6) * 4 + 5}" for k, m in enumerate(mobs[i:i + 12])]
+    blocks = [b for b in files("assets/minecraft/blockstates/") if not b.endswith("item_frame")]
+    side = 24
+    for i in range(0, len(blocks), side * 8):
+        out[f"blocks{i // (side * 8)}"] = [f"setblock ~{k % side - 12} ~ ~{(k // side) * 2 + 4} minecraft:{b}" for k, b in enumerate(blocks[i:i + side * 8])]
+    items = [i for i in files("assets/minecraft/models/item/") if i in {*of("item"), *of("block")}]
+    for i in range(0, len(items), 240):
+        out[f"items{i // 240}"] = [f'summon item ~{(k % 24) * 0.8 - 9.5} ~0.2 ~{(k // 24) * 0.9 + 3} {{Item:{{id:"minecraft:{t}",Count:1b}},NoGravity:1b,Age:-32768,PickupDelay:32767}}' for k, t in enumerate(items[i:i + 240])]
+    out["effects"] = [f"effect give @s minecraft:{e} 4 1" for e in of("effect") if e not in ("instant_damage", "wither", "poison", "levitation")]
+    out["particles"] = [f"particle minecraft:{n} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration")]
+    structures = files("data/minecraft/worldgen/structure/")
+    pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
+    for n, lines in out.items():
+        pack[f"data/eo/functions/{n}.mcfunction"] = "\n".join(lines)
+    return pack, sorted(out), structures
+
+
+def bad_lines(since):
+    """What the game itself wrote as an error."""
+    P.LOG.flush()
+    text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
+    known = ("Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up")
+    return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
+
+
+def t_every(g):
+    """Every mob, block, item, effect, particle, structure and container once, and a dragon and a wither to fight."""
+    check = P.check
+    g.menu()
+    P.new_world(g, "Every")
+    g.pg.wait_for_timeout(3000)
+    P.leave(g)
+    # the world goes out as a zip, gets the data pack, and comes back
+    g.click("Singleplayer")
+    g.screen("SelectWorldScreen", 120)
+    g.pg.wait_for_timeout(2500)
+    g.click("Every"); g.click("Edit")
+    g.screen("EditWorldScreen", 60)
+    with g.pg.expect_download() as d:
+        g.click("Export World")
+    file = P.OUT / "every.zip"
+    d.value.save_as(file)
+    pack, names, structures = every_pack(P.bot.VERSION)
+    with zipfile.ZipFile(file, "a", zipfile.ZIP_DEFLATED) as z:
+        for n, text in pack.items():
+            z.writestr("Every/datapacks/everything/" + n, text)
+    g.screen("EditWorldScreen", 120)
+    g.click("Cancel")
+    g.screen("SelectWorldScreen", 60)
+    with g.pg.expect_file_chooser() as c:
+        g.click("Import World")
+    c.value.set_files(file)
+    g.screen("SelectWorldScreen", 300)
+    g.pg.wait_for_timeout(2500)
+    file.unlink()
+    P.open_world_row(g, "Every (1)")
+    x, y, z = flat(g, 22)
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
+    clear = (f"/fill {x - 14} {y} {z - 4} {x + 14} {y + 3} {z + 20} air", "/kill @e[type=!player]")
+    ask(g, "/gamerule sendCommandFeedback true", "/gamerule mobGriefing false", "/gamerule doTileDrops false", "/gamerule commandBlockOutput false", "/difficulty normal")
+
+    def one(name, *commands, wait=5000, shot=True):
+        """Does something and looks at what the game wrote while it happened."""
+        at_log = log_now()
+        for c in commands:
+            ask(g, c)
+        g.pg.wait_for_timeout(wait)
+        s = g.state()
+        if shot:
+            g.shot(name)
+        bad = bad_lines(at_log)
+        return check(f"every: {name}", "world" in s and s["screen"] != "WorldCrashedScreen" and not bad, f"{s['chat'][:1]} {bad[:4]}")
+
+    for n in names:
+        one(n, f"/function eo:{n}", *([at + " 0 25"] if n != "particles" else []), wait=6000 if n.startswith("mobs") else 4000)
+        ask(g, *clear, wait=600)
+        ask(g, "/effect clear @s", at + " 0 20", wait=600)
+        if g.state()["screen"] == "DeathScreen":
+            g.click("Respawn")
+            g.pg.wait_for_timeout(1500)
+            ask(g, "/gamemode creative", at)
+    # everything that opens a screen
+    for block, screen in (("crafting_table", "Crafting"), ("furnace", "Furnace"), ("blast_furnace", "BlastFurnace"), ("smoker", "Smoker"), ("brewing_stand", "BrewingStand"), ("enchanting_table", "Enchantment"),
+                          ("anvil", "Anvil"), ("grindstone", "Grindstone"), ("stonecutter", "Stonecutter"), ("loom", "Loom"), ("cartography_table", "Cartography"), ("smithing_table", "Smithing"), ("beacon", "Beacon"),
+                          ("hopper", "Hopper"), ("dispenser", "Dispenser"), ("chest", "Container"), ("ender_chest", "Container"), ("shulker_box", "ShulkerBox"), ("barrel", "Container"), ("command_block", "CommandBlock"), ("structure_block", "StructureBlock"),
+                          ("jigsaw", "JigsawBlock"), ('lectern[has_book=true]{Book:{id:"written_book",Count:1b,tag:{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}', "Lectern")):
+        since = log_now()
+        ask(g, "/clear", f"/setblock {x} {y} {z + 2} {block}", at + " 0 30", wait=500)
+        g.until("the block", lambda s: "hit" in s["world"], 20)
+        P.use(g)
+        try:
+            s = g.until("a screen", lambda s: s["screen"] != "", 12)
+            bad = bad_lines(since)
+            check(f"every: opens {block.split('[')[0]}", screen in s["screen"] and not bad, f"{s['screen']} {bad[:3]}")
+            if block in ("enchanting_table", "beacon", "smithing_table", "loom"):
+                g.shot(block)
+            g.key("Escape"); g.pg.wait_for_timeout(300)
+        except TimeoutError as e:
+            check(f"every: opens {block.split('[')[0]}", False, e)
+        play_on(g)
+        ask(g, f"/setblock {x} {y} {z + 2} air", wait=300)
+    # golems, made of blocks
+    a = says(g, "/kill @e[type=!player]")
+    ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
+    check("every: a snow golem from blocks", passed(g, "/execute if entity @e[type=snow_golem]"))
+    ask(g, f"/setblock {x} {y} {z + 6} iron_block", f"/fill {x - 1} {y + 1} {z + 6} {x + 1} {y + 1} {z + 6} iron_block", f"/setblock {x} {y + 2} {z + 6} carved_pumpkin", wait=2500)
+    check("every: an iron golem from blocks", passed(g, "/execute if entity @e[type=iron_golem]"))
+    ask(g, "/kill @e[type=!player]")
+    # fights
+    ask(g, "/gamemode creative", "/effect give @s resistance 600 5")
+    one("wither", f"/summon wither {x} {y + 3} {z + 12}", "/gamemode survival", wait=25000)
+    ask(g, "/gamemode creative")
+    one("wither dies", "/kill @e[type=wither]", wait=5000)
+    one("dragon", f"/summon ender_dragon {x} {y + 12} {z + 25} {{DragonPhase:0}}", at + " 0 -20", wait=15000)
+    for phase in range(1, 11):
+        one(f"dragon phase {phase}", f"/data merge entity @e[type=ender_dragon,limit=1] {{DragonPhase:{phase}}}", wait=3500, shot=False)
+    ask(g, "/kill @e[type=!player]", at + " 0 10")
+    # structures, far from each other
+    for i, n in enumerate(structures):
+        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
+        cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
+        since = log_now()
+        ask(g, f"/execute in minecraft:{where} run tp @s {cx} 160 {cz} 0 50", "/gamemode spectator", wait=500)
+        g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)
+        said = ""
+        for _ in range(12):
+            said = says(g, f"/place structure minecraft:{n} {cx} {90 if where != 'the_nether' else 60} {cz}").split(" / ")[0]
+            if "not loaded" not in said:
+                break
+            g.pg.wait_for_timeout(5000)
+        g.pg.wait_for_timeout(3000)
+        s = g.state()
+        g.shot("structure-" + n)
+        bad = bad_lines(since)
+        check(f"every: structure {n}", "world" in s and "Generated structure" in said and not bad, f"{said[:120]} {bad[:3]}")
+    ask(g, "/gamemode creative")
+    g.until("playing", lambda s: "world" in s, 60)
+    P.leave(g)
+
+
+TESTS["every"] = t_every
