@@ -21,6 +21,10 @@ public class STBTruetype {
 		return info.font.scale(height);
 	}
 
+	public static float stbtt_ScaleForMappingEmToPixels(STBTTFontinfo info, float pixels) {
+		return info.font.scaleOfEm(pixels);
+	}
+
 	public static void stbtt_GetFontVMetrics(STBTTFontinfo info, IntBuffer ascent, IntBuffer descent, IntBuffer lineGap) {
 		ascent.put(0, info.font.ascent);
 		descent.put(0, info.font.descent);

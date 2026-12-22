@@ -81,6 +81,11 @@ final class TrueTypeFont {
 		return height / (this.ascent - this.descent);
 	}
 
+	/** As FreeType measures it: the size is that of the square a letter is designed in. */
+	float scaleOfEm(float size) {
+		return size / this.unitsPerEm;
+	}
+
 	int glyph(int c) {
 		int t = this.cmap;
 		switch (this.u16(t)) {
