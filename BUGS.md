@@ -301,3 +301,11 @@ Found in build: link 36
 Real cause: not known yet. The tests now kill the page from outside, and report any page that doesn't answer for 4 minutes with what the test was doing.
 Fix, and commit:
 Tested again in build:
+
+## B-201 | open | lost data
+What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
+How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
+Found in build: none
+Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
+Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
+Tested again in build:

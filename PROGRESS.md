@@ -6,7 +6,8 @@
 | 1.20.1 | compiles on GitHub, not played yet | Chat C |
 | 1.20.3 | all changes fit, quick check has 0 errors, not built yet | Chat C |
 | 1.20.6, 1.20.5 | not started | Chat D, branch `port-1.20.6` |
-| 1.20.2, 1.20 | not started | Chat E, branch `port-1.20.2` |
+| 1.20.2 | compiles on GitHub, not built or played yet | Chat E, branch `port-1.20.2` |
+| 1.20 | compiles on GitHub, not built or played yet | Chat E, branch `port-1.20.2` |
 
 ## A new version on top of a finished one
 
@@ -22,6 +23,18 @@
 
 Check by hand for every version: the table in `net/minecraft/network/syncher/EntityDataLayout.java` (`scripts/dev/entity_layout.py <id>` makes it),
 and texts with a version number in our own files.
+
+# Progress on 1.20.2 and 1.20 (Chat E)
+
+Steps 1 to 3 are done for both. **Next: when 1.20.4 is marked finished above, merge `main`, run `regen.sh` for both, first full build of 1.20.2.**
+1.20 starts full builds when 1.20.2 can save and reopen a world and 1.20.1 is finished.
+
+- 1.20.2 is between the two others: joining, skins screens and entity Display like 1.20.4, crashes, saving, downloads, Edit World and boats like 1.20.1.
+  `edits_1202.py` takes those edits out of `edits_1201.py` by their first words (`like_1201`). If one is renamed there, it stops and says which.
+- 1.20 differs from 1.20.1 in 11 files. Only connecting (`Connection`) needed its own edit, and widgets draw in a public method.
+- Compared with 1.20.4, both use no new graphics calls and one new shader (`rendertype_translucent_no_crumbling`), not tested in `ShaderES` yet.
+- For Chat C, `shared:` commits: 9c43b35 (test player knows protocol 764), fdbce01 (B-201, affects 1.20.1).
+- Decided: 1.20.2 has its own login library class made from both others, because its library (authlib 5) is between them.
 
 # Progress on 1.20.4
 
