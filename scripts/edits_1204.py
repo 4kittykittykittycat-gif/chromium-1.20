@@ -456,7 +456,18 @@ for name in ("net/minecraft/server/MinecraftServer", "net/minecraft/server/level
     if not n:
         sys.exit(name + " spawn radius")
     f.write_text(s.replace(", 11, Unit.INSTANCE)", ", 2, Unit.INSTANCE)").replace("getTickingGenerated() != 441", "getTickingGenerated() < 9"))
-edit("net/minecraft/client/Options", ("		boolean v2 = v0.is64Bit();\n", "		boolean v2 = v0.is64Bit() && !" + HOSTED + "EaglerHosted.isActive(); // 8 chunks to start with\n"))
+# --- first settings for a weak school laptop, as in 26.2. What a player changes is kept.
+f = R / "net/minecraft/client/Options.java"
+s = f.read_text()
+for a, b in (("			v2 ? 12 : 8,\n			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()", "			6,\n			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()"),
+             ("			v2 ? 12 : 8,\n			v0x -> {}", "			5,\n			v0x -> {}"),
+             ("		GraphicsStatus.FANCY,\n		v0x -> {}", "		GraphicsStatus.FAST,\n		v0x -> {}"),
+             ("		CloudStatus.FANCY,\n		v0x -> {", "		CloudStatus.FAST,\n		v0x -> {"),
+             ("		Codec.intRange(10, 260),\n		120,", "		Codec.intRange(10, 260),\n		260,")):
+    if s.count(a) != 1:
+        sys.exit("Options: " + a)
+    s = s.replace(a, b)
+f.write_text(s)
 edit("net/minecraft/server/level/ServerLevel",
      (".sorted(Comparator.comparing(Entry::getIntValue).reversed())", ".sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())"))
 

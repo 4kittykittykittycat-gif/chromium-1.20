@@ -5,13 +5,33 @@
 -	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = new TypeToken<List<String>>() {};
 +	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
  	public static final int RENDER_DISTANCE_TINY = 2;
+@@ -127,3 +127,3 @@
+ 		Codec.intRange(10, 260),
+-		120,
++		260,
+ 		v0x -> Minecraft.getInstance().getWindow().setFramerateLimit(v0x)
+@@ -137,3 +137,3 @@
+ 		),
+-		CloudStatus.FANCY,
++		CloudStatus.FAST,
+ 		v0x -> {
+@@ -181,3 +181,3 @@
+ 		),
+-		GraphicsStatus.FANCY,
++		GraphicsStatus.FAST,
+ 		v0x -> {}
 @@ -673,3 +673,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	public boolean syncWrites;
-@@ -1003,3 +1003,3 @@
- 		this.optionsFile = new File(v1, "options.txt");
--		boolean v2 = v0.is64Bit();
-+		boolean v2 = v0.is64Bit() && !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive(); // 8 chunks to start with
- 		boolean v3 = v2 && Runtime.getRuntime().maxMemory() >= 1000000000L;
+@@ -1010,3 +1010,3 @@
+ 			new OptionInstance.IntRange(2, v3 ? 32 : 16),
+-			v2 ? 12 : 8,
++			6,
+ 			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
+@@ -1018,3 +1018,3 @@
+ 			new OptionInstance.IntRange(5, v3 ? 32 : 16),
+-			v2 ? 12 : 8,
++			5,
+ 			v0x -> {}
