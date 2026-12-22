@@ -35,6 +35,7 @@
 			return all;
 		};
 		(async function () {
+			var heard = false;
 			try {
 				var conn = await Promise.race([tcp(address), late(30000, "The Wisp server didn't answer. Try the other region.")]);
 				if (c.state === 2) { try { conn.write.getWriter().close(); } catch (e) { } return; }
@@ -45,9 +46,10 @@
 					var r = await c.reader.read();
 					if (r.done) break;
 					var b = r.value instanceof Uint8Array ? r.value : new Uint8Array(r.value);
-					if (b.length) { c.arrived.push(b); c.bytes += b.length; }
+					if (b.length) { c.arrived.push(b); c.bytes += b.length; heard = true; }
 				}
-				end("");
+				// Wisp doesn't say whether a server was reached at all. One that is there answers something before it hangs up.
+				end(heard ? "" : "Nothing answered at this address. The server may be offline, or the address is wrong.");
 			} catch (e) { end(message(e)); }
 		})();
 		return c;

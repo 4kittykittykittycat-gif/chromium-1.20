@@ -181,7 +181,7 @@ public class EaglerProfileScreen extends Screen {
 		int y = this.height / 6;
 
 		this.addRenderableWidget(new StringWidget(x, y + 8, 140, 9,
-				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
+				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 		this.usernameField = this.addRenderableWidget(new EditBox(this.font, x, y + 24, 140, 20, USERNAME_LABEL));
 		this.usernameField.setMaxLength(16);
 		if(!eaglercraftonline.EaglercraftOnlineAccounts.isDefault()) this.usernameValue = EaglerProfile.getName(); // the account's name
@@ -207,7 +207,7 @@ public class EaglerProfileScreen extends Screen {
 		updateModelButton();
 
 		this.addRenderableWidget(new StringWidget(x, y + 66, 140, 9,
-				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
+				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 
 		Component javaSkin = Component.literal("Java Skin").withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xA0A0A0));
 		int javaSkinWidth = this.font.width(javaSkin);

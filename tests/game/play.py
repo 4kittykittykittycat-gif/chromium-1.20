@@ -25,6 +25,11 @@ W, H = 854, 480
 BEGAN = time.time()
 
 
+# Websockets to anywhere but this machine are refused. (Playwright's own way puts itself between the page and every socket.)
+SOCKETS = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct(t, a) { const u = new URL(a[0], location.href);
+    if (u.hostname !== '127.0.0.1') { window.__outside(u.host); a = ['ws://127.0.0.1:9/', ...a.slice(1)]; } return new t(...a); } }); })()"""
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
 
@@ -339,10 +344,9 @@ def t_world(g):
     p.stop()
     s = g.state()
     check("fps after 20 s", s["fps"] > 0, f"{s['fps']} fps, {s['world']['chunks']} chunks, {g.memory()} MB")
-    a = s["world"]
-    g.key("w", 1500)
+    far = walk(g)
+    check("walking moves the player", far > 2, f"{far:.1f} blocks in 1.5 s")
     b = g.state()["world"]
-    check("walking moves the player", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
     g.move(g.mx + 100, g.my + 60, steps=12)
     c = g.state()["world"]
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
@@ -393,6 +397,22 @@ def t_world(g):
     check("same items after a reload", s["items"] == end["items"], "")
     check("the placed block is still there", s["hit"] == placed, f"{placed} -> {s['hit']}")
     leave(g)
+
+
+def walk(g, ms=1500):
+    """Walks, in another direction if something is in the way. Returns how far."""
+    best = 0
+    for turn in range(4):
+        a = g.state()["world"]
+        g.pg.keyboard.down("w")
+        g.key(" ", ms)
+        g.pg.keyboard.up("w")
+        b = g.state()["world"]
+        best = max(best, ((a["x"] - b["x"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5)
+        if best > 2:
+            break
+        g.move(g.mx + (150 if g.mx < W // 2 else -150), g.my, steps=5)
+    return best
 
 
 def use(g, button="right", ms=80):
@@ -564,7 +584,7 @@ def server_log(text, wait=20):
     while time.time() < end:
         if text in Path(os.environ["SERVER_DIR"], "logs/latest.log").read_text():
             return True
-        time.sleep(0.5)
+        NOW.pg.wait_for_timeout(500)  # never time.sleep: that would stop everything Playwright does for the page
     return False
 
 
@@ -609,10 +629,8 @@ def t_server(g):
         if turn == 0:
             name = g.name_in_log()
             server_do(f"op {name}")
-            a = s["world"]
-            g.key("w", 1500)
-            b = g.state()["world"]
-            check("walking on the server", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
+            far = walk(g)
+            check("walking on the server", far > 2, f"{far:.1f} blocks in 1.5 s")
             g.command("hello from the browser")
             check("chat reaches the server", server_log("hello from the browser"))
             server_do("say hello from the server")
@@ -765,9 +783,9 @@ def t_trouble(g):
     g.click("Multiplayer")
     g.screen("JoinMultiplayerScreen", 60)
     for name, address, wait, words in (
-            ("server that is off", "off.example.com:25589", 60, ("refused", "connect", "reach", "closed")),
+            ("server that is off", "off.example.com:25589", 60, ("nothing answered",)),
             ("older server", "old.example.com:25581", 60, ("1.19.4",)),
-            ("server that hangs up", "bye.example.com:25582", 60, ("disconnected", "closed", "lost", "end of stream")),
+            ("server that hangs up", "bye.example.com:25582", 60, ("nothing answered",)),
             ("server that sends garbage", "bad.example.com:25584", 60, ("",)),
             ("server that never answers", "quiet.example.com:25583", 60, ("timed out",))):
         g.click("Direct Connection")
@@ -783,7 +801,7 @@ def t_trouble(g):
             s = g.until("a message", lambda s: s["screen"] == "DisconnectedScreen", wait)
             g.pg.wait_for_timeout(500)
             g.shot(name.replace(" ", "-"))
-            text = g.pg.evaluate("window.__log.filter(l => /disconnected with reason|Couldn.t connect/i.test(l)).slice(-1)[0] || ''")
+            text = " | ".join(w["text"] for w in s["widgets"])
             check(name + ": says what happened", any(w in text.lower() for w in words), f"{text[-160:]} after {time.time() - began:.0f} s")
             g.click("Back")
             g.screen("JoinMultiplayerScreen", 30)
@@ -821,8 +839,8 @@ def t_account(g):
     join()
     s = g.until("refused", lambda s: s["screen"] == "DisconnectedScreen", 90)
     g.shot("not-signed-in")
-    reason = g.pg.evaluate("window.__log.filter(l => /disconnected with reason|Couldn.t connect/i.test(l)).slice(-1)[0] || ''")
-    check("without an account the server says no", True, reason[-150:])
+    reason = " | ".join(w["text"] for w in s["widgets"])
+    check("without an account the server says no", "session" in reason.lower() or "microsoft" in reason.lower(), reason)
     g.click("Back")
     g.screen("JoinMultiplayerScreen", 30)
     g.key("Escape")
@@ -1200,7 +1218,11 @@ def t_screens(g):
             g.shot(name.replace(" ", "-"))
             ok = expect.lower() in (s["screen"] + " " + s["title"]).lower()
             g.key(close) if close else None
-            back = g.until("back from " + name, lambda s: s["screen"] == where, 30)
+            back = g.until("back from " + name, lambda s: s["screen"] == where or "DefaultUsername" in s["screen"], 30)
+            if back["screen"] != where:
+                g.shot("name-note")
+                g.click("Do not show again")
+                g.screen(where, 20)
             check("screen " + name, ok, s["screen"] + " / " + s["title"])
         except (LookupError, TimeoutError) as e:
             check("screen " + name, False, e)
@@ -1363,8 +1385,10 @@ def main():
                 route.abort()
 
             ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "ws://127.0.0.1:", "data:", "blob:", "file:")), refuse)
-            ctx.route_web_socket(lambda u: "127.0.0.1" not in u, lambda ws: (outside.add("ws " + ws.url.split("/")[2]), ws.close()))
+            ctx.expose_function("__outside", lambda host: outside.add("ws " + host))
+            ctx.add_init_script(SOCKETS)
             g = Game(ctx, name)
+            globals()["NOW"] = g
             try:
                 TESTS[name](g)
             except Exception as e:

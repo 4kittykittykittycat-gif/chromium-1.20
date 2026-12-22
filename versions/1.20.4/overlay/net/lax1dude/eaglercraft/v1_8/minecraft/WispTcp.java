@@ -12,6 +12,8 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.typedarrays.Int8Array;
@@ -166,7 +168,16 @@ public final class WispTcp {
 				promise.tryFailure(new IOException(why.isEmpty() ? "The server closed the connection" : why));
 				return;
 			}
-			link.source(() -> waiting(tcp) ? take(tcp).copyToJavaArray() : null, () -> state(tcp) == 2);
+			link.source(() -> waiting(tcp) ? take(tcp).copyToJavaArray() : null, () -> {
+				if (state(tcp) != 2) {
+					return false;
+				}
+				String why = error(tcp);
+				if (!why.isEmpty() && !waiting(tcp) && link.pipeline().get("packet_handler") instanceof Connection c && c.isConnected()) {
+					c.disconnect(Component.literal(why)); // otherwise the player only reads "Disconnected"
+				}
+				return true;
+			});
 			link.start();
 			if (!promise.trySuccess()) {
 				link.close();
