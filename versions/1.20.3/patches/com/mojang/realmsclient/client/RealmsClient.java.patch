@@ -1,0 +1,9 @@
+--- a/com/mojang/realmsclient/client/RealmsClient.java
++++ b/com/mojang/realmsclient/client/RealmsClient.java
+@@ -394,2 +394,6 @@
+ 	private String execute(Request<?> v0) throws RealmsServiceException {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			throw new RealmsServiceException(new RealmsError.CustomError(503, net.minecraft.network.chat.Component.literal("Not part of this game")));
++		}
++
+ 		v0.cookie("sid", this.sessionId);

@@ -279,7 +279,9 @@ Fix, and commit: worlds made here are marked, and skip that search. Waiting thre
 Tested again in build:
 
 ## B-036 | open | performance
-
-- Opening Resource Packs for the first time and closing it again loads all of the game's resources again, and clicks do nothing meanwhile.
-- Cause: the list goes from empty to "vanilla", which the game takes for a change.
-- Fix: that one step doesn't load anything (edits_1204.py, `Options`). Waiting for a test.
+What happens: opening Resource Packs for the first time and closing it loads all of the game's files again. Clicks do nothing meanwhile.
+How to make it happen: new profile, Options, Resource Packs, Done.
+Found in build: link 36
+Real cause: the list of packs goes from empty to "vanilla", which the game takes for a change.
+Fix, and commit: that step doesn't load anything. caa205b
+Tested again in build:

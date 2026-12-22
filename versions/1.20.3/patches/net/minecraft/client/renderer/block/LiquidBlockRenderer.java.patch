@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/block/LiquidBlockRenderer.java
++++ b/net/minecraft/client/renderer/block/LiquidBlockRenderer.java
+@@ -68,2 +68,7 @@
+ 		TextureAtlasSprite[] v6 = v5 ? this.lavaIcons : this.waterIcons;
++
++		for (TextureAtlasSprite sprite : v6) {
++			sprite.eoUse();
++		}
++
+ 		int v7 = v5 ? 16777215 : BiomeColors.getAverageWaterColor(v0, v1);
