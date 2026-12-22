@@ -374,8 +374,10 @@ def t_world(g):
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
     g.command("/tp @s ~ ~ ~ 0 50")
     g.command("/give @s stone 64")
-    g.pg.wait_for_timeout(1500)
-    s = g.state()
+    try:
+        s = g.until("the stone", lambda s: any(i.startswith("stone ") for i in s["world"]["items"]), 30)
+    except TimeoutError:
+        s = g.state()
     check("commands work", any("stone" in i for i in s["world"]["items"]), s["chat"][:3])
     slot = next((i for i, v in enumerate(s["world"]["items"][:9]) if v.startswith("stone ")), 0)
     g.key(str(slot + 1))
@@ -450,9 +452,15 @@ def put_block(g, block):
     """Places a block in front of the player and says what is there now."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
     g.command("/tp @s ~ ~ ~ 0 50")
-    g.pg.wait_for_timeout(1500)
+    g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
+    g.pg.wait_for_timeout(700)
     use(g)
-    return g.state()["world"]["hit"]
+    hit = g.state()["world"]["hit"]
+    # a slow world answers later. When it answers this, it has placed the block too.
+    before = g.state()["chat"][:1]
+    g.command("/time query day")
+    g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
+    return hit
 
 
 def open_world(g, name):
@@ -1145,7 +1153,7 @@ def t_mouse(g):
         s = g.until("a screen", lambda s: s["screen"] not in ("",), 10)
         free = not s["grabbed"]
         g.key("Escape", 40)
-        s = g.until("closed", lambda s: s["screen"] != s["title"] and "Inventory" not in s["screen"] and "Chat" not in s["screen"], 10)
+        s = g.until("closed", lambda s: "Inventory" not in s["screen"] and "Chat" not in s["screen"], 10)
         good += free and s["screen"] == "" and s["grabbed"]
     check("M4 inventory and chat 20 times", good == 20, f"{good} of 20")
     g.key("e", 40)

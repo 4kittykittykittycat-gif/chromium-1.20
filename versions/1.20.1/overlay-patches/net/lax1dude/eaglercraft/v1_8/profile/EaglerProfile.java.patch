@@ -1,6 +1,6 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
-@@ -249,5 +249,5 @@
+@@ -259,5 +259,5 @@
  			if(gzipped) {
 -				profile = NbtIo.readCompressed(new EaglerInputStream(profileStorage), NbtAccounter.unlimitedHeap());
 +				profile = NbtIo.readCompressed(new EaglerInputStream(profileStorage));
