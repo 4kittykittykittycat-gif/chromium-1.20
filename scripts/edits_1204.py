@@ -541,3 +541,32 @@ edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",
 edit("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen",
      ("				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n				this.lanServerDetector.start();\n",
       "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"))
+
+# --- worlds go out and come in as .zip files
+edit("net/minecraft/world/level/storage/LevelStorageSource",
+     ("			Path vw1 = LevelStorageSource.this.getBackupPath();\n",
+      "			if (" + HOSTED + "EaglerHosted.isActive()) {\n				return eaglercraftonline.WorldFiles.takeOut(this.levelDirectory.path(), this.levelId, vw0, vw00 -> {\n				});\n			}\n\n			Path vw1 = LevelStorageSource.this.getBackupPath();\n"))
+edit("net/minecraft/client/gui/screens/worldselection/EditWorldScreen",
+     ("		this.layout.addChild(Button.builder(FOLDER_BUTTON,", "		if (" + HOSTED + "EaglerHosted.isActive()) { // no folders to open here, and a backup is a download\n			this.layout.addChild(Button.builder(Component.literal(\"Export World\"), v1x -> v0.setScreen(new eaglercraftonline.WorkScreen(\"Exporting World\",\n				v2x -> eaglercraftonline.WorldFiles.takeOut(v1.getLevelPath(LevelResource.ROOT), v1.getLevelId(), v1.getLevelId(), v2x), () -> v0.setScreen(this)))).width(200).build());\n			this.layout.addChild(new SpacerElement(200, 20));\n			this.layout.addChild(v6);\n			this.setInitialFocus(v5);\n			this.layout.visitWidgets(v1x -> {\n				AbstractWidget var10000 = this.addRenderableWidget(v1x);\n			});\n			return;\n		}\n\n		this.layout.addChild(Button.builder(FOLDER_BUTTON,"))
+edit("net/minecraft/client/gui/screens/worldselection/SelectWorldScreen",
+     ("		this.updateButtonStatus(null);\n		this.setInitialFocus(this.searchBox);", """		if (EH.isActive()) {
+			Component v1 = Component.literal("Join a Realm").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
+			this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(5, 5, this.font.width(v1), 10, v1,
+				v0 -> eaglercraftonline.Screens.realms(this), this.font));
+			Component v2 = Component.literal("Import World").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
+			this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(this.width - 5 - this.font.width(v2), 5, this.font.width(v2), 10, v2,
+				v0 -> this.minecraft.setScreen(new eaglercraftonline.ImportWorldScreen(this)), this.font));
+		}
+
+		this.updateButtonStatus(null);
+		this.setInitialFocus(this.searchBox);""".replace("EH.", HOSTED + "EaglerHosted.")))
+edit("net/minecraft/client/gui/screens/worldselection/WorldSelectionList",
+     ("			CreateWorldScreen.openFresh(this.minecraft, null);\n", """			if (!EH.isActive()) {
+				CreateWorldScreen.openFresh(this.minecraft, null);
+			} else if (!eoAsked) { // Cancel goes to the list, where a world can be imported
+				eoAsked = true;
+				this.minecraft.execute(() -> CreateWorldScreen.openFresh(this.minecraft, this.screen));
+			}
+
+""".replace("EH.", HOSTED + "EaglerHosted.")),
+     ("	private CompletableFuture<List<LevelSummary>> loadLevels() {\n", "	private static boolean eoAsked;\n\n	private CompletableFuture<List<LevelSummary>> loadLevels() {\n"))
