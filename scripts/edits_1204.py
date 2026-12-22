@@ -156,3 +156,22 @@ f.write_text(s)
 cut("net/minecraft/server/MinecraftServer", "		Optional<Path> v0 = Optional.of(this.getFile(\"server-icon.png\")", "	}\n\n", "		return Optional.empty();\n",
     "import java.awt.", "import javax.imageio.")
 edit("net/minecraft/server/MinecraftServer", ("	protected void doRunTask(TickTask v0) {", "	public void doRunTask(TickTask v0) {"))
+
+# --- files inside the jar come from the page's asset map
+edit("net/minecraft/DetectedVersion", ("DetectedVersion.class.getResourceAsStream(", HOSTED + "EaglerHosted.openAsset("))
+edit("net/minecraft/locale/Language", ("Language.class.getResourceAsStream(", HOSTED + "EaglerHosted.openAsset("))
+
+# --- Netty finds out which messages a step handles through generics, which TeaVM doesn't keep
+for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacker", "Packet", "Inbound"), ("PacketBundleUnpacker", "Packet", "Outbound"),
+                        ("PacketEncoder", "Packet", "Outbound"), ("Varint21LengthFieldPrepender", "ByteBuf", "Outbound"),
+                        ("CipherEncoder", "ByteBuf", "Outbound"), ("CompressionEncoder", "ByteBuf", "Outbound"), ("CipherDecoder", "ByteBuf", "Inbound")):
+    f = R / "net/minecraft/network" / (name + ".java")
+    s = f.read_text().rstrip()
+    assert s.endswith("}"), name
+    f.write_text(s[:-1] + f"""
+	@Override
+	public boolean accept{way}Message(Object v0) {{
+		return v0 instanceof {kind};
+	}}
+}}
+""")

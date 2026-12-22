@@ -23,6 +23,12 @@ public final class EaglerHosted {
 	private EaglerHosted() {
 	}
 
+	/** Replaces Class.getResourceAsStream for the game's own files. */
+	public static java.io.InputStream openAsset(String path) {
+		byte[] data = webAssetMapSupplier.get().get(path.startsWith("/") ? path.substring(1) : path);
+		return data == null ? null : new java.io.ByteArrayInputStream(data);
+	}
+
 	public static boolean isActive() {
 		return webAssetMapSupplier != null;
 	}

@@ -1,0 +1,7 @@
+--- a/net/minecraft/locale/Language.java
++++ b/net/minecraft/locale/Language.java
+@@ -64,3 +64,3 @@
+ 	private static void parseTranslations(BiConsumer<String, String> v0, String v1) {
+-		try (InputStream v2 = Language.class.getResourceAsStream(v1)) {
++		try (InputStream v2 = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.openAsset(v1)) {
+ 			loadFromJson(v2, v0);

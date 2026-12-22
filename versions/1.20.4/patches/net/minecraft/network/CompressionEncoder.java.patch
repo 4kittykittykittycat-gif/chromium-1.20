@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/CompressionEncoder.java
++++ b/net/minecraft/network/CompressionEncoder.java
+@@ -45,2 +45,7 @@
+ 	}
++
++	@Override
++	public boolean acceptOutboundMessage(Object v0) {
++		return v0 instanceof ByteBuf;
++	}
+ }
