@@ -355,7 +355,7 @@ public class GLCore {
 			}
 		}
 		if (data == null) {
-			gl().texImage2D(target, level, in, w, h, 0, f, t, null);
+			gl().texImage2D(target, level, in, w, h, 0, f, t, (Uint8Array) null);
 		} else {
 			gl().texImage2D(target, level, in, w, h, 0, f, t, bytes(MemoryUtil.memByteBuffer(data)));
 		}

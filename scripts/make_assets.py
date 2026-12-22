@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Collect the game's files for the page: what is in the jar, plus the extra files Mojang serves separately.
+
+Usage: python3 -I scripts/make_assets.py <version> <cache dir> <decompiled dir> <output dir>
+Writes <output>/assets and <output>/sounds. Music and records are left out (430 MB of the 660).
+Results are Mojang's files: never commit or publish them.
+"""
+import hashlib, json, shutil, sys, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+version, cache, game, out = sys.argv[1], *(Path(a).resolve() for a in sys.argv[2:5])
+meta = json.loads((cache / "dl" / f"{version}.json").read_text())
+index = meta["assetIndex"]
+data = urllib.request.urlopen(index["url"], timeout=60).read()
+if hashlib.sha1(data).hexdigest() != index["sha1"]:
+    sys.exit("asset index checksum mismatch")
+objects = json.loads(data)["objects"]
+store = cache / "dl" / "objects"
+
+
+def wanted(name):
+    if name.startswith(("minecraft/sounds/music/", "minecraft/sounds/records/", "icons/")) or name == "pack.mcmeta":
+        return False
+    return not name.startswith(("realms/textures/", "minecraft/resourcepacks/"))
+
+
+def get(item):
+    name, o = item
+    f = store / o["hash"]
+    if not f.exists() or f.stat().st_size != o["size"]:
+        b = urllib.request.urlopen(f"https://resources.download.minecraft.net/{o['hash'][:2]}/{o['hash']}", timeout=60).read()
+        if hashlib.sha1(b).hexdigest() != o["hash"]:
+            sys.exit("checksum mismatch: " + name)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b)
+    t = out / ("sounds" if name.endswith(".ogg") else "assets") / "assets" / name
+    t.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(f, t)
+    return o["size"]
+
+
+shutil.rmtree(out, ignore_errors=True)
+shutil.copytree(game / "resources", out / "assets")
+extra = ROOT / "versions" / version / "assets"
+if extra.exists():
+    shutil.copytree(extra, out / "assets", dirs_exist_ok=True)
+with ThreadPoolExecutor(16) as pool:
+    sizes = list(pool.map(get, [i for i in objects.items() if wanted(i[0])]))
+print(len(sizes), "extra files,", round(sum(sizes) / 1e6, 1), "MB")
