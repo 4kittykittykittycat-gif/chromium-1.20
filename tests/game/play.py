@@ -538,7 +538,164 @@ def t_realm(g):
     leave(g)
 
 
-TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "realm": t_realm}
+LOCK = """(() => { // Chrome's own rules, which a test browser doesn't follow by itself
+    const ask = Element.prototype.requestPointerLock; window.__refuseUntil = 0; window.__lockAsks = 0;
+    Element.prototype.requestPointerLock = function (...a) { window.__lockAsks++;
+        if (performance.now() < window.__refuseUntil) { document.dispatchEvent(new Event('pointerlockerror'));
+            return Promise.reject(new DOMException('The user has exited the lock before this request was completed.', 'SecurityError')); }
+        return ask.apply(this, a); };
+    window.__browserEscape = () => { window.__refuseUntil = performance.now() + 1300; document.exitPointerLock(); };
+})()"""
+
+
+def t_mouse(g):
+    """M1 to M13 of Common-Bugs.md, each with a normal Escape and with Escape taken by the browser."""
+    g.pg.add_init_script(LOCK)
+    g.pg.reload()
+    g.menu()
+    new_world(g, "Mouse world")
+    g.pg.wait_for_timeout(3000)
+    g.command("/time set day")
+    ways = {"key": lambda: g.key("Escape"), "browser": lambda: (g.pg.evaluate("window.__browserEscape()"), g.pg.wait_for_timeout(200))}
+
+    def center():
+        g.move(640, 360, steps=3)
+        g.pg.wait_for_timeout(100)
+
+    def back(name):
+        """Playing with a locked mouse again, with at most one click."""
+        end = time.time() + 6
+        clicked = False
+        while time.time() < end:
+            s = g.state()
+            if s["screen"] == "" and s["grabbed"] and g.pg.evaluate("!!document.pointerLockElement"):
+                return True
+            if s["screen"] == "" and time.time() > end - 3 and not clicked:
+                clicked = True
+                g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
+            g.pg.wait_for_timeout(100)
+        print("not back:", name, g.state()["screen"], g.state()["grabbed"], g.pg.evaluate("!!document.pointerLockElement"))
+        return False
+
+    for way, escape in ways.items():
+        center()
+        escape()
+        try:
+            s = g.until("pause", lambda s: s["screen"] == "PauseScreen", 5)
+        except TimeoutError:
+            s = g.state()
+        yaw = s["world"]["yaw"]
+        g.move(g.mx + 60, g.my, steps=4)
+        g.pg.wait_for_timeout(300)
+        t = g.state()
+        check(f"M1 ({way}) Escape pauses, camera stands still", t["screen"] == "PauseScreen" and t["world"]["yaw"] == yaw and not t["grabbed"], f"{t['screen']} {yaw} -> {t['world']['yaw']}")
+        g.move(g.mx - 60, g.my, steps=4)
+        g.click("Back to Game")
+        ok = back("M2")
+        g.pg.wait_for_timeout(1500)
+        check(f"M2 ({way}) Back to Game locks again, no second pause", ok and g.state()["screen"] == "", g.state()["screen"])
+        good = 0
+        for _ in range(20):
+            center()
+            escape()
+            g.pg.wait_for_timeout(120)
+            if g.state()["screen"] == "PauseScreen":
+                g.key("Escape", 30) if way == "key" else g.click("Back to Game")
+            good += g.state()["screen"] == ""
+        check(f"M3 ({way}) 20 times fast", back("M3") and good >= 18, f"{good} of 20")
+    good = 0
+    for n in range(20):
+        g.key("e" if n % 2 else "t", 40)
+        s = g.until("a screen", lambda s: s["screen"] not in ("",), 10)
+        free = not s["grabbed"]
+        g.key("Escape", 40)
+        s = g.until("closed", lambda s: s["screen"] != s["title"] and "Inventory" not in s["screen"] and "Chat" not in s["screen"], 10)
+        good += free and s["screen"] == "" and s["grabbed"]
+    check("M4 inventory and chat 20 times", good == 20, f"{good} of 20")
+    g.key("e", 40)
+    g.until("inventory", lambda s: "Inventory" in s["screen"], 10)
+    ways["browser"]()
+    s = g.until("closed", lambda s: "Inventory" not in s["screen"], 6)
+    check("M4 (browser) Escape closes the inventory, no pause menu", s["screen"] == "", s["screen"])
+    check("M4 (browser) locks again", back("M4"))
+    g.command("/gamemode survival")
+    g.command("/kill")
+    g.screen("DeathScreen", 20)
+    ways["browser"]()
+    g.pg.wait_for_timeout(1500)
+    check("M5 the death screen stays", g.state()["screen"] == "DeathScreen", g.state()["screen"])
+    g.click("Respawn")
+    g.screen("", 20)
+    check("M5 the mouse locks after respawning", back("M5"))
+    g.command("/gamemode creative")
+    g.pg.keyboard.down("w")
+    g.pg.wait_for_timeout(500)
+    g.pg.evaluate("(() => { document.exitPointerLock(); window.dispatchEvent(new Event('blur')); })()")
+    g.pg.wait_for_timeout(1500)
+    s = g.state()
+    a = s["world"]
+    g.pg.evaluate("window.dispatchEvent(new Event('focus'))")
+    check("M6 leaving the window pauses", s["screen"] == "PauseScreen", s["screen"])
+    g.pg.keyboard.up("w")
+    g.click("Back to Game")
+    check("M6 one click locks again", back("M6"))
+    g.pg.wait_for_timeout(500)
+    a = g.state()["world"]
+    g.pg.wait_for_timeout(1000)
+    b = g.state()["world"]
+    check("M6 no key stays pressed", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) < 0.3)
+    center()
+    g.pg.keyboard.down("w")
+    g.pg.wait_for_timeout(400)
+    g.key("e", 40)
+    g.until("inventory", lambda s: "Inventory" in s["screen"], 10)
+    g.pg.keyboard.up("w")
+    g.key("e", 40)
+    g.screen("", 10)
+    g.pg.wait_for_timeout(700)
+    a = g.state()["world"]
+    g.pg.wait_for_timeout(1000)
+    b = g.state()["world"]
+    check("M7 not walking after letting go in the inventory", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) < 0.3)
+    g.pg.set_viewport_size({"width": 900, "height": 600})
+    g.pg.wait_for_timeout(1000)
+    r = g.pg.evaluate("(() => { const c = document.querySelector('canvas'); return [c.width, c.height]; })()")
+    check("M8 the picture follows the window's size", r == [900, 600], r)
+    g.pg.set_viewport_size({"width": 1280, "height": 720})
+    g.pg.wait_for_timeout(1000)
+    center()
+    a = g.state()["world"]["yaw"]
+    turns = []
+    for _ in range(8):
+        g.move(g.mx + 20, g.my)
+        g.pg.wait_for_timeout(120)
+        b = g.state()["world"]["yaw"]
+        turns.append(round(b - a, 2))
+        a = b
+    check("M12 even turning, no jumps", max(turns) - min(turns) < 0.6 * max(turns) + 0.01 and min(turns) > 0, turns)
+    slot = g.state()["world"]["slot"]
+    seen = []
+    for _ in range(3):
+        g.pg.mouse.wheel(0, 100)
+        g.pg.wait_for_timeout(250)
+        seen.append(g.state()["world"]["slot"])
+    check("M13 one slot per notch", seen == [(slot + i) % 9 for i in (1, 2, 3)], f"{slot} -> {seen}")
+    g.pg.evaluate("window.__refuseUntil = performance.now() + 9e9; window.__lockAsks = 0; document.exitPointerLock();")
+    g.pg.wait_for_timeout(500)
+    if g.state()["screen"] == "PauseScreen":
+        g.click("Back to Game")
+    g.pg.wait_for_timeout(2500)
+    asks = g.pg.evaluate("window.__lockAsks")
+    hint = g.pg.evaluate("(() => { const e = document.getElementById('chromium_relock_hint'); return !!e && e.style.display !== 'none'; })()")
+    check("M10 a refused lock shows a hint and doesn't ask all the time", hint and asks < 8, f"hint {hint}, asked {asks} times")
+    g.shot("refused")
+    g.pg.evaluate("window.__refuseUntil = 0")
+    g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
+    check("M10 a click locks once it is allowed", back("M10"))
+    leave(g)
+
+
+TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "realm": t_realm, "mouse": t_mouse}
 
 
 def watchdog():
