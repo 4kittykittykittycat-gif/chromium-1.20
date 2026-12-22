@@ -845,6 +845,10 @@ edit("net/minecraft/server/level/ChunkMap",
 edit("net/minecraft/server/network/ServerCommonPacketListenerImpl",
      ("		if (v0 - this.keepAliveTime >= 15000L) {\n", "		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {\n"))
 
+# a chunk that doesn't fit any more: say so, and keep it for the next save
+edit(CG + "storage/IOWorker",
+     ("			LOGGER.error(\"Failed to store chunk {}\", v0, var4);\n", "			LOGGER.error(\"Failed to store chunk {}\", v0, var4);\n			" + HOSTED + "WorldHost.notSaved(var4);\n"))
+
 # --- chunks from before 1.18 need their edges blended into new ones, and Minecraft looks for them in every chunk around.
 # A world that was made here can't have any.
 edit(CG + "storage/IOWorker",

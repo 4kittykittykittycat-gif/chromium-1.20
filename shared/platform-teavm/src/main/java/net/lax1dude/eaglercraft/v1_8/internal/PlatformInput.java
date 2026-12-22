@@ -1182,7 +1182,7 @@ public class PlatformInput {
 	private static native boolean checkKeyboardLayoutSupported();
 
 	@JSBody(params = { "doc" }, script = "return (typeof doc.exitPointerLock === \"function\") ? 1"
-			+ ": ((typeof doc.mozExitPointerLock === \"function\") ? 2 : -1);")
+			+ ": ((typeof doc.mozExitPointerLock === \"function\") ? 2 : 0);")
 	private static native int getSupportedPointerLock(HTMLDocument doc);
 
 	@JSBody(params = { "doc" }, script = "return (typeof doc.exitFullscreen === \"function\") ? 1"

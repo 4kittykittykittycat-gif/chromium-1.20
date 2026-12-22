@@ -99,6 +99,8 @@ def t_rules(g):
     a = says(g, f"/summon fireball {x} {y + 6} {z + 3} {{power:[0.0,-0.1,0.0]}}")
     check("rules: fireball", "Summoned" in a, a)
     ask(g, at + " 0 60", '/item replace entity @s weapon.mainhand with lingering_potion{Potion:"minecraft:strong_swiftness"}')
+    g.until("the potion", lambda s: any("lingering" in i for i in s["world"]["items"]), 30)
+    g.pg.wait_for_timeout(700)
     P.use(g)
     end, a = time.time() + 20, ""
     while time.time() < end and "passed" not in a.split(" / ")[0]:
@@ -110,7 +112,16 @@ def t_rules(g):
     check("rules: boat", g.until("boat", lambda s: s["world"]["riding"] == "boat", 20) is not None)
     g.pg.wait_for_timeout(1500)
     b = world(g)
-    g.pg.keyboard.down("w"); g.pg.wait_for_timeout(2500); g.pg.keyboard.up("w")
+    path = []
+    g.shot("boat")
+    g.pg.keyboard.down("w")
+    for _ in range(8):
+        g.pg.wait_for_timeout(400)
+        s = g.state()
+        path.append((round(s["world"]["x"], 1), round(s["world"]["y"], 1), round(s["world"]["z"], 1), s["world"]["riding"], s["screen"], s["paused"]))
+    g.pg.keyboard.up("w")
+    print("boat:", path)
+    g.shot("boat-after")
     a = world(g)
     check("rules: the boat moves", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 0.3, f"{b['x']:.1f},{b['z']:.1f} -> {a['x']:.1f},{a['z']:.1f}")
     ask(g, "/ride @s dismount", at + " 0 0")
@@ -493,7 +504,7 @@ def t_storage(g):
     g.pg.close()
     g.pg = page
     page.goto(P.PAGE)
-    s = g.until("the warning", lambda s: "Alert" in s["screen"] or s["screen"] == "TitleScreen" or "Username" in s["screen"], 240)
+    s = g.until("the warning", lambda s: not s["overlay"] and ("Alert" in s["screen"] or s["screen"] == "TitleScreen" or "Username" in s["screen"]), 240)
     g.pg.wait_for_timeout(1000)
     s = g.state()
     g.shot("blocked")

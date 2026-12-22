@@ -102,8 +102,10 @@ class Game:
                 return
             size = self.pg.viewport_size
             nx, ny = min(size["width"] - 2, max(1, self.mx + x - c[0])), min(size["height"] - 2, max(1, self.my + y - c[1]))
-            if (nx, ny) == (self.mx, self.my):
-                break
+            if (nx, ny) == (self.mx, self.my):  # at the edge of the page, where a test's mouse stops. A real one doesn't: start again from the corner
+                self.move(1, 1)
+                self.pg.wait_for_timeout(100)
+                continue
             self.move(nx, ny)
             self.pg.wait_for_timeout(60)
         raise LookupError(f"can't reach {x:.0f},{y:.0f} with the game's cursor at {self.cursor()}")
