@@ -12,7 +12,7 @@ public final class EaglercraftOnlineNet {
 	private EaglercraftOnlineNet() {
 	}
 
-	@JSBody(params = { "fn", "arg" }, script = "try { var f = window[fn]; return typeof f === 'function' ? String(f(arg)) : null; } catch (e) { return null; }")
+	@JSBody(params = { "fn", "arg" }, script = "try { var f = window[fn]; return typeof f === 'function' ? String(f(arg)) : null; } catch (e) { console.error('page function ' + fn, e); return null; }")
 	private static native String call0(String fn, String arg);
 
 	public static String call(String fn, String arg) {

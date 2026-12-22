@@ -50,10 +50,10 @@ jobs:
       - name: Put the page together
         run: scripts/package.sh
       - name: Start it in Chrome
-        timeout-minutes: 22
+        timeout-minutes: 30
         run: |
           pip install -q playwright
-          python3 tests/game/menu.py web/dist test-out 1000
+          TEST_SECONDS=1500 python3 tests/game/play.py web/dist test-out
       - name: Console output
         if: always()
         run: |

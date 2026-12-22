@@ -41,7 +41,9 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - link 2: 46 problems, link 3: 21 (all Mojang Realms upload). Both fixed by cause.
 - link 4: every class compiles to browser code (27,813 classes, 167,499 methods, 90 s). Stopped on two file lookups, now read from the page assets.
 - link 5: linked with 0 errors. The page was never packaged (B-001), so nothing ran in Chrome.
-- link 6: javac error in our new menu code. link 7: linked and packed, but `.gitignore` had kept the page out of the repo. link 8: first real start. Chrome refused the file (B-002). link 9: replaced by 10. link 10: Chrome accepts the file. Assets and storage work, Minecraft stops in Bootstrap (B-004). link 11: all registries load, stops in Language (B-004). link 12: startup done, stops while building the game object: no file channels (B-007). link 13: files work, endless loop in the login library (B-008). link 14/15: own login service, real queues. **First frame drawn** (1:19 AM Dec 22). link 16: listeners attached (B-009).
+- link 6: javac error in our new menu code. link 7: linked and packed, but `.gitignore` had kept the page out of the repo. link 8: first real start. Chrome refused the file (B-002). link 9: replaced by 10. link 10: Chrome accepts the file. Assets and storage work, Minecraft stops in Bootstrap (B-004). link 11: all registries load, stops in Language (B-004). link 12: startup done, stops while building the game object: no file channels (B-007). link 13: files work, endless loop in the login library (B-008). link 14/15: own login service, real queues. **First frame drawn** (1:19 AM Dec 22). link 16: listeners attached (B-009), **welcome screen with panorama, logo and buttons seen on a picture**. link 17: first try at a world (tests/game/play.py plays with real mouse and keys, TestView tells it what the game shows).
+
+Quick local check before every push: javac of all changed files against the mapped jar takes 3 seconds.
 
 World plan: first run the integrated server inside the page over the game's own local connection. Then move it to a worker for speed.
 

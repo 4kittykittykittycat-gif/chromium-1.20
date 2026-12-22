@@ -66,10 +66,10 @@ Real cause: two mistakes. Mojang's login library asked Mojang for its keys, whic
 Fix, and commit: own login service that never contacts Mojang. Executors now queue their work on cooperative threads, and timers really wait. Same mistake looked for elsewhere: all nine kinds of executor had it.
 Tested again in build: link 15, first frame drawn.
 
-## B-009 | open | crash
+## B-009 | fixed | crash
 What happens: crash one second after the first frame, "reading 'devicePixelRatio'" of nothing.
 How to make it happen: open the page.
 Found in build: link 15
 Real cause: the keyboard, mouse and window listeners were never attached. In 26.2 the game's Window class does it, in 1.20.4 nothing did.
 Fix, and commit: attached when the game creates its window (GLFW.glfwCreateWindow).
-Tested again in build:
+Tested again in build: link 16, the game stays up and reaches the welcome screen (picture checked).

@@ -1,0 +1,298 @@
+"""Plays the real game in Chrome with a real mouse and keyboard, and checks what happened.
+
+Usage: play.py <dist folder> <output folder> [test names]
+Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
+"""
+import functools, http.server, json, os, sys, threading, time, traceback
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+DIST, OUT = sys.argv[1], Path(sys.argv[2])
+WANT = sys.argv[3:]
+OUT.mkdir(parents=True, exist_ok=True)
+LIMIT = int(os.environ.get("TEST_SECONDS", "2400"))
+LOG = open(OUT / "console.txt", "w")
+RESULTS = []
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
+
+    def log_message(self, *a):
+        pass
+
+
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok), str(detail)))
+    print("PASS" if ok else "FAIL", name, str(detail)[:300], flush=True)
+    return ok
+
+
+class Crashed(Exception):
+    pass
+
+
+class Game:
+    """The page plus the game's own view of itself (TestView)."""
+
+    def __init__(self, ctx, name):
+        self.ctx, self.name, self.shots = ctx, name, 0
+        self.open()
+
+    def open(self):
+        self.pg = self.ctx.new_page()
+        self.pg.set_default_timeout(120000)
+        self.pg.on("console", lambda m: (LOG.write(m.text[:3000] + "\n"), LOG.flush()))
+        self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
+        self.pg.goto("http://127.0.0.1:8123/index.html")
+
+    def reload(self):
+        LOG.write("==== page closed and opened again\n")
+        self.pg.close()
+        self.open()
+
+    def shot(self, name):
+        self.shots += 1
+        self.pg.screenshot(path=str(OUT / f"{self.name}-{self.shots:02}-{name}.png"))
+
+    def state(self, wait=60):
+        end = time.time() + wait
+        self.pg.evaluate("window.__eoState = null; window.__eoTest = 1;")
+        while time.time() < end:
+            s = self.pg.evaluate("({s: window.__eoState || null, dead: !!window.__stopped || !!document.querySelector('._eaglercraftX_crash_element')})")
+            if s["dead"]:
+                raise Crashed("the game crashed")
+            if s["s"]:
+                return json.loads(s["s"])
+            self.pg.wait_for_timeout(30)
+        raise Crashed(f"no answer from the game for {wait} s")
+
+    def until(self, what, test, wait=120):
+        end = time.time() + wait
+        s = None
+        while time.time() < end:
+            s = self.state()
+            if test(s):
+                return s
+            self.pg.wait_for_timeout(150)
+        self.shot("stuck")
+        raise TimeoutError(f"waited {wait} s for {what}; screen is {s['screen']!r} {s['title']!r}")
+
+    def screen(self, name, wait=120):
+        return self.until("screen " + (name or "none"), lambda s: s["screen"] == name and not s["overlay"], wait)
+
+    def point(self, s, gx, gy):
+        r = self.pg.evaluate("(() => { const c = document.querySelector('canvas').getBoundingClientRect(); return [c.left, c.top, c.width / document.querySelector('canvas').width]; })()")
+        return r[0] + gx * s["scale"] * r[2], r[1] + gy * s["scale"] * r[2]
+
+    def find(self, s, text, kind=None):
+        for w in s["widgets"]:
+            if (text.lower() in w["text"].lower() if text else True) and (kind is None or kind in w["type"]):
+                return w
+        raise LookupError(f"no {text!r} on {s['screen']}: " + ", ".join(w["text"] for w in s["widgets"] if w["text"]))
+
+    def click(self, text, kind=None, double=False):
+        s = self.state()
+        w = self.find(s, text, kind)
+        x, y = self.point(s, w["x"] + w["w"] / 2, w["y"] + w["h"] / 2)
+        self.pg.mouse.move(x, y)
+        self.pg.wait_for_timeout(120)
+        for _ in range(2 if double else 1):
+            self.pg.mouse.down()
+            self.pg.wait_for_timeout(60)
+            self.pg.mouse.up()
+            self.pg.wait_for_timeout(60)
+        self.pg.wait_for_timeout(250)
+
+    def key(self, k, ms=60):
+        self.pg.keyboard.down(k)
+        self.pg.wait_for_timeout(ms)
+        self.pg.keyboard.up(k)
+        self.pg.wait_for_timeout(150)
+
+    def command(self, text):
+        self.key("t")
+        self.screen("ChatScreen", 20)
+        self.pg.keyboard.type(text, delay=15)
+        self.key("Enter")
+        self.screen("", 20)
+
+    def menu(self):
+        s = self.screen("TitleScreen", 400)
+        return s
+
+    def memory(self):
+        return self.pg.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1")
+
+
+def new_world(g, name, creative=True):
+    g.click("Singleplayer")
+    s = g.until("world list", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
+    if s["screen"] == "SelectWorldScreen":
+        g.click("Create New World")
+        g.screen("CreateWorldScreen", 180)
+    g.shot("create")
+    g.click("New World", "EditBox")
+    g.key("Control+a")
+    g.pg.keyboard.type(name, delay=20)
+    if creative:
+        g.click("Game Mode")
+        g.click("Game Mode")
+    s = g.state()
+    check("world name typed", g.find(s, name, "EditBox"), name)
+    start = time.time()
+    g.click("Create New World")
+    enter(g)
+    check("new world opens", True, f"{time.time() - start:.0f} s")
+
+
+def enter(g, wait=600):
+    end = time.time() + wait
+    shot = time.time() + 20
+    while time.time() < end:
+        s = g.state(180)
+        if "world" in s and s["screen"] in ("", "PauseScreen"):
+            break
+        if s["screen"] in ("BackupConfirmScreen", "ConfirmScreen"):
+            g.shot("asks")
+            g.click("Proceed" if s["screen"] == "ConfirmScreen" else "I Know")
+        if time.time() > shot:
+            shot = time.time() + 60
+            g.shot("loading")
+        g.pg.wait_for_timeout(500)
+    else:
+        g.shot("stuck")
+        raise TimeoutError(f"the world didn't open in {wait} s; screen {s['screen']!r} {s['title']!r}")
+    if s["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        g.screen("", 30)
+
+
+def leave(g):
+    g.key("Escape")
+    s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
+    g.shot("pause")
+    g.click("Save and Quit")
+    g.menu()
+
+
+# ---------------------------------------------------------------- tests
+
+def t_menu(g):
+    s = g.menu()
+    g.pg.wait_for_timeout(1500)
+    g.shot("menu")
+    for b in ("Singleplayer", "Multiplayer", "Realms", "Options", "Edit Profile"):
+        check("menu has " + b, any(b.lower() in w["text"].lower() for w in s["widgets"]), [w["text"] for w in s["widgets"]])
+
+
+def t_world(g):
+    g.menu()
+    new_world(g, "Test one")
+    g.pg.wait_for_timeout(5000)
+    s = g.state()
+    g.shot("world")
+    a = s["world"]
+    check("fps", s["fps"] > 0, f"{s['fps']} fps, {a['chunks']} chunks, {a['entities']} entities, {g.memory()} MB")
+    check("mouse locked in the world", s["grabbed"], s["grabbed"])
+    g.key("w", 1500)
+    b = g.state()["world"]
+    check("walking moves the player", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
+    g.pg.mouse.move(700, 500, steps=12)
+    c = g.state()["world"]
+    check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
+    g.command("/tp @s ~ ~ ~ 0 75")
+    g.command("/give @s stone 64")
+    g.pg.wait_for_timeout(1500)
+    s = g.state()
+    check("commands work", any("stone" in i for i in s["world"]["items"]), s["chat"][:3])
+    slot = next((i for i, v in enumerate(s["world"]["items"][:9]) if v.startswith("stone ")), 0)
+    g.key(str(slot + 1))
+    before = g.state()["world"]["hit"]
+    g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(80); g.pg.mouse.up(button="right")
+    g.pg.wait_for_timeout(1200)
+    after = g.state()["world"]["hit"]
+    check("placing a block", after.startswith("stone "), f"{before} -> {after}")
+    g.pg.mouse.down(); g.pg.wait_for_timeout(80); g.pg.mouse.up()
+    g.pg.wait_for_timeout(1200)
+    broken = g.state()["world"]["hit"]
+    check("breaking a block", broken != after, f"{after} -> {broken}")
+    g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(80); g.pg.mouse.up(button="right")
+    g.pg.wait_for_timeout(1200)
+    placed = g.state()["world"]["hit"]
+    g.key("e")
+    s = g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+    g.pg.wait_for_timeout(800)
+    g.shot("inventory")
+    g.key("Escape")
+    s = g.screen("", 20)
+    end = g.state()["world"]
+    leave(g)
+    check("save and quit", True)
+    g.shot("after-quit")
+    g.reload()
+    g.menu()
+    check("the game starts a second time", True)
+    g.click("Singleplayer")
+    g.screen("SelectWorldScreen", 120)
+    g.pg.wait_for_timeout(1500)
+    g.shot("list")
+    g.click("Test one", double=True)
+    enter(g)
+    g.pg.wait_for_timeout(4000)
+    s = g.state()["world"]
+    g.shot("reopened")
+    check("the world opens again after a reload", True)
+    check("same place after a reload", abs(s["x"] - end["x"]) + abs(s["z"] - end["z"]) < 1.5, f"{end['x']:.1f},{end['z']:.1f} -> {s['x']:.1f},{s['z']:.1f}")
+    check("same items after a reload", s["items"] == end["items"], "")
+    check("the placed block is still there", s["hit"] == placed, f"{placed} -> {s['hit']}")
+    leave(g)
+
+
+TESTS = {"menu": t_menu, "world": t_world}
+
+
+def watchdog():
+    """Asking a frozen page anything waits forever, so end the test from outside."""
+    time.sleep(LIMIT)
+    print("FAIL frozen: the test took too long", flush=True)
+    LOG.flush()
+    os._exit(2)
+
+
+def main():
+    for need in ("index.html", "classes.wasm", "assets.epk", "sounds.epk"):
+        if not (Path(DIST) / need).exists():
+            sys.exit("not packaged: " + need)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Handler, directory=DIST))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=watchdog, daemon=True).start()
+    with sync_playwright() as p:
+        for name in WANT or TESTS:
+            print("---- " + name, flush=True)
+            LOG.write(f"==== test {name}\n")
+            b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
+                                  args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
+            ctx = b.new_context(viewport={"width": 1280, "height": 720})
+            g = Game(ctx, name)
+            try:
+                TESTS[name](g)
+            except Exception as e:
+                check(name + " ran to the end", False, f"{type(e).__name__}: {e}")
+                traceback.print_exc()
+                try:
+                    g.shot("failed")
+                    r = g.pg.evaluate("(localStorage.getItem('eaglercraftonline.1204.crashReports') || '').slice(0, 60000)")
+                    if r:
+                        with open(OUT / "report.txt", "a") as f:
+                            f.write(r)
+                except Exception as e2:
+                    print("no picture:", e2)
+            b.close()
+    bad = [r for r in RESULTS if not r[1]]
+    print(f"RESULT {len(RESULTS) - len(bad)} passed, {len(bad)} failed", flush=True)
+    (OUT / "results.json").write_text(json.dumps(RESULTS, indent=1))
+    sys.exit(1 if bad else 0)
+
+
+main()

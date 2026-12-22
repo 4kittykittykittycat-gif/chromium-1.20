@@ -248,3 +248,27 @@ f = R / "net/minecraft/client/Minecraft.java"
 s = f.read_text()
 s = s.replace("	public boolean allowsTelemetry() {\n", "	public boolean allowsTelemetry() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return false;\n		}\n\n", 1)
 f.write_text(s)
+
+# --- connections: no sockets in a browser
+LINK = HOSTED + "WebLink"
+edit("net/minecraft/network/Connection",
+     ("		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;",
+      "		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof " + LINK + " link && link.isMemory();"),
+     ("		final Connection v1 = new Connection(PacketFlow.CLIENTBOUND);\n		new Bootstrap()",
+      "		final Connection v1 = new Connection(PacketFlow.CLIENTBOUND);\n		if (v0 instanceof " + LINK + ".Local local) {\n			local.connect(link -> {\n"
+      "				configureInMemoryPipeline(link.pipeline(), PacketFlow.CLIENTBOUND);\n				v1.configurePacketHandler(link.pipeline());\n			});\n			return v1;\n		}\n\n		new Bootstrap()"))
+edit("net/minecraft/server/network/ServerConnectionListener",
+     ("	public SocketAddress startMemoryChannel() {\n",
+      "	public SocketAddress startMemoryChannel() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return new " + LINK + ".Local() {\n				@Override\n"
+      "				protected void accept(" + LINK + " server) {\n					Connection c = new Connection(PacketFlow.SERVERBOUND);\n"
+      "					c.setListenerForServerboundHandshake(new MemoryServerHandshakePacketListenerImpl(ServerConnectionListener.this.server, c));\n"
+      "					ServerConnectionListener.this.connections.add(c);\n					Connection.configureInMemoryPipeline(server.pipeline(), PacketFlow.SERVERBOUND);\n"
+      "					c.configurePacketHandler(server.pipeline());\n				}\n			};\n		}\n\n"))
+
+# --- our own work every tick and frame
+edit("net/minecraft/client/Minecraft",
+     ("		this.window.updateDisplay();\n", "		this.window.updateDisplay();\n		eaglercraftonline.EaglercraftOnline.frame();\n"),
+     ("	public void tick() {\n		this.clientTickCount++;\n", "	public void tick() {\n		this.clientTickCount++;\n		eaglercraftonline.EaglercraftOnline.tick();\n"))
+edit("net/minecraft/client/gui/components/ChatComponent", ("	private final List<GuiMessage> allMessages", "	final List<GuiMessage> allMessages"))
+# the welcome screen asks about the narrator, which a browser doesn't have
+edit("net/minecraft/client/Options", ("	public boolean onboardAccessibility = true;", "	public boolean onboardAccessibility = !" + HOSTED + "EaglerHosted.isActive();"))
