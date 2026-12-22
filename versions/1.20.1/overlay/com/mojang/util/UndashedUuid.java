@@ -11,7 +11,7 @@ public final class UndashedUuid {
 		if (text.length() != 32) {
 			throw new IllegalArgumentException("Not an account id");
 		}
-		return new UUID(Long.parseUnsignedLong(text, 0, 16, 16), Long.parseUnsignedLong(text, 16, 32, 16));
+		return new UUID(Long.parseUnsignedLong(text.substring(0, 16), 16), Long.parseUnsignedLong(text.substring(16), 16));
 	}
 
 	public static String toString(UUID id) {

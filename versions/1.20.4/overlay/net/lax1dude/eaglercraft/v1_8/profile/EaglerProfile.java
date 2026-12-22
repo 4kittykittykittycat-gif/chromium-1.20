@@ -230,7 +230,17 @@ public class EaglerProfile {
 
 	public static void read() {
 		loaded = true;
-		read(EagRuntime.getStorage("p"));
+		byte[] stored = EagRuntime.getStorage("p");
+		read(stored);
+		if (stored == null) {
+			// First start: keep the name the game has just begun with. A new one every time would be a new player every time.
+			byte[] first = EagRuntime.getStorage("username");
+			String name = first == null ? "" : new String(first, java.nio.charset.StandardCharsets.UTF_8).trim().replaceAll("[^A-Za-z0-9]", "_");
+			if (name.length() >= 3 && name.length() <= 16) {
+				username = name;
+			}
+			save();
+		}
 	}
 
 	public static void read(byte[] profileStorage) {

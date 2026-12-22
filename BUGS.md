@@ -122,13 +122,13 @@ Real cause: a bug in TeaVM's ArrayDeque. Removing an item while going through th
 Fix, and commit: corrected copy of the class. Compared with real Java in 20,000 random runs: 3,092 wrong before, 0 after.
 Tested again in build: link 22, the world stays open and can be played.
 
-## B-016 | open | performance
+## B-016 | fixed | performance
 What happens: making a world takes about 5 minutes on the test machine (4 slow cores without graphics card).
 How to make it happen: make a new world.
 Found in build: link 21
 Real cause: measured in link 32, 172 s for a world. A third went into searching places for all 128 strongholds before the first chunk. Waiting for each other cost up to 8 ms each time, because browsers stretch "right away" to 4 ms. The rest is honest work of a build that isn't optimized yet.
 Fix, and commit: a stronghold's exact place is only searched when a player comes near it. Threads take turns through messages: 5,000 turns in 46 ms instead of 20 s.
-Tested again in build:
+Tested again in build: link 37: 65 to 112 s instead of 5 minutes
 
 ## B-017 | open | data loss
 What happens: nothing seen yet. Found by comparing TeaVM's basic types with real Java after B-015.
@@ -186,12 +186,12 @@ Real cause: nine of Mojang's shaders take whole numbers as if they were decimals
 Fix, and commit: ShaderES corrects the input type for all shaders.
 Tested again in build:
 
-## B-024 | open | lost worlds
+## B-024 | fixed | lost worlds
 What happens: the autosave only reached memory. Closing the tab without "Save and Quit" would have lost everything since the world was opened.
 How to make it happen: found by reading, before anybody lost anything.
 Real cause: world files stay in memory while they are open, and Minecraft's autosave never asks for them to be written out.
 Fix, and commit: every save writes them out, every 45 seconds instead of 5 minutes, and at once when the tab is hidden or the game is paused. A world can only be open in one tab. If the browser refuses to store it, the player is told.
-Tested again in build:
+Tested again in build: link 36 and 37: two saves by itself, the block is there after the tab was closed without saving
 
 ## B-025 | open | servers
 What happens: the name chosen in Edit Profile, a Microsoft account and the chosen skin were ignored in worlds and on servers until the next start (the skin always).
@@ -231,13 +231,13 @@ Real cause: TeaVM's InflaterInputStream.skip reads the skipped part into the arr
 Fix, and commit: corrected copy in fixes/. tests/java/SkipCheck.java: 500 of 500 runs wrong before, 0 after.
 Tested again in build: link 34. No such error left, and the world opened in 32 s instead of 121.
 
-## B-030 | open | lost worlds
+## B-030 | fixed | lost worlds
 What happens: a block placed 75 seconds before the tab was closed was gone.
 How to make it happen: slow machine, new world, close the tab during the first autosave.
 Found in build: link 32
 Real cause: an autosave only reached the browser's storage when all of its chunks were packed, which took longer than that.
 Fix, and commit: finished chunks are written every 5 seconds while a save runs.
-Tested again in build:
+Tested again in build: link 36 and 37
 
 ## B-031 | fixed | mouse
 What happens: on a computer with a slow graphics card, the mouse and keys react seconds late although the game says 20 fps.
@@ -255,13 +255,13 @@ Real cause: the game asks for the place of every texture setting at every draw. 
 Fix, and commit: each place is asked for once per shader and given back with it. The other lists were checked, they reuse their entries.
 Tested again in build:
 
-## B-033 | open | online
+## B-033 | fixed | online
 What happens: joining a server that is off only says "Disconnected".
 How to make it happen: join an address where nothing runs.
 Found in build: link 34
 Real cause: Wisp opens every connection at once and closes it when nobody is there, so it looked like a normal end.
 Fix, and commit: when nothing at all was heard, the screen says that nothing answered and what to check.
-Tested again in build:
+Tested again in build: link 36
 
 ## B-034 | open | visual
 What happens: "Player Skin" and "Java Skin" are drawn over each other in Edit Profile.
@@ -270,13 +270,13 @@ Real cause: the label was centered.
 Fix, and commit: left, like in the guide.
 Tested again in build:
 
-## B-035 | open | performance
+## B-035 | fixed | performance
 What happens: making a world got slower after the faster scheduler, 475 s.
 How to make it happen: make a new world.
 Found in build: link 34
 Real cause: before the first chunk, Minecraft looks into 4,096 chunk places for chunks from before 1.18, one after the other, and each look waits for another thread. Only 5% of the time was real work.
 Fix, and commit: worlds made here are marked, and skip that search. Waiting threads look less often as long as others work.
-Tested again in build:
+Tested again in build: link 37: 65 to 112 s on the test machine
 
 ## B-036 | open | performance
 What happens: opening Resource Packs for the first time and closing it loads all of the game's files again. Clicks do nothing meanwhile.
@@ -284,6 +284,62 @@ How to make it happen: new profile, Options, Resource Packs, Done.
 Found in build: link 36
 Real cause: the list of packs goes from empty to "vanilla", which the game takes for a change.
 Fix, and commit: that step doesn't load anything. caa205b
+Tested again in build:
+
+## B-037 | open | lost worlds
+What happens: the last block placed before Save and Quit was gone after a reload.
+How to make it happen: a world that is seconds behind (slow computer), place a block, Save and Quit at once.
+Found in build: link 36
+Real cause: the page closed the connection while the world still had the player's last packets waiting, and Minecraft drops those after a disconnect.
+Fix, and commit: closing now waits its turn behind them (WebLink.closeWhenDone, WorldHost).
+Tested again in build:
+
+## B-038 | fixed | freeze
+What happens: during the save test nothing answered for 26 minutes, right after placing a block and pausing.
+How to make it happen: not known yet. It may be the test itself: it asks Chrome to crash the page and waits for an answer.
+Found in build: link 36
+Real cause: not known yet. The tests now kill the page from outside, and report any page that doesn't answer for 4 minutes with what the test was doing.
+Fix, and commit:
+Tested again in build: link 37: no freeze any more. It was the test, not the game
+
+## B-039 | open | online
+What happens: after "Disconnect" the player stays on the Java server until they join again or close the page. A closed realm keeps its connection to the hub too.
+How to make it happen: join a server through Wisp, leave, look at the server.
+Found in build: link 37
+Real cause: the Wisp library in wispcraft-login.js never sends the "close" message, its close() waits forever. Our other versions use the same library.
+Fix, and commit: server-net.js notes the number of every connection and sends "close" itself. Tried alone in Chrome against a Wisp server: the other side closes at once.
+Tested again in build:
+
+## B-040 | open | visual
+What happens: the Chromium logo in chat and the tab list is an empty box.
+How to make it happen: be in a realm with another Chromium player.
+Found in build: link 37
+Real cause: make_assets.py put our own files one folder too high in the page's files.
+Fix, and commit: right folder. Versions built on another one now also get its files.
+Tested again in build:
+
+## B-041 | open | online
+What happens: "Internal Exception: Protocol error" on servers that check accounts.
+How to make it happen: join a server with online-mode=true.
+Found in build: link 37
+Real cause: Minecraft asks for the character set "ISO_8859_1", which TeaVM only knows as "ISO-8859-1".
+Fix, and commit: edits_1204.py, Crypt.
+Tested again in build:
+
+## B-042 | open | lost worlds
+What happens: "Export World" stops with "Error: -5" and the download is not complete.
+How to make it happen: export a world that has an empty file in it (left over when the browser died during a save).
+Found in build: link 37
+Real cause: TeaVM's Deflater treats "nothing to do right now" as an error. Java returns 0.
+Fix, and commit: fixed TDeflater in our classlib fixes. tests/java/ZipEmptyCheck.java fails without it and passes with it.
+Tested again in build:
+
+## B-043 | open | lost worlds
+What happens: a new player who never picked a name is another player after every reload. Advancements, statistics and rights are gone.
+How to make it happen: new profile, play a world, reload, open it again.
+Found in build: link 37
+Real cause: the random first name of the profile was never saved.
+Fix, and commit: EaglerProfile keeps and saves the name of the first start.
 Tested again in build:
 
 ## B-601 | open | visual | 1.20.5 and later

@@ -3,7 +3,7 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, sys, threading, time, traceback
+import functools, http.server, json, os, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -48,6 +48,24 @@ class Crashed(Exception):
     pass
 
 
+BEAT = [time.time(), "start"]
+
+
+def beats(cls):
+    """Notes what the test is doing, for the freeze guard."""
+    def noted(name, f):
+        @functools.wraps(f)
+        def run(self, *a, **k):
+            BEAT[:] = time.time(), f"{name} {a[:2]}"[:120]
+            return f(self, *a, **k)
+        return run
+    for name, f in list(vars(cls).items()):
+        if callable(f) and not name.startswith("__"):
+            setattr(cls, name, noted(name, f))
+    return cls
+
+
+@beats
 class Game:
     """The page plus the game's own view of itself (TestView)."""
 
@@ -131,7 +149,7 @@ class Game:
 
     def find(self, s, text, kind=None):
         for w in s["widgets"]:
-            if (text.lower() in w["text"].lower() if text else True) and (kind is None or kind in w["type"]):
+            if (text.lower() in w["text"].lower() if text else True) and (kind is None or kind in w["type"] or kind == "EditBox" and w["type"].startswith("ChatScreen$")):
                 return w
         raise LookupError(f"no {text!r} on {s['screen']}: " + ", ".join(w["text"] for w in s["widgets"] if w["text"]))
 
@@ -343,6 +361,9 @@ def t_world(g):
     p = Profile(g, "standing in the world")
     g.pg.wait_for_timeout(15000)
     p.stop()
+    w = WorldProfile(g, "WORLD THREAD, playing")
+    g.pg.wait_for_timeout(20000)
+    w.stop()
     s = g.state()
     check("fps after 20 s", s["fps"] > 0, f"{s['fps']} fps, {s['world']['chunks']} chunks, {g.memory()} MB")
     far = walk(g)
@@ -353,8 +374,10 @@ def t_world(g):
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
     g.command("/tp @s ~ ~ ~ 0 50")
     g.command("/give @s stone 64")
-    g.pg.wait_for_timeout(1500)
-    s = g.state()
+    try:
+        s = g.until("the stone", lambda s: any(i.startswith("stone ") for i in s["world"]["items"]), 30)
+    except TimeoutError:
+        s = g.state()
     check("commands work", any("stone" in i for i in s["world"]["items"]), s["chat"][:3])
     slot = next((i for i, v in enumerate(s["world"]["items"][:9]) if v.startswith("stone ")), 0)
     g.key(str(slot + 1))
@@ -429,9 +452,15 @@ def put_block(g, block):
     """Places a block in front of the player and says what is there now."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
     g.command("/tp @s ~ ~ ~ 0 50")
-    g.pg.wait_for_timeout(1500)
+    g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
+    g.pg.wait_for_timeout(700)
     use(g)
-    return g.state()["world"]["hit"]
+    hit = g.state()["world"]["hit"]
+    # a slow world answers later. When it answers this, it has placed the block too.
+    before = g.state()["chat"][:1]
+    g.command("/time query day")
+    g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
+    return hit
 
 
 def open_world(g, name):
@@ -487,10 +516,8 @@ def t_save(g):
     n = g.state()["saves"]
     g.key("Escape")
     g.until("the save when pausing", lambda s: s["saves"] > n, 120)
-    try:
-        g.pg.context.new_cdp_session(g.pg).send("Page.crash", {})
-    except Exception as e:
-        print("page killed:", str(e)[:80])
+    subprocess.run(["pkill", "-9", "-f", "type=renderer"])  # like a browser that crashes. The page is gone from here on.
+    time.sleep(1)
     try:
         g.pg.close()
     except Exception:
@@ -684,8 +711,8 @@ def t_keys(g):
 
     def run(before, ms=1500):
         g.command(home)
-        g.pg.wait_for_timeout(800)
-        a = g.state()["world"]["z"]
+        a = g.until("back at the start", lambda s: abs(s["world"]["z"] - z - 0.5) < 0.1 and s["screen"] == "", 30)["world"]["z"]
+        g.pg.wait_for_timeout(300)
         before()
         g.pg.wait_for_timeout(ms)
         g.pg.keyboard.up("w")
@@ -856,6 +883,8 @@ def t_account(g):
     g.until("profile", lambda s: "Profile" in s["screen"], 30)
     g.shot("profile")
     g.click("Sign in with Microsoft")
+    g.screen("AccountsScreen", 30)
+    g.click("Login with Java")
     s = g.until("code", lambda s: "code" in str(s).lower() and "Profile" not in s["screen"], 30)
     g.pg.wait_for_timeout(1500)
     g.shot("code")
@@ -1124,7 +1153,7 @@ def t_mouse(g):
         s = g.until("a screen", lambda s: s["screen"] not in ("",), 10)
         free = not s["grabbed"]
         g.key("Escape", 40)
-        s = g.until("closed", lambda s: s["screen"] != s["title"] and "Inventory" not in s["screen"] and "Chat" not in s["screen"], 10)
+        s = g.until("closed", lambda s: "Inventory" not in s["screen"] and "Chat" not in s["screen"], 10)
         good += free and s["screen"] == "" and s["grabbed"]
     check("M4 inventory and chat 20 times", good == 20, f"{good} of 20")
     g.key("e", 40)
@@ -1359,6 +1388,8 @@ TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "acco
 
 from long import t_long
 TESTS["long"] = t_long
+import more
+TESTS.update(more.TESTS)
 
 
 def watchdog():
@@ -1369,6 +1400,26 @@ def watchdog():
     os._exit(2)
 
 
+def freeze_guard():
+    """A page that doesn't answer for 4 minutes is frozen. Say so, end that page, and let the next test run."""
+    told = 0
+    while True:
+        time.sleep(5)
+        quiet = time.time() - BEAT[0]
+        if quiet < 240:
+            told = 0
+        elif not told:
+            told = time.time()
+            check("no freeze", False, f"nothing for {quiet:.0f} s, during: {BEAT[1]}")
+            top = subprocess.run("top -H -b -n1 -w 150 | head -25; free -m", shell=True, capture_output=True, text=True).stdout
+            print(top, flush=True)
+            LOG.flush()
+            subprocess.run(["pkill", "-9", "-f", "type=renderer"])
+        elif time.time() - told > 30:
+            subprocess.run(["pkill", "-9", "chrome"])
+            told = time.time()
+
+
 def main():
     for need in ("index.html", "classes.wasm", "assets.epk", "sounds.epk"):
         if not (Path(DIST) / need).exists():
@@ -1376,6 +1427,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Handler, directory=DIST))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
+    threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
         for name in WANT or [t for t in TESTS if t != "long"]:
             print("---- " + name, flush=True)
@@ -1395,6 +1447,7 @@ def main():
             ctx.add_init_script(SOCKETS)
             g = Game(ctx, name)
             globals()["NOW"] = g
+            BEAT[:] = time.time(), "start of " + name
             try:
                 TESTS[name](g)
             except Exception as e:
@@ -1411,7 +1464,10 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
-            b.close()
+            try:
+                b.close()
+            except Exception as e:
+                print("browser:", str(e)[:100])
     bad = [r for r in RESULTS if not r[1]]
     print(f"RESULT {len(RESULTS) - len(bad)} passed, {len(bad)} failed", flush=True)
     (OUT / "results.json").write_text(json.dumps(RESULTS, indent=1))

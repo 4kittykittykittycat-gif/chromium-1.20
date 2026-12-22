@@ -1,0 +1,12 @@
+--- a/net/minecraft/server/PlayerAdvancements.java
++++ b/net/minecraft/server/PlayerAdvancements.java
+@@ -52,3 +52,3 @@
+ 		.create();
+-	private static final TypeToken<Map<ResourceLocation, AdvancementProgress>> TYPE_TOKEN = new TypeToken<Map<ResourceLocation, AdvancementProgress>>() {};
++	private static final TypeToken<Map<ResourceLocation, AdvancementProgress>> TYPE_TOKEN = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(Map.class, ResourceLocation.class, AdvancementProgress.class);
+ 	private final DataFixer dataFixer;
+@@ -153,3 +153,3 @@
+ 
+-		JsonElement v3 = GSON.toJsonTree(v0);
++		JsonElement v3 = GSON.toJsonTree(v0, TYPE_TOKEN.getType());
+ 		v3.getAsJsonObject().addProperty("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());

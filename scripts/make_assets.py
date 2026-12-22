@@ -64,9 +64,14 @@ def get(item):
 
 shutil.rmtree(out, ignore_errors=True)
 shutil.copytree(game / "resources", out / "assets")
-extra = ROOT / "versions" / version / "assets"
-if extra.exists():
-    shutil.copytree(extra, out / "assets", dirs_exist_ok=True)
+# our own files: those of the version this one is built on first
+chain = [version]
+while below := json.loads((ROOT / "versions" / chain[0] / "version.json").read_text()).get("base"):
+    chain.insert(0, below)
+for v in chain:
+    extra = ROOT / "versions" / v / "assets"
+    if extra.exists():
+        shutil.copytree(extra, out / "assets/assets", dirs_exist_ok=True)
 with ThreadPoolExecutor(16) as pool:
     sizes = list(pool.map(get, [i for i in objects.items() if wanted(i[0])]))
 # the list of sounds must not name music that isn't there, or the game writes a warning for each file

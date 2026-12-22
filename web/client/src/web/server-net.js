@@ -4,10 +4,40 @@
 	"use strict";
 	function message(e) { return String(e && e.message || e || "unknown error"); }
 	function late(ms, what) { return new Promise(function (_, no) { setTimeout(function () { no(new Error(what)); }, ms); }); }
+	/* The Wisp library never tells the Wisp server that a connection is over: its own close() waits forever, and the player
+	   stays on the Java server. So note which number every connection gets, and send the "close" message ourselves.
+	   Wisp messages: kind (1 byte), number of the connection (4 bytes), then for 1 "connect": tcp/udp, port, name. */
+	var Socket = window.WebSocket, wires = [];
+	function watch(ws) {
+		var send = ws.send;
+		ws.send = function (data) {
+			try {
+				var b = data instanceof ArrayBuffer ? new Uint8Array(data) : ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : null;
+				if (b && b.length > 8 && b[0] === 1 && b[5] === 1) {
+					wires.push({ ws: ws, id: b.slice(1, 5), to: new TextDecoder().decode(b.subarray(8)) + ":" + (b[6] | b[7] << 8) });
+					if (wires.length > 200) wires.shift();
+				}
+			} catch (e) { }
+			return send.call(ws, data);
+		};
+		return ws;
+	}
+	function Watched(url, protocols) { return watch(protocols === undefined ? new Socket(url) : new Socket(url, protocols)); }
+	Watched.prototype = Socket.prototype;
+	["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function (k, i) { Watched[k] = i; });
+	window.WebSocket = Watched;
+
+	/* {read, write, hangUp()}. hangUp: call it when everything has been written. */
 	async function tcp(address) {
 		if (typeof window.__wispcraftTcp !== "function") throw new Error("The connection script didn't load. Reload the page.");
-		return window.__wispcraftTcp(address);
+		var conn = await window.__wispcraftTcp(address), wire = null;
+		for (var i = wires.length - 1; i >= 0 && !wire; i--) if (wires[i].to.toLowerCase() === address.toLowerCase()) wire = wires.splice(i, 1)[0];
+		return { read: conn.read, write: conn.write, hangUp: function () {
+			if (wire && wire.ws.readyState === 1) wire.ws.send(new Uint8Array([4, wire.id[0], wire.id[1], wire.id[2], wire.id[3], 2]));
+			wire = null;
+		} };
 	}
+	window.__eoTcp = tcp;
 
 	/* state: 0 connecting, 1 open, 2 closed */
 	window.__eoTcpOpen = function (address) {
@@ -17,7 +47,10 @@
 			c.state = 2;
 			if (why && !c.error) c.error = why;
 			try { if (c.reader) c.reader.cancel().catch(function () { }); } catch (e) { }
-			try { if (c.writer) c.writer.close().catch(function () { }); } catch (e) { }
+			var began = Date.now();
+			(function last() { // what was sent before still goes out first
+				if (c.behind > 0 && Date.now() - began < 3000) setTimeout(last, 20); else if (c.hangUp) c.hangUp();
+			})();
 		}
 		c.close = function () { end(""); };
 		c.send = function (data) {
@@ -38,7 +71,8 @@
 			var heard = false;
 			try {
 				var conn = await Promise.race([tcp(address), late(30000, "The Wisp server didn't answer. Try the other region.")]);
-				if (c.state === 2) { try { conn.write.getWriter().close(); } catch (e) { } return; }
+				if (c.state === 2) { conn.hangUp(); return; }
+				c.hangUp = conn.hangUp;
 				c.writer = conn.write.getWriter();
 				c.reader = conn.read.getReader();
 				c.state = 1;
@@ -105,7 +139,7 @@
 				n.set(all); n.set(add, all.length); all = n;
 				if (all.length >= 2 && all.length >= 2 + (all[0] << 8 | all[1])) return window.__eoReadSrv(all.slice(2, 2 + (all[0] << 8 | all[1])));
 			}
-		} finally { w.close().catch(function () { }); r.cancel().catch(function () { }); }
+		} finally { r.cancel().catch(function () { }); conn.hangUp(); }
 	}
 	/* A player's skin or cape picture. The only outside pictures there are, and they too come through the Wisp server.
 	   done: false while waiting; data: the PNG, or null when there is none. */

@@ -62,6 +62,7 @@ public final class WorldHost {
 	private static volatile int simulationDistance = 8;
 	private static volatile float entityScale = 1.0F;
 	private static volatile boolean paused;
+	private static boolean stopping;
 	/** The tab is in the background. Alone in the world, that is a pause; with guests the world goes on. */
 	private static volatile boolean hidden;
 	private static long lastAlive;
@@ -185,6 +186,10 @@ public final class WorldHost {
 				}
 			}
 			WebLink.pumpAll();
+			if (stopping && server != null && (player == null || !player.isOpen() || !player.isLeaving())) {
+				stopping = false;
+				server.halt(false);
+			}
 			if (server != null) {
 				if (!saidReady && server.isReady()) {
 					saidReady = true;
@@ -220,13 +225,11 @@ public final class WorldHost {
 			case "join" -> join();
 			case "leave" -> {
 				if (player != null) {
-					player.closeWhenRead();
+					player.closeWhenDone(server::execute); // a slow world may still have to place the last block
 				}
 			}
 			case "stop" -> {
-				if (server != null) {
-					server.halt(false);
-				}
+				stopping = true;
 			}
 			case "save" -> {
 				if (server != null) {

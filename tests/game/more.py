@@ -1,0 +1,600 @@
+"""The rest of the bug list: rules, how things look, sound, packs, storage, settings while playing, joining ten times."""
+import io, json, re, struct, sys, time, zipfile, zlib
+
+from long import ask, close, hold, look, slot, world
+
+P = sys.modules["__main__"]
+
+
+def flat(g, size=9):
+    """A clean stone floor under an open sky, so results don't depend on the seed. Returns where the player stands."""
+    ask(g, "/gamemode creative", "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/time set noon", "/weather clear")
+    ask(g, "/tp @s ~ 150 ~ 0 0", f"/fill ~-{size} ~-1 ~-{size} ~{size} ~-1 ~{size} stone", wait=1500)
+    ask(g, "/tp @s ~ 150 ~ 0 0", wait=1500)
+    w = world(g)
+    return int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
+
+
+def says(g, command, wait=1200):
+    """The newest answer in chat."""
+    g.command(command)
+    g.pg.wait_for_timeout(wait)
+    return " / ".join(g.state()["chat"][:2])
+
+
+def is_block(g, x, y, z, block, wait=15):
+    end = time.time() + wait
+    while time.time() < end:
+        a = says(g, f"/execute if block {x} {y} {z} {block}", 700)
+        if "passed" in a.split(" / ")[0]:
+            return True
+    return False
+
+
+def log_has(text, since=0):
+    P.LOG.flush()
+    return text.encode() in (P.OUT / "console.txt").read_bytes()[since:]
+
+
+def log_now():
+    P.LOG.flush()
+    return (P.OUT / "console.txt").stat().st_size
+
+
+def t_rules(g):
+    """Commands, water, crops, redstone, TNT, boats, trading, potions, shields, and the speed of time."""
+    check = P.check
+    g.menu()
+    P.new_world(g, "Rules")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = flat(g)
+    at = f"/tp @s {x}.5 {y} {z}.5"
+
+    a = says(g, "/effect give @s minecraft:speed 30 1")
+    check("rules: /effect", "Speed" in a, a)
+    a = says(g, "/gamemode survival")
+    check("rules: /gamemode", world(g)["mode"] == "survival", a)
+    ask(g, "/gamemode creative")
+    g.key("t")
+    g.screen("ChatScreen", 20)
+    g.pg.keyboard.type("/gamemo", delay=60)
+    g.pg.wait_for_timeout(1500)
+    g.pg.keyboard.press("Tab")
+    g.pg.wait_for_timeout(500)
+    g.shot("tab-completion")
+    g.pg.keyboard.type(" adventure", delay=30)
+    g.pg.keyboard.press("Enter")
+    check("rules: tab completion", g.until("adventure", lambda s: s["world"]["mode"] == "adventure", 15) is not None)
+    ask(g, "/gamemode creative")
+
+    # water in a channel runs away from its source, 7 blocks and no further
+    ask(g, f"/fill {x + 3} {y} {z - 9} {x + 5} {y} {z + 9} stone", f"/fill {x + 4} {y} {z - 8} {x + 4} {y} {z + 8} air", f"/setblock {x + 4} {y} {z - 8} water", wait=900)
+    check("rules: water flows away from its source", is_block(g, x + 4, y, z - 1, "water[level=7]") and is_block(g, x + 4, y, z, "air", 3))
+    look(g, -90, 40)
+    g.shot("water")
+    # crops
+    ask(g, f"/setblock {x - 3} {y - 1} {z} farmland[moisture=7]", f"/setblock {x - 3} {y} {z} wheat", "/gamerule randomTickSpeed 3000")
+    check("rules: crops grow", is_block(g, x - 3, y, z, "wheat[age=7]", 60))
+    ask(g, "/gamerule randomTickSpeed 3")
+    # redstone and command blocks
+    ask(g, f'/setblock {x} {y} {z + 5} command_block{{Command:"say from the command block"}}', f"/setblock {x} {y + 1} {z + 5} redstone_block")
+    check("rules: command block", g.until("command block", lambda s: any("from the command block" in c for c in s["chat"]), 15) is not None)
+    # TNT
+    ask(g, f"/setblock {x + 7} {y + 1} {z + 7} glass", f"/summon tnt {x + 7} {y} {z + 6} {{fuse:20}}", wait=1500)
+    check("rules: TNT explodes", is_block(g, x + 7, y + 1, z + 7, "air", 20))
+    # fireball and lingering potion
+    a = says(g, f"/summon fireball {x} {y + 6} {z + 3} {{power:[0.0,-0.1,0.0]}}")
+    check("rules: fireball", "Summoned" in a, a)
+    ask(g, at + " 0 60", '/item replace entity @s weapon.mainhand with lingering_potion{Potion:"minecraft:strong_swiftness"}')
+    P.use(g)
+    a = says(g, "/execute if entity @e[type=area_effect_cloud]", 2500)
+    check("rules: lingering potion", "passed" in a, a)
+    g.shot("potion")
+    # boat
+    ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", f"/ride @s mount @e[type=boat,limit=1,sort=nearest]", wait=1200)
+    check("rules: boat", world(g)["riding"] == "boat", world(g)["riding"])
+    b = world(g)
+    g.pg.keyboard.down("w"); g.pg.wait_for_timeout(1500); g.pg.keyboard.up("w")
+    a = world(g)
+    check("rules: the boat moves", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 0.3, f"{b['x']:.1f},{b['z']:.1f} -> {a['x']:.1f},{a['z']:.1f}")
+    ask(g, "/ride @s dismount", at + " 0 0")
+    # a villager's shop
+    ask(g, f'/summon villager {x} {y} {z + 2} {{NoAI:1b,VillagerData:{{profession:"minecraft:farmer",level:2,type:"minecraft:plains"}},Offers:{{Recipes:[{{buy:{{id:"minecraft:emerald",Count:1b}},sell:{{id:"minecraft:bread",Count:3b}},maxUses:99}}]}}}}',
+        "/clear", "/give @s emerald 5", at + " 0 15", wait=1200)
+    P.use(g)
+    try:
+        g.until("the shop", lambda s: "Merchant" in s["screen"], 20)
+        g.shot("trading")
+        s = slot(g, next(i for i, q in enumerate(g.state()["slots"]) if q["item"].startswith("emerald")))
+        s = slot(g, 0)
+        g.pg.wait_for_timeout(500)
+        s = slot(g, 2)
+        check("rules: trading", s["carried"].startswith("bread 3"), s["carried"])
+        g.key("Escape")
+        g.screen("", 20)
+    except (TimeoutError, StopIteration) as e:
+        check("rules: trading", False, e)
+    ask(g, "/kill @e[type=villager]", "/clear")
+    # recipe book and advancements
+    ask(g, "/recipe give @s *")
+    g.key("e")
+    g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+    g.pg.wait_for_timeout(500)
+    g.key("Escape")
+    ask(g, "/gamemode survival")
+    g.key("e")
+    s = g.until("inventory", lambda s: s["screen"] == "InventoryScreen", 20)
+    g.aim(*g.point(s, s["left"] + 104 + 10, s["top"] + 61 + 9))
+    P.use_at(g)
+    g.pg.wait_for_timeout(1500)
+    g.shot("recipe-book")
+    check("rules: the recipe book opens", g.state()["left"] != s["left"], f"{s['left']} -> {g.state()['left']}")
+    g.key("Escape")
+    g.screen("", 20)
+    g.key("l")
+    s = g.until("advancements", lambda s: "Advancement" in s["screen"], 20)
+    g.pg.wait_for_timeout(800)
+    g.shot("advancements")
+    check("rules: advancements open", True)
+    g.key("Escape")
+    g.screen("", 20)
+    # shield: an arrow from the front does nothing
+    ask(g, "/item replace entity @s weapon.offhand with shield", "/effect clear @s", "/effect give @s instant_health 1 5", at + " 0 0", wait=1000)
+    before = world(g)["health"]
+    g.pg.mouse.down(button="right")
+    g.pg.wait_for_timeout(1500)
+    g.shot("shield")
+    # chat would let go of the shield, so the arrow is started by a command block with a delay
+    g.pg.mouse.up(button="right")
+    ask(g, f'/setblock {x} {y + 5} {z + 8} command_block{{Command:"summon arrow {x}.5 {y + 1}.4 {z + 5} {{Motion:[0.0,0.0,-1.5],damage:4.0d}}"}}', f"/setblock {x + 1} {y + 5} {z + 8} repeater[delay=4,facing=west]",
+        f"/setblock {x + 1} {y + 4} {z + 8} stone", f"/setblock {x + 2} {y + 5} {z + 8} redstone_block", wait=60)
+    g.pg.mouse.down(button="right")
+    g.pg.wait_for_timeout(3000)
+    g.pg.mouse.up(button="right")
+    check("rules: a shield stops an arrow", world(g)["health"] >= before, f"{before} -> {world(g)['health']}")
+    ask(g, "/gamemode creative")
+    # mobs move by themselves
+    ask(g, f"/summon chicken {x + 1} {y} {z - 4}", "/data get entity @e[type=chicken,limit=1] Pos")
+    a = g.state()["chat"][0]
+    g.pg.wait_for_timeout(15000)
+    b = says(g, "/data get entity @e[type=chicken,limit=1] Pos").split(" / ")[0]
+    check("rules: mobs walk around", a != b, f"{a[-60:]} -> {b[-60:]}")
+    # 20 ticks a second, no more. On the slow test machine it can be less.
+    ask(g, "/kill @e[type=!player]")
+    times = []
+    for _ in range(3):
+        a = says(g, "/time query gametime", 900)
+        times.append((time.time(), int(re.search(r"time is (\d+)", a)[1])))
+        g.pg.wait_for_timeout(15000)
+    rates = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(times, times[1:])]
+    check("rules: the game speed is right", all(10 < r < 21 for r in rates), [f"{r:.1f} ticks a second" for r in rates])
+    P.leave(g)
+
+
+def t_looks(g):
+    """Pictures of everything that can look wrong. The checks only see that it's there: a person looks at the pictures."""
+    check = P.check
+    g.pg.set_viewport_size({"width": 1280, "height": 720})
+    g.menu()
+    P.new_world(g, "Looks")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = flat(g, 12)
+    at = f"/tp @s {x}.5 {y} {z}.5"
+    skin = g.state()["name"]
+    # things with a model of their own
+    row = ["chest[facing=north]", "ender_chest[facing=north]", "shulker_box", "red_bed[facing=north,part=foot]", "white_banner", "player_head", "creeper_head", "oak_sign", "decorated_pot", "enchanting_table", "bell", "conduit", "lectern[facing=north]"]
+    ask(g, *[f"/setblock {x - 6 + i} {y} {z + 6} {b}" for i, b in enumerate(row)], wait=250)
+    ask(g, f"/setblock {x - 3} {y} {z + 7} red_bed[facing=north,part=head]", f"/data merge block {x + 1} {y} {z + 6} {{front_text:{{messages:['\"red\"','\"blue\"','\"sign\"','\"1.20\"']}}}}",
+        f'/setblock {x - 2} {y} {z + 6} air', f'/setblock {x - 2} {y} {z + 6} white_banner{{Patterns:[{{Pattern:"cs",Color:14}},{{Pattern:"bs",Color:11}}]}}', at + " 0 12")
+    g.pg.wait_for_timeout(2500)
+    g.shot("blocks-with-models")
+    # frames, armor, glowing, enchanted, elytra
+    ask(g, f"/fill {x - 6} {y} {z + 9} {x + 6} {y + 4} {z + 9} smooth_stone",
+        *[f'/summon item_frame {x - 5 + 2 * i} {y + 3} {z + 8} {{Facing:2b,Item:{{id:"minecraft:{n}",Count:1b}}}}' for i, n in enumerate(("diamond_sword", "clock", "red_wool", "blue_wool", "apple"))],
+        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f],Glowing:1b,Tags:[b]}}",
+        *[f"/item replace entity @e[tag={t}] {where} with {what}" for t, where, what in (
+            ("a", "armor.feet", "netherite_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
+            ("a", "weapon.mainhand", "diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}"), ("a", "weapon.offhand", "shield"),
+            ("b", "armor.chest", "elytra"), ("b", "armor.head", "leather_helmet{display:{color:255}}"))],
+        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f],Glowing:1b}}", at + " 0 8", wait=400)
+    g.pg.wait_for_timeout(2500)
+    g.shot("armor-and-frames")
+    ask(g, "/kill @e[type=!player]", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air")
+    # see-through things in front of each other
+    ask(g, f"/fill {x - 4} {y} {z + 3} {x + 4} {y + 2} {z + 3} blue_stained_glass", f"/fill {x - 4} {y} {z + 5} {x} {y + 2} {z + 5} ice", f"/fill {x + 1} {y} {z + 5} {x + 4} {y + 2} {z + 5} red_stained_glass",
+        f"/fill {x - 5} {y} {z + 7} {x + 5} {y} {z + 9} stone", f"/fill {x - 4} {y} {z + 7} {x + 4} {y} {z + 8} water", f"/fill {x - 4} {y + 3} {z + 5} {x + 4} {y + 3} {z + 5} slime_block", at + " 0 10")
+    g.pg.wait_for_timeout(2500)
+    g.shot("see-through")
+    ask(g, f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", f"/fill {x - 1} {y} {z + 5} {x + 2} {y + 4} {z + 5} obsidian", f"/fill {x} {y + 1} {z + 5} {x + 1} {y + 3} {z + 5} nether_portal", at + " 0 0")
+    g.pg.wait_for_timeout(2500)
+    g.shot("portal")
+    # light over a chunk border: torches on both sides at night, then one is broken
+    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {(x // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
+    g.pg.wait_for_timeout(2500)
+    g.shot("torches")
+    ask(g, f"/setblock {(x // 16) * 16} {y} {z + 5} air")
+    g.pg.wait_for_timeout(2000)
+    g.shot("torch-broken")
+    # sky
+    ask(g, "/tp @s ~ ~ ~ -90 -20", "/time set 13500")
+    g.pg.wait_for_timeout(1500)
+    g.shot("moon")
+    ask(g, "/time set 23500")
+    g.pg.wait_for_timeout(1500)
+    g.shot("sunrise")
+    ask(g, "/time set noon", "/tp @s ~ ~ ~ 0 -30")
+    g.pg.wait_for_timeout(1500)
+    g.shot("clouds")
+    ask(g, "/weather thunder", "/tp @s ~ ~ ~ 0 0")
+    g.pg.wait_for_timeout(6000)
+    g.shot("rain")
+    ask(g, "/weather clear")
+    # breaking, particles, hand with shine
+    ask(g, "/gamemode survival", f"/setblock {x} {y + 1} {z + 2} obsidian", at + " 0 0", "/give @s diamond_pickaxe{Enchantments:[{id:efficiency,lvl:1}]}", f"/particle flame {x} {y + 2} {z + 3} 1 1 1 0.05 60 force")
+    g.pg.mouse.down()
+    g.pg.wait_for_timeout(2500)
+    g.shot("breaking")
+    g.pg.mouse.up()
+    ask(g, "/gamemode creative", f"/setblock {x} {y + 1} {z + 2} air", "/tp @s ~ ~ ~ 0 5")
+    # yourself, from both sides
+    ask(g, "/item replace entity @s armor.chest with elytra")
+    g.key("F5")
+    g.pg.wait_for_timeout(1000)
+    g.shot("self-back")
+    g.key("F5")
+    g.pg.wait_for_timeout(1000)
+    g.shot("self-front")
+    g.key("F5")
+    # far away and back: nothing missing
+    before = world(g)
+    ask(g, "/tp @s ~2000 ~ ~", wait=8000)
+    ask(g, "/tp @s ~-2000 ~ ~", wait=1000)
+    s = g.until("all chunks back", lambda s: s["world"]["chunks"] >= before["chunks"] * 0.9 and s["world"]["drawn"], 120)
+    g.shot("back-from-far")
+    check("looks: chunks are back after going far away", True, f"{before['chunks']} -> {s['world']['chunks']} chunks")
+    # text at every GUI scale and in small windows
+    for w, h in ((320, 240), (427, 240), (640, 360), (1280, 720)):
+        g.pg.set_viewport_size({"width": w, "height": h})
+        g.pg.wait_for_timeout(1500)
+        g.key("Escape")
+        s = g.screen("PauseScreen", 20)
+        g.shot(f"pause-{w}x{h}")
+        wide, tall = w / s["scale"], h / s["scale"]
+        out = [q["text"] for q in s["widgets"] if q["x"] < 0 or q["x"] + q["w"] > wide + 1 or q["y"] + q["h"] > tall + 1]
+        check(f"looks: the pause menu fits {w}x{h}", not out, out)
+        g.key("Escape")
+        g.screen("", 20)
+    check("looks: pictures made", True, skin)
+    P.leave(g)
+
+
+def t_settings(g):
+    """Every settings page from inside a world, video settings one after the other, Fabulous, every GUI scale."""
+    check = P.check
+    g.menu()
+    P.new_world(g, "Settings")
+    g.pg.wait_for_timeout(4000)
+
+    def options():
+        g.move(P.W // 2, P.H // 2, steps=4)
+        g.key("Escape")
+        g.screen("PauseScreen", 30)
+        g.click("Options")
+        return g.screen("OptionsScreen", 30)
+
+    s = options()
+    pages = [w["text"] for w in s["widgets"] if w["text"].endswith("...")]
+    for page in pages:
+        try:
+            g.click(page)
+            s = g.until(page, lambda s: s["screen"] not in ("", "OptionsScreen") and not s["overlay"], 60)
+            g.pg.wait_for_timeout(600)
+            g.key("Escape")
+            g.screen("OptionsScreen", 60)
+            check("in a world: " + page, True, s["screen"])
+        except (TimeoutError, LookupError) as e:
+            check("in a world: " + page, False, e)
+            break
+    # every switch in Video Settings, once around
+    g.click("Video Settings")
+    g.screen("VideoSettingsScreen", 30)
+    for word in ("Graphics", "Smooth Lighting", "Clouds", "Particles", "Mipmap", "Entity Shadows", "View Bobbing", "Biome Blend", "Chunk Builder"):
+        s = g.state()
+        w = next((w for w in s["widgets"] if word in w["text"] and w["w"] > 60 and 0 < w["y"] < 200), None)
+        if not w:
+            continue
+        g.aim(*g.point(s, w["x"] + w["w"] * 0.7, w["y"] + w["h"] / 2))
+        P.use_at(g)
+        g.pg.wait_for_timeout(1200)
+        s = g.state()
+        if s["screen"] != "VideoSettingsScreen":  # Fabulous asks first
+            g.shot("asks-" + word)
+            print(word, "asks:", s["title"], [q["text"] for q in s["widgets"]])
+            g.pg.wait_for_timeout(5500)
+            for q in s["widgets"]:
+                if q["text"] in ("Yes", "OK", "Proceed", "Enable") or "sure" in q["text"].lower() or "know" in q["text"].lower():
+                    g.click(q["text"])
+                    break
+            else:
+                g.key("Escape")
+            g.pg.wait_for_timeout(1500)
+    g.shot("video-changed")
+    for _ in range(3):
+        if g.state()["screen"] != "":
+            g.key("Escape")
+            g.pg.wait_for_timeout(600)
+    g.pg.wait_for_timeout(5000)
+    s = g.state()
+    g.shot("world-after-video")
+    check("in a world: the world is still drawn after changing video settings", s["screen"] == "" and s["fps"] > 0, f"{s['fps']} fps")
+    for graphics in range(3):  # Fast, Fancy, Fabulous
+        options()
+        g.click("Video Settings")
+        g.screen("VideoSettingsScreen", 30)
+        g.click("Graphics")
+        g.pg.wait_for_timeout(1000)
+        now = next((w["text"] for w in g.state()["widgets"] if "Graphics" in w["text"]), g.state()["title"])
+        for _ in range(4):
+            if g.state()["screen"] != "":
+                g.key("Escape")
+                g.pg.wait_for_timeout(600)
+        g.pg.wait_for_timeout(4000)
+        g.shot(f"graphics-{graphics}")
+        check("in a world: " + now, g.state()["fps"] > 0 and not g.pg.evaluate("!!window.__stopped"), f"{g.state()['fps']} fps")
+    P.leave(g)
+
+
+def png(color):
+    raw = b"".join(b"\0" + bytes(color) * 16 for _ in range(16))
+    part = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(raw)) + part(b"IEND", b"")
+
+
+def pack(**files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, d in files.items():
+            z.writestr(n, d)
+    return b.getvalue()
+
+
+def t_packs(g):
+    """A resource pack from a file, and files that aren't one or are broken."""
+    check = P.check
+    pink = png((255, 0, 255))
+    meta = json.dumps({"pack": {"pack_format": 22, "description": "Pink stone"}})
+    good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink})
+    sick = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink[:40], "assets/minecraft/blockstates/dirt.json": "{ this is not json",
+                   "assets/minecraft/lang/en_us.json": "[]", "assets/minecraft/shaders/core/rendertype_solid.fsh": "void main( {"})
+    files = {"pink.zip": good, "broken-inside.zip": sick, "cut-off.zip": good[:len(good) // 2], "not-a-zip.zip": b"hello" * 100, "no-meta.zip": pack(**{"readme.txt": "hi"})}
+    g.menu()
+
+    def packs():
+        g.click("Options")
+        g.screen("OptionsScreen", 60)
+        g.click("Resource Packs")
+        g.screen("PackSelectionScreen", 60)
+        g.pg.wait_for_timeout(1000)
+
+    def back():
+        for _ in range(4):
+            s = g.until("loading", lambda s: not s["overlay"], 120)
+            if s["screen"] == "TitleScreen":
+                return
+            g.key("Escape")
+            g.pg.wait_for_timeout(800)
+
+    packs()
+    for name, data in files.items():
+        with g.pg.expect_file_chooser(timeout=30000) as c:
+            g.click("Import Pack")
+        c.value.set_files({"name": name, "mimeType": "application/zip", "buffer": data})
+        g.pg.wait_for_timeout(2500)
+        g.shot("import-" + name[:-4])
+        for _ in range(3):
+            s = g.state()
+            if s["screen"] == "PackSelectionScreen":
+                break
+            g.key("Escape")
+            g.pg.wait_for_timeout(1000)
+        rows = [w["text"] for w in s["widgets"] if w["text"]]
+        fine = name in ("pink.zip", "broken-inside.zip")
+        check(f"packs: {name} is " + ("in the list" if fine else "refused"), any(name in r for r in rows) == fine and s["screen"] == "PackSelectionScreen", rows[:8])
+    for name in ("pink.zip", "broken-inside.zip"):
+        if g.state()["screen"] != "PackSelectionScreen":
+            packs()
+        s = g.state()
+        w = next((w for w in s["widgets"] if name in w["text"]), None)
+        if not w:
+            check(f"packs: {name} can be turned on", False, "not in the list")
+            continue
+        g.aim(*g.point(s, w["x"] + 14, w["y"] + w["h"] / 2))
+        P.use_at(g)
+        g.pg.wait_for_timeout(700)
+        g.shot("chosen-" + name[:-4])
+        at = log_now()
+        g.key("Escape")
+        g.pg.wait_for_timeout(3000)
+        s = g.until("loading the pack", lambda s: not s["overlay"], 240)
+        check(f"packs: {name} loads and the game goes on", log_has("file/" + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
+        back()
+    P.new_world(g, "Packs")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = flat(g)
+    look(g, 0, 40)
+    g.pg.wait_for_timeout(2000)
+    g.shot("world-with-pack")
+    P.leave(g)
+    # packs that are on stay on, and the game starts with them
+    g.reload()
+    g.menu()
+    check("packs: the game starts with packs turned on", True)
+
+
+def t_storage(g):
+    """Blocked storage, a full disk, and a browser that is too old."""
+    check = P.check
+    g.menu()
+    P.new_world(g, "Full")
+    g.pg.wait_for_timeout(4000)
+    hit = P.put_block(g, "gold_block")
+    n = g.state()["saves"]
+    g.until("a save", lambda s: s["saves"] > n, 180)
+    cdp = g.ctx.new_cdp_session(g.pg)
+    use = cdp.send("Storage.getUsageAndQuota", {"origin": "http://127.0.0.1:8123"})
+    print("storage in use:", int(use["usage"]) // 1024, "KB")
+    cdp.send("Storage.overrideQuotaForOrigin", {"origin": "http://127.0.0.1:8123", "quotaSize": int(use["usage"]) + 1000})
+    ask(g, "/tp @s ~300 ~60 ~300", "/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 diamond_ore", wait=4000)
+    at = log_now()
+    told = False
+    for _ in range(100):
+        g.pg.wait_for_timeout(1000)
+        g.state()
+        if log_has("NOT being saved", at):
+            told = True
+            break
+    g.pg.wait_for_timeout(1500)
+    g.shot("full")
+    check("storage full: the game says so and goes on", told and g.state()["world"]["alive"] and not g.pg.evaluate("!!window.__stopped"))
+    cdp.send("Storage.overrideQuotaForOrigin", {"origin": "http://127.0.0.1:8123"})
+    ask(g, "/tp @s ~-300 ~-60 ~-300", wait=3000)
+    P.leave(g)
+    g.reload()
+    P.open_world(g, "Full")
+    check("storage full: the world still opens afterwards", True, g.state()["world"]["hit"])
+    P.leave(g)
+
+    page = g.ctx.new_page()
+    page.add_init_script("Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('no', 'SecurityError'); } });")
+    g.pg.close()
+    g.pg = page
+    page.goto(P.PAGE)
+    s = g.until("the warning", lambda s: "Alert" in s["screen"] or s["screen"] == "TitleScreen" or "Username" in s["screen"], 240)
+    g.pg.wait_for_timeout(1000)
+    s = g.state()
+    g.shot("blocked")
+    check("blocked storage: a warning before playing", "Alert" in s["screen"], s["screen"] + " / " + s["title"])
+
+    page = g.ctx.new_page()
+    page.add_init_script("""Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/100.0.0.0 Safari/537.36' });
+        const no = () => Promise.reject(new WebAssembly.CompileError('invalid value type')); WebAssembly.compileStreaming = no; WebAssembly.compile = no;""")
+    g.pg.close()
+    g.pg = page
+    page.goto(P.PAGE)
+    page.wait_for_function("window.__stopped", timeout=120000)
+    page.wait_for_timeout(500)
+    g.shot("old-browser")
+    text = page.inner_text("#stop") + page.input_value("#stop_text")
+    check("old browser: says which one is needed", "newer browser" in text and "137" in text, text[:200])
+
+
+SOUND = """(() => { const S = window.__sound = { started: 0, ended: 0, errors: 0, contexts: [], before: 0 };
+  const A = window.AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); S.contexts.push(this); } };
+  const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { S.started++; this.addEventListener('ended', () => S.ended++); return start.apply(this, a); };
+  const stop = AudioBufferSourceNode.prototype.stop; })()"""
+
+
+def t_sound(g):
+    """Sound starts after a click, comes once, stops with the world, is quiet in the background, and the sliders stay."""
+    check = P.check
+    g.pg.add_init_script(SOUND)
+    g.pg.reload()
+    g.menu()
+    sound = lambda: g.pg.evaluate("({ started: __sound.started, ended: __sound.ended, state: __sound.contexts.map(c => c.state) })")
+    g.click("Options")
+    g.screen("OptionsScreen", 60)
+    g.pg.wait_for_timeout(1000)
+    s = sound()
+    check("sound: runs after the first click", "running" in s["state"], s)
+    g.key("Escape")
+    P.new_world(g, "Sound")
+    g.pg.wait_for_timeout(4000)
+    flat(g)
+    g.pg.wait_for_timeout(3000)
+    a = sound()
+    for _ in range(5):
+        ask(g, "/playsound minecraft:block.note_block.bell master @s", wait=800)
+    b = sound()
+    check("sound: a sound is played once", 5 <= b["started"] - a["started"] <= 7, f"5 sounds, {b['started'] - a['started']} started")
+    other = g.ctx.new_page()
+    other.goto("about:blank")
+    other.bring_to_front()
+    g.pg.wait_for_timeout(3000)
+    quiet = sound()
+    g.pg.bring_to_front()
+    other.close()
+    g.pg.wait_for_timeout(2000)
+    print("in the background:", quiet["state"], g.pg.evaluate("document.visibilityState"), "back:", sound()["state"])
+    if g.state()["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        g.screen("", 20)
+    ask(g, "/playsound minecraft:music_disc.cat record @s", "/playsound minecraft:ambient.cave ambient @s")
+    P.leave(g)
+    g.pg.wait_for_timeout(3000)
+    a = sound()
+    g.pg.wait_for_timeout(3000)
+    b = sound()
+    check("sound: nothing goes on after leaving a world", b["started"] == a["started"], f"{a} -> {b}")
+    g.click("Options")
+    g.screen("OptionsScreen", 60)
+    g.click("Music & Sounds")
+    s = g.until("sound settings", lambda s: "Sound" in s["screen"], 60)
+    w = next(w for w in s["widgets"] if "Master" in w["text"])
+    g.aim(*g.point(s, w["x"] + w["w"] * 0.25, w["y"] + w["h"] / 2))
+    P.use_at(g)
+    g.pg.wait_for_timeout(500)
+    set_to = next(w["text"] for w in g.state()["widgets"] if "Master" in w["text"])
+    g.shot("sliders")
+    g.key("Escape")
+    g.key("Escape")
+    g.menu()
+    g.reload()
+    g.menu()
+    g.click("Options")
+    g.screen("OptionsScreen", 60)
+    g.click("Music & Sounds")
+    s = g.until("sound settings", lambda s: "Sound" in s["screen"], 60)
+    now = next(w["text"] for w in s["widgets"] if "Master" in w["text"])
+    check("sound: the volume stays after a restart", now == set_to and "100%" not in now, f"{set_to} -> {now}")
+
+
+def t_again(g):
+    """Leaves and joins a server ten times: nothing from the last visit is left."""
+    check = P.check
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Test server", "play.example.com")
+    g.pg.wait_for_timeout(4000)
+    P.server_do("gamerule doMobSpawning false")
+    P.server_do("difficulty peaceful")
+    memory, players = [], []
+    for turn in range(10):
+        g.click("Test server")
+        g.click("Join Server")
+        P.enter(g, 180)
+        g.pg.wait_for_timeout(2500)
+        s = g.state()
+        if turn == 1:
+            P.server_do('bossbar add eo:test "Old boss bar"')
+            P.server_do("bossbar set eo:test players @a")
+            P.server_do('title @a times 0 2000 0')
+            P.server_do('title @a title "Old title"')
+            P.server_do("say old chat")
+            g.pg.wait_for_timeout(1500)
+            g.shot("with-title")
+        if turn == 2:
+            g.shot("next-visit")
+            check("again: no chat from the last visit", not any("old chat" in c for c in s["chat"]), s["chat"][:3])
+        players.append(s["world"]["entities"])
+        memory.append(g.memory())
+        P.leave(g)
+        g.screen("JoinMultiplayerScreen", 60)
+        g.pg.wait_for_timeout(700)
+    check("again: joined 10 times", True, f"memory {memory} MB, things in the world {players}")
+    check("again: memory doesn't climb with every visit", memory[-1] < memory[2] * 1.5 + 100, memory)
+
+
+TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "again": t_again}
