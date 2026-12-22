@@ -65,7 +65,7 @@ public class IndexedDBFilesystem implements IEaglerFilesystem {
 	}
 
 	static IEaglerFilesystem createFilesystemRaw(String dbName) {
-		String filesystemDB = "_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_" + dbName;
+		String filesystemDB = "_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_20_4_" + dbName;
 		DatabaseOpen dbOpen = AsyncHandlers.openDB(filesystemDB);
 
 		if(dbOpen.failedLocked) {
