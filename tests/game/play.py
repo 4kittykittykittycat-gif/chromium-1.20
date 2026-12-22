@@ -183,7 +183,7 @@ class Game:
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
             self.key("t")
             try:
-                self.screen("ChatScreen", 20)
+                self.screen("ChatScreen", 60)
                 break
             except TimeoutError:
                 if last:

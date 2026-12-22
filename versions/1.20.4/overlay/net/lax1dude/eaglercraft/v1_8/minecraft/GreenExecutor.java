@@ -60,7 +60,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 		}
 		long until = EagRuntime.steadyTimeMillis() + 2L;
 		do {
-			Thread.yield();
+			turn();
 			round++;
 			turns++;
 		} while (busy > 0 && !news.getAsBoolean() && EagRuntime.steadyTimeMillis() < until);
@@ -85,10 +85,19 @@ public final class GreenExecutor extends AbstractExecutorService {
 		t.start();
 	}
 
+	/** Lets everybody else go first: other threads, and what the browser has for us, like files. (Thread.yield does nothing here.) */
+	private static void turn() {
+		try {
+			Thread.sleep(0L);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	/** Only one of our threads works between two turns of the thread that waits, or a world's tick waits for all of them. */
 	private static void takeTurn() {
 		for (int i = 0; i < 3 && workedIn == round; i++) {
-			Thread.yield();
+			turn();
 		}
 		workedIn = round;
 	}
@@ -116,7 +125,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 			done++;
 			worked += EagRuntime.steadyTimeMillis() - from; // with what it waited for
 			if (EagRuntime.steadyTimeMillis() >= until) {
-				Thread.yield();
+				turn();
 				takeTurn();
 				until = EagRuntime.steadyTimeMillis() + sliceMillis;
 			}
