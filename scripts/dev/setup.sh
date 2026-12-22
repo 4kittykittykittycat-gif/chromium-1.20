@@ -7,6 +7,6 @@ python3 -I scripts/prepare_game.py "$V" "$W/cache" "$W/game" 2>&1 | grep -vE '^W
 M=https://repo1.maven.org/maven2
 for x in com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2 org/teavm/teavm-jso/0.13.1/teavm-jso-0.13.1 org/teavm/teavm-jso-apis/0.13.1/teavm-jso-apis-0.13.1 \
   org/teavm/teavm-interop/0.13.1/teavm-interop-0.13.1 org/jcraft/jorbis/0.0.17/jorbis-0.0.17 ca/weblite/java-objc-bridge/1.1/java-objc-bridge-1.1; do
-  f="$W/cache/dl/libs/${x##*/}.jar"; [ -s "$f" ] || curl -fsSL -o "$f" "$M/$x.jar"
+  f="$W/cache/dl/libs/${x##*/}.jar"; [ -s "$f" ] || curl -fsSL --retry 6 --retry-delay 10 -o "$f" "$M/$x.jar"
 done
 echo "ready: $W"

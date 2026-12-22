@@ -1,0 +1,7 @@
+--- a/net/minecraft/world/level/storage/PrimaryLevelData.java
++++ b/net/minecraft/world/level/storage/PrimaryLevelData.java
+@@ -179,3 +179,3 @@
+ 		return new PrimaryLevelData(
+-			CompoundTag.CODEC.parse(v0.get("Player").orElseEmptyMap()).result().orElse(null),
++			CompoundTag.CODEC.parse(v0.get("Player").orElseEmptyMap()).result().filter(v6 -> !v6.isEmpty()).orElse(null),
+ 			v0.get("WasModded").asBoolean(false),
