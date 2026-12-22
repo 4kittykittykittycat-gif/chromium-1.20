@@ -1,5 +1,6 @@
 package eaglercraftonline;
 
+import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WebLink;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
@@ -32,7 +33,7 @@ public final class EaglercraftOnline {
 	public static void frame() {
 		if (!listening) {
 			listening = true;
-			listen(WorldClient::hidden, () -> WorldClient.order("save"));
+			listen(WorldClient::hidden, () -> WorldClient.order("save"), () -> PlatformRuntime.showContextLostScreen(""));
 		}
 		Minecraft mc = Minecraft.getInstance();
 		if (asks != (mc.level != null)) {
@@ -60,11 +61,13 @@ public final class EaglercraftOnline {
 		void now();
 	}
 
-	@JSBody(params = {"hidden", "leaving"}, script = "document.addEventListener('visibilitychange', function() { hidden(document.visibilityState === 'hidden'); });"
+	@JSBody(params = {"hidden", "leaving", "lost"}, script = "window.__eoLeaving = leaving;"
+		+ "var c = document.querySelector('canvas._eaglercraftX_canvas_element'); if (c) c.addEventListener('webglcontextlost', function() { if (!window.__stopped) lost(); });"
+		+ "document.addEventListener('visibilitychange', function() { hidden(document.visibilityState === 'hidden'); });"
 		+ "window.addEventListener('pagehide', function() { hidden(true); });"
 		+ "window.addEventListener('pageshow', function(e) { if (e.persisted) hidden(false); });"
 		+ "window.addEventListener('beforeunload', function(e) { if (window.__eoInWorld) { leaving(); e.preventDefault(); e.returnValue = ''; } });")
-	private static native void listen(Hidden hidden, Leaving leaving);
+	private static native void listen(Hidden hidden, Leaving leaving, Leaving lost);
 
 	/** The browser asks "Leave site?" while in a world or on a server. */
 	@JSBody(params = "on", script = "window.__eoInWorld = on;")

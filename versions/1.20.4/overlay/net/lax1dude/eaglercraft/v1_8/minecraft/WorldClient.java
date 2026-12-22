@@ -192,6 +192,13 @@ public final class WorldClient {
 		}
 	}
 
+	/** The page has crashed. The world's thread is fine and can still save. */
+	public static void stopAfterCrash() {
+		if (active && !stopped) {
+			order("stop");
+		}
+	}
+
 	/** Stops the world and waits until everything is saved. Keeps drawing meanwhile. */
 	public static void finish(Runnable frame) {
 		if (!active) {
