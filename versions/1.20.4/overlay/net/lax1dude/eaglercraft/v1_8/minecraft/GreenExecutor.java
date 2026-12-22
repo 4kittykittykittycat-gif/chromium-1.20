@@ -19,8 +19,9 @@ import org.slf4j.LoggerFactory;
 public final class GreenExecutor extends AbstractExecutorService {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("GreenExecutor");
-	/** How long tasks may run before the page gets a turn. Longer while a loading screen is up. */
+	/** How long all tasks together may run before the page gets a turn. Shorter while playing (EaglercraftOnline.frame). */
 	public static volatile int sliceMillis = 12;
+	private static long turnEnds;
 
 	private final String name;
 	private final int maxThreads;
@@ -53,7 +54,6 @@ public final class GreenExecutor extends AbstractExecutorService {
 	}
 
 	private void drain() {
-		long until = EagRuntime.steadyTimeMillis() + sliceMillis;
 		while (true) {
 			Runnable task;
 			synchronized (this.tasks) {
@@ -69,9 +69,12 @@ public final class GreenExecutor extends AbstractExecutorService {
 			} catch (Throwable t) {
 				LOGGER.error("Task failed on {}", this.name, t);
 			}
-			if (EagRuntime.steadyTimeMillis() >= until) {
+			if (EagRuntime.steadyTimeMillis() >= turnEnds) {
 				EagUtils.sleep(0);
-				until = EagRuntime.steadyTimeMillis() + sliceMillis;
+				long now = EagRuntime.steadyTimeMillis();
+				if (now >= turnEnds) {
+					turnEnds = now + sliceMillis;
+				}
 			}
 		}
 	}

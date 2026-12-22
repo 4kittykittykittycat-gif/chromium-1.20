@@ -177,7 +177,10 @@ class Profile:
         self.at = time.time()
 
     def stop(self):
-        p = self.cdp.send("Profiler.stop")["profile"]
+        self.write(self.cdp.send("Profiler.stop")["profile"], self.name, self.at)
+
+    @staticmethod
+    def write(p, title, at):
         nodes = {n["id"]: n for n in p["nodes"]}
         parent = {c: n["id"] for n in p["nodes"] for c in n.get("children", ())}
         self_time, total = {}, {}
@@ -193,12 +196,54 @@ class Profile:
                 node = parent.get(node)
         whole = sum(p["timeDeltas"]) or 1
         with open(OUT / "profile.txt", "a") as f:
-            f.write(f"==== {self.name}, {time.time() - self.at:.0f} s\n-- itself\n")
+            f.write(f"==== {title}, {time.time() - at:.0f} s\n-- itself\n")
             for n, us in sorted(self_time.items(), key=lambda x: -x[1])[:60]:
                 f.write(f"{us * 100 / whole:6.2f}%  {n[:170]}\n")
             f.write("-- with everything it calls\n")
             for n, us in sorted(total.items(), key=lambda x: -x[1])[:140]:
                 f.write(f"{us * 100 / whole:6.2f}%  {n[:170]}\n")
+
+
+class WorldProfile:
+    """The same for the thread the world runs in. Start it before a world is opened."""
+
+    def __init__(self, g, name):
+        self.name, self.at, self.n, self.to, self.answers = name, time.time(), 0, None, {}
+        self.g, self.cdp = g, g.ctx.new_cdp_session(g.pg)
+        self.cdp.on("Target.attachedToTarget", self.attached)
+        self.cdp.on("Target.receivedMessageFromTarget", self.received)
+        self.cdp.send("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": False})
+
+    def attached(self, e):
+        if e["targetInfo"]["type"] == "worker":
+            self.to = e["sessionId"]
+            for m, p in (("Profiler.enable", {}), ("Profiler.setSamplingInterval", {"interval": 2000}), ("Profiler.start", {})):
+                self.ask(m, p)
+
+    def ask(self, method, params):
+        self.n += 1
+        self.cdp.send("Target.sendMessageToTarget", {"sessionId": self.to, "message": json.dumps({"id": self.n, "method": method, "params": params})})
+        return self.n
+
+    def received(self, e):
+        m = json.loads(e["message"])
+        if "id" in m:
+            self.answers[m["id"]] = m
+
+    def stop(self):
+        if not self.to:
+            print("the world's thread was not measured")
+            return
+        n = self.ask("Profiler.stop", {})
+        end = time.time() + 60
+        while n not in self.answers and time.time() < end:
+            self.g.pg.wait_for_timeout(200)
+        m = self.answers.get(n, {})
+        if "result" in m:
+            Profile.write(m["result"]["profile"], self.name, self.at)
+        else:
+            print("no profile of the world's thread:", str(m)[:200])
+        self.ask("Profiler.start", {})
 
 
 def new_world(g, name, creative=True):
@@ -217,12 +262,17 @@ def new_world(g, name, creative=True):
     s = g.state()
     check("world name typed", any(w["text"] == name for w in s["widgets"] if "EditBox" in w["type"]), name)
     start = time.time()
+    w = None
+    try:
+        w = WorldProfile(g, "WORLD THREAD, making a world")
+    except Exception as e:
+        print("not measured:", e)
     g.click("Create New World", "Button")
-    p = Profile(g, "making a world")
     try:
         enter(g)
     finally:
-        p.stop()
+        if w:
+            w.stop()
     check("new world opens", True, f"{time.time() - start:.0f} s")
 
 

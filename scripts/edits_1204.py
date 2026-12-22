@@ -715,3 +715,7 @@ edit("net/minecraft/client/gui/screens/OptionsScreen",
 edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("		v3.add(v2.realmsNotifications());\n", ""))
 edit("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", # for tests, which click on slots
      ("	protected int leftPos;", "	public int leftPos;"), ("	protected int topPos;", "	public int topPos;"))
+edit("net/minecraft/world/level/storage/PrimaryLevelData", # a world nobody has played in yet: no player is not a player at 0, 0, 0
+     ("CompoundTag.CODEC.parse(v0.get(\"Player\").orElseEmptyMap()).result().orElse(null)", "CompoundTag.CODEC.parse(v0.get(\"Player\").orElseEmptyMap()).result().filter(v6 -> !v6.isEmpty()).orElse(null)"))
+edit("com/mojang/blaze3d/platform/GlStateManager", # a workaround for old Linux drivers: four more calls for every buffer that is deleted
+     ("ON_LINUX = Util.getPlatform() == Util.OS.LINUX;", "ON_LINUX = false;"))

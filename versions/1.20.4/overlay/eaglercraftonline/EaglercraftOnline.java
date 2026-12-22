@@ -1,6 +1,7 @@
 package eaglercraftonline;
 
 import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
+import net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WebLink;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
@@ -60,6 +61,7 @@ public final class EaglercraftOnline {
 			}
 		}
 		mc.noRender = !pageVisible(); // nobody can see it
+		GreenExecutor.sliceMillis = mc.level != null && mc.screen == null ? 5 : 12; // smooth while playing, fast while loading
 		RealmHost.frame(); // realm guests
 		WebLink.pumpAll(); // packets from servers and guests
 		if (testAsks()) {

@@ -58,6 +58,10 @@ public class GLCore {
 			return name > 0 && name <= items.size() ? items.get(name - 1) : null;
 		}
 
+		int size() {
+			return items.size();
+		}
+
 		T remove(int name) {
 			T t = get(name);
 			if (t != null) {
@@ -68,12 +72,30 @@ public class GLCore {
 		}
 	}
 
+	/** Minecraft makes 100,000 buffers when a world opens and fills a few thousand, so the browser's part is made at the first use. */
 	private static final class Buf {
 		WebGLBuffer js;
+		/** How many vertex arrays use this as their index buffer. */
+		int uses;
 		/** WebGL fixes a buffer as index or vertex data at the first bind. */
 		int target;
 		int size;
 		ByteBuffer mapped;
+	}
+
+	private static final class Vao {
+		WebGLVertexArrayObject js;
+		Buf index;
+
+		void setIndex(Buf b) {
+			if (index != null) {
+				index.uses--;
+			}
+			index = b;
+			if (b != null) {
+				b.uses++;
+			}
+		}
 	}
 
 	private static final class Tex {
@@ -110,7 +132,7 @@ public class GLCore {
 	private static final Table<Tex> textures = new Table<>();
 	private static final Table<Shad> shaders = new Table<>();
 	private static final Table<WebGLProgram> programs = new Table<>();
-	private static final Table<WebGLVertexArrayObject> vaos = new Table<>();
+	private static final Table<Vao> vaos = new Table<>();
 	private static final Table<WebGLFramebuffer> fbos = new Table<>();
 	private static final Table<WebGLRenderbuffer> rbos = new Table<>();
 	/** Locations are never reused: the game keeps them for as long as the program lives. */
@@ -119,8 +141,8 @@ public class GLCore {
 	private static WebGL2RenderingContextExt gl;
 	private static Buf arrayBuffer;
 	/** Index buffer binding belongs to the vertex array, as in GL. */
-	private static final ArrayList<Buf> vaoIndex = new ArrayList<>();
-	private static int vao;
+	private static final Vao noVao = new Vao();
+	private static Vao vao = noVao;
 	private static int packRowLength;
 	private static int unpackRowLength, unpackSkipRows, unpackSkipPixels, unpackAlignment = 4;
 	private static int proxyWidth;
@@ -139,7 +161,6 @@ public class GLCore {
 			if (gl == null) {
 				throw new IllegalStateException("This browser has no WebGL2");
 			}
-			vaoIndex.add(null);
 			maxTextureSize = gl.getParameteri(3379);
 			gl.pixelStorei(37441, 0); // no premultiplied alpha
 			gl.disable(3024); // dither
@@ -581,9 +602,7 @@ public class GLCore {
 	// ---- buffers
 
 	public static int glGenBuffers() {
-		Buf b = new Buf();
-		b.js = gl().createBuffer();
-		return buffers.add(b);
+		return buffers.add(new Buf());
 	}
 
 	public static void glDeleteBuffers(int name) {
@@ -592,17 +611,23 @@ public class GLCore {
 			if (arrayBuffer == b) {
 				arrayBuffer = null;
 			}
-			for (int i = 0; i < vaoIndex.size(); i++) {
-				if (vaoIndex.get(i) == b) {
-					vaoIndex.set(i, null);
+			if (b.uses > 0) {
+				noVao.setIndex(noVao.index == b ? null : noVao.index);
+				for (int i = 1; i <= vaos.size() && b.uses > 0; i++) {
+					Vao v = vaos.get(i);
+					if (v != null && v.index == b) {
+						v.setIndex(null);
+					}
 				}
 			}
-			gl().deleteBuffer(b.js);
+			if (b.js != null) {
+				gl().deleteBuffer(b.js);
+			}
 		}
 	}
 
 	private static Buf bound(int target) {
-		return target == GL_ELEMENT_ARRAY_BUFFER ? vaoIndex.get(vao) : arrayBuffer;
+		return target == GL_ELEMENT_ARRAY_BUFFER ? vao.index : arrayBuffer;
 	}
 
 	public static void glBindBuffer(int target, int name) {
@@ -615,9 +640,12 @@ public class GLCore {
 				b = null;
 			}
 		}
+		if (b != null && b.js == null) {
+			b.js = gl().createBuffer();
+		}
 		gl().bindBuffer(target, b == null ? null : b.js);
 		if (target == GL_ELEMENT_ARRAY_BUFFER) {
-			vaoIndex.set(vao, b);
+			vao.setIndex(b);
 		} else {
 			arrayBuffer = b;
 		}
@@ -660,28 +688,28 @@ public class GLCore {
 	}
 
 	public static int glGenVertexArrays() {
-		int n = vaos.add(gl().createVertexArray());
-		while (vaoIndex.size() <= n) {
-			vaoIndex.add(null);
-		}
-		vaoIndex.set(n, null);
-		return n;
+		return vaos.add(new Vao());
 	}
 
 	public static void glBindVertexArray(int name) {
-		WebGLVertexArrayObject v = vaos.get(name);
-		vao = v == null ? 0 : name;
-		gl().bindVertexArray(v);
+		Vao v = vaos.get(name);
+		if (v != null && v.js == null) {
+			v.js = gl().createVertexArray();
+		}
+		vao = v == null ? noVao : v;
+		gl().bindVertexArray(vao.js);
 	}
 
 	public static void glDeleteVertexArrays(int name) {
-		WebGLVertexArrayObject v = vaos.remove(name);
+		Vao v = vaos.remove(name);
 		if (v != null) {
-			vaoIndex.set(name, null);
-			if (vao == name) {
-				vao = 0;
+			v.setIndex(null);
+			if (vao == v) {
+				vao = noVao;
 			}
-			gl().deleteVertexArray(v);
+			if (v.js != null) {
+				gl().deleteVertexArray(v.js);
+			}
 		}
 	}
 

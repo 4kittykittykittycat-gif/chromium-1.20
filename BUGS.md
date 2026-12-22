@@ -170,13 +170,13 @@ Real cause: measured. 89% of the time went into sending the animated block textu
 Fix, and commit: no block animations without a world, in a world only for textures something shows, and repeated settings are skipped.
 Tested again in build: link 27. 21 fps in the menu, 41 on the server list, the page's thread is 90% free.
 
-## B-022 | open | freezes
+## B-022 | fixed | freezes
 What happens: a world never opens, "Reading world data..." forever.
 How to make it happen: open any world with the world in its own thread.
 Found in build: link 27
 Real cause: the game sends everything printed to the log, and in the world's thread the log was itself printing: one line repeated itself forever.
 Fix, and commit: the thread's log keeps the real output from before the game replaces it.
-Tested again in build:
+Tested again in build: link 30. The world opens, 21 fps without a graphics card, and opens again after a reload.
 
 ## B-023 | open | visual
 What happens: armor, dropped items, cracks in blocks and some mobs are not drawn. The console says "Vertex shader input type does not match".
@@ -204,8 +204,8 @@ Tested again in build:
 What happens: a server drops the player after about a minute with "Timed out".
 How to make it happen: join a server on the test machine.
 Found in build: link 27
-Real cause: not certain yet. Packets were handled up to 20 seconds late. The next build measures it.
-Fix, and commit:
+Real cause: measured. Joining a world throws away 100,000 chunk buffers, and for each one our graphics layer searched through all of the others: 15 of 20 seconds. The page stood still and the server gave up.
+Fix, and commit: a buffer knows whether anything uses it, and buffers are only made when they are first filled.
 Tested again in build:
 
 ## B-027 | open | visual
@@ -213,4 +213,12 @@ What happens: a crash showed a white page full of technical details, and the pla
 How to make it happen: any crash.
 Real cause: the screen was the old Eaglercraft one.
 Fix, and commit: one screen with the error, the version, the build and "Copy bug report". Tokens, realm codes and server addresses are taken out. An open world gets 30 seconds to save itself.
+Tested again in build:
+
+## B-028 | open | worlds
+What happens: a new world starts the player at 0, 0, 0, inside the ground.
+How to make it happen: make a world with the world in its own thread.
+Found in build: link 30
+Real cause: Minecraft reads "nobody has played here yet" back as a player at 0, 0, 0. It normally never opens such a world from its files, we always do.
+Fix, and commit: an empty player counts as no player. This also helps worlds imported from servers.
 Tested again in build:

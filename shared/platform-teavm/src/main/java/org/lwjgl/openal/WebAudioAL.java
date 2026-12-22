@@ -547,7 +547,10 @@ public final class WebAudioAL {
 	@JSBody(params = { "ctx" }, script = "return ctx.createGain();")
 	private static native JSObject jsCreateGain(JSObject ctx);
 
-	@JSBody(params = { "ctx", "node" }, script = "node.connect(ctx.destination);")
+	/** Quiet while the tab is in the background. Sounds go on unheard, so nothing piles up and plays at once afterwards. */
+	@JSBody(params = { "ctx", "node" }, script = "var quiet = ctx.createGain(); node.connect(quiet); quiet.connect(ctx.destination);"
+			+ "function set() { quiet.gain.value = document.visibilityState === 'hidden' ? 0 : 1; }"
+			+ "document.addEventListener('visibilitychange', set); set(); window.__eoSound = { context: ctx, quiet: quiet };")
 	private static native void jsConnectToDestination(JSObject ctx, JSObject node);
 
 	@JSBody(params = { "from", "to" }, script = "from.connect(to);")
