@@ -5,6 +5,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import org.lwjgl.system.MemoryUtil;
 import org.teavm.jso.JSBody;
@@ -136,7 +137,18 @@ public class GLCore {
 	private static final Table<WebGLFramebuffer> fbos = new Table<>();
 	private static final Table<WebGLRenderbuffer> rbos = new Table<>();
 	/** Locations are never reused: the game keeps them for as long as the program lives. */
-	private static final ArrayList<WebGLUniformLocation> uniforms = new ArrayList<>();
+	private static final Table<WebGLUniformLocation> uniforms = new Table<>();
+	/** The game asks for a sampler's place at every single draw. Without this, each answer was kept forever. */
+	private static final HashMap<Integer, HashMap<String, Integer>> uniformNames = new HashMap<>();
+
+	private static void forgetUniforms(int program) {
+		HashMap<String, Integer> names = uniformNames.remove(program);
+		if (names != null) {
+			for (int l : names.values()) {
+				uniforms.remove(l + 1);
+			}
+		}
+	}
 
 	private static WebGL2RenderingContextExt gl;
 	private static Buf arrayBuffer;
@@ -798,6 +810,7 @@ public class GLCore {
 	public static void glDeleteProgram(int p) {
 		WebGLProgram js = programs.remove(p);
 		if (js != null) {
+			forgetUniforms(p);
 			gl().deleteProgram(js);
 		}
 	}
@@ -807,6 +820,7 @@ public class GLCore {
 	}
 
 	public static void glLinkProgram(int p) {
+		forgetUniforms(p); // linking moves them
 		gl().linkProgram(programs.get(p));
 	}
 
@@ -833,16 +847,19 @@ public class GLCore {
 	}
 
 	public static int glGetUniformLocation(int p, CharSequence name) {
-		WebGLUniformLocation l = gl().getUniformLocation(programs.get(p), name.toString());
-		if (l == null) {
-			return -1;
+		HashMap<String, Integer> names = uniformNames.computeIfAbsent(p, k -> new HashMap<>());
+		String n = name.toString();
+		Integer known = names.get(n);
+		if (known == null) {
+			WebGLUniformLocation l = gl().getUniformLocation(programs.get(p), n);
+			known = l == null ? -1 : uniforms.add(l) - 1; // a place can be 0, a name in Table can't
+			names.put(n, known);
 		}
-		uniforms.add(l);
-		return uniforms.size() - 1;
+		return known;
 	}
 
 	private static WebGLUniformLocation loc(int l) {
-		return l < 0 || l >= uniforms.size() ? null : uniforms.get(l);
+		return uniforms.get(l + 1);
 	}
 
 	private static final Float32Array[] FLOATS = new Float32Array[17];

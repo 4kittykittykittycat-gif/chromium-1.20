@@ -246,3 +246,26 @@ Found in build: link 32
 Real cause: after 50 ms without a sign from the browser the game drew the next picture anyway, so pictures piled up at the graphics card and everything waited behind them.
 Fix, and commit: a new picture is only drawn when the browser asks for one.
 Tested again in build:
+
+## B-032 | open | memory
+What happens: memory grows all the time while playing.
+How to make it happen: play for a long time.
+Found in build: none, found by reading after link 32's profile.
+Real cause: the game asks for the place of every texture setting at every draw. Our graphics layer kept each answer in a list and never let go of one.
+Fix, and commit: each place is asked for once per shader and given back with it. The other lists were checked, they reuse their entries.
+Tested again in build:
+
+## B-033 | open | online
+What happens: joining a server that is off only says "Disconnected".
+How to make it happen: join an address where nothing runs.
+Found in build: link 34
+Real cause: Wisp opens every connection at once and closes it when nobody is there, so it looked like a normal end.
+Fix, and commit: when nothing at all was heard, the screen says that nothing answered and what to check.
+Tested again in build:
+
+## B-034 | open | visual
+What happens: "Player Skin" and "Java Skin" are drawn over each other in Edit Profile.
+Found in build: link 34
+Real cause: the label was centered.
+Fix, and commit: left, like in the guide.
+Tested again in build:
