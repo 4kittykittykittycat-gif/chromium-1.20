@@ -62,7 +62,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(8000)
             break
     pg.screenshot(path=str(out / "last.png"))
-    report = pg.evaluate("(localStorage.getItem('eaglercraftonline.1204.crashReports') || '').slice(0, 20000)")
+    report = pg.evaluate("(localStorage.getItem('eaglercraftonline.1204.crashReports') || '').slice(0, 60000)")
     (out / "report.txt").write_text(report)
     print("RESULT", state, "after", round(time.time() - start), "s", flush=True)
     b.close()

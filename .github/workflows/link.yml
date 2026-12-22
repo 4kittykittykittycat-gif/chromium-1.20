@@ -58,8 +58,8 @@ jobs:
         if: always()
         run: |
           [ -f test-out/console.txt ] || exit 0
-          wc -l test-out/console.txt; head -c 15000 test-out/console.txt; echo; echo "--- end"; tail -c 15000 test-out/console.txt
-          echo "--- report"; head -c 12000 test-out/report.txt || true
+          python3 -I scripts/wasm_names.py web/dist/classes.wasm test-out/report.txt test-out/console.txt > test-out/readable.txt || true
+          head -c 60000 test-out/readable.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-pictures, path: test-out, retention-days: 7, if-no-files-found: ignore }
