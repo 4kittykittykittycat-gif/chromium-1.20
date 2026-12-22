@@ -683,7 +683,8 @@ def t_server(g):
     server_do(f"kick {name} Test kick")
     s = g.until("kicked", lambda s: "Disconnected" in s["screen"], 30)
     g.shot("kicked")
-    check("a kick shows its reason", True, s["title"])
+    check("a kick shows its reason", any("Test kick" in w["text"] for w in s["widgets"]) or "Test kick" in str(s), s["title"])
+    check("M9 the mouse is free after a kick", not s["grabbed"] and not g.pg.evaluate("!!document.pointerLockElement"))
 
 
 HIDE = """v => { Object.defineProperty(document, 'visibilityState', { get: () => v, configurable: true });
