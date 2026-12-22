@@ -78,6 +78,7 @@ class Game:
         self.pg.set_default_timeout(120000)
         self.pg.on("console", lambda m: (LOG.write(m.text[:3000] + "\n"), LOG.flush()))
         self.pg.on("worker", lambda w: w.on("console", lambda m: (LOG.write("[world] " + m.text[:3000] + "\n"), LOG.flush())))
+        self.pg.on("response", lambda r: r.status >= 400 and (LOG.write(f"{r.status} for {r.url[:200]}\n"), LOG.flush()))
         self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
         self.mx, self.my = 0, 0
         self.pg.goto(PAGE)
