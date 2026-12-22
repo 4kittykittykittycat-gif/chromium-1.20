@@ -78,6 +78,7 @@ class Game:
         self.pg.set_default_timeout(120000)
         self.pg.on("console", lambda m: (LOG.write(m.text[:3000] + "\n"), LOG.flush()))
         self.pg.on("worker", lambda w: w.on("console", lambda m: (LOG.write("[world] " + m.text[:3000] + "\n"), LOG.flush())))
+        self.pg.on("response", lambda r: r.status >= 400 and (LOG.write(f"{r.status} for {r.url[:200]}\n"), LOG.flush()))
         self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
         self.mx, self.my = 0, 0
         self.pg.goto(PAGE)
@@ -596,7 +597,8 @@ def t_save(g):
 
 def open_world_row(g, name):
     s = g.state()
-    row = [w for w in s["widgets"] if name in w["text"]] or [w for w in s["widgets"] if "Keep" in w["text"]][-1:]
+    # an imported world shows the same name, below the one it came from
+    row = [w for w in s["widgets"] if name in w["text"]] or [w for w in s["widgets"] if name.split(" (")[0] in w["text"]][-1:]
     x, y = g.point(s, row[0]["x"] + row[0]["w"] / 2, row[0]["y"] + row[0]["h"] / 2)
     g.aim(x, y)
     g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
