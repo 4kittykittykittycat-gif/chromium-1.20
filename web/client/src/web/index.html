@@ -211,7 +211,7 @@ async function storage() {
 		window.__eaglerWasmRuntimeURL = new URL("classes.wasm-runtime.js", location.href).href;
 		var game = await window.__eaglerWasmGCInstantiate(module, { installImports: function () {} });
 		(function poll() {
-			if (window.__eaglerGameReady) { document.getElementById("boot").remove(); return; }
+			if (window.__eaglerGameReady) { document.getElementById("boot").remove(); try { window.focus(); } catch (e) {} return; }
 			if (!window.__stopped) { setTimeout(poll, 100); }
 		})();
 		setTimeout(function () {
