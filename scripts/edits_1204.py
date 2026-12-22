@@ -833,6 +833,28 @@ edit(CG + "storage/IOWorker",
      ("		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			worker.synchronize(true);\n		}\n",
       "		java.util.List<CompletableFuture<Void>> all = new java.util.ArrayList<>();\n		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			all.add(worker.synchronize(true));\n		}\n\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n"))
 
+# --- the dragon's behaviors: Minecraft makes them by reflection, which only works for classes that TeaVM was told about
+PH = "net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase"
+edit(PH,
+     *[(f'create({c}.class, "{n}")', f'create({c}.class, "{n}", {c}::new)') for c, n in (("DragonHoldingPatternPhase", "HoldingPattern"), ("DragonStrafePlayerPhase", "StrafePlayer"), ("DragonLandingApproachPhase", "LandingApproach"), ("DragonLandingPhase", "Landing"), ("DragonTakeoffPhase", "Takeoff"), ("DragonSittingFlamingPhase", "SittingFlaming"), ("DragonSittingScanningPhase", "SittingScanning"), ("DragonSittingAttackingPhase", "SittingAttacking"), ("DragonChargePlayerPhase", "ChargingPlayer"), ("DragonDeathPhase", "Dying"), ("DragonHoverPhase", "Hover"))],
+     ("	private final String name;\n", "	private final String name;\n	private final java.util.function.Function<EnderDragon, ? extends DragonPhaseInstance> eoMaker;\n"),
+     ("	private EnderDragonPhase(int v0, Class<? extends DragonPhaseInstance> v1, String v2) {\n", "	private EnderDragonPhase(int v0, Class<? extends DragonPhaseInstance> v1, String v2, java.util.function.Function<EnderDragon, ? extends DragonPhaseInstance> maker) {\n		this.eoMaker = maker;\n"),
+     ("""		try {
+			Constructor<? extends DragonPhaseInstance> v1 = this.getConstructor();
+			return v1.newInstance(v0);
+		} catch (Exception var3) {
+			throw new Error(var3);
+		}
+""", "		return this.eoMaker.apply(v0);\n"),
+     ("""	protected Constructor<? extends DragonPhaseInstance> getConstructor() throws NoSuchMethodException {
+		return this.instanceClass.getConstructor(EnderDragon.class);
+	}
+
+""", ""),
+     ("import java.lang.reflect.Constructor;\n", ""),
+     ("create(Class<T> v0, String v1) {", "create(Class<T> v0, String v1, java.util.function.Function<EnderDragon, T> maker) {"),
+     ("new EnderDragonPhase<>(phases.length, v0, v1)", "new EnderDragonPhase<>(phases.length, v0, v1, maker)"))
+
 # An automatic save skips chunks while something around them is still being made. On a slow computer that can be always, and
 # then what was built there is never saved until Save and Quit. A finished chunk can be saved at any time.
 edit("net/minecraft/server/level/ChunkMap",
