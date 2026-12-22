@@ -6,12 +6,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 
 /**
- * java.util.concurrent.Executors for the single-threaded browser runtime.
- * Every factory returns an executor that runs work inline on the calling
- * (green) thread; scheduled work runs immediately, once. This is the correct
- * degenerate behavior for a cooperatively-scheduled single-threaded target:
- * MC 26.2's background executors are only used for parallelism, never for
- * ordering guarantees that inline execution would violate.
+ * java.util.concurrent.Executors for the browser. There is one real thread, so work is queued and runs on cooperative
+ * threads, in order, and never inside the call that hands it over.
  */
 public final class TExecutors {
 
@@ -19,55 +15,55 @@ public final class TExecutors {
 	}
 
 	public static TExecutorService newFixedThreadPool(int nThreads) {
-		return new InlineExecutorService();
+		return new QueueExecutorService(nThreads, null);
 	}
 
 	public static TExecutorService newFixedThreadPool(int nThreads, TThreadFactory threadFactory) {
-		return new InlineExecutorService();
+		return new QueueExecutorService(nThreads, threadFactory);
 	}
 
 	public static TExecutorService newSingleThreadExecutor() {
-		return new InlineExecutorService();
+		return new QueueExecutorService(1, null);
 	}
 
 	public static TExecutorService newSingleThreadExecutor(TThreadFactory threadFactory) {
-		return new InlineExecutorService();
+		return new QueueExecutorService(1, threadFactory);
 	}
 
 	public static TExecutorService newCachedThreadPool() {
-		return new InlineExecutorService();
+		return new QueueExecutorService(Integer.MAX_VALUE, null);
 	}
 
 	public static TExecutorService newCachedThreadPool(TThreadFactory threadFactory) {
-		return new InlineExecutorService();
+		return new QueueExecutorService(Integer.MAX_VALUE, threadFactory);
 	}
 
 	public static TExecutorService newWorkStealingPool() {
-		return new InlineExecutorService();
+		return new QueueExecutorService(4, null);
 	}
 
 	public static TExecutorService newWorkStealingPool(int parallelism) {
-		return new InlineExecutorService();
+		return new QueueExecutorService(parallelism, null);
 	}
 
 	public static TExecutorService newVirtualThreadPerTaskExecutor() {
-		return new InlineExecutorService();
+		return new QueueExecutorService(Integer.MAX_VALUE, null);
 	}
 
 	public static TScheduledExecutorService newSingleThreadScheduledExecutor() {
-		return new InlineScheduledExecutorService();
+		return new TScheduledThreadPoolExecutor(1);
 	}
 
 	public static TScheduledExecutorService newSingleThreadScheduledExecutor(TThreadFactory threadFactory) {
-		return new InlineScheduledExecutorService();
+		return new TScheduledThreadPoolExecutor(1, threadFactory);
 	}
 
 	public static TScheduledExecutorService newScheduledThreadPool(int corePoolSize) {
-		return new InlineScheduledExecutorService();
+		return new TScheduledThreadPoolExecutor(corePoolSize);
 	}
 
 	public static TScheduledExecutorService newScheduledThreadPool(int corePoolSize, TThreadFactory threadFactory) {
-		return new InlineScheduledExecutorService();
+		return new TScheduledThreadPoolExecutor(corePoolSize, threadFactory);
 	}
 
 	public static TExecutorService unconfigurableExecutorService(TExecutorService executor) {
@@ -100,90 +96,105 @@ public final class TExecutors {
 
 	}
 
-	/** Runs everything inline; shutdown state is tracked but nothing pends. */
-	static class InlineExecutorService extends TAbstractExecutorService {
+	/**
+	 * Runs tasks in order on cooperative threads, at most {@code max} at once. They used to run inside execute(), which
+	 * turned "try again later" into endless recursion (B-008).
+	 */
+	static class QueueExecutorService extends TAbstractExecutorService {
 
+		private final int max;
+		private final TThreadFactory factory;
+		private final java.util.ArrayDeque<Runnable> tasks = new java.util.ArrayDeque<>();
+		private int threads;
 		private boolean shutdown;
+
+		QueueExecutorService(int max, TThreadFactory factory) {
+			this.max = max;
+			this.factory = factory;
+		}
 
 		@Override
 		public void execute(Runnable command) {
-			command.run();
+			if (command == null) {
+				throw new NullPointerException();
+			}
+			synchronized (this.tasks) {
+				if (this.shutdown) {
+					throw new TRejectedExecutionException("The executor is shut down");
+				}
+				this.tasks.addLast(command);
+				if (this.threads >= this.max) {
+					return;
+				}
+				++this.threads;
+			}
+			Thread t = this.factory != null ? this.factory.newThread(this::drain) : new Thread(this::drain);
+			t.start();
+		}
+
+		private void drain() {
+			while (true) {
+				Runnable task;
+				synchronized (this.tasks) {
+					task = this.tasks.pollFirst();
+					if (task == null) {
+						--this.threads;
+						this.tasks.notifyAll();
+						return;
+					}
+				}
+				try {
+					task.run();
+				} catch (Throwable t) {
+					System.err.println("Uncaught error in a background task");
+					t.printStackTrace();
+				}
+			}
 		}
 
 		@Override
 		public void shutdown() {
-			shutdown = true;
+			synchronized (this.tasks) {
+				this.shutdown = true;
+				this.tasks.notifyAll();
+			}
 		}
 
 		@Override
 		public List<Runnable> shutdownNow() {
-			shutdown = true;
-			return Collections.emptyList();
+			synchronized (this.tasks) {
+				List<Runnable> left = new java.util.ArrayList<>(this.tasks);
+				this.tasks.clear();
+				this.shutdown();
+				return left;
+			}
 		}
 
 		@Override
 		public boolean isShutdown() {
-			return shutdown;
+			return this.shutdown;
 		}
 
 		@Override
 		public boolean isTerminated() {
-			return shutdown;
+			synchronized (this.tasks) {
+				return this.shutdown && this.threads == 0;
+			}
 		}
 
 		@Override
 		public boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
-			return true;
-		}
-
-	}
-
-	/** Scheduled tasks run immediately, once; periodic tasks never repeat. */
-	static class InlineScheduledExecutorService extends InlineExecutorService implements TScheduledExecutorService {
-
-		@Override
-		public TScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
-			InlineScheduledFuture<Void> future = new InlineScheduledFuture<>(callable(command, null));
-			future.run();
-			return future;
-		}
-
-		@Override
-		public <V> TScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
-			InlineScheduledFuture<V> future = new InlineScheduledFuture<>(callable);
-			future.run();
-			return future;
-		}
-
-		@Override
-		public TScheduledFuture<?> scheduleAtFixedRate(Runnable command, long initialDelay, long period,
-				TimeUnit unit) {
-			return schedule(command, initialDelay, unit);
-		}
-
-		@Override
-		public TScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long initialDelay, long delay,
-				TimeUnit unit) {
-			return schedule(command, initialDelay, unit);
-		}
-
-	}
-
-	@SuppressWarnings("unchecked")
-	static class InlineScheduledFuture<V> extends TFutureTask<V> implements TScheduledFuture<V> {
-
-		InlineScheduledFuture(Callable<?> callable) {
-			super((Callable<V>) callable);
-		}
-
-		@Override
-		public long getDelay(TimeUnit unit) {
-			return 0L;
-		}
-
-		@Override
-		public int compareTo(TDelayed o) {
-			return 0;
+			long end = System.currentTimeMillis() + unit.toMillis(timeout);
+			synchronized (this.tasks) {
+				while (!this.isTerminated()) {
+					long left = end - System.currentTimeMillis();
+					if (left <= 0L) {
+						return false;
+					}
+					this.tasks.wait(left);
+				}
+				return true;
+			}
 		}
 
 	}

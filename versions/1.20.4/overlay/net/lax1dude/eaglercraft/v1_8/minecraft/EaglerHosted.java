@@ -36,4 +36,11 @@ public final class EaglerHosted {
 	public static boolean isActive() {
 		return webAssetMapSupplier != null;
 	}
+
+	/** Joins a server that checks accounts, through our account server. Null while nobody is signed in. */
+	public static volatile JoinServer webJoinServer;
+
+	public interface JoinServer {
+		void join(java.util.UUID id, String serverId) throws com.mojang.authlib.exceptions.AuthenticationException;
+	}
 }

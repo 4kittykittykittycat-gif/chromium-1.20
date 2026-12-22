@@ -50,10 +50,18 @@ Real cause: the game waits for its sound thread, and a page has one real thread.
 Fix, and commit: sound work runs right away.
 Tested again in build:
 
-## B-007 | open | crash
+## B-007 | fixed | crash
 What happens: "FileChannel.open is unsupported in the browser runtime" while the game is being built.
 How to make it happen: open the page.
 Found in build: link 12
 Real cause: the game keeps logs and worlds open as files, and the stand-in for that was empty.
 Fix, and commit: TMemoryFileChannel, keeps the file in memory and writes it back in one piece. 8 checks in tests/java/FileChannelCheck.java pass outside the browser.
+Tested again in build: link 13, startup gets through.
+
+## B-008 | open | crash
+What happens: "Maximum call stack size exceeded" while the game is being built.
+How to make it happen: open the page.
+Found in build: link 13
+Real cause: two mistakes. Mojang's login library asked Mojang for its keys, which this game must never do. And our stand-in for Java's timers ran "try again in a minute" at once, inside itself, forever.
+Fix, and commit: own login service that never contacts Mojang. Executors now queue their work on cooperative threads, and timers really wait. Same mistake looked for elsewhere: all nine kinds of executor had it.
 Tested again in build:
