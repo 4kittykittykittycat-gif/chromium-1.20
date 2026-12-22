@@ -1,10 +1,16 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -747,2 +747,7 @@
+@@ -433,2 +433,3 @@
+ 		} else {
++			this.chunkSaveCooldowns.clear();
+ 			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
+@@ -747,2 +748,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null);
-+				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1 != null);
++				if (v1 == null || v1.isUnsaved()) {
++					net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1 != null);
++				}
 +			}
 +
  			if (!(v1 instanceof ImposterProtoChunk) && !(v1 instanceof LevelChunk)) {
