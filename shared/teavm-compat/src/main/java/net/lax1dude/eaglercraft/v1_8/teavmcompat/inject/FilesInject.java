@@ -47,7 +47,7 @@ public final class FilesInject {
 	}
 
 	public static SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException {
-		return java.nio.channels.FileChannel.open(path, options);
+		return java.nio.channels.FileChannel.open(path, options.toArray(new OpenOption[0]));
 	}
 
 	public static Path setLastModifiedTime(Path path, FileTime time) throws IOException {
