@@ -37,6 +37,9 @@ public final class EaglerHosted {
 		return webAssetMapSupplier != null;
 	}
 
+	/** Goes up with every world that is opened. Animated textures only move once something in this world has used them. */
+	public static int world = 1;
+
 	/** Width of the texture that NativeImage is about to read back. */
 	public static int textureWidth;
 

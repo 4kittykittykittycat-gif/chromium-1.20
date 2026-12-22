@@ -125,24 +125,28 @@
 +				this.handleDelayedCrash();
 +			});
  			if (this.level != null) {
-@@ -2213,2 +2284,6 @@
+@@ -2194,2 +2265,3 @@
+ 	private void updateLevelInEngines(@Nullable ClientLevel v0) {
++		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world++;
+ 		this.levelRenderer.setLevel(v0);
+@@ -2213,2 +2285,6 @@
  	public boolean allowsTelemetry() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return false;
 +		}
 +
  		return SharedConstants.IS_RUNNING_IN_IDE ? false : this.userProperties().flag(UserFlag.TELEMETRY_ENABLED);
-@@ -2450,3 +2525,3 @@
+@@ -2450,3 +2526,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
  	}
-@@ -2469,3 +2544,3 @@
+@@ -2469,3 +2545,3 @@
  	public boolean hasSingleplayerServer() {
 -		return this.isLocalServer && this.singleplayerServer != null;
 +		return this.isLocalServer && (this.singleplayerServer != null || net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active());
  	}
-@@ -2479,3 +2554,3 @@
+@@ -2479,3 +2555,3 @@
  		IntegratedServer v0 = this.getSingleplayerServer();
 -		return v0 != null && !v0.isPublished();
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active() && !eaglercraftonline.RealmHost.isHosting() || v0 != null && !v0.isPublished();

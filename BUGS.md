@@ -163,9 +163,9 @@ Fix, and commit: the Inflater methods are written.
 Tested again in build:
 
 ## B-021 | open | performance
-What happens: the game gets very slow on the server list once a server has answered.
-How to make it happen: add a server, wait for its ping.
+What happens: 0 to 1 fps in every menu on the test machine.
+How to make it happen: open the page without a graphics card.
 Found in build: link 23
-Real cause: not found yet. The next build measures it.
-Fix, and commit:
+Real cause: measured. 89% of the time went into sending the animated block textures (water, lava, fire) to the graphics card 20 times a second, also in menus, and into setting the same texture settings again each time.
+Fix, and commit: no block animations without a world, in a world only for textures something shows, and repeated settings are skipped.
 Tested again in build:

@@ -451,3 +451,22 @@ for name in ("net/minecraft/server/MinecraftServer", "net/minecraft/server/level
 edit("net/minecraft/client/Options", ("		boolean v2 = v0.is64Bit();\n", "		boolean v2 = v0.is64Bit() && !" + HOSTED + "EaglerHosted.isActive(); // 8 chunks to start with\n"))
 edit("net/minecraft/server/level/ServerLevel",
      (".sorted(Comparator.comparing(Entry::getIntValue).reversed())", ".sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())"))
+
+# --- animated textures: sending all of them every tick took 89% of the time, even in the menu
+edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
+     ("	public float getU0() {\n", "	private int eoWorld;\n\n	/** Something in this world shows this texture, so its animation has to move. */\n	public void eoUse() {\n		this.eoWorld = " + HOSTED + "EaglerHosted.world;\n	}\n\n	public float getU0() {\n		this.eoUse();\n"),
+     ("				v0.tickAndUpload(TextureAtlasSprite.this.x, TextureAtlasSprite.this.y);",
+      "				boolean seen = TextureAtlasSprite.this.eoWorld == " + HOSTED + "EaglerHosted.world;\n				v0.tickAndUpload(seen ? TextureAtlasSprite.this.x : -1, TextureAtlasSprite.this.y);"))
+edit("net/minecraft/client/renderer/texture/SpriteContents",
+     ("				if (vw3 != vw4) {", "				if (vw3 != vw4 && vw0 >= 0) { // below 0: not in use"),
+     ("			} else if (this.interpolationData != null) {", "			} else if (this.interpolationData != null && vw0 >= 0) {"))
+edit("net/minecraft/client/renderer/texture/TextureAtlas",
+     ("	public void cycleAnimationFrames() {\n", "	public void cycleAnimationFrames() {\n		if (this.location == LOCATION_BLOCKS && net.minecraft.client.Minecraft.getInstance().level == null) {\n			return; // no blocks in the menu\n		}\n\n"))
+edit("com/mojang/blaze3d/vertex/VertexConsumer",
+     ("		float[] v9 = new float[]{v2[0], v2[1], v2[2], v2[3]};\n", "		v1.getSprite().eoUse();\n		float[] v9 = new float[]{v2[0], v2[1], v2[2], v2[3]};\n"))
+s = (R / "net/minecraft/client/renderer/block/LiquidBlockRenderer.java").read_text()
+import re
+m = re.search(r"\n\t\tTextureAtlasSprite\[\] (\w+) = [^\n]+;\n", s)
+s = s[:m.end()] + f"\n		for (TextureAtlasSprite sprite : {m[1]}) {{\n			sprite.eoUse();\n		}}\n\n" + s[m.end():]
+(R / "net/minecraft/client/renderer/block/LiquidBlockRenderer.java").write_text(s)
+edit("net/minecraft/client/Minecraft", ("	private void updateLevelInEngines(@Nullable ClientLevel v0) {\n", "	private void updateLevelInEngines(@Nullable ClientLevel v0) {\n		" + HOSTED + "EaglerHosted.world++;\n"))

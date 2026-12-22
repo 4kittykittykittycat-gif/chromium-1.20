@@ -78,7 +78,27 @@ public class GLCore {
 
 	private static final class Tex {
 		WebGLTexture js;
+		/** What was set last, for the 8 settings of PARAMS. The game sets them again before every upload. */
+		final int[] params = new int[8];
+		int known;
 	}
+
+	private static int paramSlot(int pname) {
+		return switch (pname) {
+			case 10240 -> 0;
+			case 10241 -> 1;
+			case 10242 -> 2;
+			case 10243 -> 3;
+			case 32882 -> 4;
+			case 33082 -> 5;
+			case 33083 -> 6;
+			case 33085 -> 7;
+			default -> -1;
+		};
+	}
+
+	private static final Tex[] bound = new Tex[32];
+	private static int unit;
 
 	private static final class Shad {
 		WebGLShader js;
@@ -280,6 +300,11 @@ public class GLCore {
 		Tex t = textures.remove(name);
 		if (t != null) {
 			gl().deleteTexture(t.js);
+			for (int i = 0; i < bound.length; i++) {
+				if (bound[i] == t) {
+					bound[i] = null;
+				}
+			}
 		}
 	}
 
@@ -289,16 +314,29 @@ public class GLCore {
 		}
 	}
 
-	public static void glActiveTexture(int unit) {
-		gl().activeTexture(unit);
+	public static void glActiveTexture(int name) {
+		unit = name - 33984;
+		gl().activeTexture(name);
 	}
 
 	public static void glBindTexture(int target, int name) {
 		Tex t = textures.get(name);
+		if (target == 3553) {
+			bound[unit] = t;
+		}
 		gl().bindTexture(target, t == null ? null : t.js);
 	}
 
 	public static void glTexParameteri(int target, int pname, int value) {
+		int slot = paramSlot(pname);
+		Tex t = target == 3553 && slot >= 0 ? bound[unit] : null;
+		if (t != null) {
+			if ((t.known & 1 << slot) != 0 && t.params[slot] == value) {
+				return;
+			}
+			t.known |= 1 << slot;
+			t.params[slot] = value;
+		}
 		switch (pname) {
 			case 10242, 10243 -> gl().texParameteri(target, pname, value == 10496 ? 33071 : value);
 			case 10240, 10241, 32882, 33084, 33085, 34892, 34893 -> gl().texParameteri(target, pname, value);
@@ -390,16 +428,20 @@ public class GLCore {
 	public static void glPixelStorei(int name, int value) {
 		switch (name) {
 			case 3314 -> {
-				unpackRowLength = value;
-				gl().pixelStorei(3314, value);
+				if (unpackRowLength != value) {
+					unpackRowLength = value;
+					gl().pixelStorei(3314, value);
+				}
 			}
 			case 3315 -> unpackSkipRows = value;
 			case 3316 -> unpackSkipPixels = value;
 			case 3317 -> {
 				// 3 channel images ask for alignment 3, which GL itself refuses too
 				int v = value == 1 || value == 2 || value == 4 || value == 8 ? value : 1;
-				unpackAlignment = v;
-				gl().pixelStorei(3317, v);
+				if (unpackAlignment != v) {
+					unpackAlignment = v;
+					gl().pixelStorei(3317, v);
+				}
 			}
 			case 3330 -> packRowLength = value;
 			default -> {
