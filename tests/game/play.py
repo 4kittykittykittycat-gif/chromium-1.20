@@ -3,11 +3,12 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, sys, threading, time, traceback
+import functools, http.server, json, os, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bot
 from bot import Bot
 
 DIST, OUT = sys.argv[1], Path(sys.argv[2])
@@ -47,6 +48,24 @@ class Crashed(Exception):
     pass
 
 
+BEAT = [time.time(), "start"]
+
+
+def beats(cls):
+    """Notes what the test is doing, for the freeze guard."""
+    def noted(name, f):
+        @functools.wraps(f)
+        def run(self, *a, **k):
+            BEAT[:] = time.time(), f"{name} {a[:2]}"[:120]
+            return f(self, *a, **k)
+        return run
+    for name, f in list(vars(cls).items()):
+        if callable(f) and not name.startswith("__"):
+            setattr(cls, name, noted(name, f))
+    return cls
+
+
+@beats
 class Game:
     """The page plus the game's own view of itself (TestView)."""
 
@@ -342,6 +361,9 @@ def t_world(g):
     p = Profile(g, "standing in the world")
     g.pg.wait_for_timeout(15000)
     p.stop()
+    w = WorldProfile(g, "WORLD THREAD, playing")
+    g.pg.wait_for_timeout(20000)
+    w.stop()
     s = g.state()
     check("fps after 20 s", s["fps"] > 0, f"{s['fps']} fps, {s['world']['chunks']} chunks, {g.memory()} MB")
     far = walk(g)
@@ -486,10 +508,8 @@ def t_save(g):
     n = g.state()["saves"]
     g.key("Escape")
     g.until("the save when pausing", lambda s: s["saves"] > n, 120)
-    try:
-        g.pg.context.new_cdp_session(g.pg).send("Page.crash", {})
-    except Exception as e:
-        print("page killed:", str(e)[:80])
+    subprocess.run(["pkill", "-9", "-f", "type=renderer"])  # like a browser that crashes. The page is gone from here on.
+    time.sleep(1)
     try:
         g.pg.close()
     except Exception:
@@ -541,7 +561,7 @@ def t_save(g):
         g.pg.wait_for_timeout(1000)
         g.shot("crash")
         text = g.pg.input_value("#stop_text")
-        check("a crash shows a report", "Manually triggered debug crash" in text and "1.20.4 U" in text and g.pg.is_visible("#stop_copy"), text[:150])
+        check("a crash shows a report", "Manually triggered debug crash" in text and bot.VERSION + " U" in text and g.pg.is_visible("#stop_copy"), text[:150])
     finally:
         g.pg.wait_for_timeout(8000)
     g.reload()
@@ -816,7 +836,7 @@ def t_trouble(g):
                 if g.state()["screen"] == "JoinMultiplayerScreen":
                     break
                 g.key("Escape")
-    check("servers see version 765", fake.LOGINS and set(fake.LOGINS) == {765}, fake.LOGINS)
+    check("servers see our version", fake.LOGINS and set(fake.LOGINS) == {bot.PROTOCOL}, fake.LOGINS)
     g.key("Escape")
     g.menu()
     check("back in the menu after all of them", True)
@@ -1283,7 +1303,7 @@ def t_screens(g):
     check("the setting is kept after a reload", s["scale"] == after["scale"], s["scale"])
     # settings that can't be read must not stop the second start
     g.pg.evaluate("""(async () => { const list = await indexedDB.databases(); let n = 0;
-        for (const d of list.filter(d => d.name.includes('1_20_4'))) await new Promise(done => { const o = indexedDB.open(d.name); o.onsuccess = () => { const db = o.result;
+        for (const d of list.filter(d => d.name.includes('PlatformFilesystem_'))) await new Promise(done => { const o = indexedDB.open(d.name); o.onsuccess = () => { const db = o.result;
           if (!db.objectStoreNames.contains('filesystem')) { db.close(); done(); return; }
           const t = db.transaction('filesystem', 'readwrite'), st = t.objectStore('filesystem'), q = st.getAllKeys();
           q.onsuccess = () => q.result.forEach(k => { const p = '' + k; if (/options\\.txt|servers\\.dat|usercache|hotbar/.test(p)) { n++; st.put({ path: Array.isArray(k) ? k[0] : k, data: new Uint8Array([255, 0, 1, 2, 123, 200, 10, 58, 58]).buffer }); } });
@@ -1368,6 +1388,26 @@ def watchdog():
     os._exit(2)
 
 
+def freeze_guard():
+    """A page that doesn't answer for 4 minutes is frozen. Say so, end that page, and let the next test run."""
+    told = 0
+    while True:
+        time.sleep(5)
+        quiet = time.time() - BEAT[0]
+        if quiet < 240:
+            told = 0
+        elif not told:
+            told = time.time()
+            check("no freeze", False, f"nothing for {quiet:.0f} s, during: {BEAT[1]}")
+            top = subprocess.run("top -H -b -n1 -w 150 | head -25; free -m", shell=True, capture_output=True, text=True).stdout
+            print(top, flush=True)
+            LOG.flush()
+            subprocess.run(["pkill", "-9", "-f", "type=renderer"])
+        elif time.time() - told > 30:
+            subprocess.run(["pkill", "-9", "chrome"])
+            told = time.time()
+
+
 def main():
     for need in ("index.html", "classes.wasm", "assets.epk", "sounds.epk"):
         if not (Path(DIST) / need).exists():
@@ -1375,6 +1415,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Handler, directory=DIST))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
+    threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
         for name in WANT or [t for t in TESTS if t != "long"]:
             print("---- " + name, flush=True)
@@ -1394,6 +1435,7 @@ def main():
             ctx.add_init_script(SOCKETS)
             g = Game(ctx, name)
             globals()["NOW"] = g
+            BEAT[:] = time.time(), "start of " + name
             try:
                 TESTS[name](g)
             except Exception as e:
@@ -1401,7 +1443,7 @@ def main():
                 traceback.print_exc()
                 try:
                     g.shot("failed")
-                    r = g.pg.evaluate("(localStorage.getItem('eaglercraftonline.1204.crashReports') || '').slice(0, 60000)")
+                    r = g.pg.evaluate("(Object.entries(localStorage).filter(e => e[0].endsWith('.crashReports')).map(e => e[1])[0] || '').slice(0, 60000)")
                     if r:
                         with open(OUT / "report.txt", "a") as f:
                             f.write(r)
@@ -1410,7 +1452,10 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
-            b.close()
+            try:
+                b.close()
+            except Exception as e:
+                print("browser:", str(e)[:100])
     bad = [r for r in RESULTS if not r[1]]
     print(f"RESULT {len(RESULTS) - len(bad)} passed, {len(bad)} failed", flush=True)
     (OUT / "results.json").write_text(json.dumps(RESULTS, indent=1))

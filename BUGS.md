@@ -279,7 +279,25 @@ Fix, and commit: worlds made here are marked, and skip that search. Waiting thre
 Tested again in build:
 
 ## B-036 | open | performance
+What happens: opening Resource Packs for the first time and closing it loads all of the game's files again. Clicks do nothing meanwhile.
+How to make it happen: new profile, Options, Resource Packs, Done.
+Found in build: link 36
+Real cause: the list of packs goes from empty to "vanilla", which the game takes for a change.
+Fix, and commit: that step doesn't load anything. caa205b
+Tested again in build:
 
-- Opening Resource Packs for the first time and closing it again loads all of the game's resources again, and clicks do nothing meanwhile.
-- Cause: the list goes from empty to "vanilla", which the game takes for a change.
-- Fix: that one step doesn't load anything (edits_1204.py, `Options`). Waiting for a test.
+## B-037 | open | lost worlds
+What happens: the last block placed before Save and Quit was gone after a reload.
+How to make it happen: a world that is seconds behind (slow computer), place a block, Save and Quit at once.
+Found in build: link 36
+Real cause: the page closed the connection while the world still had the player's last packets waiting, and Minecraft drops those after a disconnect.
+Fix, and commit: closing now waits its turn behind them (WebLink.closeWhenDone, WorldHost).
+Tested again in build:
+
+## B-038 | open | freeze
+What happens: during the save test nothing answered for 26 minutes, right after placing a block and pausing.
+How to make it happen: not known yet. It may be the test itself: it asks Chrome to crash the page and waits for an answer.
+Found in build: link 36
+Real cause: not known yet. The tests now kill the page from outside, and report any page that doesn't answer for 4 minutes with what the test was doing.
+Fix, and commit:
+Tested again in build:

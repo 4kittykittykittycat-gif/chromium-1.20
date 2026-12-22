@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/platform/GlStateManager.java
++++ b/com/mojang/blaze3d/platform/GlStateManager.java
+@@ -30,3 +30,3 @@
+ public class GlStateManager {
+-	private static final boolean ON_LINUX = Util.getPlatform() == Util.OS.LINUX;
++	private static final boolean ON_LINUX = false;
+ 	public static final int TEXTURE_COUNT = 12;
