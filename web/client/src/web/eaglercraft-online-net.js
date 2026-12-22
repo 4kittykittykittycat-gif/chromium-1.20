@@ -263,7 +263,30 @@
 	window.__eaglercraftOnlineGetKV = function (k) { return get("eaglercraftonline.kv." + k) || ""; };
 	window.__eaglercraftOnlineSetKV = function (kv) { var i = String(kv).indexOf("\t"); if (i > 0) put("eaglercraftonline.kv." + kv.slice(0, i), kv.slice(i + 1)); return "ok"; };
 	window.__eaglercraftOnlineCopy = function (t) { try { navigator.clipboard.writeText(t); return "ok"; } catch (e) { return "no"; } };
+	/** The signed-in Java account's id and name, as servers know them. */
+	window.__eaglercraftOnlineAcctUser = function () { return session.user && session.user.id ? session.user.id.replace(/-/g, "") + "\t" + session.user.name : ""; };
 	window.__eaglercraftOnlineAcctSession = function () { return session.user ? session.user.name : ""; };
+	/* A server that checks accounts: tells Minecraft's session server "I am joining this one". The token never leaves this
+	   file except to Mojang. answer: null while waiting, "" when done, else signin, privileges, banned or unavailable. */
+	window.__eoJoinStart = function (serverId) {
+		var a = { answer: null };
+		(async function () {
+			if (!session.user) return "signin";
+			if (session.expires && session.expires < Date.now()) {
+				var acct = active();
+				if (inLauncher || !acct || !acct.refresh) return "signin";
+				await renew(acct);
+			}
+			var r = await postJson("https://sessionserver.mojang.com/session/minecraft/join", { accessToken: session.token, selectedProfile: session.user.id.replace(/-/g, ""), serverId: String(serverId) });
+			if (r.status >= 200 && r.status < 300) return "";
+			var why = r.json && (r.json.error || r.json.errorMessage) || "";
+			if (why === "InsufficientPrivilegesException") return "privileges";
+			if (why === "UserBannedException" || why === "ForcedUsernameChangeException") return "banned";
+			return r.status === 401 || r.status === 403 ? "signin" : "unavailable";
+		})().then(function (x) { a.answer = x; }, function (e) { console.warn("[Eaglercraft Online] session check", String(e && e.message || e)); a.answer = "unavailable"; });
+		setTimeout(function () { if (a.answer === null) a.answer = "unavailable"; }, 25000);
+		return a;
+	};
 	// sign back in on every start (no sign-out button, same as EaglerRock)
 	var a0 = inLauncher ? null : active();
 	if (a0 && a0.kind !== "offline" && a0.refresh) renew(a0).catch(function (e) { console.warn("[Eaglercraft Online] account", e); });

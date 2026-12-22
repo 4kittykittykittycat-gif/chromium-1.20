@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.teavm.jso.JSBody;
@@ -45,6 +46,38 @@ public final class WispTcp {
 
 	@JSBody(params = "host", script = "return window.__eoSrvStart(host);")
 	private static native JSObject srvStart(String host);
+
+	@JSBody(params = "url", script = "return window.__eoTextureStart(url);")
+	private static native JSObject textureStart(String url);
+
+	@JSBody(params = "a", script = "return a.done;")
+	private static native boolean textureDone(JSObject a);
+
+	@JSBody(params = "a", script = "return a.data;")
+	private static native Int8Array textureData(JSObject a);
+
+	/** A player's skin or cape as a PNG, or null. Waits, so never call it on the game's own thread. */
+	@Nullable
+	public static byte[] texture(String url) {
+		JSObject a = textureStart(url);
+		while (!textureDone(a)) {
+			sleep();
+		}
+		Int8Array data = textureData(a);
+		return data == null ? null : data.copyToJavaArray();
+	}
+
+	@JSBody(params = "serverId", script = "return window.__eoJoinStart(serverId);")
+	private static native JSObject joinStart(String serverId);
+
+	/** Tells Minecraft's session server that the signed-in account joins. "" when that worked, else why not. */
+	public static String join(String serverId) throws InterruptedException {
+		JSObject a = joinStart(serverId);
+		while (srvAnswer(a) == null) {
+			Thread.sleep(20L);
+		}
+		return srvAnswer(a);
+	}
 
 	@JSBody(params = "a", script = "return a.answer;")
 	private static native String srvAnswer(JSObject a);

@@ -494,3 +494,50 @@ edit("net/minecraft/server/MinecraftServer",
      ("			var4 = this.saveAllChunks(v0, v1, v2);\n", "			var4 = this.saveAllChunks(v0, v1, v2);\n			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();\n"),
      ("	private int ticksUntilAutosave = 6000;", "	private int ticksUntilAutosave = 900;"),
      ("		int v3 = 300;\n		return Math.max(100, (int)(v1 * 300.0F));", "		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment"))
+
+# --- the name can change in Edit Profile or Accounts after the game has started
+edit("net/minecraft/client/Minecraft",
+     ("new GameProfile(this.user.getProfileId(), this.user.getName())", "new GameProfile(this.getUser().getProfileId(), this.getUser().getName())"),
+     ("	public User getUser() {\n		return this.user;", "	public User getUser() {\n		return " + HOSTED + "EaglerHosted.isActive() ? eaglercraftonline.EaglercraftOnlineAccounts.user(this.user) : this.user;"))
+
+# --- skins: your own from Edit Profile, those of others through the tunnel
+edit("net/minecraft/client/resources/SkinManager",
+     ("	public Supplier<PlayerSkin> lookupInsecure(GameProfile v0) {\n", "	private static boolean eoIsMe(GameProfile v0) {\n		return " + HOSTED + "EaglerHosted.isActive() && net.minecraft.client.Minecraft.getInstance().isLocalPlayer(v0.getId());\n	}\n\n	public Supplier<PlayerSkin> lookupInsecure(GameProfile v0) {\n		if (eoIsMe(v0)) {\n			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile::getPlayerSkin;\n		}\n\n"),
+     ("	public PlayerSkin getInsecureSkin(GameProfile v0) {\n", "	public PlayerSkin getInsecureSkin(GameProfile v0) {\n		if (eoIsMe(v0)) {\n			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin();\n		}\n\n"))
+edit("net/minecraft/client/renderer/texture/HttpTexture",
+     ("				this.future = CompletableFuture.runAsync(() -> {\n", """				this.future = CompletableFuture.runAsync(() -> {
+					if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+						byte[] png = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.texture(this.urlString);
+						if (png == null) {
+							return;
+						}
+
+						if (this.file != null) {
+							try {
+								FileUtils.writeByteArrayToFile(this.file, png);
+							} catch (IOException var8) {
+								LOGGER.warn("Could not keep a skin for later: {}", var8.toString());
+							}
+						}
+
+						Minecraft.getInstance().execute(() -> {
+							NativeImage image = this.load(new java.io.ByteArrayInputStream(png));
+							if (image != null) {
+								this.loadCallback(image);
+							}
+						});
+						return;
+					}
+
+"""))
+edit("net/minecraft/client/multiplayer/PlayerInfo",
+     ("		Minecraft v1 = Minecraft.getInstance();\n		SkinManager v2 = v1.getSkinManager();\n", "		Minecraft v1 = Minecraft.getInstance();\n		SkinManager v2 = v1.getSkinManager();\n		if (" + HOSTED + "EaglerHosted.isActive()) { // signatures can't be checked here, and a skin is only a picture\n			return v2.lookupInsecure(v0);\n		}\n\n"))
+edit("net/minecraft/client/Minecraft",
+     ("		return v0.equals(this.getUser().getProfileId());", "		return v0.equals(this.getUser().getProfileId())\n			|| this.getConnection() != null && v0.equals(this.getConnection().getLocalGameProfile().getId()); // servers may give another id"))
+
+# --- a browser can't look for worlds on the local network
+edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",
+     ("		this.addEntry(this.lanHeader);\n", "		if (!" + HOSTED + "EaglerHosted.isActive()) {\n			this.addEntry(this.lanHeader);\n		}\n\n"))
+edit("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen",
+     ("				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n				this.lanServerDetector.start();\n",
+      "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"))

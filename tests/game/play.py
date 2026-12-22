@@ -386,10 +386,16 @@ def t_server(g):
         return
     for turn in range(2):
         g.click("Test server")
-        g.click("Join Server")
-        enter(g, 180)
+        p = Profile(g, f"joining a server ({turn + 1})")
+        try:
+            g.click("Join Server")
+            enter(g, 180)
+        finally:
+            p.stop()
+        p = Profile(g, f"on the server ({turn + 1})")
         g.pg.wait_for_timeout(6000)
         s = g.state()
+        p.stop()
         g.shot(f"joined{turn}")
         me = g.pg.evaluate("1") and s["world"]
         check(f"joined a Java server ({turn + 1})", server_log("joined the game"), f"{me['chunks']} chunks, {s['fps']} fps")

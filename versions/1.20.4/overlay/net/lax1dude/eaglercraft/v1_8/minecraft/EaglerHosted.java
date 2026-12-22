@@ -43,13 +43,6 @@ public final class EaglerHosted {
 	/** Width of the texture that NativeImage is about to read back. */
 	public static int textureWidth;
 
-	/** Joins a server that checks accounts, through our account server. Null while nobody is signed in. */
-	public static volatile JoinServer webJoinServer;
-
-	public interface JoinServer {
-		void join(java.util.UUID id, String serverId) throws com.mojang.authlib.exceptions.AuthenticationException;
-	}
-
 	/** Ends the game's loop after a crash has been shown. Not a new problem, so nothing reports it again. */
 	public static final class Stopped extends Error {
 		public Stopped() {

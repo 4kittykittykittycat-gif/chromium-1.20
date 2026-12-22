@@ -105,6 +105,21 @@
 			}
 		} finally { w.close().catch(function () { }); r.cancel().catch(function () { }); }
 	}
+	/* A player's skin or cape picture. The only outside pictures there are, and they too come through the Wisp server.
+	   done: false while waiting; data: the PNG, or null when there is none. */
+	window.__eoTextureStart = function (url) {
+		var a = { done: false, data: null }, m = /^https?:\/\/textures\.minecraft\.net(\/texture\/[0-9a-f]{1,80})$/i.exec(String(url));
+		if (!m || typeof window.__wispcraftFetch !== "function") { a.done = true; return a; }
+		Promise.race([window.__wispcraftFetch("https://textures.minecraft.net" + m[1]), late(20000, "no answer")]).then(function (r) {
+			if (r.status !== 200) throw new Error("status " + r.status);
+			return r.arrayBuffer();
+		}).then(function (b) { a.data = b.byteLength < 1000000 ? new Int8Array(b) : null; a.done = true; }, function (e) {
+			console.warn("a player's skin didn't load: " + message(e));
+			a.done = true;
+		});
+		return a;
+	};
+
 	/* answer: null while waiting, "" for no record, or "name:port" */
 	window.__eoSrvStart = function (host) {
 		var a = { answer: null };

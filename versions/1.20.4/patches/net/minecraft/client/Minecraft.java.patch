@@ -151,3 +151,19 @@
 -		return v0 != null && !v0.isPublished();
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active() && !eaglercraftonline.RealmHost.isHosting() || v0 != null && !v0.isPublished();
  	}
+@@ -2483,3 +2559,4 @@
+ 	public boolean isLocalPlayer(UUID v0) {
+-		return v0.equals(this.getUser().getProfileId());
++		return v0.equals(this.getUser().getProfileId())
++			|| this.getConnection() != null && v0.equals(this.getConnection().getLocalGameProfile().getId()); // servers may give another id
+ 	}
+@@ -2487,3 +2564,3 @@
+ 	public User getUser() {
+-		return this.user;
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? eaglercraftonline.EaglercraftOnlineAccounts.user(this.user) : this.user;
+ 	}
+@@ -2492,3 +2569,3 @@
+ 		ProfileResult v0 = this.profileFuture.join();
+-		return v0 != null ? v0.profile() : new GameProfile(this.user.getProfileId(), this.user.getName());
++		return v0 != null ? v0.profile() : new GameProfile(this.getUser().getProfileId(), this.getUser().getName());
+ 	}

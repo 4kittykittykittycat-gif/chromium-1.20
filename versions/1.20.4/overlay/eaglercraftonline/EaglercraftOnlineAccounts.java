@@ -1,12 +1,17 @@
 package eaglercraftonline;
 
+import com.mojang.util.UndashedUuid;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 import net.lax1dude.eaglercraft.v1_8.opengl.ImageData;
 import net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile;
 import net.lax1dude.eaglercraft.v1_8.profile.SkinConverter;
 import net.lax1dude.eaglercraft.v1_8.profile.SkinModel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
+import net.minecraft.core.UUIDUtil;
 
 /** Accounts shared with the launcher and every version (page side: eaglercraft-online-net.js). */
 public final class EaglercraftOnlineAccounts {
@@ -98,6 +103,35 @@ public final class EaglercraftOnlineAccounts {
 		}
 	}
 
+	private static User user;
+	private static String javaUser = "";
+	private static int userWait;
+
+	/** Who the player is right now: the signed-in Java account, or the name from Edit Profile. Both can change while the game runs. */
+	public static User user(User start) {
+		String[] java = javaUser.split("\t", -1);
+		String name;
+		UUID id;
+		if (java.length == 2 && java[0].length() == 32) {
+			name = java[1];
+			id = UndashedUuid.fromString(java[0]);
+		} else {
+			EaglerProfile.readIfNeeded();
+			name = EaglerProfile.getName();
+			if (name == null || name.isEmpty()) {
+				return start;
+			}
+			id = null;
+		}
+		if (user == null || !user.getName().equals(name) || !lastJava.equals(javaUser)) {
+			lastJava = javaUser;
+			user = new User(name, id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id, start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType());
+		}
+		return user;
+	}
+
+	private static String lastJava = "";
+
 	/** true while the account in use brings its own skin (a Java account, or the launcher's profile), so it can't be changed */
 	public static boolean skinLocked() {
 		return lockedSkin;
@@ -110,6 +144,11 @@ public final class EaglercraftOnlineAccounts {
 
 	/** Called every client tick: picks up account and skin changes from the launcher or the account screens. */
 	public static void tick() {
+		if (--userWait <= 0 && Minecraft.getInstance().getConnection() == null) { // nobody changes while on a server
+			userWait = 10;
+			String now = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctUser", "");
+			javaUser = now == null ? "" : now;
+		}
 		String rev = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctRev", "");
 		if (rev == null) return;
 		boolean changed = !rev.equals(lastRev);

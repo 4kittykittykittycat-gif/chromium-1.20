@@ -168,4 +168,42 @@ How to make it happen: open the page without a graphics card.
 Found in build: link 23
 Real cause: measured. 89% of the time went into sending the animated block textures (water, lava, fire) to the graphics card 20 times a second, also in menus, and into setting the same texture settings again each time.
 Fix, and commit: no block animations without a world, in a world only for textures something shows, and repeated settings are skipped.
+Tested again in build: link 27. 21 fps in the menu, 41 on the server list, the page's thread is 90% free.
+
+## B-022 | open | freezes
+What happens: a world never opens, "Reading world data..." forever.
+How to make it happen: open any world with the world in its own thread.
+Found in build: link 27
+Real cause: the game sends everything printed to the log, and in the world's thread the log was itself printing: one line repeated itself forever.
+Fix, and commit: the thread's log keeps the real output from before the game replaces it.
+Tested again in build:
+
+## B-023 | open | visual
+What happens: armor, dropped items, cracks in blocks and some mobs are not drawn. The console says "Vertex shader input type does not match".
+How to make it happen: enter any world.
+Found in build: link 22 and 27
+Real cause: nine of Mojang's shaders take whole numbers as if they were decimals. Desktop drivers don't mind, WebGL draws nothing.
+Fix, and commit: ShaderES corrects the input type for all shaders.
+Tested again in build:
+
+## B-024 | open | lost worlds
+What happens: the autosave only reached memory. Closing the tab without "Save and Quit" would have lost everything since the world was opened.
+How to make it happen: found by reading, before anybody lost anything.
+Real cause: world files stay in memory while they are open, and Minecraft's autosave never asks for them to be written out.
+Fix, and commit: every save writes them out, every 45 seconds instead of 5 minutes, and at once when the tab is hidden or the game is paused. A world can only be open in one tab. If the browser refuses to store it, the player is told.
+Tested again in build:
+
+## B-025 | open | servers
+What happens: the name chosen in Edit Profile, a Microsoft account and the chosen skin were ignored in worlds and on servers until the next start (the skin always).
+How to make it happen: change the name, open a world.
+Real cause: 1.20.4 keeps the name from the start of the program.
+Fix, and commit: the game asks for the current name, id and skin each time.
+Tested again in build:
+
+## B-026 | open | servers
+What happens: a server drops the player after about a minute with "Timed out".
+How to make it happen: join a server on the test machine.
+Found in build: link 27
+Real cause: not certain yet. Packets were handled up to 20 seconds late. The next build measures it.
+Fix, and commit:
 Tested again in build:

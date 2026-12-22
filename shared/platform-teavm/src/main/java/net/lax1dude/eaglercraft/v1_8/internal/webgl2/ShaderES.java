@@ -17,6 +17,11 @@ public final class ShaderES {
 	/** ivec / float, as in the lightmap lookup */
 	private static final Pattern IVEC_DIV = Pattern.compile("\\b(uv|UV[012])\\s*/\\s*(\\d+\\.\\d*)");
 	private static final Pattern IVEC_COPY = Pattern.compile("\\b(texCoord\\d)\\s*=\\s*(UV[012])\\s*;");
+	/**
+	 * Nine of Mojang's shaders (armor, dropped items, cracks in blocks, ...) take these as floats although the game sends
+	 * whole numbers. Desktop drivers don't mind, WebGL draws nothing at all.
+	 */
+	private static final Pattern IVEC_IN = Pattern.compile("(?m)^[ \\t]*in\\s+vec2\\s+(UV[12])\\s*;");
 	private static final Pattern FLOAT_INIT = Pattern.compile("\\bfloat\\s+(\\w+)\\s*=\\s*(-?\\d+)\\s*;");
 	private static final Pattern UNIFORM_INIT = Pattern.compile("(?m)^(\\s*uniform\\s+\\w+\\s+\\w+)\\s*=[^;]*;");
 
@@ -41,6 +46,9 @@ public final class ShaderES {
 	public static String translate(String source, boolean fragment) {
 		String s = VERSION.matcher(source).replaceAll("");
 		s = LINE.matcher(s).replaceAll("");
+		if (!fragment) {
+			s = fill(IVEC_IN, s, "in ivec2 ", ";", null);
+		}
 		s = fill(IVEC_DIV, s, "vec2(", ") / ", "");
 		s = fill(IVEC_COPY, s, "", " = vec2(", ");");
 		s = fill(FLOAT_INIT, s, "float ", " = ", ".0;");

@@ -9,7 +9,9 @@ import com.mojang.authlib.HttpAuthenticationService;
 import com.mojang.authlib.SignatureState;
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
+import com.mojang.authlib.exceptions.InsufficientPrivilegesException;
 import com.mojang.authlib.exceptions.InvalidCredentialsException;
+import com.mojang.authlib.exceptions.UserBannedException;
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.authlib.minecraft.MinecraftProfileTextures;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
@@ -23,7 +25,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
-import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted;
+import net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -68,11 +70,20 @@ public class YggdrasilAuthenticationService extends HttpAuthenticationService {
 
 		@Override
 		public void joinServer(UUID id, String accessToken, String serverId) throws AuthenticationException {
-			EaglerHosted.JoinServer join = EaglerHosted.webJoinServer;
-			if (join == null) {
-				throw new InvalidCredentialsException("This server needs a Microsoft account");
+			String answer;
+			try {
+				answer = WispTcp.join(serverId);
+			} catch (InterruptedException e) {
+				throw new AuthenticationUnavailableException(e);
 			}
-			join.join(id, serverId);
+			switch (answer) {
+				case "" -> {
+				}
+				case "signin" -> throw new InvalidCredentialsException("This server needs a Microsoft account");
+				case "privileges" -> throw new InsufficientPrivilegesException();
+				case "banned" -> throw new UserBannedException();
+				default -> throw new AuthenticationUnavailableException();
+			}
 		}
 
 		@Nullable

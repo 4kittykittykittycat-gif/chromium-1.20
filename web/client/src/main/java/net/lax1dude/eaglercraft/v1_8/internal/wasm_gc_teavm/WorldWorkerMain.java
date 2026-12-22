@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.v1_8.internal.wasm_gc_teavm;
 
+import java.io.PrintStream;
 import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
 import net.lax1dude.eaglercraft.v1_8.internal.teavm.EPKFileEntry;
 import net.lax1dude.eaglercraft.v1_8.internal.teavm.WorkerFilesystemBridge;
@@ -48,7 +49,9 @@ final class WorldWorkerMain {
 		try {
 			System.setProperty("eagler.hosted", "true");
 			System.setProperty("io.netty.allocator.type", "unpooled");
-			org.slf4j.LoggerFactory.setEaglerRedirector((line, error) -> (error != null && error ? System.err : System.out).println(line));
+			// these two, because the game puts others in their place that send everything back to the log
+			PrintStream out = System.out, err = System.err;
+			org.slf4j.LoggerFactory.setEaglerRedirector((line, error) -> (error != null && error ? err : out).println(line));
 			WorkerFilesystemBridge.initializeWorker();
 			ServerPlatformSingleplayer.initializeContext();
 			PlatformRuntime.mountWorkerFilesystem(ServerPlatformSingleplayer.getWorldsDatabase());

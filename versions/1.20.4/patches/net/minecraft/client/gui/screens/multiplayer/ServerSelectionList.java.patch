@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java
++++ b/net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java
+@@ -84,3 +84,6 @@
+ 		this.onlineServers.forEach(v1 -> this.addEntry(v1));
+-		this.addEntry(this.lanHeader);
++		if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			this.addEntry(this.lanHeader);
++		}
++
+ 		this.networkServers.forEach(v1 -> this.addEntry(v1));
