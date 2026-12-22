@@ -7,6 +7,7 @@ on:
     inputs:
       optimization: { description: "SIMPLE, ADVANCED or FULL", default: "SIMPLE" }
       version: { description: "Game version", default: "1.20.4" }
+      tests: { description: "Which tests, like: menu world", default: "" }
   push:
     branches: [main, "port-*"]
     paths-ignore: ["**.md"]
@@ -16,7 +17,7 @@ permissions:
 
 concurrency:
   # a push without a build doesn't stop the build that is running
-  group: link-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')) && github.ref || github.run_id }}
+  group: link-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')) && format('{0}-{1}', github.ref, inputs.version) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -70,7 +71,7 @@ jobs:
           sudo apt-get install -y -qq ffmpeg > /dev/null
           scripts/package.sh
       - name: Start it in Chrome
-        env: { MESSAGE: "${{ github.event.head_commit.message }}" }
+        env: { MESSAGE: "${{ github.event.head_commit.message || format('tests: {0}', inputs.tests) }}" }
         timeout-minutes: 45
         run: |
           pip install -q playwright websockets
