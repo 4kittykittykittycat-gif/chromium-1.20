@@ -3,7 +3,7 @@
 | Version | State | Who |
 |---|---|---|
 | 1.20.4 | being tested, **not finished** | Chat C |
-| 1.20.1 | menu, worlds, saving and Java servers work, full tests still to come | Chat C |
+| 1.20.1 | 107 of 109 checks passed in the optimized build, long test still to come | Chat C |
 | 1.20.3 | menu, worlds and Java servers work, full tests still to come | Chat C |
 | 1.20.6, 1.20.5 | not started | Chat D, branch `port-1.20.6` |
 | 1.20.2 | compiles on GitHub, not built or played yet | Chat E, branch `port-1.20.2` |

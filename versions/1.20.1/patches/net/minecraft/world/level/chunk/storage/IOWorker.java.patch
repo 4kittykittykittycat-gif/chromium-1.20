@@ -29,7 +29,7 @@
  				LOGGER.warn("Failed to synchronize chunks", (Throwable)var2x);
 +				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var2x);
  				return Either.right(var2x);
-@@ -207,2 +226,7 @@
+@@ -207,4 +226,10 @@
  			v1.result.complete(null);
 +			long now = System.currentTimeMillis();
 +			if (now - this.eoLastKept > 5000L) {
@@ -37,11 +37,14 @@
 +				this.eoLastKept = System.currentTimeMillis();
 +			}
  		} catch (Exception var4) {
-@@ -216,2 +240,3 @@
+ 			LOGGER.error("Failed to store chunk {}", v0, var4);
++			net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var4);
+ 			v1.result.completeExceptionally(var4);
+@@ -216,2 +241,3 @@
  		if (this.shutdownRequested.compareAndSet(false, true)) {
 +			OPEN.remove(this);
  			this.mailbox.ask(v0 -> new StrictQueue.IntRunnable(IOWorker.Priority.SHUTDOWN.ordinal(), () -> v0.tell(Unit.INSTANCE))).join();
-@@ -223,2 +248,3 @@
+@@ -223,2 +249,3 @@
  				LOGGER.error("Failed to close storage", (Throwable)var2);
 +				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var2);
  			}

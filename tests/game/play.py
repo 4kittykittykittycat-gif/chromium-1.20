@@ -102,8 +102,10 @@ class Game:
                 return
             size = self.pg.viewport_size
             nx, ny = min(size["width"] - 2, max(1, self.mx + x - c[0])), min(size["height"] - 2, max(1, self.my + y - c[1]))
-            if (nx, ny) == (self.mx, self.my):
-                break
+            if (nx, ny) == (self.mx, self.my):  # at the edge of the page, where a test's mouse stops. A real one doesn't: start again from the corner
+                self.move(1, 1)
+                self.pg.wait_for_timeout(100)
+                continue
             self.move(nx, ny)
             self.pg.wait_for_timeout(60)
         raise LookupError(f"can't reach {x:.0f},{y:.0f} with the game's cursor at {self.cursor()}")
@@ -331,8 +333,12 @@ def leave(g):
     g.key("Escape")
     s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
     g.shot("pause")
-    g.click("Save and Quit")
-    g.menu()
+    if any("Save and Quit" in w["text"] for w in s["widgets"]):
+        g.click("Save and Quit")
+        g.menu()
+    else:
+        g.click("Disconnect")  # a server: back to the list
+        g.until("the menus", lambda s: "world" not in s and s["screen"] in ("JoinMultiplayerScreen", "TitleScreen"), 60)
 
 
 # ---------------------------------------------------------------- tests
@@ -476,6 +482,8 @@ def open_world(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
+    g.command("/tp @s ~ ~ ~ 0 50")  # look where put_block looks
+    g.pg.wait_for_timeout(2500)
     s = g.state()["world"]
     check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
     return s
@@ -596,6 +604,8 @@ def open_world_row(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
+    g.command("/tp @s ~ ~ ~ 0 50")  # look where put_block looks
+    g.pg.wait_for_timeout(2500)
     s = g.state()["world"]
     check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
     return s
@@ -984,6 +994,29 @@ def t_account(g):
             g.click("Done")
             g.screen("JoinMultiplayerScreen", 30)
     process.stdin.write("stop\n"); process.stdin.flush()
+    process.wait(120)
+
+    # the pack isn't what the server says it is: a failed download
+    process, log = account.server(broken=True)
+    g.pg.wait_for_timeout(3000)
+    join()
+    s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+    if "ConfirmScreen" in s["screen"]:
+        g.click("Yes")
+    enter(g, 180)
+    g.pg.wait_for_timeout(6000)
+    g.shot("pack-failed")
+    s = g.state()
+    check("a pack that can't be downloaded: still on the server", "world" in s and s["screen"] == "" and s["world"]["alive"], s["screen"])
+
+    # the server dies while the mouse is locked
+    process.kill()
+    s = g.until("lost connection", lambda s: s["screen"] == "DisconnectedScreen", 90)
+    g.pg.wait_for_timeout(1000)
+    g.shot("lost-connection")
+    check("M9 the mouse is free after losing the connection", not g.pg.evaluate("!!document.pointerLockElement") and not g.state()["grabbed"], " | ".join(w["text"] for w in s["widgets"]))
+    g.click("Back")
+    g.screen("JoinMultiplayerScreen", 30)
 
 
 HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct: (t, a) =>
