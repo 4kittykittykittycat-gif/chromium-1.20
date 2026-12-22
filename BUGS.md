@@ -1,6 +1,12 @@
 # Bugs
 
-
+## B-201 | open | lost data
+What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
+How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
+Found in build: none
+Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
+Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
+Tested again in build:
 
 ## B-001 | fixed | small
 What happens: the browser test ran 14 minutes on a "file not found" page and looked like a frozen game.
@@ -486,10 +492,10 @@ Real cause: mistakes in TeaVM's library.
 Fix, and commit: TThrowable, TArrays, TString, TCollectors, Duration.toSeconds.
 Tested again in build:
 
-## B-201 | open | lost data
-What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
-How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
-Found in build: none
-Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
-Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
+## B-062 | open | performance
+What happens: the world stands still for 30 to 70 seconds on the test machine when somebody enters the End or the Nether, or goes far away. Making a world waits just as long.
+How to make it happen: /execute in minecraft:the_end run tp @s 100 60 0 (test "ends").
+Found in build: run 51126519418, measured in run 51148860331
+Real cause: while one thread waits, it lets the others go first with Thread.yield. In TeaVM that only does something once every 100 ms, so every file and every hand-over between threads took 100 ms or more. Half of the time nobody worked.
+Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
 Tested again in build:

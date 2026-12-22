@@ -855,6 +855,11 @@ edit(PH,
      ("create(Class<T> v0, String v1) {", "create(Class<T> v0, String v1, java.util.function.Function<EnderDragon, T> maker) {"),
      ("new EnderDragonPhase<>(phases.length, v0, v1)", "new EnderDragonPhase<>(phases.length, v0, v1, maker)"))
 
+# --- says in the log what a world that stands still is waiting for
+edit("net/minecraft/server/level/ServerChunkCache",
+     ("			v4.incrementCounter(\"getChunkCacheMiss\");\n			CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> v8 = this.getChunkFutureMainThread(v0, v1, v2, v3);\n			this.mainThreadProcessor.managedBlock(v8::isDone);\n",
+      "			v4.incrementCounter(\"getChunkCacheMiss\");\n			CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> v8 = this.getChunkFutureMainThread(v0, v1, v2, v3);\n			" + HOSTED + "GreenExecutor.times();\n			long eoFrom = System.currentTimeMillis();\n			this.mainThreadProcessor.managedBlock(v8::isDone);\n			long eoWaited = System.currentTimeMillis() - eoFrom;\n			if (eoWaited > 3000L) {\n				org.slf4j.LoggerFactory.getLogger(\"World\").info(\"Waited {} ms for chunk {} {} ({}) in {}: {}\", eoWaited, v0, v1, v2, this.level.dimension().location(), " + HOSTED + "GreenExecutor.times(), new Throwable(\"needed by\"));\n			}\n\n"),
+     ("		protected boolean pollTask() {\n", "		public boolean pollTask() {\n"))
 # An automatic save skips chunks while something around them is still being made. On a slow computer that can be always, and
 # then what was built there is never saved until Save and Quit. A finished chunk can be saved at any time.
 edit("net/minecraft/server/level/ChunkMap",

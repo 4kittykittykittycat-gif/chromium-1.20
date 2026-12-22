@@ -31,6 +31,19 @@ public final class GreenExecutor extends AbstractExecutorService {
 	private static int round;
 	private static int workedIn = -1;
 	private int counter;
+	private static int done;
+	private static long worked;
+	private static long rested;
+	private static int turns;
+
+	/** What happened since the last time somebody asked. */
+	public static String times() {
+		String s = done + " tasks in " + worked + " ms, " + turns + " turns, rested " + rested + " times, busy " + busy + "; "
+			+ net.lax1dude.eaglercraft.v1_8.internal.vfs2.StorageTimes.take();
+		done = turns = 0;
+		worked = rested = 0L;
+		return s;
+	}
 	private boolean shutdown;
 
 	public GreenExecutor(String name, int maxThreads) {
@@ -41,13 +54,15 @@ public final class GreenExecutor extends AbstractExecutorService {
 	/** Somebody waits for a task of ours or for news: lets the others work, or rests a little when nobody has any work. */
 	public static void waitForTasks(BooleanSupplier news) {
 		if (busy == 0) {
+			rested++;
 			LockSupport.parkNanos(1000000L);
 			return;
 		}
 		long until = EagRuntime.steadyTimeMillis() + 2L;
 		do {
-			Thread.yield();
+			turn();
 			round++;
+			turns++;
 		} while (busy > 0 && !news.getAsBoolean() && EagRuntime.steadyTimeMillis() < until);
 	}
 
@@ -70,10 +85,19 @@ public final class GreenExecutor extends AbstractExecutorService {
 		t.start();
 	}
 
+	/** Lets everybody else go first: other threads, and what the browser has for us, like files. (Thread.yield does nothing here.) */
+	private static void turn() {
+		try {
+			Thread.sleep(0L);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
 	/** Only one of our threads works between two turns of the thread that waits, or a world's tick waits for all of them. */
 	private static void takeTurn() {
 		for (int i = 0; i < 3 && workedIn == round; i++) {
-			Thread.yield();
+			turn();
 		}
 		workedIn = round;
 	}
@@ -92,13 +116,16 @@ public final class GreenExecutor extends AbstractExecutorService {
 					return;
 				}
 			}
+			long from = EagRuntime.steadyTimeMillis();
 			try {
 				task.run();
 			} catch (Throwable t) {
 				LOGGER.error("Task failed on {}", this.name, t);
 			}
+			done++;
+			worked += EagRuntime.steadyTimeMillis() - from; // with what it waited for
 			if (EagRuntime.steadyTimeMillis() >= until) {
-				Thread.yield();
+				turn();
 				takeTurn();
 				until = EagRuntime.steadyTimeMillis() + sliceMillis;
 			}
