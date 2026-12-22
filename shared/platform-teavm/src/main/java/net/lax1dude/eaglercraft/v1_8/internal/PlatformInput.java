@@ -132,7 +132,12 @@ public class PlatformInput {
 	private static final int EVENT_KEY_UP = 1;
 	private static final int EVENT_KEY_REPEAT = 2;
 
+	/** Which event came first, over both queues: Shift, a click, and letting go of Shift can all be waiting for one slow frame. */
+	private static int eventOrder = 0;
+
 	private static class VKeyEvent {
+
+		private final int order = ++eventOrder;
 
 		private final int eagKey;
 		private final char keyChar;
@@ -160,6 +165,8 @@ public class PlatformInput {
 	private static final int MAX_MOUSE_EVENTS = 64;
 
 	private static class VMouseEvent {
+
+		private final int order = ++eventOrder;
 
 		private final int posX;
 		private final int posY;
@@ -1564,6 +1571,20 @@ public class PlatformInput {
 			return true;
 		}else {
 			return false;
+		}
+	}
+
+	/** The place of the next key in the order of events, -1 when there is none. */
+	public static int nextKeyOrder() {
+		synchronized(keyEvents) {
+			return keyEvents.isEmpty() ? -1 : keyEvents.get(0).order;
+		}
+	}
+
+	/** The place of the next mouse event in the order of events, -1 when there is none. */
+	public static int nextMouseOrder() {
+		synchronized(mouseEvents) {
+			return mouseEvents.isEmpty() ? -1 : mouseEvents.get(0).order;
 		}
 	}
 

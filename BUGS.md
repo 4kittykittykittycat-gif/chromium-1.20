@@ -493,3 +493,11 @@ Found in build: run 51126519418, measured in run 51148860331
 Real cause: while one thread waits, it lets the others go first with Thread.yield. In TeaVM that only does something once every 100 ms, so every file and every hand-over between threads took 100 ms or more. Half of the time nobody worked.
 Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
 Tested again in build: runs 51154391781 and 51154435853: 114 files take 0.6 s instead of 25 s; the End 21 s instead of 65 s, that is real work
+
+## B-063 | open | mouse
+What happens: on a slow computer, a quick Shift+click in a chest or furnace picks the item up instead of moving it over.
+How to make it happen: Shift down, click, Shift up, all within one slow frame (long test: furnace, chest).
+Found in build: run 51168923025
+Real cause: all waiting keys were handled before all waiting clicks, so Shift was already let go when the click came.
+Fix, and commit: keys and clicks are handled in the order they happened (GLFW, PlatformInput).
+Tested again in build:
