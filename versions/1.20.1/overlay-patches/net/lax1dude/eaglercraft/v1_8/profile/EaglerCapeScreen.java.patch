@@ -1,0 +1,23 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
+@@ -29,3 +29,3 @@
+  */
+-public class EaglerCapeScreen extends Screen {
++public class EaglerCapeScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 
+@@ -125,3 +125,3 @@
+ 	@Override
+-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
++	public void renderBackground(GuiGraphics graphics) {
+ 		// upstream edit cape screen uses the classic tiled dirt background
+@@ -145,7 +145,7 @@
+ 	@Override
+-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
++	public boolean mouseScrolled(double x, double y, double scrollY) {
+ 		if(capeDropdown != null && capeDropdown.isOpen()) {
+-			return capeDropdown.mouseScrolled(x, y, scrollX, scrollY);
++			return capeDropdown.mouseScrolled(x, y, scrollY);
+ 		}
+-		return super.mouseScrolled(x, y, scrollX, scrollY);
++		return super.mouseScrolled(x, y, scrollY);
+ 	}

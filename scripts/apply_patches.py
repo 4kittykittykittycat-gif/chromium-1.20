@@ -15,10 +15,13 @@ vdir, game = ROOT / "versions" / version, ROOT / "game"
 dst = game / "src" / "main" / "java"
 shutil.rmtree(game / "src", ignore_errors=True)
 dst.mkdir(parents=True)
-overlay, patches = vdir / "overlay", vdir / "patches"
+patches = vdir / "patches"
 changed, bad = set(), 0
-for f in overlay.rglob("*.java"):
-    changed.add(f.relative_to(overlay).as_posix()[:-5])
+sys.path.insert(0, str(ROOT / "scripts"))
+from layers import info, our_files
+our_files(version, dst)
+for f in dst.rglob("*.java"):
+    changed.add(f.relative_to(dst).as_posix()[:-5])
 for p in sorted(patches.rglob("*.patch")):
     rel = p.relative_to(patches).as_posix()[:-6]
     if rel[:-5] in changed:
@@ -32,7 +35,18 @@ for p in sorted(patches.rglob("*.patch")):
         bad += 1
         print("FAILED", rel, r.stdout[-600:], r.stderr[-300:])
 # classes the platform modules replace for the whole program
-changed.update(x.strip() for x in (vdir / "replaced.txt").read_text().splitlines() if x.strip() and x[0] != "#")
+root = version
+while info(root).get("base"):
+    root = info(root)["base"]
+changed.update(x.strip() for x in (ROOT / "versions" / root / "replaced.txt").read_text().splitlines() if x.strip() and x[0] != "#")
+# the browser layer keeps the storage of every version apart (only in this checkout: the repo has 1.20.4)
+support = ROOT / "shared/teavm-compat/src/main/java/chromium/jdkx/support/GameVersion.java"
+support.write_text(support.read_text().replace('ID = "1.20.4"', f'ID = "{version}"'))
+storage = ROOT / "shared/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/teavm"
+for name, old, new in (("IndexedDBFilesystem", "PlatformFilesystem_1_20_4_", "PlatformFilesystem_" + version.replace(".", "_") + "_"), ("ClientMain", "Online 1.20.4", "Online " + version)):
+    t = (storage / (name + ".java")).read_text()
+    assert old in t, name
+    (storage / (name + ".java")).write_text(t.replace(old, new))
 libs = game / "libs"
 libs.mkdir(exist_ok=True)
 kept = dropped = 0

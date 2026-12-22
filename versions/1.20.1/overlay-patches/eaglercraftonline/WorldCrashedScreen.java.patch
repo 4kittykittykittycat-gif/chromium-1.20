@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/WorldCrashedScreen.java
++++ b/eaglercraftonline/WorldCrashedScreen.java
+@@ -11,3 +11,3 @@
+ /** The world's own thread crashed. The game itself is fine, so the player goes back to the menu and can open a world again. */
+-public final class WorldCrashedScreen extends Screen {
++public final class WorldCrashedScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final String report;

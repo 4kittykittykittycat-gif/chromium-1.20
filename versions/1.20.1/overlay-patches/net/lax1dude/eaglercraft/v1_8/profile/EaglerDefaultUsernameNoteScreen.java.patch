@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDefaultUsernameNoteScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDefaultUsernameNoteScreen.java
+@@ -12,3 +12,3 @@
+  */
+-public class EaglerDefaultUsernameNoteScreen extends Screen {
++public class EaglerDefaultUsernameNoteScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 

@@ -277,3 +277,9 @@ Found in build: link 34
 Real cause: before the first chunk, Minecraft looks into 4,096 chunk places for chunks from before 1.18, one after the other, and each look waits for another thread. Only 5% of the time was real work.
 Fix, and commit: worlds made here are marked, and skip that search. Waiting threads look less often as long as others work.
 Tested again in build:
+
+## B-036 | open | performance
+
+- Opening Resource Packs for the first time and closing it again loads all of the game's resources again, and clicks do nothing meanwhile.
+- Cause: the list goes from empty to "vanilla", which the game takes for a change.
+- Fix: that one step doesn't load anything (edits_1204.py, `Options`). Waiting for a test.

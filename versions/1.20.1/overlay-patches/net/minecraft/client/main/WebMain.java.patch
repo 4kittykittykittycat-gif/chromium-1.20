@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -32,3 +32,3 @@
+ 			step = "Initializing game";
+-			User user = new User(username, UUIDUtil.createOfflinePlayerUUID(username), "0", Optional.empty(), Optional.empty(), User.Type.LEGACY);
++			User user = new User(username, UUIDUtil.createOfflinePlayerUUID(username).toString(), "0", Optional.empty(), Optional.empty(), User.Type.LEGACY);
+ 			GameConfig config = new GameConfig(new GameConfig.UserData(user, new PropertyMap(), new PropertyMap(), Proxy.NO_PROXY),
+@@ -46,3 +46,3 @@
+ 			report.addCategory("Initialization");
+-			Minecraft.crash(game, dir, report);
++			Minecraft.crash(report);
+ 			return;

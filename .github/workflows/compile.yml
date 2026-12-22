@@ -2,15 +2,17 @@ name: Compile check
 
 on:
   push:
-    branches: [main]
+    branches: [main, "port-*"]
     paths-ignore: ["**.md"]
   workflow_dispatch:
+    inputs:
+      version: { description: "Game version", default: "1.20.4" }
 
 permissions:
   contents: read
 
 concurrency:
-  group: compile-${{ github.ref }}
+  group: compile-${{ github.ref }}-${{ inputs.version }}
   cancel-in-progress: true
 
 jobs:
@@ -19,6 +21,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Which version
+        # "version: 1.20.1" in the commit message, otherwise 1.20.4
+        env: { MESSAGE: "${{ github.event.head_commit.message }}", INPUT: "${{ inputs.version }}" }
+        run: |
+          v=${INPUT:-$(sed -n 's/.*version: \(1\.20[.0-9]*\).*/\1/p' <<< "$MESSAGE" | head -1)}
+          v=${v:-1.20.4}
+          [ -f "versions/$v/version.json" ]
+          echo "GAME_VERSION=$v" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_gameVersion=$v" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "25" }
       - uses: gradle/actions/setup-gradle@v4
@@ -26,12 +37,12 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: cache/dl
-          key: dl-1.20.4-${{ hashFiles('scripts/prepare_game.py', 'versions/1.20.4/version.json') }}
+          key: dl-${{ env.GAME_VERSION }}-${{ hashFiles('scripts/prepare_game.py', format('versions/{0}/version.json', env.GAME_VERSION)) }}
       - name: Download and decompile the game
-        run: python3 -I scripts/prepare_game.py 1.20.4 cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
+        run: python3 -I scripts/prepare_game.py $GAME_VERSION cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
         shell: bash -eo pipefail {0}
       - name: Apply our patches
-        run: python3 -I scripts/apply_patches.py 1.20.4 cache cache/game
+        run: python3 -I scripts/apply_patches.py $GAME_VERSION cache cache/game
       - name: Compile
         shell: bash {0}
         run: |

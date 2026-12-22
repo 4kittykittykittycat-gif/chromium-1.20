@@ -1,13 +1,13 @@
 #!/bin/bash
-# Mojang's own 1.20.4 server on this machine, for the join tests. Commands go in through a pipe.
+# Mojang's own server of the version in GAME_VERSION on this machine, for the join tests. Commands go in through a pipe.
 # Usage: server.sh <folder>
 set -euo pipefail
 mkdir -p "$1"; cd "$1"
 [ -f server.jar ] || python3 -I - <<'P'
-import hashlib, json, urllib.request
+import hashlib, json, os, urllib.request
 get = lambda u: urllib.request.urlopen(u, timeout=60).read()
 m = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
-v = json.loads(get(next(x["url"] for x in m["versions"] if x["id"] == "1.20.4")))["downloads"]["server"]
+v = json.loads(get(next(x["url"] for x in m["versions"] if x["id"] == os.environ.get("GAME_VERSION", "1.20.4"))))["downloads"]["server"]
 b = get(v["url"])
 assert hashlib.sha1(b).hexdigest() == v["sha1"]
 open("server.jar", "wb").write(b)

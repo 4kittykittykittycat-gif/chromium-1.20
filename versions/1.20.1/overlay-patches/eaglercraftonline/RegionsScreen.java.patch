@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/RegionsScreen.java
++++ b/eaglercraftonline/RegionsScreen.java
+@@ -15,3 +15,3 @@
+ /** Multiplayer > Regions: the Wisp server that Java servers are joined through (NAE by default), as in 1.14.4. */
+-public class RegionsScreen extends Screen {
++public class RegionsScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	static final int CARD_W = 260, CARD_H = 37;
+@@ -169,3 +169,3 @@
+ 	/** Custom Wisp... : any wss:// Wisp server. */
+-	public static class CustomWispScreen extends Screen {
++	public static class CustomWispScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 		private final Screen parent;

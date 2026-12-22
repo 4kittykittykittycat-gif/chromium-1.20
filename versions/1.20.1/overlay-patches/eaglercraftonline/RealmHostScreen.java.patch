@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmHostScreen.java
++++ b/eaglercraftonline/RealmHostScreen.java
+@@ -10,3 +10,3 @@
+ /** Pause menu > Realms: open this world as a Private (code) or Public (listed) realm. */
+-public class RealmHostScreen extends Screen {
++public class RealmHostScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final Screen parent;

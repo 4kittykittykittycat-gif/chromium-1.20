@@ -1,3 +1,28 @@
+# Progress
+
+| Version | State | Who |
+|---|---|---|
+| 1.20.4 | being tested, **not finished** | Chat C |
+| 1.20.1 | all changes fit, quick check has 0 errors, not built yet | Chat C |
+| 1.20.3 | not started | Chat C |
+| 1.20.6, 1.20.5 | not started | Chat D, branch `port-1.20.6` |
+| 1.20.2, 1.20 | not started | Chat E, branch `port-1.20.2` |
+
+## A new version on top of a finished one
+
+1. `versions/<id>/version.json` with `id`, `protocol`, `base` (the version it is built on), `manifest` and `manifestSha1` (from Mojang's version list),
+   `VERSION` with `1`, and `libraries.txt` (the base's list with the version numbers from Mojang's file).
+2. `scripts/dev/setup.sh <id>` gets the game's code next to the repo, in `../port/<id>`. Never copy it into the repo.
+3. `scripts/dev/try_edits.py <base> <id>` lists the edits of the base that don't fit.
+4. Write `scripts/edits_<id without dots>.py` for those. `scripts/layers.py` explains the words, `scripts/edits_1201.py` is the example.
+   Whole files that only this version needs go in `versions/<id>/overlay`. Small changes to our own files are `ours(..)` in the edits script.
+5. `scripts/dev/regen.sh <id>` after every change: runs the edits, writes the patches and type-checks everything in seconds.
+6. In a commit message, `version: <id>` makes GitHub build that version. Without it 1.20.4 is built.
+   Compile check of any version without a push: `gh workflow run compile.yml --ref <branch> -f version=<id>`.
+
+Check by hand for every version: the table in `net/minecraft/network/syncher/EntityDataLayout.java` (`scripts/dev/entity_layout.py <id>` makes it),
+and texts with a version number in our own files.
+
 # Progress on 1.20.4
 
 To carry on: read this file and `BUGS.md`, check the running builds, continue with the first open step.
@@ -51,7 +76,7 @@ Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `S
 
 ## How to change a game file
 
-Add the edit to `scripts/edits_1204.py`, run it on a fresh copy of the decompiled game, then `make_patches.py`.
+Add the edit to `scripts/edits_1204.py`, then run `scripts/dev/regen.sh 1.20.4` (after `scripts/dev/setup.sh 1.20.4` once).
 Whole classes of our own go in `versions/1.20.4/overlay`.
 
 ## TeaVM traps 26.2 already found (check each in 1.20.4)

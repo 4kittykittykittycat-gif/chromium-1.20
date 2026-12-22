@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/JavaSkinScreen.java
++++ b/eaglercraftonline/JavaSkinScreen.java
+@@ -16,3 +16,3 @@
+ /** Edit Profile > Java Skin: copies the skin of any Java player by name (Premade Fabric only). */
+-public class JavaSkinScreen extends Screen {
++public class JavaSkinScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final Screen parent;

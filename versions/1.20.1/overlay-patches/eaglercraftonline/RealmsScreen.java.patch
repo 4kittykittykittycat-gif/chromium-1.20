@@ -1,0 +1,22 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -25,3 +25,3 @@
+ /** Main menu > Realms: join with a code, or pick a public realm. Realms only show a code, never a world name. */
+-public class RealmsScreen extends Screen {
++public class RealmsScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final Screen parent;
+@@ -86,3 +86,3 @@
+ 		if (addr.isEmpty()) return;
+-		ServerData data = new ServerData("Realm " + code.toLowerCase(), addr, ServerData.Type.OTHER);
++		ServerData data = new ServerData("Realm " + code.toLowerCase(), addr, false);
+ 		ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(addr), data, false);
+@@ -173,3 +173,3 @@
+ 		RealmList(Minecraft mc, int width, int height, int y) {
+-			super(mc, width, height, y, 36);
++			super(mc, width, height, y, y + height, 36);
+ 		}
+@@ -241,3 +241,3 @@
+ 	/** Join with Code */
+-	public static class CodeScreen extends Screen {
++	public static class CodeScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 		private final Screen parent;

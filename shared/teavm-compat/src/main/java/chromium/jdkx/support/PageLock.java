@@ -28,7 +28,7 @@ public final class PageLock {
 	public static native Boolean take(String name);
 
 	private static void take(String name, AsyncCallback<Boolean> cb) {
-		request("chromium-1.20.4" + name, 1500, held -> cb.complete(held));
+		request("chromium-" + GameVersion.ID + name, 1500, held -> cb.complete(held));
 	}
 
 	@JSBody(params = { "name", "wait", "answer" }, script = "var g = globalThis, held = g.__eoLocks || (g.__eoLocks = {});"
@@ -42,7 +42,7 @@ public final class PageLock {
 			+ ".catch(function(e) { say(!e || e.name !== 'AbortError'); }); } catch (e) { setTimeout(function() { say(true); }, 0); }")
 	private static native void request(String name, int wait, Answer answer);
 
-	@JSBody(params = "name", script = "name = 'chromium-1.20.4' + name; var held = globalThis.__eoLocks;"
+	@JSBody(params = "name", script = "name = 'chromium-" + GameVersion.ID + "' + name; var held = globalThis.__eoLocks;"
 			+ "if (held && held[name]) { var done = held[name]; delete held[name]; done(); }")
 	public static native void give(String name);
 }

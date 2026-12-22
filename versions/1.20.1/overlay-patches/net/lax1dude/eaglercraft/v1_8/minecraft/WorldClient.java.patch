@@ -1,0 +1,24 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -58,3 +58,3 @@
+ 	public static Path icon() {
+-		return Minecraft.getInstance().getLevelSource().getLevelPath(level).resolve("icon.png");
++		return Minecraft.getInstance().getLevelSource().getBaseDir().resolve(level).resolve("icon.png");
+ 	}
+@@ -140,4 +140,4 @@
+ 		ChannelPipeline pipeline = link.pipeline();
+-		Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, null);
+-		c.configurePacketHandler(pipeline);
++		Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND);
++		pipeline.addLast("packet_handler", c);
+ 		link.start();
+@@ -176,3 +176,3 @@
+ 				if (mc.level != null) {
+-					mc.disconnect(screen);
++					mc.clearLevel(screen);
+ 				} else {
+@@ -236,3 +236,3 @@
+ 			case "kept" -> saves++;
+-			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
++			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastIds.WORLD_ACCESS_FAILURE,
+ 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));

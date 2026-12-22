@@ -6,15 +6,17 @@ on:
   workflow_dispatch:
     inputs:
       optimization: { description: "SIMPLE, ADVANCED or FULL", default: "SIMPLE" }
+      version: { description: "Game version", default: "1.20.4" }
   push:
-    branches: [main]
+    branches: [main, "port-*"]
     paths-ignore: ["**.md"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: link-${{ github.ref }}
+  # a push without a build doesn't stop the build that is running
+  group: link-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')) && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +31,15 @@ jobs:
         part: ${{ fromJSON(contains(github.event.head_commit.message, ' | ') && '[1, 2]' || '[1]') }}
     steps:
       - uses: actions/checkout@v4
+      - name: Which version
+        # "version: 1.20.1" in the commit message, otherwise 1.20.4
+        env: { MESSAGE: "${{ github.event.head_commit.message }}", INPUT: "${{ inputs.version }}" }
+        run: |
+          v=${INPUT:-$(sed -n 's/.*version: \(1\.20[.0-9]*\).*/\1/p' <<< "$MESSAGE" | head -1)}
+          v=${v:-1.20.4}
+          [ -f "versions/$v/version.json" ]
+          echo "GAME_VERSION=$v" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_gameVersion=$v" >> "$GITHUB_ENV"
       - run: bash ci/swap.sh
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "25" }
@@ -36,13 +47,13 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: cache/dl
-          key: dl-1.20.4-${{ hashFiles('scripts/prepare_game.py', 'versions/1.20.4/version.json') }}
+          key: dl-${{ env.GAME_VERSION }}-${{ hashFiles('scripts/prepare_game.py', format('versions/{0}/version.json', env.GAME_VERSION)) }}
       - uses: actions/cache@v4
-        with: { path: cache/sounds, key: sounds-1.20.4-q0 }
+        with: { path: cache/sounds, key: "sounds-${{ env.GAME_VERSION }}-q0" }
       - run: |
           set -o pipefail
-          python3 -I scripts/prepare_game.py 1.20.4 cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
-          python3 -I scripts/apply_patches.py 1.20.4 cache cache/game
+          python3 -I scripts/prepare_game.py $GAME_VERSION cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
+          python3 -I scripts/apply_patches.py $GAME_VERSION cache cache/game
           chmod +x gradlew
       - name: Link
         shell: bash {0}
@@ -84,4 +95,4 @@ jobs:
       - name: Keep the build (private repos only)
         if: github.event.repository.private == true
         uses: actions/upload-artifact@v4
-        with: { name: "Eaglercraft-Online-1.20.4", path: web/dist, retention-days: 14 }
+        with: { name: "Eaglercraft-Online-${{ env.GAME_VERSION }}", path: web/dist, retention-days: 14 }

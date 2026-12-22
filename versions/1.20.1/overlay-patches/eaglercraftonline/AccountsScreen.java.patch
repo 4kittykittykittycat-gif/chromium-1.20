@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/AccountsScreen.java
++++ b/eaglercraftonline/AccountsScreen.java
+@@ -15,3 +15,3 @@
+  */
+-public class AccountsScreen extends Screen {
++public class AccountsScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final Screen parent;
+@@ -105,3 +105,3 @@
+ 	/** microsoft.com/link with a code. */
+-	public static class SignInScreen extends Screen {
++	public static class SignInScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 		private final AccountsScreen parent;
+@@ -171,3 +171,3 @@
+ 
+-	public static class OfflineScreen extends Screen {
++	public static class OfflineScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 		private final AccountsScreen parent;

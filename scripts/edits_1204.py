@@ -262,6 +262,8 @@ edit("net/minecraft/client/Minecraft",
 edit("net/minecraft/client/gui/components/ChatComponent", ("	private final List<GuiMessage> allMessages", "	final List<GuiMessage> allMessages"))
 # the welcome screen asks about the narrator, which a browser doesn't have
 edit("net/minecraft/client/Options", ("	public boolean onboardAccessibility = true;", "	public boolean onboardAccessibility = !" + HOSTED + "EaglerHosted.isActive();"))
+# the first look at Resource Packs only writes down "vanilla", nothing new has to be loaded for that
+edit("net/minecraft/client/Options", ("		if (!v3.equals(v1)) {\n", "		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of(\"vanilla\")))) {\n"))
 edit("net/minecraft/client/Minecraft",
      ("	private static boolean checkIs64Bit() {\n", "	private static boolean checkIs64Bit() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return true; // the warning and what comes with it is about old Windows\n		}\n\n"))
 

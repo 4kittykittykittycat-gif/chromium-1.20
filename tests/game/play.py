@@ -135,7 +135,7 @@ class Game:
         raise LookupError(f"no {text!r} on {s['screen']}: " + ", ".join(w["text"] for w in s["widgets"] if w["text"]))
 
     def click(self, text, kind=None, double=False):
-        s = self.state()
+        s = self.until("loading to end", lambda s: not s["overlay"], 60)
         w = self.find(s, text, kind)
         x, y = self.point(s, w["x"] + w["w"] / 2, w["y"] + w["h"] / 2)
         self.aim(x, y)
@@ -629,6 +629,8 @@ def t_server(g):
         if turn == 0:
             name = g.name_in_log()
             server_do(f"op {name}")
+            server_do("gamerule fallDamage false")  # spawn is next to a cliff
+            server_do("difficulty peaceful")
             far = walk(g)
             check("walking on the server", far > 2, f"{far:.1f} blocks in 1.5 s")
             g.command("hello from the browser")
@@ -666,8 +668,11 @@ def t_keys(g):
     g.ctx.grant_permissions(["clipboard-read", "clipboard-write"])
     g.menu()
     g.click("Singleplayer")  # the first key after loading works without another click
-    s = g.until("new world", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
-    g.key("Escape")
+    g.until("new world", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
+    for _ in range(3):
+        if g.state()["screen"] != "TitleScreen":
+            g.key("Escape")
+            g.pg.wait_for_timeout(700)
     new_world(g, "Keys")
     g.pg.wait_for_timeout(5000)
     s = g.state()

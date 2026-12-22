@@ -1,0 +1,39 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -43,3 +43,2 @@
+ import net.minecraft.world.level.dimension.LevelStem;
+-import net.minecraft.world.level.storage.LevelDataAndDimensions;
+ import net.minecraft.world.level.storage.LevelStorageSource;
+@@ -102,3 +101,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.20.4";
++	private static final String MADE_HERE = "made_in_1.20.1";
+ 	private static boolean madeHere;
+@@ -254,9 +253,13 @@
+ 		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
+-		Dynamic<?> data = access.getDataTag();
+ 		PackRepository packs = ServerPacksSource.createPackRepository(access);
+-		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, 2);
++		WorldLoader.InitConfig config = new WorldLoader.InitConfig(new WorldLoader.PackConfig(packs, access.getDataConfiguration(), safeMode, false), Commands.CommandSelection.INTEGRATED, 2);
+ 		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldLoader.load(config, context -> {
+ 			Registry<LevelStem> dimensions = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
+-			LevelDataAndDimensions d = LevelStorageSource.getLevelDataAndDimensions(data, context.dataConfiguration(), dimensions, context.datapackWorldgen());
+-			return new WorldLoader.DataLoadOutput<>(d.worldData(), d.dimensions().dimensionsRegistryAccess());
++			var d = access.getDataTag(net.minecraft.resources.RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, context.datapackWorldgen()), context.dataConfiguration(), dimensions,
++				context.datapackWorldgen().allRegistriesLifecycle());
++			if (d == null) {
++				throw new IllegalStateException("Failed to load world");
++			}
++
++			return new WorldLoader.DataLoadOutput<>(d.getFirst(), d.getSecond().dimensionsRegistryAccess());
+ 		}, WorldStem::new, Util.backgroundExecutor(), main)).get();
+@@ -276,6 +279,6 @@
+ 		ChannelPipeline pipeline = player.pipeline();
+-		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
++		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND);
+ 		Connection c = new Connection(PacketFlow.SERVERBOUND);
+-		c.configurePacketHandler(pipeline);
+-		c.setListenerForServerboundHandshake(new MemoryServerHandshakePacketListenerImpl(server, c));
++		pipeline.addLast("packet_handler", c);
++		c.setListener(new MemoryServerHandshakePacketListenerImpl(server, c));
+ 		server.getConnection().getConnections().add(c);

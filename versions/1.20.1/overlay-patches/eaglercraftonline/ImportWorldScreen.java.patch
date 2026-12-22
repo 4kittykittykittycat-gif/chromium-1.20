@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/ImportWorldScreen.java
++++ b/eaglercraftonline/ImportWorldScreen.java
+@@ -11,3 +11,3 @@
+ /** Waits for the player to pick the .zip of a world. */
+-public final class ImportWorldScreen extends Screen {
++public final class ImportWorldScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private final Screen list;
+@@ -46,3 +46,3 @@
+ 		g.drawCenteredString(this.font, "Pick the .zip file of a world.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
+-		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.20.4 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
++		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.20.1 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
+ 	}

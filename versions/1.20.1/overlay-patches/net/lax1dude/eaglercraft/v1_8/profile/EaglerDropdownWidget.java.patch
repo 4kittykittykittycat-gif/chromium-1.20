@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
+@@ -234,3 +234,3 @@
+ 	@Override
+-	public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
++	public boolean mouseScrolled(double mx, double my, double scrollY) {
+ 		if(dropDownOpen) {

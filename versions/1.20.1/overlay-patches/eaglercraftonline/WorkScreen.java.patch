@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/WorkScreen.java
++++ b/eaglercraftonline/WorkScreen.java
+@@ -9,3 +9,3 @@
+ /** Something that takes a while, with a bar. Closes itself when it is done, or says what went wrong. */
+-public final class WorkScreen extends Screen {
++public final class WorkScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	public interface Job {

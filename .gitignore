@@ -16,3 +16,4 @@ realms-key.txt
 hub.mjs
 .env
 /web/dist/
+__pycache__/

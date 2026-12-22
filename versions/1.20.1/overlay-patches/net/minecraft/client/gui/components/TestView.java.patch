@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/gui/components/TestView.java
++++ b/net/minecraft/client/gui/components/TestView.java
+@@ -59,6 +59,6 @@
+ 			if (g instanceof AbstractSelectionList<?> l) {
+-				widget(b, l, "", l.getX(), l.getY(), l.getWidth(), l.getHeight(), true);
++				widget(b, l, "", l.x0, l.y0, l.x1 - l.x0, l.y1 - l.y0, true);
+ 				for (int i = 0; i < l.children().size(); i++) {
+ 					int top = l.getRowTop(i);
+-					if (top + l.itemHeight < l.getY() || top > l.getBottom()) {
++					if (top + l.itemHeight < l.y0 || top > l.y1) {
+ 						continue;
+@@ -147,3 +147,3 @@
+ 			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
+-			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
++			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedChunks()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllChunks());
+ 			b.append(",\"items\":[");

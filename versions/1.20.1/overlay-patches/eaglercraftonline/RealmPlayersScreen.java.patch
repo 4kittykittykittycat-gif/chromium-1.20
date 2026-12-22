@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmPlayersScreen.java
++++ b/eaglercraftonline/RealmPlayersScreen.java
+@@ -12,3 +12,3 @@
+ /** Realms > Players & Bans: kick, ban, unban, and reset a guest's Secure Mode login. */
+-public class RealmPlayersScreen extends Screen {
++public class RealmPlayersScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private static final int ROWS = 5, BAN_ROWS = 4;
