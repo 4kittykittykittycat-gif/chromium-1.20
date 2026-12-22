@@ -120,6 +120,8 @@ public class PlatformInput {
 
 	public static native void mouseSetGrabbed(boolean grab);
 
+	public static native void leftWorld();
+
 	public static native boolean isMouseGrabbed();
 
 	public static native boolean consumeUnexpectedPointerLockLoss();
