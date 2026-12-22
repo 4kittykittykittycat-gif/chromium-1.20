@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.v1_8.minecraft;
 
+import eaglercraftonline.WorldCrashedScreen;
 import io.netty.channel.ChannelPipeline;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -8,7 +9,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.lax1dude.eaglercraft.v1_8.internal.IPCPacketData;
 import net.lax1dude.eaglercraft.v1_8.sp.internal.ClientPlatformSingleplayer;
-import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.client.gui.components.toasts.SystemToast;
@@ -62,6 +62,9 @@ public final class WorldClient {
 	/** The world's thread says something at least every 2 seconds, so this long without a word means it is gone. */
 	private static final long SILENT_LIMIT = 120000L;
 	private static long silent;
+	@Nullable
+	private static String crash;
+	private static long crashedAt;
 	private static long lastPump;
 
 	public static void order(String text) {
@@ -92,6 +95,8 @@ public final class WorldClient {
 		silent = 0L;
 		lastPump = System.currentTimeMillis();
 		ready = false;
+		crash = null;
+		crashedAt = 0L;
 		stopped = false;
 		progress = null;
 		link = null;
@@ -126,8 +131,27 @@ public final class WorldClient {
 		}
 	}
 
+	/** The report when the world's thread has crashed. Only given out once. */
+	@Nullable
+	public static String takeCrash() {
+		String report = crash;
+		crash = null;
+		return report;
+	}
+
 	/** Every frame. */
 	public static void pump() {
+		if (crash != null && ready) { // while a world is still opening, Minecraft.eoLoadWorld looks for this itself
+			WorldCrashedScreen screen = new WorldCrashedScreen(takeCrash());
+			Minecraft mc = Minecraft.getInstance();
+			mc.tell(() -> {
+				if (mc.level != null) {
+					mc.disconnect(screen);
+				} else {
+					mc.setScreen(screen);
+				}
+			});
+		}
 		if (!active) {
 			return;
 		}
@@ -155,7 +179,8 @@ public final class WorldClient {
 		}
 		flush();
 		if (silent > SILENT_LIMIT && !stopped) {
-			news("crash\tThe world gave no sign of life for " + SILENT_LIMIT / 1000L + " seconds.");
+			news("crash\tDescription: The world gave no sign of life for " + SILENT_LIMIT / 1000L + " seconds");
+			stopped = true;
 		}
 	}
 
@@ -183,9 +208,10 @@ public final class WorldClient {
 			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));
 			case "crash" -> {
-				stopped = true;
-				CrashReport report = new CrashReport("The world stopped", new WorldCrash(text.substring(6)));
-				Minecraft.getInstance().delayCrashRaw(report);
+				if (crash == null) {
+					crash = text.substring(6);
+				}
+				crashedAt = System.currentTimeMillis(); // it still saves what it can and says "stopped" then
 			}
 			default -> {
 			}
@@ -208,7 +234,7 @@ public final class WorldClient {
 			link.close();
 		}
 		order("stop");
-		while (!stopped) {
+		while (!stopped && (crashedAt == 0L || System.currentTimeMillis() - crashedAt < 20000L)) {
 			frame.run(); // pumps
 		}
 		ClientPlatformSingleplayer.killWorker(); // its memory goes with it
@@ -216,12 +242,5 @@ public final class WorldClient {
 		ready = false;
 		link = null;
 		progress = null;
-	}
-
-	/** The report of a crash in the world's thread, which can only come over as text. */
-	private static final class WorldCrash extends RuntimeException {
-		WorldCrash(String report) {
-			super(report, null, false, false);
-		}
 	}
 }

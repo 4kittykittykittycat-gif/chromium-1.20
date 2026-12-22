@@ -415,6 +415,14 @@ edit("net/minecraft/client/Minecraft",
 			wait.tick();
 			this.runTick(false);
 			this.handleDelayedCrash();
+				String crash = WC.takeCrash();
+			if (crash != null) {
+				WC.finish(() -> {
+				});
+				this.isLocalServer = false;
+				this.setScreen(new eaglercraftonline.WorldCrashedScreen(crash));
+				return;
+			}
 		}
 
 		Duration took = Duration.between(began, Instant.now());
