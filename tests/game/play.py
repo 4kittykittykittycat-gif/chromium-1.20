@@ -674,6 +674,105 @@ def t_trouble(g):
     check("back in the menu after all of them", True)
 
 
+def t_account(g):
+    """Sign in with Microsoft and join a server that checks accounts. All services are stand-ins on this machine."""
+    import account
+    account.start()
+    process, log = account.server()
+    g.pg.add_init_script(account.PAGE)
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.pg.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    add_server(g, "Accounts", "accounts.example.com:25566")
+    g.pg.wait_for_timeout(4000)
+
+    def join():
+        g.click("Accounts")
+        g.click("Join Server")
+
+    # not signed in
+    join()
+    s = g.until("refused", lambda s: s["screen"] == "DisconnectedScreen", 90)
+    g.shot("not-signed-in")
+    reason = g.pg.evaluate("window.__log.filter(l => /disconnected with reason|Couldn.t connect/i.test(l)).slice(-1)[0] || ''")
+    check("without an account the server says no", True, reason[-150:])
+    g.click("Back")
+    g.screen("JoinMultiplayerScreen", 30)
+    g.key("Escape")
+    g.menu()
+
+    g.click("Edit Profile")
+    g.until("profile", lambda s: "Profile" in s["screen"], 30)
+    g.shot("profile")
+    g.click("Sign in with Microsoft")
+    s = g.until("code", lambda s: "code" in str(s).lower() and "Profile" not in s["screen"], 30)
+    g.pg.wait_for_timeout(1500)
+    g.shot("code")
+    end = time.time() + 60
+    while time.time() < end and g.pg.evaluate("window.__eaglercraftOnlineAcctUser('')") == "":
+        g.pg.wait_for_timeout(500)
+    check("signed in with the code", account.NAME in g.pg.evaluate("window.__eaglercraftOnlineAcctUser('')"))
+    g.pg.wait_for_timeout(3000)
+    g.shot("signed-in")
+    for _ in range(4):
+        if g.state()["screen"] == "TitleScreen":
+            break
+        g.key("Escape")
+        g.pg.wait_for_timeout(500)
+    s = g.menu()
+    g.shot("menu")
+    check("the game uses the account's name", s["name"] == account.NAME, s["name"])
+
+    # signed in, and stays signed in after a reload
+    g.pg.reload()
+    s = g.menu()
+    g.until("name", lambda s: s["name"] == account.NAME, 30)
+    check("still signed in after a reload", True)
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    g.pg.wait_for_timeout(4000)
+    for turn, button in enumerate(("Yes", "No")):
+        if turn:  # ask again
+            g.pg.evaluate("1")
+        join()
+        s = g.until("pack question or world", lambda s: s["screen"] == "ConfirmScreen" or ("world" in s and s["screen"] == ""), 120)
+        if s["screen"] == "ConfirmScreen":
+            g.shot("pack-question")
+            g.click(button)
+        enter(g, 180)
+        g.pg.wait_for_timeout(4000)
+        text = log.read_text()
+        check(f"joined the server that checks accounts ({turn + 1})", f"UUID of player {account.NAME} is 01234567-89ab" in text and f"{account.NAME} joined the game" in text)
+        process.stdin.write(f"op {account.NAME}\n"); process.stdin.flush()
+        g.pg.wait_for_timeout(1000)
+        if not turn:
+            g.command("/give @s stone")
+            g.pg.wait_for_timeout(1000)
+            g.command("/setblock ~ ~ ~2 stone")
+            g.command("/tp @s ~ ~ ~ 0 40")
+            g.key("F5"); g.key("F5")
+            g.pg.wait_for_timeout(1500)
+            g.shot("pack-and-skin")
+            g.key("F5")
+            chat = g.state()["chat"]
+            check("the server's pack is in use", any("Pink Stone" in c for c in chat), chat[:3])
+        g.move(640, 360, steps=4)
+        g.key("Escape")
+        g.screen("PauseScreen", 20)
+        g.click("Disconnect")
+        g.screen("JoinMultiplayerScreen", 60)
+        if not turn:  # remembered as "always accept": make it ask again
+            g.click("Accounts"); g.click("Edit")
+            s = g.until("edit", lambda s: "EditServer" in s["screen"], 30)
+            g.click("Server Resource Packs")
+            g.shot("edit-server")
+            g.click("Done")
+            g.screen("JoinMultiplayerScreen", 30)
+    process.stdin.write("stop\n"); process.stdin.flush()
+
+
 HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct: (t, a) =>
     new t(String(a[0]).startsWith('wss://hub.eaglerhost.xyz/') ? 'ws://127.0.0.1:8127/realm' : a[0], ...a.slice(1)) }); })()"""
 
@@ -1082,7 +1181,7 @@ def t_servers(g):
     check("the region is kept after a reload", "127.0.0.1:8124" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
 
 
-TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
+TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
 from long import t_long
