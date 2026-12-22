@@ -47,6 +47,13 @@
 			options.installImports(imports);
 		}
 		if (imports.teavmAsync) { fastTurns(imports); }
+		// When an object is gone the browser would put it in a Java ReferenceQueue. TeaVM's optimizer doesn't know about that
+		// way in, takes the queue for always empty and leaves out the code behind it: the game stops when one does arrive.
+		// Only Guava's maps with weak values use this, to tidy up. So nothing is put in the queue.
+		if (imports.teavm && imports.teavm.createWeakRef) {
+			var create = imports.teavm.createWeakRef;
+			imports.teavm.createWeakRef = function (value, reference) { return create(value, reference, null); };
+		}
 		return WebAssembly.instantiate(module, imports).then(function (instance) {
 			controller.supplyExports(instance.exports);
 			for (var key in instance.exports) {

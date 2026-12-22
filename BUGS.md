@@ -389,3 +389,11 @@ Found in build: link 39
 Real cause: the world asks every 15 seconds if the player is still there. The answer was still on its way when the tab went to sleep.
 Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
 Tested again in build:
+
+## B-050 | open | crash
+What happens: the optimized build crashes with "dereferencing a null pointer" while a command is typed.
+How to make it happen: FULL build, wait until the browser has cleaned up memory once, type /give.
+Found in build: first FULL build (link 41)
+Real cause: a cleaned up weak reference reaches the game through a function that only JavaScript calls. TeaVM's optimizer thinks the queue is always empty and removes the code that handles it.
+Fix, and commit: worker-bootstrap.js never puts anything in that queue. Same for every version, also for 1.20.5 and later.
+Tested again in build:
