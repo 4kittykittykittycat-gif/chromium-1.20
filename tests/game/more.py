@@ -1,5 +1,5 @@
 """The rest of the bug list: rules, how things look, sound, packs, storage, settings while playing, joining ten times."""
-import io, json, re, struct, sys, time, zipfile, zlib
+import glob, io, json, re, struct, sys, time, zipfile, zlib
 
 from long import ask, close, hold, look, slot, world
 
@@ -363,7 +363,10 @@ def t_packs(g):
     check = P.check
     pink = png((255, 0, 255))
     meta = json.dumps({"pack": {"pack_format": 22, "description": "Pink stone"}})
-    good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink})
+    ttf = next((f for f in glob.glob("/usr/share/fonts/truetype/**/*.ttf", recursive=True) if "Mono" not in f and "Emoji" not in f), None)
+    print("font for the test:", ttf)
+    good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink, "assets/minecraft/font/test.json": json.dumps({"providers": [{"type": "ttf", "file": "minecraft:test.ttf", "size": 11, "oversample": 4}]}),
+                   "assets/minecraft/font/test.ttf": open(ttf, "rb").read() if ttf else b""})
     sick = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink[:40], "assets/minecraft/blockstates/dirt.json": "{ this is not json",
                    "assets/minecraft/lang/en_us.json": "[]", "assets/minecraft/shaders/core/rendertype_solid.fsh": "void main( {"})
     files = {"pink.zip": good, "broken-inside.zip": sick, "cut-off.zip": good[:len(good) // 2], "not-a-zip.zip": b"hello" * 100, "no-meta.zip": pack(**{"readme.txt": "hi"})}
@@ -422,6 +425,7 @@ def t_packs(g):
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g)
     look(g, 0, 40)
+    ask(g, '/tellraw @s {"text":"Letters from a ttf font: AaBbGgQq 123","font":"minecraft:test"}')
     g.pg.wait_for_timeout(2000)
     g.shot("world-with-pack")
     P.leave(g)

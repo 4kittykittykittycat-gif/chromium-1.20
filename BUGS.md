@@ -357,3 +357,11 @@ Found in build: link 38
 Real cause: one Escape can arrive as a key and as a lost mouse lock, so everything within 250 ms counted as the same press.
 Fix, and commit: only a key after a lost lock (or the other way round) is the same press.
 Tested again in build:
+
+## B-046 | open | visual
+What happens: fonts in .ttf files from resource packs show as the normal font.
+How to make it happen: a resource pack with a "ttf" font.
+Found in build: none, found by chat D by reading (B-601)
+Real cause: STBTruetype was empty.
+Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
+Tested again in build:
