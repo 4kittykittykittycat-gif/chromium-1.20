@@ -83,9 +83,13 @@ old = (ROOT / "versions/1.20.1/overlay/com/mojang/authlib/yggdrasil/YggdrasilAut
 a, b = old.index("		@Override\n		public Map<MinecraftProfileTexture.Type"), old.index("		@Nullable\n		private static MinecraftProfileTexture read(")
 c, d = s.index("		@Nullable\n		@Override\n		public Property getPackedTextures("), s.index("		@Nullable\n		private static MinecraftProfileTexture read(")
 f.write_text(s[:c] + old[a:b].replace("p.getValue()", "p.value()") + s[d:])
+for f in OURS.rglob("*.java"):
+    s = f.read_text()
+    if "SystemToast.SystemToastId." in s:
+        f.write_text(s.replace("SystemToast.SystemToastId.", "SystemToast.SystemToastIds."))
 like_1201('ours("eaglercraftonline/RealmsScreen"')
 like_1201('ours("com/mojang/blaze3d/platform/MacosUtil"')
-ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient", ("SystemToast.SystemToastId.", "SystemToast.SystemToastIds."), ("getLevelSource().getLevelPath(level)", "getLevelSource().getBaseDir().resolve(level)"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient", ("getLevelSource().getLevelPath(level)", "getLevelSource().getBaseDir().resolve(level)"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile", ("readCompressed(new EaglerInputStream(profileStorage), NbtAccounter.unlimitedHeap())", "readCompressed(new EaglerInputStream(profileStorage))"))
 ours("net/minecraft/client/main/WebMain", *pairs_1201('ours("net/minecraft/client/main/WebMain"', 1))
 ours("net/minecraft/client/gui/components/TestView", *pairs_1201('ours("net/minecraft/client/gui/components/TestView"', 0, 1))
