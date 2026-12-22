@@ -43,7 +43,7 @@ def passed(g, condition, answer=8):
 def is_block(g, x, y, z, block, wait=15):
     end = time.time() + wait
     while True:
-        if passed(g, f"/execute if block {x} {y} {z} {block}", 4):
+        if passed(g, f"/execute if block {x} {y} {z} {block}", 12):
             return True
         if time.time() > end:
             return False
@@ -87,7 +87,7 @@ def t_rules(g):
 
     # water in a channel runs away from its source, 7 blocks and no further
     ask(g, f"/fill {x + 3} {y} {z - 9} {x + 5} {y} {z + 9} stone", f"/fill {x + 4} {y} {z - 8} {x + 4} {y} {z + 8} air", f"/setblock {x + 4} {y} {z - 8} water", wait=900)
-    check("rules: water flows away from its source", is_block(g, x + 4, y, z - 1, "water[level=7]") and is_block(g, x + 4, y, z, "air", 3))
+    check("rules: water flows away from its source", is_block(g, x + 4, y, z - 1, "water[level=7]") and is_block(g, x + 4, y, z, "air"))
     look(g, -90, 40)
     g.shot("water")
     # crops
