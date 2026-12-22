@@ -400,6 +400,10 @@ edit("com/mojang/blaze3d/platform/NativeImage",
 
 # --- world files: this memory is only ever used from Java, so it can be ordinary memory
 edit("net/minecraft/world/level/chunk/storage/RegionFile",
+     # Minecraft looks for a file with an oversized older copy after every single chunk. In a browser that takes longer than the chunk itself.
+     # The older copy says whether there is one.
+     ("			v10 = () -> Files.deleteIfExists(this.getExternalChunkPath(v0));\n",
+      "			boolean eoExternal = false;\n			if (v4 != 0) {\n				ByteBuffer eoOld = ByteBuffer.allocate(5);\n				this.file.read(eoOld, v4 * 4096);\n				eoExternal = eoOld.position() == 5 && isExternalStreamChunk(eoOld.get(4));\n			}\n\n			v10 = eoExternal ? () -> Files.deleteIfExists(this.getExternalChunkPath(v0)) : () -> {\n			};\n"),
      ("ByteBuffer.allocateDirect(1)", "ByteBuffer.allocate(1)"), ("ByteBuffer.allocateDirect(8192)", "ByteBuffer.allocate(8192)"))
 
 # --- the world runs in a worker of its own (WorldHost), the page talks to it (WorldClient)
