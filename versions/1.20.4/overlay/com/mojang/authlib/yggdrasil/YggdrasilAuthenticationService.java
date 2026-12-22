@@ -52,7 +52,7 @@ public class YggdrasilAuthenticationService extends HttpAuthenticationService {
 		};
 	}
 
-	public UserApiService createUserApiService(String accessToken) throws AuthenticationException {
+	public UserApiService createUserApiService(String accessToken) {
 		return UserApiService.OFFLINE;
 	}
 
