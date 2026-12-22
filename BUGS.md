@@ -462,12 +462,28 @@ Real cause: shortcuts in TeaVM.
 Fix, and commit: exact versions (WasmRuntime, TMath, TRandom). 24,000 random calculations give the same results as Java.
 Tested again in build:
 
-## B-059 | open | crash
+## B-059 | fixed | crash
 What happens: after about two minutes in the End the world stops with a crash report.
 How to make it happen: go to the End, stay near the main island (test "rest", test "every").
 Found in build: run 51103159724 (1.20.1). Every version of ours before had it.
 Real cause: Minecraft makes the dragon's behaviors by reflection. TeaVM only allows that for classes it was told about.
 Fix, and commit: made directly (edits_1204.py, EnderDragonPhase).
+Tested again in build: runs 51112396871 (1.20.3) and 51116913131 (1.20.4): five minutes in the End
+
+## B-060 | open | worlds
+What happens: a data pack that is a folder can't be loaded. The world with it only opens in "safe mode".
+How to make it happen: import a world that has a folder in datapacks (test "every").
+Found in build: run 51116913131. Every version of ours before had it.
+Real cause: TeaVM's Files.find stops with an error at every folder, and its paths can't be gone through name by name (iterator() gave nothing), aren't equal to themselves, and get relative paths wrong.
+Fix, and commit: TFiles corrected, TDefaultPath written again.
+Tested again in build:
+
+## B-061 | open | crash
+What happens: when something fails while a file is being closed, the first error gets lost and a different one shows up. Arrays.copyOfRange, String.isBlank and Collectors.joining also differ from Java.
+How to make it happen: tests/java/LibraryCheck.java in the browser.
+Found in build: none, found by comparing 82 lines of library features with real Java after B-060
+Real cause: mistakes in TeaVM's library.
+Fix, and commit: TThrowable, TArrays, TString, TCollectors, Duration.toSeconds.
 Tested again in build:
 
 ## B-601 | open | visual | 1.20.5 and later

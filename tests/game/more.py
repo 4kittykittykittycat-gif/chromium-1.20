@@ -967,7 +967,7 @@ def t_rest(g):
     P.new_world(g, "Fine")
     g.pg.wait_for_timeout(5000)
     P.leave(g)
-    done = g.pg.evaluate(DAMAGE, ["Rest/level.dat", ""])
+    done = g.pg.evaluate(DAMAGE, ['Rest/level.dat"', ""])
     print("damaged:", done)
     g.reload()
     g.menu()
@@ -977,18 +977,29 @@ def t_rest(g):
     g.shot("damaged-level")
     rows = [w["text"] for w in g.state()["widgets"] if "Rest" in w["text"] or "Fine" in w["text"]]
     print("list:", rows)
-    row = next((r for r in rows if "Rest" in r), None)
-    if row:
+    if any("Rest" in r for r in rows):
         g.click("Rest")
+        g.pg.wait_for_timeout(500)
+        path = []
         try:
-            g.click("Play Selected World")
-            s = g.until("an answer", lambda s: s["screen"] not in ("SelectWorldScreen",) and not s["overlay"], 60)
-            g.pg.wait_for_timeout(3000)
-            s = g.state()
-            g.shot("damaged-level-open")
-            print("opening it:", s["screen"], s["title"], [w["text"] for w in s["widgets"]][:8])
-        except TimeoutError:
-            pass
+            for _ in range(8):  # Minecraft offers the copy it keeps of the file
+                s = g.state()
+                if s["screen"] == "SelectWorldScreen" and path:  # back in the list
+                    g.click("Rest")
+                    s = g.state()
+                b = next((w for t in ("Play Selected World", "Attempt to Recover", "Restore", "OK", "Yes", "Proceed") for w in s["widgets"] if t in w["text"] and w["active"] and "Button" in w["type"]), None)
+                if not b or "world" in s:
+                    break
+                path.append(s["screen"] + ": " + b["text"])
+                g.click(b["text"])
+                g.pg.wait_for_timeout(2500)
+                g.shot("recover")
+            s = g.until("the world", lambda s: "world" in s and s["screen"] == "" or s["screen"] in ("TitleScreen", "SelectWorldScreen", "AlertScreen"), 200)
+            path.append(s["screen"])
+        except (TimeoutError, LookupError) as e:
+            path.append(str(e))
+        print("recovering:", path)
+        check("rest: a world with a broken level.dat can be recovered", "world" in g.state(), path)
     g.reload()
     s = P.open_world(g, "Fine")
     check("rest: a broken world stops neither the game nor the other worlds", s["alive"], rows)
