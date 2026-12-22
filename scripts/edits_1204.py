@@ -732,3 +732,89 @@ edit("com/mojang/blaze3d/platform/GlStateManager", # a workaround for old Linux 
      ("ON_LINUX = Util.getPlatform() == Util.OS.LINUX;", "ON_LINUX = false;"))
 edit("net/minecraft/util/thread/BlockableEventLoop", # see GreenExecutor: these two waits took up to 8 ms, thousands of times per world
      ("		Thread.yield();\n		LockSupport.parkNanos(\"waiting for tasks\", 100000L);\n", "		" + HOSTED + "GreenExecutor.waitForTasks();\n"))
+
+# --- strongholds: Minecraft searches a place for all 128 of them whenever a world opens, a third of the whole time here.
+# Where each one can be is known without the search (it moves them by at most 112 blocks), so only those nearby are searched.
+CG = "net/minecraft/world/level/chunk/"
+edit(CG + "ChunkGeneratorStructureState",
+     ("			List<CompletableFuture<ChunkPos>> v5 = new ArrayList<>(v4);\n", "			List<ChunkGeneratorStructureState.EoRing> v5 = new ArrayList<>(v4);\n"),
+     ("					CompletableFuture.supplyAsync(\n						() -> {\n", "					new ChunkGeneratorStructureState.EoRing(\n						v14,\n						v15,\n						() -> {\n"),
+     ("						},\n						Util.backgroundExecutor()\n					)\n", "						}\n					)\n"),
+     ("""			return Util.sequence(v5).thenApply(v2x -> {
+				double v3x = v2.stop().elapsed(TimeUnit.MILLISECONDS) / 1000.0;
+				LOGGER.debug("Calculation for {} took {}s", v0, v3x);
+				return v2x;
+			});
+""", "			return v5;\n"),
+     ("			Stopwatch v2 = Stopwatch.createStarted(Util.TICKER);\n", ""),
+     ("	private CompletableFuture<List<ChunkPos>> generateRingPositions(", """	/** One stronghold: about where it is, and the exact place once somebody needed it. */
+	public static final class EoRing {
+		final int x;
+		final int z;
+		private java.util.function.Supplier<ChunkPos> search;
+		private ChunkPos exact;
+
+		EoRing(int x, int z, java.util.function.Supplier<ChunkPos> search) {
+			this.x = x;
+			this.z = z;
+			this.search = search;
+		}
+
+		synchronized ChunkPos exact() {
+			if (this.exact == null) {
+				this.exact = this.search.get();
+				this.search = null;
+			}
+
+			return this.exact;
+		}
+	}
+
+	/** Is there one exactly in this chunk? */
+	public boolean eoIsRing(ConcentricRingsStructurePlacement v0, int x, int z) {
+		this.ensureStructuresGenerated();
+		for (ChunkGeneratorStructureState.EoRing ring : this.ringPositions.getOrDefault(v0, List.of())) {
+			if (Math.abs(ring.x - x) <= 9 && Math.abs(ring.z - z) <= 9) {
+				ChunkPos exact = ring.exact();
+				if (exact.x == x && exact.z == z) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/** Every one that can be the nearest. */
+	public List<ChunkPos> eoNearest(ConcentricRingsStructurePlacement v0, BlockPos from) {
+		this.ensureStructuresGenerated();
+		List<ChunkGeneratorStructureState.EoRing> rings = this.ringPositions.getOrDefault(v0, List.of());
+		double x = from.getX() / 16.0, z = from.getZ() / 16.0, nearest = Double.MAX_VALUE;
+		for (ChunkGeneratorStructureState.EoRing ring : rings) {
+			nearest = Math.min(nearest, Math.hypot(ring.x - x, ring.z - z));
+		}
+
+		List<ChunkPos> out = new ArrayList<>();
+		for (ChunkGeneratorStructureState.EoRing ring : rings) {
+			if (Math.hypot(ring.x - x, ring.z - z) <= nearest + 26.0) { // each can be 9 chunks further along x and z
+				out.add(ring.exact());
+			}
+		}
+
+		return out;
+	}
+
+	private List<ChunkGeneratorStructureState.EoRing> generateRingPositions("""),
+     ("			return CompletableFuture.completedFuture(List.of());\n", "			return List.of();\n"),
+     ("		CompletableFuture<List<ChunkPos>> v1 = this.ringPositions.get(v0);\n		return v1 != null ? v1.join() : null;", "		List<ChunkGeneratorStructureState.EoRing> v1 = this.ringPositions.get(v0);\n		return v1 != null ? v1.stream().map(ChunkGeneratorStructureState.EoRing::exact).toList() : null;"),
+     ("Map<ConcentricRingsStructurePlacement, CompletableFuture<List<ChunkPos>>> ringPositions", "Map<ConcentricRingsStructurePlacement, List<ChunkGeneratorStructureState.EoRing>> ringPositions"))
+edit("net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement",
+     ("		List<ChunkPos> v3 = v0.getRingPositionsFor(this);\n		return v3 == null ? false : v3.contains(new ChunkPos(v1, v2));", "		return v0.eoIsRing(this, v1, v2);"))
+edit(CG + "ChunkGenerator",
+     ("		List<ChunkPos> v6 = v1.getChunkSource().getGeneratorState().getRingPositionsFor(v5);\n", "		List<ChunkPos> v6 = v1.getChunkSource().getGeneratorState().eoNearest(v5, v3);\n"))
+# --- a long save reaches the browser's storage piece by piece
+edit(CG + "storage/IOWorker",
+     ("			this.storage.write(v0, v1.data);\n			v1.result.complete(null);\n", "			this.storage.write(v0, v1.data);\n			v1.result.complete(null);\n			long now = System.currentTimeMillis();\n			if (now - this.eoLastKept > 5000L) {\n				this.storage.flush();\n				this.eoLastKept = System.currentTimeMillis();\n			}\n"),
+     ("	private static final java.util.Set<IOWorker> OPEN", "	private long eoLastKept = System.currentTimeMillis();\n	private static final java.util.Set<IOWorker> OPEN"),
+     ("		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			worker.synchronize(true);\n		}\n",
+      "		java.util.List<CompletableFuture<Void>> all = new java.util.ArrayList<>();\n		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			all.add(worker.synchronize(true));\n		}\n\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n"))

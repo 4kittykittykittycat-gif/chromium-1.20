@@ -97,6 +97,11 @@ public final class WorldHost {
 		return new File(".");
 	}
 
+	/** Everything up to the last save is in the browser's storage now. */
+	public static void kept() {
+		say("kept");
+	}
+
 	private static long saidUnsaved;
 
 	/** Part of the world could not be written, nearly always because the browser's storage is full. The player must know. */

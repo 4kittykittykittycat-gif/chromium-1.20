@@ -20,6 +20,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 LIMIT = int(os.environ.get("TEST_SECONDS", "2400"))
 LOG = open(OUT / "console.txt", "w")
 RESULTS = []
+# Small, because the machine draws without a graphics card. Pictures of whole screens use other sizes.
+W, H = 854, 480
 BEGAN = time.time()
 
 
@@ -74,7 +76,8 @@ class Game:
                 return
             if abs(c[0] - x) < 2 and abs(c[1] - y) < 2:
                 return
-            nx, ny = min(1278, max(1, self.mx + x - c[0])), min(718, max(1, self.my + y - c[1]))
+            size = self.pg.viewport_size
+            nx, ny = min(size["width"] - 2, max(1, self.mx + x - c[0])), min(size["height"] - 2, max(1, self.my + y - c[1]))
             if (nx, ny) == (self.mx, self.my):
                 break
             self.move(nx, ny)
@@ -300,7 +303,7 @@ def enter(g, wait=600):
 
 def leave(g):
     # back to the middle, so the game's cursor can reach everything
-    g.move(640, 360, steps=4)
+    g.move(W // 2, H // 2, steps=4)
     g.key("Escape")
     s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
     g.shot("pause")
@@ -311,6 +314,7 @@ def leave(g):
 # ---------------------------------------------------------------- tests
 
 def t_menu(g):
+    g.pg.set_viewport_size({"width": 1280, "height": 720})
     s = g.menu()
     g.pg.wait_for_timeout(3000)
     s = g.state()
@@ -327,6 +331,7 @@ def t_world(g):
     s = g.state()
     g.shot("world")
     a = s["world"]
+    g.pg.screenshot(path=str(OUT / "world-first.png"))
     check("fps", s["fps"] > 0, f"{s['fps']} fps, {a['chunks']} chunks, {a['entities']} entities, {g.memory()} MB")
     check("mouse locked in the world", s["grabbed"], s["grabbed"])
     p = Profile(g, "standing in the world")
@@ -427,7 +432,9 @@ def t_save(g):
     g.pg.wait_for_timeout(5000)
     hit = put_block(g, "gold_block")
     check("a block to look for", hit.startswith("gold_block"), hit)
-    g.pg.wait_for_timeout(75000)  # an autosave comes every 45 seconds
+    began, n = time.time(), g.state()["saves"]
+    g.until("two saves", lambda s: s["saves"] >= n + 2, 400)  # the first one may have begun before the block
+    check("saves by itself", True, f"2 saves in {time.time() - began:.0f} s")
     g.reload()  # closes the tab without a word to the game
     s = open_world(g, "Keep")
     check("tab closed without saving: the world is still there", s["hit"] == hit, f"{hit} -> {s['hit']}")
@@ -455,9 +462,10 @@ def t_save(g):
         g.click("Back to Game")
         g.screen("", 30)
     hit = put_block(g, "diamond_block")
-    g.move(640, 360, steps=4)
+    g.move(W // 2, H // 2, steps=4)
+    n = g.state()["saves"]
     g.key("Escape")
-    g.pg.wait_for_timeout(3000)
+    g.until("the save when pausing", lambda s: s["saves"] > n, 120)
     try:
         g.pg.context.new_cdp_session(g.pg).send("Page.crash", {})
     except Exception as e:
@@ -614,7 +622,7 @@ def t_server(g):
             server_do(f"execute at {name} run summon pig ~2 ~ ~")
             g.pg.wait_for_timeout(1500)
             g.shot("pig")
-        g.move(640, 360, steps=4)
+        g.move(W // 2, H // 2, steps=4)
         g.key("Escape")
         g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
         g.click("Disconnect")
@@ -706,7 +714,7 @@ def t_keys(g):
     g.key("F3")
 
     # the window changes while playing
-    for w, h in ((640, 360), (1600, 900), (320, 240), (1280, 720)):
+    for w, h in ((640, 360), (1600, 900), (320, 240), (W, H)):
         g.pg.set_viewport_size({"width": w, "height": h})
         g.pg.wait_for_timeout(1200)
         s = g.state()
@@ -875,7 +883,7 @@ def t_account(g):
             g.key("F5")
             chat = g.state()["chat"]
             check("the server's pack is in use", any("Pink Stone" in c for c in chat), chat[:3])
-        g.move(640, 360, steps=4)
+        g.move(W // 2, H // 2, steps=4)
         g.key("Escape")
         g.screen("PauseScreen", 20)
         g.click("Disconnect")
@@ -913,7 +921,7 @@ def t_realm(g):
     g.pg.wait_for_timeout(3000)
 
     def menu():
-        g.move(640, 360, steps=4)
+        g.move(W // 2, H // 2, steps=4)
         g.key("Escape")
         g.screen("PauseScreen", 20)
         g.click("Realms")
@@ -1042,7 +1050,7 @@ def t_mouse(g):
     ways = {"key": lambda: g.key("Escape"), "browser": lambda: (g.pg.evaluate("window.__browserEscape()"), g.pg.wait_for_timeout(200))}
 
     def center():
-        g.move(640, 360, steps=3)
+        g.move(W // 2, H // 2, steps=3)
         g.pg.wait_for_timeout(100)
 
     def back(name):
@@ -1144,7 +1152,7 @@ def t_mouse(g):
     g.pg.wait_for_timeout(1000)
     r = g.pg.evaluate("(() => { const c = document.querySelector('canvas'); return [c.width, c.height]; })()")
     check("M8 the picture follows the window's size", r == [900, 600], r)
-    g.pg.set_viewport_size({"width": 1280, "height": 720})
+    g.pg.set_viewport_size({"width": W, "height": H})
     g.pg.wait_for_timeout(1000)
     center()
     a = g.state()["world"]["yaw"]
@@ -1180,6 +1188,7 @@ def t_mouse(g):
 
 def t_screens(g):
     """Every screen opens, shows something and closes with Escape."""
+    g.pg.set_viewport_size({"width": 1280, "height": 720})
     s = g.menu()
 
     def visit(name, button, expect="", settle=700, close="Escape", where="TitleScreen"):
@@ -1259,7 +1268,7 @@ def t_screens(g):
     check("starts with unreadable settings", True)
 
     # small and strange windows
-    for w, h in ((320, 240), (854, 480), (1920, 1080), (400, 900), (1280, 720)):
+    for w, h in ((320, 240), (854, 480), (1920, 1080), (400, 900), (1280, 720), (W, H)):
         g.pg.set_viewport_size({"width": w, "height": h})
         g.pg.wait_for_timeout(1500)
         s = g.state()
@@ -1270,6 +1279,7 @@ def t_screens(g):
 
 def t_servers(g):
     """Regions, Custom Wisp and Top Servers. The account server's list is ours for the test."""
+    g.pg.set_viewport_size({"width": 1280, "height": 720})
     g.pg.evaluate("window.__realTop = window.__eaglercraftOnlineTopList; window.__eaglercraftOnlineTopList = () => 'Test top\\ntop.example.com';")
     g.menu()
     g.click("Multiplayer")
@@ -1344,7 +1354,7 @@ def main():
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
                                   args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
-            ctx = b.new_context(viewport={"width": 1280, "height": 720})
+            ctx = b.new_context(viewport={"width": W, "height": H})
             # tests never touch the live hub, the account server or anything else outside
             outside = set()
 

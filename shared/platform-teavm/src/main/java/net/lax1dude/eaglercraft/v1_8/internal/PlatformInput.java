@@ -1514,7 +1514,7 @@ public class PlatformInput {
 				completed[0] = true;
 				completeRequestAnimationFrame();
 			}
-		}, 50);
+		}, 1000); // only for a window that is covered. Sooner would draw pictures that the graphics card has no time to show
 	}
 
 	private static void completeRequestAnimationFrame() {

@@ -62,6 +62,7 @@ public final class WorldClient {
 	/** The world's thread says something at least every 2 seconds, so this long without a word means it is gone. */
 	private static final long SILENT_LIMIT = 120000L;
 	private static long silent;
+	private static int saves;
 	@Nullable
 	private static String crash;
 	private static long crashedAt;
@@ -93,6 +94,7 @@ public final class WorldClient {
 		User user = mc.getUser();
 		level = levelId;
 		silent = 0L;
+		saves = 0;
 		lastPump = System.currentTimeMillis();
 		ready = false;
 		crash = null;
@@ -129,6 +131,11 @@ public final class WorldClient {
 			lastOptions = now;
 			order(now);
 		}
+	}
+
+	/** How often this world has been saved since it was opened. */
+	public static int saves() {
+		return saves;
 	}
 
 	/** The report when the world's thread has crashed. Only given out once. */
@@ -205,6 +212,7 @@ public final class WorldClient {
 			case "end" -> progress.stop();
 			case "ready" -> ready = true;
 			case "stopped" -> stopped = true;
+			case "kept" -> saves++;
 			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));
 			case "crash" -> {

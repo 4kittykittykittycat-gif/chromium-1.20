@@ -126,8 +126,8 @@ Tested again in build: link 22, the world stays open and can be played.
 What happens: making a world takes about 5 minutes on the test machine (4 slow cores without graphics card).
 How to make it happen: make a new world.
 Found in build: link 21
-Real cause: not measured yet. This test build is not optimized, and everything shares one thread.
-Fix, and commit:
+Real cause: measured in link 32, 172 s for a world. A third went into searching places for all 128 strongholds before the first chunk. Waiting for each other cost up to 8 ms each time, because browsers stretch "right away" to 4 ms. The rest is honest work of a build that isn't optimized yet.
+Fix, and commit: a stronghold's exact place is only searched when a player comes near it. Threads take turns through messages: 5,000 turns in 46 ms instead of 20 s.
 Tested again in build:
 
 ## B-017 | open | data loss
@@ -200,13 +200,13 @@ Real cause: 1.20.4 keeps the name from the start of the program.
 Fix, and commit: the game asks for the current name, id and skin each time.
 Tested again in build:
 
-## B-026 | open | servers
+## B-026 | fixed | servers
 What happens: a server drops the player after about a minute with "Timed out".
 How to make it happen: join a server on the test machine.
 Found in build: link 27
 Real cause: measured. Joining a world throws away 100,000 chunk buffers, and for each one our graphics layer searched through all of the others: 15 of 20 seconds. The page stood still and the server gave up.
 Fix, and commit: a buffer knows whether anything uses it, and buffers are only made when they are first filled.
-Tested again in build:
+Tested again in build: link 32. Joined twice, stayed, left, kicked with the right reason.
 
 ## B-027 | open | visual
 What happens: a crash showed a white page full of technical details, and the player's name was in it.
@@ -215,10 +215,34 @@ Real cause: the screen was the old Eaglercraft one.
 Fix, and commit: one screen with the error, the version, the build and "Copy bug report". Tokens, realm codes and server addresses are taken out. An open world gets 30 seconds to save itself.
 Tested again in build:
 
-## B-028 | open | worlds
+## B-028 | fixed | worlds
 What happens: a new world starts the player at 0, 0, 0, inside the ground.
 How to make it happen: make a world with the world in its own thread.
 Found in build: link 30
 Real cause: Minecraft reads "nobody has played here yet" back as a player at 0, 0, 0. It normally never opens such a world from its files, we always do.
 Fix, and commit: an empty player counts as no player. This also helps worlds imported from servers.
+Tested again in build: link 32. The player starts on the ground at the spawn point.
+
+## B-029 | open | worlds
+What happens: when a world opens, hundreds of errors "Failed to bulk scan chunk", and it opens slower. No chunk is lost.
+How to make it happen: open a world a second time.
+Found in build: link 30, 32
+Real cause: TeaVM's InflaterInputStream.skip reads the skipped part into the array that still holds the packed data. The game skips when it checks whether chunks come from an old version.
+Fix, and commit: corrected copy in fixes/. tests/java/SkipCheck.java: 500 of 500 runs wrong before, 0 after.
+Tested again in build:
+
+## B-030 | open | lost worlds
+What happens: a block placed 75 seconds before the tab was closed was gone.
+How to make it happen: slow machine, new world, close the tab during the first autosave.
+Found in build: link 32
+Real cause: an autosave only reached the browser's storage when all of its chunks were packed, which took longer than that.
+Fix, and commit: finished chunks are written every 5 seconds while a save runs.
+Tested again in build:
+
+## B-031 | open | mouse
+What happens: on a computer with a slow graphics card, the mouse and keys react seconds late although the game says 20 fps.
+How to make it happen: play without a graphics card.
+Found in build: link 32
+Real cause: after 50 ms without a sign from the browser the game drew the next picture anyway, so pictures piled up at the graphics card and everything waited behind them.
+Fix, and commit: a new picture is only drawn when the browser asks for one.
 Tested again in build:

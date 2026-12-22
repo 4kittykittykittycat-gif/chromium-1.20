@@ -120,6 +120,7 @@ public final class TestView {
 			}
 		}
 		b.append(']');
+		b.append(",\"saves\":").append(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.saves());
 		if (mc.player != null && mc.level != null) {
 			b.append(",\"world\":{\"dim\":");
 			text(b, mc.level.dimension().location().getPath());
