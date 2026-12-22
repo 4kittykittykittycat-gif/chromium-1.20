@@ -192,7 +192,7 @@ class Game:
         self.key("Enter")
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
         dies = text.startswith("/kill") and "@e" not in text
-        self.until("none after the command", lambda s: s["screen"] == "" or dies and s["screen"] == "DeathScreen", 240)
+        self.until("none after the command", lambda s: s["screen"] == "" and not s["overlay"] or dies and s["screen"] == "DeathScreen", 240)
 
     def menu(self):
         s = self.screen("TitleScreen", 400)
