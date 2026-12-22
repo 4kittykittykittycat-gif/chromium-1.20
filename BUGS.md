@@ -223,13 +223,13 @@ Real cause: Minecraft reads "nobody has played here yet" back as a player at 0, 
 Fix, and commit: an empty player counts as no player. This also helps worlds imported from servers.
 Tested again in build: link 32. The player starts on the ground at the spawn point.
 
-## B-029 | open | worlds
+## B-029 | fixed | worlds
 What happens: when a world opens, hundreds of errors "Failed to bulk scan chunk", and it opens slower. No chunk is lost.
 How to make it happen: open a world a second time.
 Found in build: link 30, 32
 Real cause: TeaVM's InflaterInputStream.skip reads the skipped part into the array that still holds the packed data. The game skips when it checks whether chunks come from an old version.
 Fix, and commit: corrected copy in fixes/. tests/java/SkipCheck.java: 500 of 500 runs wrong before, 0 after.
-Tested again in build:
+Tested again in build: link 34. No such error left, and the world opened in 32 s instead of 121.
 
 ## B-030 | open | lost worlds
 What happens: a block placed 75 seconds before the tab was closed was gone.
@@ -239,13 +239,13 @@ Real cause: an autosave only reached the browser's storage when all of its chunk
 Fix, and commit: finished chunks are written every 5 seconds while a save runs.
 Tested again in build:
 
-## B-031 | open | mouse
+## B-031 | fixed | mouse
 What happens: on a computer with a slow graphics card, the mouse and keys react seconds late although the game says 20 fps.
 How to make it happen: play without a graphics card.
 Found in build: link 32
 Real cause: after 50 ms without a sign from the browser the game drew the next picture anyway, so pictures piled up at the graphics card and everything waited behind them.
 Fix, and commit: a new picture is only drawn when the browser asks for one.
-Tested again in build:
+Tested again in build: link 34. 44 fps in a world on the same machine, and the mouse answers at once.
 
 ## B-032 | open | memory
 What happens: memory grows all the time while playing.
@@ -268,4 +268,12 @@ What happens: "Player Skin" and "Java Skin" are drawn over each other in Edit Pr
 Found in build: link 34
 Real cause: the label was centered.
 Fix, and commit: left, like in the guide.
+Tested again in build:
+
+## B-035 | open | performance
+What happens: making a world got slower after the faster scheduler, 475 s.
+How to make it happen: make a new world.
+Found in build: link 34
+Real cause: before the first chunk, Minecraft looks into 4,096 chunk places for chunks from before 1.18, one after the other, and each look waits for another thread. Only 5% of the time was real work.
+Fix, and commit: worlds made here are marked, and skip that search. Waiting threads look less often as long as others work.
 Tested again in build:

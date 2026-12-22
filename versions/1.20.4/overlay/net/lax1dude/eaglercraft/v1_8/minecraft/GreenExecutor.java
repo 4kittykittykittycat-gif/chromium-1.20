@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 
 import net.lax1dude.eaglercraft.v1_8.EagRuntime;
 import org.slf4j.Logger;
@@ -19,9 +20,8 @@ import org.slf4j.LoggerFactory;
 public final class GreenExecutor extends AbstractExecutorService {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("GreenExecutor");
-	/** How long all tasks together may run before the page gets a turn. Shorter while playing (EaglercraftOnline.frame). */
+	/** How long tasks may run before the page gets a turn. Shorter while playing (EaglercraftOnline.frame). */
 	public static volatile int sliceMillis = 12;
-	private static long turnEnds;
 
 	private final String name;
 	private final int maxThreads;
@@ -36,13 +36,16 @@ public final class GreenExecutor extends AbstractExecutorService {
 		this.maxThreads = maxThreads;
 	}
 
-	/** Somebody who waits for a task: lets the others go on, or rests a little when there is nothing to wait for. */
-	public static void waitForTasks() {
-		if (busy > 0) {
-			Thread.yield();
-		} else {
+	/** Somebody waits for a task of ours or for news: lets the others work, or rests a little when nobody has any work. */
+	public static void waitForTasks(BooleanSupplier news) {
+		if (busy == 0) {
 			LockSupport.parkNanos(1000000L);
+			return;
 		}
+		long until = EagRuntime.steadyTimeMillis() + 2L;
+		do {
+			Thread.yield();
+		} while (busy > 0 && !news.getAsBoolean() && EagRuntime.steadyTimeMillis() < until);
 	}
 
 	@Override
@@ -65,6 +68,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 	}
 
 	private void drain() {
+		long until = EagRuntime.steadyTimeMillis() + sliceMillis;
 		while (true) {
 			Runnable task;
 			synchronized (this.tasks) {
@@ -81,12 +85,9 @@ public final class GreenExecutor extends AbstractExecutorService {
 			} catch (Throwable t) {
 				LOGGER.error("Task failed on {}", this.name, t);
 			}
-			if (EagRuntime.steadyTimeMillis() >= turnEnds) {
+			if (EagRuntime.steadyTimeMillis() >= until) {
 				Thread.yield();
-				long now = EagRuntime.steadyTimeMillis();
-				if (now >= turnEnds) {
-					turnEnds = now + sliceMillis;
-				}
+				until = EagRuntime.steadyTimeMillis() + sliceMillis;
 			}
 		}
 	}

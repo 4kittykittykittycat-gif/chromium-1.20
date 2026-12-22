@@ -399,6 +399,10 @@ edit("net/minecraft/client/Minecraft",
       "			v0.saveDataTag(v2.registries().compositeAccess(), v2.worldData());\n			if (" + HOSTED + "EaglerHosted.isActive()) {\n"
       "				v2.close();\n				v0.close(); // from here the worker has the world\n				this.eoLoadWorld(v0.getLevelId(), v3, v4);\n				return;\n			}\n\n			Services v5"),
      ("	public void doWorldLoad(", """	private void eoLoadWorld(String level, boolean isNew, Instant began) {
+		if (isNew) {
+			WH.markNew(this.levelSource.getBaseDir().resolve(level));
+		}
+
 		WC.start(level);
 		this.isLocalServer = true;
 		this.updateReportEnvironment(ReportEnvironment.local());
@@ -432,7 +436,7 @@ edit("net/minecraft/client/Minecraft",
 		this.pendingConnection = c;
 	}
 
-	public void doWorldLoad(""".replace("WC.", WC + ".")),
+	public void doWorldLoad(""".replace("WC.", WC + ".").replace("WH.", HOSTED + "WorldHost.")),
      ("			this.updateScreenAndTick(v0);\n			if (this.level != null) {\n				if (v2 != null) {",
       "			this.updateScreenAndTick(v0);\n			" + WC + ".finish(() -> {\n				this.runTick(false);\n				this.handleDelayedCrash();\n			});\n			if (this.level != null) {\n				if (v2 != null) {"),
      ("	private void emergencySave() {\n", "	private void emergencySave() {\n		if (" + WC + ".active()) {\n			" + WC + ".order(\"stop\"); // the world is in another thread and saves itself\n			return;\n		}\n\n"),
@@ -731,7 +735,7 @@ edit("net/minecraft/world/level/storage/PrimaryLevelData", # a world nobody has 
 edit("com/mojang/blaze3d/platform/GlStateManager", # a workaround for old Linux drivers: four more calls for every buffer that is deleted
      ("ON_LINUX = Util.getPlatform() == Util.OS.LINUX;", "ON_LINUX = false;"))
 edit("net/minecraft/util/thread/BlockableEventLoop", # see GreenExecutor: these two waits took up to 8 ms, thousands of times per world
-     ("		Thread.yield();\n		LockSupport.parkNanos(\"waiting for tasks\", 100000L);\n", "		" + HOSTED + "GreenExecutor.waitForTasks();\n"))
+     ("		Thread.yield();\n		LockSupport.parkNanos(\"waiting for tasks\", 100000L);\n", "		" + HOSTED + "GreenExecutor.waitForTasks(() -> !this.pendingRunnables.isEmpty());\n"))
 
 # --- strongholds: Minecraft searches a place for all 128 of them whenever a world opens, a third of the whole time here.
 # Where each one can be is known without the search (it moves them by at most 112 blocks), so only those nearby are searched.
@@ -818,3 +822,8 @@ edit(CG + "storage/IOWorker",
      ("	private static final java.util.Set<IOWorker> OPEN", "	private long eoLastKept = System.currentTimeMillis();\n	private static final java.util.Set<IOWorker> OPEN"),
      ("		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			worker.synchronize(true);\n		}\n",
       "		java.util.List<CompletableFuture<Void>> all = new java.util.ArrayList<>();\n		for (IOWorker worker : java.util.List.copyOf(OPEN)) {\n			all.add(worker.synchronize(true));\n		}\n\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n"))
+
+# --- chunks from before 1.18 need their edges blended into new ones, and Minecraft looks for them in every chunk around.
+# A world that was made here can't have any.
+edit(CG + "storage/IOWorker",
+     ("	public boolean isOldChunkAround(ChunkPos v0, int v1) {\n", "	public boolean isOldChunkAround(ChunkPos v0, int v1) {\n		if (" + HOSTED + "WorldHost.madeHere()) {\n			return false;\n		}\n\n"))

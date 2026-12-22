@@ -6,8 +6,10 @@ import com.mojang.serialization.Dynamic;
 import io.netty.channel.ChannelPipeline;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
@@ -95,6 +97,22 @@ public final class WorldHost {
 
 	public static File directory() {
 		return new File(".");
+	}
+
+	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+	private static final String MADE_HERE = "made_in_1.20.4";
+	private static boolean madeHere;
+
+	public static boolean madeHere() {
+		return madeHere;
+	}
+
+	public static void markNew(Path world) {
+		try {
+			Files.write(world.resolve(MADE_HERE), new byte[0]);
+		} catch (IOException e) {
+			LOGGER.warn("This world will open slower: {}", e.toString());
+		}
 	}
 
 	/** Everything up to the last save is in the browser's storage now. */
@@ -230,6 +248,7 @@ public final class WorldHost {
 	}
 
 	private static void start(Path saves, String level, boolean safeMode) throws Exception {
+		madeHere = Files.exists(saves.resolve(level).resolve(MADE_HERE));
 		LevelStorageSource source = new LevelStorageSource(saves, saves.resolveSibling("backups"),
 			LevelStorageSource.parseValidator(Path.of("allowed_symlinks.txt")), DataFixers.getDataFixer());
 		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);

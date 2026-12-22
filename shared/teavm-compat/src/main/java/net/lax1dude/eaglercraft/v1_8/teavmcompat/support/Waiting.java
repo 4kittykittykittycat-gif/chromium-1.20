@@ -9,9 +9,12 @@ public final class Waiting {
 	private Waiting() {
 	}
 
-	/** Lets others run. The first rounds come back as soon as possible, later ones after 1 to 4 ms. */
+	/**
+	 * Lets others run. A round costs 10 microseconds, so the first ones come back as soon as everybody else had a turn.
+	 * What takes longer than that (a file, a player) is looked at every 1 to 4 ms.
+	 */
 	public static void pause(int round) throws InterruptedException {
-		Thread.sleep(round < 32 ? 0L : round < 200 ? 1L : 4L);
+		Thread.sleep(round < 3000 ? 0L : round < 3200 ? 1L : 4L);
 	}
 
 	/** For waits that can't be interrupted. */
