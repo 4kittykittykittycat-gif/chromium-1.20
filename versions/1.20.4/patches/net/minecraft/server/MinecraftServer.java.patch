@@ -8,6 +8,11 @@
  import javax.annotation.Nullable;
 -import javax.imageio.ImageIO;
  import net.minecraft.CrashReport;
+@@ -758,3 +756,3 @@
+ 
+-	protected void doRunTask(TickTask v0) {
++	public void doRunTask(TickTask v0) {
+ 		this.getProfiler().incrementCounter("runTask");
 @@ -764,18 +762,3 @@
  	private Optional<ServerStatus.Favicon> loadStatusIcon() {
 -		Optional<Path> v0 = Optional.of(this.getFile("server-icon.png").toPath())

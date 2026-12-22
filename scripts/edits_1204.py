@@ -154,3 +154,4 @@ f.write_text(s)
 # --- server icon files need Java's image library. Realm pictures come from the world icon instead.
 cut("net/minecraft/server/MinecraftServer", "		Optional<Path> v0 = Optional.of(this.getFile(\"server-icon.png\")", "	}\n\n", "		return Optional.empty();\n",
     "import java.awt.", "import javax.imageio.")
+edit("net/minecraft/server/MinecraftServer", ("	protected void doRunTask(TickTask v0) {", "	public void doRunTask(TickTask v0) {"))
