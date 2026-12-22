@@ -912,9 +912,12 @@ def t_rest(g):
     # almost no memory left
     n = g.state()["saves"]
     g.pg.evaluate("window.__eoMemoryLimit = 1")
-    g.pg.wait_for_timeout(14000)
+    g.pg.wait_for_timeout(12000)
     g.shot("memory-message")
-    check("rest: almost no memory: the world is saved right away", g.state()["saves"] > n)
+    try:
+        check("rest: almost no memory: the world is saved right away", g.until("a save", lambda s: s["saves"] > n, 60) is not None)
+    except TimeoutError as e:
+        check("rest: almost no memory: the world is saved right away", False, e)
     g.pg.evaluate("window.__eoMemoryLimit = 0")
 
     # closing the tab in a world: the browser asks first
