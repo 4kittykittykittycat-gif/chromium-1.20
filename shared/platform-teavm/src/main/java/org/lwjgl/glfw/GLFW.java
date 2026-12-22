@@ -230,6 +230,7 @@ public final class GLFW {
 	public static long glfwCreateWindow(final int width, final int height, final CharSequence title, final long monitor, final long share) {
 		lastFiredWidth = -1; // force one size-callback pump after creation
 		lastFiredHeight = -1;
+		PlatformInput.initHooksHosted(EAGLER_WINDOW_HANDLE); // keyboard, mouse and touch listeners
 		return EAGLER_WINDOW_HANDLE;
 	}
 

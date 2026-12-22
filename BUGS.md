@@ -58,10 +58,18 @@ Real cause: the game keeps logs and worlds open as files, and the stand-in for t
 Fix, and commit: TMemoryFileChannel, keeps the file in memory and writes it back in one piece. 8 checks in tests/java/FileChannelCheck.java pass outside the browser.
 Tested again in build: link 13, startup gets through.
 
-## B-008 | open | crash
+## B-008 | fixed | crash
 What happens: "Maximum call stack size exceeded" while the game is being built.
 How to make it happen: open the page.
 Found in build: link 13
 Real cause: two mistakes. Mojang's login library asked Mojang for its keys, which this game must never do. And our stand-in for Java's timers ran "try again in a minute" at once, inside itself, forever.
 Fix, and commit: own login service that never contacts Mojang. Executors now queue their work on cooperative threads, and timers really wait. Same mistake looked for elsewhere: all nine kinds of executor had it.
+Tested again in build: link 15, first frame drawn.
+
+## B-009 | open | crash
+What happens: crash one second after the first frame, "reading 'devicePixelRatio'" of nothing.
+How to make it happen: open the page.
+Found in build: link 15
+Real cause: the keyboard, mouse and window listeners were never attached. In 26.2 the game's Window class does it, in 1.20.4 nothing did.
+Fix, and commit: attached when the game creates its window (GLFW.glfwCreateWindow).
 Tested again in build:
