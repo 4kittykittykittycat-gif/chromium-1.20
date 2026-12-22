@@ -952,6 +952,11 @@ public class PlatformRuntime {
 	 * PlatformAssets.assets is package-private, so the worker's ClientMain.downloadWorkerEPK routes
 	 * through here. No version check (the client already validated the same cached file).
 	 */
+	/** The world's worker: java.io and java.nio.file use the same storage as the page. */
+	public static void mountWorkerFilesystem(IEaglerFilesystem fs) {
+		org.teavm.runtime.fs.VirtualFileSystemProvider.setInstance(new net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem(fs));
+	}
+
 	public static void populateWorkerAssets(net.lax1dude.eaglercraft.v1_8.internal.teavm.EPKFileEntry[] files) {
 		if(PlatformAssets.assets == null || !PlatformAssets.assets.isEmpty()) {
 			PlatformAssets.assets = new HashMap<>();

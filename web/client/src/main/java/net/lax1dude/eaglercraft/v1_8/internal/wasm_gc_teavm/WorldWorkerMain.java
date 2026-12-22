@@ -2,7 +2,6 @@ package net.lax1dude.eaglercraft.v1_8.internal.wasm_gc_teavm;
 
 import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
 import net.lax1dude.eaglercraft.v1_8.internal.teavm.EPKFileEntry;
-import net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem;
 import net.lax1dude.eaglercraft.v1_8.internal.teavm.WorkerFilesystemBridge;
 import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost;
@@ -12,7 +11,6 @@ import net.minecraft.server.Bootstrap;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
-import org.teavm.runtime.fs.VirtualFileSystemProvider;
 
 /** Starts the world's thread. The page sends one text first, with the addresses of the game's files. */
 final class WorldWorkerMain {
@@ -53,7 +51,7 @@ final class WorldWorkerMain {
 			org.slf4j.LoggerFactory.setEaglerRedirector((line, error) -> (error != null && error ? System.err : System.out).println(line));
 			WorkerFilesystemBridge.initializeWorker();
 			ServerPlatformSingleplayer.initializeContext();
-			VirtualFileSystemProvider.setInstance(new EaglerVirtualFilesystem(ServerPlatformSingleplayer.getWorldsDatabase()));
+			PlatformRuntime.mountWorkerFilesystem(ServerPlatformSingleplayer.getWorldsDatabase());
 			String[] parts = files.split("\u0002");
 			EPKFileEntry[] entries = new EPKFileEntry[parts.length];
 			for (int i = 0; i < parts.length; i++) {
