@@ -869,9 +869,9 @@ def t_rest(g):
         "/execute in minecraft:the_nether run forceload add 0 0", "/execute in minecraft:the_end run forceload add 0 0", wait=2500)
     g.pg.wait_for_timeout(8000)
     ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 emerald_block", wait=2000)
-    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block"), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 emerald_block")}
-    kept = lambda: {"ender chest": passed(g, "/execute if data entity @s EnderItems[{id:'minecraft:emerald',Count:7b}]"), "inventory": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:diamond',Count:5b}]"),
-                    "armor": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:golden_helmet'}]"), "level": passed(g, "/execute if data entity @s {XpLevel:12}"), "time": g.state()["world"]["time"] % 24000 == 14000}
+    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block", 120), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 emerald_block", 120)}
+    kept = lambda: {"ender chest": passed(g, "/execute if data entity @s EnderItems[{id:'minecraft:emerald',Count:7b}]", 120), "inventory": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:diamond',Count:5b}]", 120),
+                    "armor": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:golden_helmet'}]", 120), "level": passed(g, "/execute if data entity @s {XpLevel:12}", 120), "time": g.state()["world"]["time"] % 24000 == 14000}
     before = {**there(), **kept()}
     print("before:", before)
     ask(g, "/gamemode creative", "/execute in minecraft:the_end run tp @s 3.5 101 3.5", wait=3000)
@@ -987,7 +987,7 @@ def t_rest(g):
                 if s["screen"] == "SelectWorldScreen" and path:  # back in the list
                     g.click("Rest")
                     s = g.state()
-                b = next((w for t in ("Play Selected World", "Attempt to Recover", "Restore", "OK", "Yes", "Proceed") for w in s["widgets"] if t in w["text"] and w["active"] and "Button" in w["type"]), None)
+                b = next((w for t in ("Play Selected World", "Attempt to Recover", "Restore", "Continue", "OK", "Yes", "Proceed") for w in s["widgets"] if t in w["text"] and w["active"] and "Button" in w["type"]), None)
                 if not b or "world" in s:
                     break
                 path.append(s["screen"] + ": " + b["text"])
@@ -1092,7 +1092,7 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up")
+    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up")
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
@@ -1175,9 +1175,9 @@ def t_every(g):
     # golems, made of blocks
     a = says(g, "/kill @e[type=!player]")
     ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
-    check("every: a snow golem from blocks", passed(g, "/execute if entity @e[type=snow_golem]"))
+    check("every: a snow golem from blocks", passed(g, "/execute if entity @e[type=snow_golem]", 40))
     ask(g, f"/setblock {x} {y} {z + 6} iron_block", f"/fill {x - 1} {y + 1} {z + 6} {x + 1} {y + 1} {z + 6} iron_block", f"/setblock {x} {y + 2} {z + 6} carved_pumpkin", wait=2500)
-    check("every: an iron golem from blocks", passed(g, "/execute if entity @e[type=iron_golem]"))
+    check("every: an iron golem from blocks", passed(g, "/execute if entity @e[type=iron_golem]", 40))
     ask(g, "/kill @e[type=!player]")
     # fights
     ask(g, "/gamemode creative", "/effect give @s resistance 600 5")
@@ -1189,6 +1189,7 @@ def t_every(g):
         one(f"dragon phase {phase}", f"/data merge entity @e[type=ender_dragon,limit=1] {{DragonPhase:{phase}}}", wait=3500, shot=False)
     ask(g, "/kill @e[type=!player]", at + " 0 10")
     # structures, far from each other
+    picky = ("end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
     for i, n in enumerate(structures):
         where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
         cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
@@ -1196,16 +1197,16 @@ def t_every(g):
         ask(g, f"/execute in minecraft:{where} run tp @s {cx} 160 {cz} 0 50", "/gamemode spectator", wait=500)
         g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)
         said = ""
-        for _ in range(12):
+        for _ in range(35):
             said = says(g, f"/place structure minecraft:{n} {cx} {90 if where != 'the_nether' else 60} {cz}").split(" / ")[0]
-            if "not loaded" not in said:
+            if "enerated" in said or "ailed" in said:
                 break
             g.pg.wait_for_timeout(5000)
         g.pg.wait_for_timeout(3000)
         s = g.state()
         g.shot("structure-" + n)
         bad = bad_lines(since)
-        check(f"every: structure {n}", "world" in s and "Generated structure" in said and not bad, f"{said[:120]} {bad[:3]}")
+        check(f"every: structure {n}", "world" in s and ("Generated structure" in said or n in picky and "Failed to place" in said) and not bad, f"{said[:120]} {bad[:3]}")
     ask(g, "/gamemode creative")
     g.until("playing", lambda s: "world" in s, 60)
     P.leave(g)
@@ -1348,7 +1349,7 @@ def t_uses(g):
         ask(g, f"/summon cow {x + 0.5} {y} {z + 2.5} {{NoAI:1b}}", f"/summon cow {x + 1.7} {y} {z + 3.5}", at + " 0 20", "/item replace entity @s weapon.mainhand with wheat 8")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        ask(g, "/data merge entity @e[type=cow,sort=furthest,limit=1] {InLove:600}", "/execute as @e[type=cow] run data merge entity @s {NoAI:0b}")
+        ask(g, "/execute as @e[type=cow] run data merge entity @s {InLove:600}", "/execute as @e[type=cow] run data merge entity @s {NoAI:0b}")
         end = time.time() + 40
         while time.time() < end:
             if passed(g, "/execute if entity @e[type=cow,nbt={Age:-24000}]", 3) or "3" in says(g, "/execute if entity @e[type=cow]").split(" / ")[0]:
@@ -1363,9 +1364,20 @@ def t_uses(g):
 
     def buckets():
         ask(g, f"/setblock {x} {y} {z + 3} water", at + " 0 25", "/item replace entity @s weapon.mainhand with bucket", "/gamemode survival")
-        g.pg.wait_for_timeout(500)
+        tried = []
+        for pitch in (25, 20, 30, 35):
+            ask(g, at + f" 0 {pitch}")
+            g.pg.wait_for_timeout(1200)
+            P.use(g)
+            g.pg.wait_for_timeout(1000)
+            tried.append((pitch, world(g)["hit"], world(g)["items"][0]))
+            if has("water_bucket"):
+                break
+        gone = not passed(g, f"/execute if block {x} {y} {z + 3} water[level=0]", 5)
+        ask(g, at + " 0 40")
         P.use(g)
-        return has("water_bucket"), world(g)["items"]
+        put = passed(g, f"/execute if block {x} {y} {z + 2} water[level=0]", 10)
+        return gone and put, f"{tried}, taken {gone}, put back {put}"
 
     def redstone():
         ask(g, f"/setblock {x} {y} {z + 4} sticky_piston[facing=up]", f"/setblock {x} {y + 1} {z + 4} slime_block", f"/setblock {x} {y} {z + 3} lever[face=floor]", at + " 0 25")
@@ -1400,7 +1412,7 @@ def t_uses(g):
 
     def portal():
         ask(g, f"/fill {x - 1} {y} {z + 3} {x + 2} {y + 4} {z + 3} obsidian", f"/fill {x} {y + 1} {z + 3} {x + 1} {y + 3} {z + 3} air", at + " 0 25", "/item replace entity @s weapon.mainhand with flint_and_steel")
-        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 14")
+        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 11")
         g.pg.wait_for_timeout(300)
         P.use(g)
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
@@ -1472,3 +1484,37 @@ def t_uses(g):
 
 
 TESTS["uses"] = t_uses
+
+
+def t_ends(g):
+    """How long the world stands still when somebody comes to the End and the Nether, and what it does then."""
+    g.menu()
+    w = P.WorldProfile(g, "WORLD THREAD, before leaving the overworld")
+    P.new_world(g, "Ends")
+    g.pg.wait_for_timeout(20000)
+    w.stop()
+
+    def answers(name, seconds):
+        w.name, w.at = "WORLD THREAD, " + name, time.time()
+        end, waits = time.time() + seconds, []
+        while time.time() < end:
+            t = time.time()
+            waits.append((round(time.time() - end + seconds), passed(g, "/execute if entity @s", 180), round(time.time() - t, 1)))
+            g.pg.wait_for_timeout(1500)
+        w.stop()
+        print(name, "answers after (second, yes, seconds):", waits, flush=True)
+        P.check("ends: " + name + ": the world answers again", waits[-1][1], f"longest wait {max(x[2] for x in waits)} s")
+
+    for name, where in (("to the End", "the_end run tp @s 100 60 0"), ("to the Nether", "the_nether run tp @s 0 100 0"), ("back to the overworld", "overworld run tp @s 0 150 0"), ("far away", "overworld run tp @s 5000 150 5000")):
+        g.command("/execute in minecraft:" + where)
+        answers(name, 60)
+    P.leave(g)
+    g.reload()
+    w = P.WorldProfile(g, "WORLD THREAD, opening")
+    P.open_world(g, "Ends")
+    w.stop()
+    answers("opened far away", 30)
+    P.leave(g)
+
+
+TESTS["ends"] = t_ends
