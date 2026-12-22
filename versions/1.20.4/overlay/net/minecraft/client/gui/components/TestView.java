@@ -93,6 +93,8 @@ public final class TestView {
 		Screen s = mc.screen;
 		b.append("{\"scale\":").append(mc.getWindow().getGuiScale()).append(",\"fps\":").append(mc.getFps());
 		b.append(",\"overlay\":").append(mc.getOverlay() != null).append(",\"grabbed\":").append(mc.mouseHandler.isMouseGrabbed());
+		b.append(",\"name\":");
+		text(b, mc.getUser().getName());
 		b.append(",\"paused\":").append(mc.isPaused()).append(",\"screen\":");
 		text(b, s == null ? "" : name(s));
 		b.append(",\"title\":");

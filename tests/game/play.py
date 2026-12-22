@@ -7,6 +7,9 @@ import functools, http.server, json, os, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).parent))
+from bot import Bot
+
 DIST, OUT = sys.argv[1], Path(sys.argv[2])
 WANT = sys.argv[3:]
 OUT.mkdir(parents=True, exist_ok=True)
@@ -422,7 +425,120 @@ def t_server(g):
     check("a kick shows its reason", True, s["title"])
 
 
-TESTS = {"menu": t_menu, "server": t_server, "world": t_world}
+HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct: (t, a) =>
+    new t(String(a[0]).startsWith('wss://hub.eaglerhost.xyz/') ? 'ws://127.0.0.1:8127/realm' : a[0], ...a.slice(1)) }); })()"""
+
+
+def t_realm(g):
+    """Hosts the world for guests: a bot joins, Secure Mode, kick, ban, close. The hub is a stand-in on this machine."""
+    g.pg.add_init_script(HUB)
+    g.pg.reload()
+    g.menu()
+    new_world(g, "Realm world")
+    g.pg.wait_for_timeout(3000)
+
+    def menu():
+        g.move(640, 360, steps=4)
+        g.key("Escape")
+        g.screen("PauseScreen", 20)
+        g.click("Realms")
+        g.screen("RealmHostScreen", 20)
+
+    def play():
+        for _ in range(3):
+            if g.state()["screen"] == "":
+                return
+            g.key("Escape")
+
+    def frames(test, wait=60):
+        """Waits for a bot while the page keeps running."""
+        end = time.time() + wait
+        while time.time() < end:
+            if test():
+                return True
+            g.pg.wait_for_timeout(200)
+        return False
+
+    me = g.pg.evaluate("1") and g.state()["name"]
+    menu()
+    g.shot("realm")
+    g.click("Private")
+    ok = frames(lambda: g.pg.evaluate("window.__eaglercraftOnlineRealmPoll ? 1 : 0") and "Close Realm" in [w["text"] for w in g.state()["widgets"]], 30)
+    g.pg.wait_for_timeout(2000)
+    g.shot("hosting")
+    check("the realm opens", ok)
+    play()
+    join = lambda name: Bot("127.0.0.1", 25570, name)
+    a = join("GuestOne")
+    check("a guest joins", frames(lambda: a.pos is not None or a.gone), f"{a.pos} {a.gone}")
+    if a.pos is None:
+        return
+    check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])
+    a.chat("not logged in")
+    before = a.moved_back
+    for _ in range(100):
+        a.step(0.2, 0)
+        g.pg.wait_for_timeout(20)
+    g.pg.wait_for_timeout(1500)
+    check("held in place without a flood", 0 < a.moved_back - before < 30, a.moved_back - before)
+    a.command("register secret123 secret123")
+    check("register works", frames(lambda: any("Account made" in h for h in a.heard), 20), a.heard[-2:])
+    a.chat("logged in now")
+    s = g.until("chat", lambda s: any("logged in now" in c for c in s["chat"]), 20)
+    check("chat before login never arrived", not any("not logged in" in c for c in s["chat"]), s["chat"][:4])
+    check("the host sees the guest", s["world"]["entities"] > 0)
+    g.pg.wait_for_timeout(1500)
+    g.shot("guest")
+    a.close()
+    frames(lambda: False, 2)
+    b = join("GuestOne")
+    check("the account is known when joining again", frames(lambda: any("Log in with /login" in h for h in b.heard)), b.heard[-2:])
+    for _ in range(3):
+        b.command("login wrong")
+        g.pg.wait_for_timeout(500)
+    check("3 wrong tries kick", frames(lambda: b.gone, 20) and "too many times" in b.gone, b.gone)
+    c = join("GuestOne")
+    frames(lambda: any("/login" in h for h in c.heard))
+    c.command("login secret123")
+    check("login works", frames(lambda: any("Welcome back" in h for h in c.heard), 20), c.heard[-1:])
+    d = join(me)
+    check("nobody can take the host's name", frames(lambda: d.gone, 20) and "host" in d.gone, d.gone)
+    menu()
+    g.click("Players & Bans")
+    s = g.until("players", lambda s: any("Ban" in w["text"] for w in s["widgets"]), 20)
+    g.shot("players")
+    g.click("Kick")
+    check("kick", frames(lambda: c.gone, 20) and "kicked" in c.gone, c.gone)
+    g.key("Escape"); g.key("Escape"); play()
+    e = join("GuestTwo")
+    frames(lambda: any("/register" in h for h in e.heard))
+    menu()
+    g.click("Players & Bans")
+    g.until("players", lambda s: any("Ban" in w["text"] for w in s["widgets"]), 20)
+    g.click("Ban")
+    check("ban", frames(lambda: e.gone, 20) and "banned" in e.gone, e.gone)
+    f = join("GuestTwo")
+    check("a banned player can't come back", frames(lambda: f.gone, 20) and "banned" in f.gone, f.gone)
+    g.pg.wait_for_timeout(1500)
+    g.shot("bans")
+    g.key("Escape")
+    g.screen("RealmHostScreen", 20)
+    h = join("GuestSix")
+    frames(lambda: h.pos is not None)
+    g.click("Close Realm")
+    check("closing sends the guests away", frames(lambda: h.gone, 20), h.gone)
+    play()
+    g.pg.wait_for_timeout(3000)
+    s = g.state()
+    check("closing the realm keeps the host in the world", "world" in s and s["screen"] == "", s["screen"])
+    x = s["world"]["x"], s["world"]["z"]
+    g.key("w", 1200)
+    s = g.state()["world"]
+    check("and the world still runs", abs(s["x"] - x[0]) + abs(s["z"] - x[1]) > 0.5)
+    leave(g)
+
+
+TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "realm": t_realm}
 
 
 def watchdog():

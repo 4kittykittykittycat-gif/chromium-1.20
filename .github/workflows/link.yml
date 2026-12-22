@@ -54,13 +54,14 @@ jobs:
         run: |
           pip install -q playwright websockets
           python3 tests/game/wisp.py > wisp.log 2>&1 &
+          python3 tests/game/hub.py 8127 25570 > hub.log 2>&1 &
           export SERVER_DIR=$PWD/cache/dl/server
           tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
           TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out
       - name: Console output
         if: always()
         run: |
-          tail -n 60 server.log wisp.log || true
+          tail -n 60 server.log wisp.log hub.log || true
           [ -f test-out/console.txt ] || exit 0
           python3 -I scripts/wasm_names.py web/dist/classes.wasm test-out/report.txt test-out/console.txt > test-out/readable.txt || true
           cat test-out/profile.txt || true
