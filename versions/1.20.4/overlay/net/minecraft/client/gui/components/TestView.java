@@ -144,6 +144,7 @@ public final class TestView {
 			text(b, mc.hitResult instanceof BlockHitResult h ? mc.level.getBlockState(h.getBlockPos()).toString() : "");
 			b.append(",\"riding\":");
 			text(b, mc.player.getVehicle() == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(mc.player.getVehicle().getType()).getPath());
+			b.append(",\"sprinting\":").append(mc.player.isSprinting());
 			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
 			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
 			b.append(",\"items\":[");

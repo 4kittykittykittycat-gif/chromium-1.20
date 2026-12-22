@@ -262,9 +262,71 @@ def explore(g, seconds):
     return way
 
 
+def realm(g):
+    """Hosts a realm, a guest joins and leaves, it closes, the host stays."""
+    check = P.check
+
+    def frames(test, wait=60):
+        end = time.time() + wait
+        while time.time() < end:
+            if test():
+                return True
+            g.pg.wait_for_timeout(200)
+        return False
+
+    g.move(P.W // 2, P.H // 2, steps=4)
+    g.key("Escape")
+    g.screen("PauseScreen", 30)
+    g.click("Realms")
+    g.screen("RealmHostScreen", 30)
+    g.click("Private")
+    check("long: the realm opens", frames(lambda: "Close Realm" in [w["text"] for w in g.state()["widgets"]], 30))
+    g.pg.wait_for_timeout(2000)
+    bot = P.Bot("127.0.0.1", 25570, "LongGuest")
+    check("long: a guest joins", frames(lambda: bot.pos is not None or bot.gone) and bot.pos is not None, bot.gone)
+    g.pg.wait_for_timeout(5000)
+    bot.close()
+    g.pg.wait_for_timeout(4000)
+    g.click("Close Realm")
+    g.pg.wait_for_timeout(2000)
+    for _ in range(3):
+        if g.state()["screen"] != "":
+            g.key("Escape")
+            g.pg.wait_for_timeout(700)
+    s = g.state()
+    check("long: the host stays in the world", "world" in s and s["screen"] == "", s["screen"])
+
+
+def server(g):
+    """Joins a server, leaves, joins again."""
+    check = P.check
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Test server", "play.example.com")
+    g.pg.wait_for_timeout(4000)
+    for turn in range(2):
+        g.click("Test server")
+        g.click("Join Server")
+        P.enter(g, 180)
+        g.pg.wait_for_timeout(4000)
+        check(f"long: on the server ({turn + 1})", world(g)["chunks"] > 0, f"{world(g)['chunks']} chunks")
+        g.move(P.W // 2, P.H // 2, steps=4)
+        g.key("Escape")
+        g.screen("PauseScreen", 30)
+        g.click("Disconnect")
+        g.screen("JoinMultiplayerScreen", 60)
+        g.pg.wait_for_timeout(1500)
+    g.key("Escape")
+    g.menu()
+
+
 def t_long(g):
     check = P.check
     began = time.time()
+    g.ctx.add_init_script(P.HUB)  # for the realm at the end
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
     g.menu()
     P.new_world(g, "Long", creative=True)
     g.pg.wait_for_timeout(5000)
@@ -280,6 +342,16 @@ def t_long(g):
         ask(g, "/tp @s ~200 200 ~200", "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
         memory.append((f"{(time.time() - began) / 60:.0f} min", g.memory()))
         print("memory", memory[-1], flush=True)
+    # standing still: memory that keeps growing now is a leak
+    ask(g, "/kill @e[type=!player]")
+    still = []
+    for _ in range(4):
+        g.pg.wait_for_timeout(45000)
+        g.state()
+        still.append(g.memory())
+    memory.append(("standing still", still))
+    check("long: memory stays the same while standing still", still[-1] < still[0] * 1.25 + 60, still)
+    sys.modules["more"].settings_in_world(g)
     check("long: played long enough", time.time() - began >= minutes * 60, f"{(time.time() - began) / 60:.0f} minutes, {rounds} rounds")
 
     # save, quit, reload, open: five times
@@ -290,7 +362,9 @@ def t_long(g):
         g.reload()
         s = P.open_world(g, "Long")
         check(f"long: reopened {turn + 1}", s["hit"] == mark and s["items"] == end["items"] and abs(s["x"] - end["x"]) < 1.5, f"{s['hit']}, {g.memory()} MB")
+    realm(g)
     P.leave(g)
+    server(g)
     memory.append(("end", g.memory()))
-    numbers = [m for _, m in memory if m > 0]
-    check("long: memory doesn't grow without end", not numbers or numbers[-2] < numbers[0] * 2.5 + 300, memory)
+    numbers = [m for _, m in memory if isinstance(m, (int, float)) and m > 0]
+    check("long: memory doesn't grow without end", not numbers or numbers[-1] < numbers[0] * 2.5 + 300, memory)

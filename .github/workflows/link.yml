@@ -24,7 +24,7 @@ jobs:
   link:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 330
     # "tests: a b | c d" plays the two halves on two machines
     strategy:
       fail-fast: false
@@ -72,7 +72,7 @@ jobs:
           scripts/package.sh
       - name: Start it in Chrome
         env: { MESSAGE: "${{ github.event.head_commit.message || format('tests: {0}', inputs.tests) }}" }
-        timeout-minutes: 45
+        timeout-minutes: 220
         run: |
           pip install -q playwright websockets
           python3 tests/game/wisp.py > wisp.log 2>&1 &
@@ -81,7 +81,9 @@ jobs:
           tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
           # "tests: menu world" in the commit message runs only those
           only=$(sed -n 's/.*tests:\([a-z |]*\).*/\1/p' <<< "$MESSAGE" | head -1 | cut -d'|' -f${{ matrix.part }})
-          TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out $only
+          # "tests: long long file" is the long test twice in a row, on the one file that players get
+          [[ $only == *long* ]] && t=12600 || t=2700
+          TEST_SECONDS=$t python3 tests/game/play.py web/dist test-out $only
       - name: Console output
         if: always()
         run: |
