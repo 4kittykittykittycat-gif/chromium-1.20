@@ -537,10 +537,122 @@ edit("net/minecraft/client/Minecraft",
 
 # --- a browser can't look for worlds on the local network
 edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",
-     ("		this.addEntry(this.lanHeader);\n", "		if (!" + HOSTED + "EaglerHosted.isActive()) {\n			this.addEntry(this.lanHeader);\n		}\n\n"))
+     ("		this.clearEntries();\n		this.onlineServers.forEach(v1 -> this.addEntry(v1));\n		this.addEntry(this.lanHeader);\n", """		ServerSelectionList.Entry selected = this.getSelected();
+		this.clearEntries();
+		this.eoLoadTop();
+		if (!this.eoTop.isEmpty()) { // Top Servers come from us, above your own
+			this.addEntry(new ServerSelectionList.EoHeader("Top servers", 0xFFFFC54A, "Picked by Eaglercraft Online", false));
+			this.eoTop.forEach(v1 -> this.addEntry(v1));
+			this.addEntry(new ServerSelectionList.EoHeader("Your servers", 0xFFE6E6E6, null, this.onlineServers.isEmpty()));
+		}
+
+		this.onlineServers.forEach(v1 -> this.addEntry(v1));
+		if (selected != null && this.children().contains(selected)) {
+			this.setSelected(selected);
+		}
+"""),
+     ("	private void refreshEntries() {\n", """	private final List<ServerSelectionList.OnlineServerEntry> eoTop = Lists.newArrayList();
+	private String eoTopKey = "";
+
+	private boolean eoLoadTop() {
+		StringBuilder key = new StringBuilder();
+		List<String[]> list = eaglercraftonline.EaglercraftOnlineNet.topServers();
+		list.forEach(v0 -> key.append(v0[0]).append('\\t').append(v0[1]).append('\\n'));
+		if (key.toString().equals(this.eoTopKey)) {
+			return false;
+		}
+
+		this.eoTopKey = key.toString();
+		this.eoTop.clear();
+		list.forEach(v0 -> this.eoTop.add(new ServerSelectionList.OnlineServerEntry(this.screen, new ServerData(v0[0], v0[1], ServerData.Type.OTHER), true)));
+		return true;
+	}
+
+	/** Every tick: picks up a changed list of Top Servers. */
+	public void eoTick() {
+		if (this.eoLoadTop()) {
+			this.refreshEntries();
+		}
+	}
+
+	private void refreshEntries() {
+"""),
+     ("	public class OnlineServerEntry extends ServerSelectionList.Entry {\n", """	static final class EoHeader extends ServerSelectionList.Entry {
+		private final String text;
+		private final int color;
+		@Nullable
+		private final String note;
+		private final boolean empty;
+
+		EoHeader(String text, int color, @Nullable String note, boolean empty) {
+			this.text = text;
+			this.color = color;
+			this.note = note;
+			this.empty = empty;
+		}
+
+		@Override
+		public void render(GuiGraphics g, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovered, float partial) {
+			net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+			int x = left + 2, right = left + width - 4, y = this.empty ? top + 4 : top + height - 14;
+			g.drawString(font, this.text, x, y, this.color);
+			int end = right;
+			if (this.note != null) {
+				end = right - font.width(this.note);
+				g.drawString(font, this.note, end, y, 0xFF7F7F86);
+				end -= 6;
+			}
+
+			int start = x + font.width(this.text) + 6;
+			if (end > start) {
+				g.fill(start, y + 4, end, y + 5, 0x40FFFFFF);
+			}
+
+			if (this.empty) {
+				g.drawString(font, "Servers you add show up here.", x, y + 13, 0xFF8A8A92);
+			}
+		}
+
+		@Override
+		public boolean mouseClicked(double x, double y, int button) {
+			return false;
+		}
+
+		@Override
+		public Component getNarration() {
+			return Component.literal(this.text);
+		}
+	}
+
+	public class OnlineServerEntry extends ServerSelectionList.Entry {
+		/** A Top Server: not the player's own, so it can't be edited, moved or deleted. */
+		public final boolean pinned;
+
+"""),
+     ("		protected OnlineServerEntry(JoinMultiplayerScreen vw1, ServerData vw2) {\n", """		private int eoPlace() {
+			return ServerSelectionList.this.onlineServers.indexOf(this);
+		}
+
+		protected OnlineServerEntry(JoinMultiplayerScreen vw1, ServerData vw2) {
+			this(vw1, vw2, false);
+		}
+
+		protected OnlineServerEntry(JoinMultiplayerScreen vw1, ServerData vw2, boolean pinned) {
+			this.pinned = pinned;
+"""),
+     ("				if (vw1 > 0) {\n", "				if (this.eoPlace() > 0) {\n"),
+     ("				if (vw1 < this.screen.getServers().size() - 1) {\n", "				if (!this.pinned && this.eoPlace() < this.screen.getServers().size() - 1) {\n"),
+     ("				int vw4 = vw3.children().indexOf(this);\n", "				int vw4 = this.eoPlace();\n"),
+     ("			ServerSelectionList.Entry vw2 = this.screen.serverSelectionList.children().get(vw1);\n", "			ServerSelectionList.Entry vw2 = this.screen.serverSelectionList.onlineServers.get(vw1);\n"),
+     ("				int vw5 = this.screen.serverSelectionList.children().indexOf(this);\n", "				int vw5 = this.eoPlace();\n"),
+     ("				if (vw3 < 16.0 && vw4 > 16.0 && vw5 < ", "				if (!this.pinned && vw3 < 16.0 && vw4 > 16.0 && vw5 < "))
 edit("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen",
      ("				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n				this.lanServerDetector.start();\n",
-      "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"))
+      "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"),
+     ("		this.pinger.tick();\n", "		this.serverSelectionList.eoTick();\n		this.pinger.tick();\n"),
+     ("		v5.arrangeElements();\n", "		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));\n		v5.arrangeElements();\n"),
+     ("!(v0 instanceof ServerSelectionList.LANHeader)", "!(v0 instanceof ServerSelectionList.LANHeader) && !(v0 instanceof ServerSelectionList.EoHeader)"),
+     ("			if (v0 instanceof ServerSelectionList.OnlineServerEntry) {\n				this.editButton.active", "			if (v0 instanceof ServerSelectionList.OnlineServerEntry v1 && !v1.pinned) {\n				this.editButton.active"))
 
 # --- worlds go out and come in as .zip files
 edit("net/minecraft/world/level/storage/LevelStorageSource",
@@ -570,3 +682,26 @@ edit("net/minecraft/client/gui/screens/worldselection/WorldSelectionList",
 
 """.replace("EH.", HOSTED + "EaglerHosted.")),
      ("	private CompletableFuture<List<LevelSummary>> loadLevels() {\n", "	private static boolean eoAsked;\n\n	private CompletableFuture<List<LevelSummary>> loadLevels() {\n"))
+
+# --- packs in .zip files, imported by the player or asked for by a server
+f = R / "net/minecraft/server/packs/FilePackResources.java"
+s = f.read_text()
+for a, b in (("import java.util.zip.ZipEntry;\nimport java.util.zip.ZipFile;\n", "import eaglercraftonline.PackZip;\nimport eaglercraftonline.ZipReader;\n"),
+             ("IoSupplier.create(v1, v2)", "v1.open(v2)"), ("IoSupplier.create(v4, v8)", "v4.open(v8)"),
+             ("new ZipFile(", "new PackZip("), ("ZipEntry", "ZipReader.Entry"), ("Enumeration<? extends ZipReader.Entry>", "Enumeration<ZipReader.Entry>")):
+    if a not in s:
+        sys.exit("FilePackResources: " + a)
+    s = s.replace(a, b)
+s = re.sub(r"\bZipFile\b", "PackZip", s)
+f.write_text(s)
+edit("net/minecraft/util/HttpUtil",
+     ("			v8 = (HttpURLConnection)v1.openConnection(v6);\n			v8.setInstanceFollowRedirects(true);\n			v2.forEach(v8::setRequestProperty);\n			v9 = v8.getInputStream();\n			long v14 = v8.getContentLengthLong();\n",
+      "			byte[] all = " + HOSTED + "WispTcp.download(v1.toString(), v5);\n			v9 = new java.io.ByteArrayInputStream(all);\n			long v14 = all.length;\n"))
+edit("net/minecraft/client/gui/screens/packs/PackSelectionScreen",
+     ("		v0.drawCenteredString(this.font, DRAG_AND_DROP, this.width / 2, 20, 16777215);\n", ""),
+     ("		this.watcher = PackSelectionScreen.Watcher.create(v2);\n", "		this.watcher = null; // nothing else can put files there\n"),
+     ("			Button.builder(Component.translatable(\"pack.openFolder\"), v0 -> Util.getPlatform().openUri(this.packDir.toUri()))\n				.bounds(this.width / 2 - 154, this.height - 48, 150, 20)\n				.tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP))\n",
+      "			Button.builder(Component.literal(\"Import Pack\"), v0 -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir)))\n				.bounds(this.width / 2 - 154, this.height - 48, 150, 20)\n"))
+edit("net/minecraft/client/gui/screens/OptionsScreen",
+     ("		v1.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));\n", ""))
+edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("		v3.add(v2.realmsNotifications());\n", ""))

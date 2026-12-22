@@ -67,6 +67,22 @@ public final class WispTcp {
 		return data == null ? null : data.copyToJavaArray();
 	}
 
+	@JSBody(params = { "url", "most" }, script = "return window.__eoDownloadStart(url, most);")
+	private static native JSObject downloadStart(String url, int most);
+
+	/** A server's pack. Waits, so never call it on the game's own thread. */
+	public static byte[] download(String url, int most) throws IOException {
+		JSObject a = downloadStart(url, most);
+		while (!textureDone(a)) {
+			sleep();
+		}
+		Int8Array data = textureData(a);
+		if (data == null) {
+			throw new IOException("The pack could not be downloaded: " + error(a));
+		}
+		return data.copyToJavaArray();
+	}
+
 	@JSBody(params = "serverId", script = "return window.__eoJoinStart(serverId);")
 	private static native JSObject joinStart(String serverId);
 

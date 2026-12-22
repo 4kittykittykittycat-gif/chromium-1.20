@@ -65,10 +65,7 @@ public class RegionsScreen extends Screen {
 		int cx = this.width / 2;
 		for (int i = 0; i < this.regions.size(); ++i) this.addRenderableWidget(new Card(this, i, cx - CARD_W / 2, cardY(i)));
 		this.addRenderableWidget(Button.builder(Component.literal("Custom Wisp..."), b -> this.minecraft.setScreen(new CustomWispScreen(this)))
-				.bounds(cx - 154, this.height - 52, 150, 20).build());
-		// LAN relays come with the server worker. Until then the button is there but off.
-		this.addRenderableWidget(Button.builder(Component.literal("LAN Relays..."), b -> {
-		}).bounds(cx + 4, this.height - 52, 150, 20).build()).active = false;
+				.bounds(cx - 100, this.height - 52, 200, 20).build());
 		this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose()).bounds(cx - 100, this.height - 28, 200, 20).build());
 	}
 

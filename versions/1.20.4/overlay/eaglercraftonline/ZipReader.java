@@ -21,6 +21,10 @@ public final class ZipReader {
 
 	/** One file in the zip. */
 	public record Entry(String name, int method, int flags, long packed, long size, long at, int crc) {
+		public String getName() {
+			return this.name;
+		}
+
 		public boolean isDirectory() {
 			return this.name.endsWith("/");
 		}

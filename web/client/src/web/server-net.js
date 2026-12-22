@@ -120,6 +120,27 @@
 		return a;
 	};
 
+	/* A pack that a server asks for. Like everything about a server it goes through the Wisp server. */
+	window.__eoDownloadStart = function (url, most) {
+		var a = { done: false, data: null, error: "" };
+		(async function () {
+			if (!/^https?:\/\//i.test(url)) throw new Error("only http and https");
+			if (typeof window.__wispcraftFetch !== "function") throw new Error("no connection");
+			var r = await window.__wispcraftFetch(url);
+			for (var hops = 0; hops < 5 && r.status >= 300 && r.status < 400 && r.headers.get("location"); hops++) {
+				url = new URL(r.headers.get("location"), url).href;
+				r = await window.__wispcraftFetch(url);
+			}
+			if (r.status !== 200) throw new Error("status " + r.status);
+			var length = +r.headers.get("content-length") || 0;
+			if (length > most) throw new Error("too big");
+			var b = await r.arrayBuffer();
+			if (b.byteLength > most) throw new Error("too big");
+			return new Int8Array(b);
+		})().then(function (d) { a.data = d; a.done = true; }, function (e) { a.error = message(e); a.done = true; });
+		return a;
+	};
+
 	/* answer: null while waiting, "" for no record, or "name:port" */
 	window.__eoSrvStart = function (host) {
 		var a = { answer: null };
