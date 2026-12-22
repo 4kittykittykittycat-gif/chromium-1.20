@@ -1,8 +1,17 @@
-"""A small Minecraft 1.20.4 player for the tests. Joins, answers what a server needs, remembers what it was told.
+"""A small Minecraft player for the tests. Joins, answers what a server needs, remembers what it was told.
 
 Usage as a program: bot.py <host> <port> <name>   (prints what it hears)
 """
-import re, socket, struct, sys, threading, time, uuid, zlib
+import json, os, re, socket, struct, sys, threading, time, uuid, zlib
+from pathlib import Path
+
+VERSION = os.environ.get("GAME_VERSION", "1.20.4")
+PROTOCOL = json.loads((Path(__file__).resolve().parents[2] / "versions" / VERSION / "version.json").read_text())["protocol"]
+# packet numbers in play. Before 764 there is no configuration step and no chunk batch.
+IDS = {
+    765: dict(alive=0x24, ping=0x33, gone=0x1B, chat=(0x69, 0x1C, 0x37, 0x63, 0x61), pos=0x3E, batch=0x0C, chunk=0x25, s_alive=0x15, s_pong=0x24, s_move=0x17),
+    763: dict(alive=0x23, ping=0x32, gone=0x1A, chat=(0x64, 0x1B, 0x35, 0x5F, 0x5D), pos=0x3C, batch=None, chunk=0x24, s_alive=0x12, s_pong=0x20, s_move=0x14),
+}[PROTOCOL]
 
 
 def varint(n):
@@ -48,6 +57,9 @@ def words(nbt):
     return " ".join(t.decode("utf8", "replace") for t in re.findall(rb"[\x20-\x7e\xc2-\xf4\x80-\xbf]{2,}", nbt))
 
 
+ABOUT = string("en_us") + bytes([4]) + varint(0) + b"\1" + bytes([127]) + varint(1) + b"\0\1"  # language, view distance and so on
+
+
 class Bot:
     def __init__(self, host, port, name, connect=None):
         self.name, self.state, self.heard, self.gone = name, "login", [], None
@@ -55,8 +67,8 @@ class Bot:
         self.sock = (connect or socket.create_connection)((host, port))
         self.sock.settimeout(60)
         self.lock = threading.Lock()
-        self.send(0, varint(765) + string(host) + struct.pack(">H", port) + varint(2))
-        self.send(0, string(name) + uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes)
+        self.send(0, varint(PROTOCOL) + string(host) + struct.pack(">H", port) + varint(2))
+        self.send(0, string(name) + (b"\1" if PROTOCOL < 764 else b"") + uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes)
         threading.Thread(target=self.run, daemon=True).start()
 
     def send(self, pid, body=b""):
@@ -106,9 +118,12 @@ class Bot:
         elif pid == 3:
             self.threshold = r.varint()
         elif pid == 2:
-            self.send(3)
-            self.state = "config"
-            self.send(0, string("en_us") + bytes([4]) + varint(0) + b"\1" + bytes([127]) + varint(1) + b"\0\1")
+            if PROTOCOL < 764:
+                self.state = "play"
+            else:
+                self.send(3)
+                self.state = "config"
+                self.send(0, ABOUT)
 
     def config(self, pid, r):
         if pid == 1:
@@ -122,23 +137,25 @@ class Bot:
             self.send(4, r.take(4))
 
     def play(self, pid, r):
-        if pid == 0x24:
-            self.send(0x15, r.take(8))
-        elif pid == 0x33:
-            self.send(0x24, r.take(4))
-        elif pid == 0x1B:
+        if pid == 0x28 and PROTOCOL < 764:  # the world's settings: from here the server knows this is play
+            self.send(8, ABOUT)
+        elif pid == IDS["alive"]:
+            self.send(IDS["s_alive"], r.take(8))
+        elif pid == IDS["ping"]:
+            self.send(IDS["s_pong"], r.take(4))
+        elif pid == IDS["gone"]:
             self.gone = words(r.b[r.p:])
-        elif pid in (0x69, 0x1C, 0x37, 0x63, 0x61):
+        elif pid in IDS["chat"]:
             self.heard.append(words(r.b[r.p:]))
-        elif pid == 0x3E:
+        elif pid == IDS["pos"]:
             x, y, z, yaw, pitch = struct.unpack(">dddff", r.take(32))
             r.take(1)
             self.pos = [x, y, z]
             self.moved_back += 1
             self.send(0, varint(r.varint()))
-        elif pid == 0x0C:
+        elif pid == IDS["batch"]:
             self.send(7, struct.pack(">f", 9.0))
-        elif pid == 0x25:
+        elif pid == IDS["chunk"]:
             self.chunks += 1
 
     # ---- what a test does with it
@@ -169,7 +186,7 @@ class Bot:
     def step(self, dx, dz):
         x, y, z = self.pos
         self.pos = [x + dx, y, z + dz]
-        self.send(0x17, struct.pack(">ddd", *self.pos) + b"\1")
+        self.send(IDS["s_move"], struct.pack(">ddd", *self.pos) + b"\1")
 
     def close(self):
         self.sock.close()

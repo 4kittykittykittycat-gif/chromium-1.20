@@ -8,6 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
+import bot
 from bot import Bot
 
 DIST, OUT = sys.argv[1], Path(sys.argv[2])
@@ -541,7 +542,7 @@ def t_save(g):
         g.pg.wait_for_timeout(1000)
         g.shot("crash")
         text = g.pg.input_value("#stop_text")
-        check("a crash shows a report", "Manually triggered debug crash" in text and "1.20.4 U" in text and g.pg.is_visible("#stop_copy"), text[:150])
+        check("a crash shows a report", "Manually triggered debug crash" in text and bot.VERSION + " U" in text and g.pg.is_visible("#stop_copy"), text[:150])
     finally:
         g.pg.wait_for_timeout(8000)
     g.reload()
@@ -816,7 +817,7 @@ def t_trouble(g):
                 if g.state()["screen"] == "JoinMultiplayerScreen":
                     break
                 g.key("Escape")
-    check("servers see version 765", fake.LOGINS and set(fake.LOGINS) == {765}, fake.LOGINS)
+    check("servers see our version", fake.LOGINS and set(fake.LOGINS) == {bot.PROTOCOL}, fake.LOGINS)
     g.key("Escape")
     g.menu()
     check("back in the menu after all of them", True)
@@ -1283,7 +1284,7 @@ def t_screens(g):
     check("the setting is kept after a reload", s["scale"] == after["scale"], s["scale"])
     # settings that can't be read must not stop the second start
     g.pg.evaluate("""(async () => { const list = await indexedDB.databases(); let n = 0;
-        for (const d of list.filter(d => d.name.includes('1_20_4'))) await new Promise(done => { const o = indexedDB.open(d.name); o.onsuccess = () => { const db = o.result;
+        for (const d of list.filter(d => d.name.includes('PlatformFilesystem_'))) await new Promise(done => { const o = indexedDB.open(d.name); o.onsuccess = () => { const db = o.result;
           if (!db.objectStoreNames.contains('filesystem')) { db.close(); done(); return; }
           const t = db.transaction('filesystem', 'readwrite'), st = t.objectStore('filesystem'), q = st.getAllKeys();
           q.onsuccess = () => q.result.forEach(k => { const p = '' + k; if (/options\\.txt|servers\\.dat|usercache|hotbar/.test(p)) { n++; st.put({ path: Array.isArray(k) ? k[0] : k, data: new Uint8Array([255, 0, 1, 2, 123, 200, 10, 58, 58]).buffer }); } });
@@ -1401,7 +1402,7 @@ def main():
                 traceback.print_exc()
                 try:
                     g.shot("failed")
-                    r = g.pg.evaluate("(localStorage.getItem('eaglercraftonline.1204.crashReports') || '').slice(0, 60000)")
+                    r = g.pg.evaluate("(Object.entries(localStorage).filter(e => e[0].endsWith('.crashReports')).map(e => e[1])[0] || '').slice(0, 60000)")
                     if r:
                         with open(OUT / "report.txt", "a") as f:
                             f.write(r)
