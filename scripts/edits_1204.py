@@ -189,3 +189,7 @@ edit("com/mojang/blaze3d/platform/Window",
       "		if (" + HOSTED + "EaglerHosted.isActive()) {\n			this.fullscreen = this.actuallyFullscreen = false;\n			return;\n		}\n\n		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;\n		if (this.fullscreen) {"),
      ("		this.fullscreen = !this.fullscreen;\n", "		" + HOSTED + "EaglerHosted.webToggleFullscreen.run();\n"),
      ("	public boolean isFullscreen() {\n		return this.fullscreen;", "	public boolean isFullscreen() {\n		return " + HOSTED + "EaglerHosted.webIsFullscreen.getAsBoolean();"))
+
+# --- links open in a new tab
+edit("net/minecraft/Util",
+     ("		public void openUrl(URL vw0) {\n", "		public void openUrl(URL vw0) {\n			if (" + HOSTED + "EaglerHosted.webOpenLink != null) {\n				" + HOSTED + "EaglerHosted.webOpenLink.accept(vw0.toString());\n				return;\n			}\n\n"))

@@ -40,7 +40,8 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - run 4: 5 errors in the browser layer. run 5: 0 errors.
 - link 2: 46 problems, link 3: 21 (all Mojang Realms upload). Both fixed by cause.
 - link 4: every class compiles to browser code (27,813 classes, 167,499 methods, 90 s). Stopped on two file lookups, now read from the page assets.
-- link 5: should be the first to start the page in Chrome (tests/game/menu.py). Look at `test-pictures` and the console output.
+- link 5: linked with 0 errors. The page was never packaged (B-001), so nothing ran in Chrome.
+- link 6: javac error in our new menu code. link 7: first real start in Chrome.
 
 World plan: first run the integrated server inside the page over the game's own local connection. Then move it to a worker for speed.
 

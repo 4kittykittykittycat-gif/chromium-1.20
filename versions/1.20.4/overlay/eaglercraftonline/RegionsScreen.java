@@ -193,10 +193,6 @@ public class RegionsScreen extends Screen {
 			this.field.setValue(isCustom() ? EaglercraftOnlineNet.currentWisp() : "wss://");
 			this.addRenderableWidget(Button.builder(Component.literal("Use"), b -> this.save()).bounds(cx - 154, cy + 20, 150, 20).build());
 			this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> this.onClose()).bounds(cx + 4, cy + 20, 150, 20).build());
-		}
-
-		@Override
-		protected void setInitialFocus() {
 			this.setInitialFocus(this.field);
 		}
 

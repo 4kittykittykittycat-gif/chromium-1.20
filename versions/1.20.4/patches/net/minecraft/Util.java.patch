@@ -19,3 +19,11 @@
 +		}
 +
  		AtomicInteger v2 = new AtomicInteger(1);
+@@ -899,2 +907,7 @@
+ 		public void openUrl(URL vw0) {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {
++				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink.accept(vw0.toString());
++				return;
++			}
++
+ 			try {

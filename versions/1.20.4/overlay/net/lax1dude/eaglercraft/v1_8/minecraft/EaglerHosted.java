@@ -16,6 +16,7 @@ public final class EaglerHosted {
 	public static Consumer<String> webCrashReporter;
 	public static Runnable webToggleFullscreen;
 	public static BooleanSupplier webIsFullscreen;
+	public static Consumer<String> webOpenLink;
 	/** Downloads a file, null when the browser refused. */
 	public static Function<String, byte[]> webDownloadBytes;
 	public static BiConsumer<String, Consumer<byte[]>> webDownloadBytesAsync;

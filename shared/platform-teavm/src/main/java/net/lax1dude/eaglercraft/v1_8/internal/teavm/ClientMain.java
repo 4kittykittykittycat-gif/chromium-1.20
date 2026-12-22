@@ -299,6 +299,7 @@ public class ClientMain {
 					game.pauseGame(false);
 				}
 			};
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink = net.lax1dude.eaglercraft.v1_8.internal.PlatformApplication::openLink;
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter = ClientMain::showCrashScreen;
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytes = url -> PlatformRuntime.downloadRemoteURIByteArray(url, false);
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytesAsync = (url, callback) -> PlatformRuntime.downloadRemoteURIByteArray(url, false, callback::accept);
