@@ -285,3 +285,19 @@ Found in build: link 36
 Real cause: the list of packs goes from empty to "vanilla", which the game takes for a change.
 Fix, and commit: that step doesn't load anything. caa205b
 Tested again in build:
+
+## B-037 | open | lost worlds
+What happens: the last block placed before Save and Quit was gone after a reload.
+How to make it happen: a world that is seconds behind (slow computer), place a block, Save and Quit at once.
+Found in build: link 36
+Real cause: the page closed the connection while the world still had the player's last packets waiting, and Minecraft drops those after a disconnect.
+Fix, and commit: closing now waits its turn behind them (WebLink.closeWhenDone, WorldHost).
+Tested again in build:
+
+## B-038 | open | freeze
+What happens: during the save test nothing answered for 26 minutes, right after placing a block and pausing.
+How to make it happen: not known yet. It may be the test itself: it asks Chrome to crash the page and waits for an answer.
+Found in build: link 36
+Real cause: not known yet. The tests now kill the page from outside, and report any page that doesn't answer for 4 minutes with what the test was doing.
+Fix, and commit:
+Tested again in build:

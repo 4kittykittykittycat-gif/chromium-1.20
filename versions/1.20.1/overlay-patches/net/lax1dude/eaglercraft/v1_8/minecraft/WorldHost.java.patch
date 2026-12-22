@@ -4,12 +4,12 @@
  import net.minecraft.world.level.dimension.LevelStem;
 -import net.minecraft.world.level.storage.LevelDataAndDimensions;
  import net.minecraft.world.level.storage.LevelStorageSource;
-@@ -102,3 +101,3 @@
+@@ -103,3 +102,3 @@
  	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
 -	private static final String MADE_HERE = "made_in_1.20.4";
 +	private static final String MADE_HERE = "made_in_1.20.1";
  	private static boolean madeHere;
-@@ -254,9 +253,13 @@
+@@ -257,9 +256,13 @@
  		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
 -		Dynamic<?> data = access.getDataTag();
  		PackRepository packs = ServerPacksSource.createPackRepository(access);
@@ -27,7 +27,7 @@
 +
 +			return new WorldLoader.DataLoadOutput<>(d.getFirst(), d.getSecond().dimensionsRegistryAccess());
  		}, WorldStem::new, Util.backgroundExecutor(), main)).get();
-@@ -276,6 +279,6 @@
+@@ -279,6 +282,6 @@
  		ChannelPipeline pipeline = player.pipeline();
 -		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
 +		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND);

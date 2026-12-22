@@ -95,6 +95,11 @@ skip('f = R / "net/minecraft/commands/ParserUtils.java"', 'edit("net/minecraft/s
 
 base("1.20.4")
 
+# --- only for graphics drivers that mix up commas and points
+edit("com/mojang/blaze3d/platform/Window",
+     ("		Locale v10 = Locale.getDefault(Category.FORMAT);\n		Locale.setDefault(Category.FORMAT, Locale.ROOT);\n", ""), ("		Locale.setDefault(Category.FORMAT, v10);\n", ""),
+     ("import java.util.Locale.Category;\n", ""))
+
 # --- decompiler: generics
 edit("net/minecraft/Util", ("		return Util.IdentityStrategy.INSTANCE;", "		return (Strategy<K>)Util.IdentityStrategy.INSTANCE;"))
 edit("net/minecraft/client/multiplayer/ClientPacketListener", ("TagNetworkSerialization.deserializeTagsFromNetwork(v0, v2, v1, v4::put);", "TagNetworkSerialization.deserializeTagsFromNetwork((ResourceKey<? extends Registry<T>>)v0, v2, v1, v4::put);"))

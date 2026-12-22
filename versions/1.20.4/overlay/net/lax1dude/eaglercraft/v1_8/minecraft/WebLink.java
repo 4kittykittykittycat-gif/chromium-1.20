@@ -26,6 +26,7 @@ public final class WebLink extends EmbeddedChannel {
 	private final ArrayDeque<Object> arrived = new ArrayDeque<>();
 	private boolean reading;
 	private boolean closeWhenRead;
+	private java.util.function.Consumer<Runnable> closer;
 	private Consumer<Object> out;
 	private Runnable onClose;
 	private Supplier<byte[]> source;
@@ -92,6 +93,16 @@ public final class WebLink extends EmbeddedChannel {
 		this.closeWhenRead = true;
 	}
 
+	/** The same, but closing waits its turn behind everything that is still to be done with what was read. */
+	public void closeWhenDone(java.util.function.Consumer<Runnable> queue) {
+		this.closer = queue;
+		this.closeWhenRead = true;
+	}
+
+	public boolean isLeaving() {
+		return this.closeWhenRead || this.closer != null;
+	}
+
 	/** Hands over what has arrived, in order. A packet sent while another is handled waits its turn. */
 	private void read0() {
 		synchronized (this.arrived) {
@@ -124,7 +135,12 @@ public final class WebLink extends EmbeddedChannel {
 			this.reading = false;
 		}
 		if (this.closeWhenRead && this.isOpen()) {
-			this.close();
+			if (this.closer == null) {
+				this.close();
+			} else {
+				this.closeWhenRead = false;
+				this.closer.accept(this::close);
+			}
 		}
 	}
 

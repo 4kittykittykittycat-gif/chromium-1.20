@@ -3,7 +3,7 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, sys, threading, time, traceback
+import functools, http.server, json, os, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -48,6 +48,24 @@ class Crashed(Exception):
     pass
 
 
+BEAT = [time.time(), "start"]
+
+
+def beats(cls):
+    """Notes what the test is doing, for the freeze guard."""
+    def noted(name, f):
+        @functools.wraps(f)
+        def run(self, *a, **k):
+            BEAT[:] = time.time(), f"{name} {a[:2]}"[:120]
+            return f(self, *a, **k)
+        return run
+    for name, f in list(vars(cls).items()):
+        if callable(f) and not name.startswith("__"):
+            setattr(cls, name, noted(name, f))
+    return cls
+
+
+@beats
 class Game:
     """The page plus the game's own view of itself (TestView)."""
 
@@ -343,6 +361,9 @@ def t_world(g):
     p = Profile(g, "standing in the world")
     g.pg.wait_for_timeout(15000)
     p.stop()
+    w = WorldProfile(g, "WORLD THREAD, playing")
+    g.pg.wait_for_timeout(20000)
+    w.stop()
     s = g.state()
     check("fps after 20 s", s["fps"] > 0, f"{s['fps']} fps, {s['world']['chunks']} chunks, {g.memory()} MB")
     far = walk(g)
@@ -487,10 +508,8 @@ def t_save(g):
     n = g.state()["saves"]
     g.key("Escape")
     g.until("the save when pausing", lambda s: s["saves"] > n, 120)
-    try:
-        g.pg.context.new_cdp_session(g.pg).send("Page.crash", {})
-    except Exception as e:
-        print("page killed:", str(e)[:80])
+    subprocess.run(["pkill", "-9", "-f", "type=renderer"])  # like a browser that crashes. The page is gone from here on.
+    time.sleep(1)
     try:
         g.pg.close()
     except Exception:
@@ -1369,6 +1388,26 @@ def watchdog():
     os._exit(2)
 
 
+def freeze_guard():
+    """A page that doesn't answer for 4 minutes is frozen. Say so, end that page, and let the next test run."""
+    told = 0
+    while True:
+        time.sleep(5)
+        quiet = time.time() - BEAT[0]
+        if quiet < 240:
+            told = 0
+        elif not told:
+            told = time.time()
+            check("no freeze", False, f"nothing for {quiet:.0f} s, during: {BEAT[1]}")
+            top = subprocess.run("top -H -b -n1 -w 150 | head -25; free -m", shell=True, capture_output=True, text=True).stdout
+            print(top, flush=True)
+            LOG.flush()
+            subprocess.run(["pkill", "-9", "-f", "type=renderer"])
+        elif time.time() - told > 30:
+            subprocess.run(["pkill", "-9", "chrome"])
+            told = time.time()
+
+
 def main():
     for need in ("index.html", "classes.wasm", "assets.epk", "sounds.epk"):
         if not (Path(DIST) / need).exists():
@@ -1376,6 +1415,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Handler, directory=DIST))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
+    threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
         for name in WANT or [t for t in TESTS if t != "long"]:
             print("---- " + name, flush=True)
@@ -1395,6 +1435,7 @@ def main():
             ctx.add_init_script(SOCKETS)
             g = Game(ctx, name)
             globals()["NOW"] = g
+            BEAT[:] = time.time(), "start of " + name
             try:
                 TESTS[name](g)
             except Exception as e:
@@ -1411,7 +1452,10 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
-            b.close()
+            try:
+                b.close()
+            except Exception as e:
+                print("browser:", str(e)[:100])
     bad = [r for r in RESULTS if not r[1]]
     print(f"RESULT {len(RESULTS) - len(bad)} passed, {len(bad)} failed", flush=True)
     (OUT / "results.json").write_text(json.dumps(RESULTS, indent=1))
