@@ -994,6 +994,29 @@ def t_account(g):
             g.click("Done")
             g.screen("JoinMultiplayerScreen", 30)
     process.stdin.write("stop\n"); process.stdin.flush()
+    process.wait(120)
+
+    # the pack isn't what the server says it is: a failed download
+    process, log = account.server(broken=True)
+    g.pg.wait_for_timeout(3000)
+    join()
+    s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+    if "ConfirmScreen" in s["screen"]:
+        g.click("Yes")
+    enter(g, 180)
+    g.pg.wait_for_timeout(6000)
+    g.shot("pack-failed")
+    s = g.state()
+    check("a pack that can't be downloaded: still on the server", "world" in s and s["screen"] == "" and s["world"]["alive"], s["screen"])
+
+    # the server dies while the mouse is locked
+    process.kill()
+    s = g.until("lost connection", lambda s: s["screen"] == "DisconnectedScreen", 90)
+    g.pg.wait_for_timeout(1000)
+    g.shot("lost-connection")
+    check("M9 the mouse is free after losing the connection", not g.pg.evaluate("!!document.pointerLockElement") and not g.state()["grabbed"], " | ".join(w["text"] for w in s["widgets"]))
+    g.click("Back")
+    g.screen("JoinMultiplayerScreen", 30)
 
 
 HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct: (t, a) =>

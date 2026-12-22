@@ -573,6 +573,15 @@ def t_sound(g):
     if g.state()["screen"] == "PauseScreen":
         g.click("Back to Game")
         g.screen("", 20)
+    g.pg.evaluate(P.HIDE, "hidden")
+    g.pg.wait_for_timeout(500)
+    away = g.pg.evaluate("__eoSound.quiet.gain.value")
+    g.pg.evaluate(P.HIDE, "visible")
+    g.pg.wait_for_timeout(500)
+    check("sound: quiet in the background, back afterwards", away == 0 and g.pg.evaluate("__eoSound.quiet.gain.value") == 1, away)
+    if g.state()["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        g.screen("", 20)
     ask(g, "/playsound minecraft:music_disc.cat record @s", "/playsound minecraft:ambient.cave ambient @s")
     P.leave(g)
     g.pg.wait_for_timeout(3000)
@@ -776,3 +785,243 @@ def t_boat(g):
 
 
 TESTS["boat"] = t_boat
+
+
+DAMAGE = """async ([want, how]) => { const done = [];
+  for (const d of await indexedDB.databases()) { if (!/orlds/.test(d.name)) continue;
+    const db = await new Promise((ok, no) => { const r = indexedDB.open(d.name); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    for (const store of db.objectStoreNames) { const tx = db.transaction(store, 'readwrite'), s = tx.objectStore(store);
+      const keys = await new Promise(ok => { const r = s.getAllKeys(); r.onsuccess = () => ok(r.result); });
+      for (const k of keys) { if (!JSON.stringify(k).includes(want)) continue;
+        const old = await new Promise(ok => { const r = s.get(k); r.onsuccess = () => ok(r.result); });
+        const field = Object.keys(old).find(f => old[f] instanceof ArrayBuffer || ArrayBuffer.isView(old[f]));
+        const bytes = field ? old[field] : old, junk = new Uint8Array(bytes.byteLength).map((_, i) => i * 7 + 13);
+        const value = bytes instanceof ArrayBuffer ? junk.buffer : new bytes.constructor(junk.buffer);
+        if (field) old[field] = value;
+        const put = field ? old : value;
+        s.keyPath ? s.put(put) : s.put(put, k); done.push(JSON.stringify(k)); }
+      await new Promise(ok => { tx.oncomplete = ok; }); }
+    db.close(); }
+  return done; }"""
+
+
+def passed(g, command):
+    g.command(f"/say {int(time.time() * 1000) % 100000}")
+    return "passed" in says(g, command).split(" / ")[0].lower()
+
+
+def play_on(g):
+    for _ in range(4):
+        if g.state()["screen"] == "":
+            return
+        g.key("Escape")
+        g.pg.wait_for_timeout(600)
+
+
+def t_rest(g):
+    """What the other tests leave out: everything a world keeps, damaged worlds, a dead world thread, many starts, memory, frames, books."""
+    check = P.check
+    # somebody else's things in the same browser
+    g.pg.evaluate("""async () => { localStorage.setItem('_eaglercraft_1144.g', 'other'); const db = await new Promise(ok => { const r = indexedDB.open('_net_other_worlds_1144');
+        r.onupgradeneeded = () => r.result.createObjectStore('filesystem'); r.onsuccess = () => ok(r.result); });
+        const t = db.transaction('filesystem', 'readwrite'); t.objectStore('filesystem').put('mine', 'saves/Old/level.dat'); await new Promise(ok => { t.oncomplete = ok; }); db.close(); }""")
+    g.reload()
+    g.menu()
+    P.new_world(g, "Rest")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = flat(g)
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
+
+    # a book
+    ask(g, "/item replace entity @s weapon.mainhand with writable_book", at + " 0 -60")
+    g.until("the book", lambda s: any("writable_book" in i for i in s["world"]["items"]), 30)
+    g.pg.wait_for_timeout(500)
+    P.use(g)
+    g.screen("BookEditScreen", 20)
+    g.pg.keyboard.type("Hello from the browser", delay=30)
+    g.shot("book")
+    g.click("Sign")
+    g.pg.wait_for_timeout(500)
+    g.pg.keyboard.type("My book", delay=30)
+    g.click("Sign and Close")
+    g.screen("", 20)
+    g.pg.wait_for_timeout(1000)
+    a = says(g, "/data get entity @s SelectedItem")
+    check("rest: a book can be written and signed", "My book" in a and "Hello from the browser" in a, a[:200])
+
+    # everything a world keeps
+    ask(g, "/clear", "/item replace entity @s enderchest.3 with emerald 7", "/item replace entity @s hotbar.4 with diamond 5", "/item replace entity @s armor.head with golden_helmet", "/xp set @s 12 levels",
+        "/gamerule doDaylightCycle false", "/time set 14000", f"/setblock {x} {y} {z + 3} gold_block",
+        "/execute in minecraft:the_nether run forceload add 0 0", "/execute in minecraft:the_end run forceload add 0 0", wait=2500)
+    g.pg.wait_for_timeout(8000)
+    ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 emerald_block", wait=2000)
+    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block"), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 emerald_block")}
+    kept = lambda: {"ender chest": passed(g, "/execute if data entity @s EnderItems[{id:'minecraft:emerald',Count:7b}]"), "inventory": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:diamond',Count:5b}]"),
+                    "armor": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:golden_helmet'}]"), "level": passed(g, "/execute if data entity @s {XpLevel:12}"), "time": g.state()["world"]["time"] % 24000 == 14000}
+    before = {**there(), **kept()}
+    print("before:", before)
+    ask(g, "/gamemode creative", "/execute in minecraft:the_end run tp @s 3.5 101 3.5", wait=3000)
+    g.until("the End", lambda s: "world" in s and "the_end" in s["world"]["dim"], 180)
+    g.pg.wait_for_timeout(4000)
+    P.leave(g)
+    g.reload()
+    P.open_world(g, "Rest")
+    s = g.state()["world"]
+    check("rest: the player is still in the End, in the same place", "the_end" in s["dim"] and abs(s["x"] - 3.5) < 2 and abs(s["z"] - 3.5) < 2 and s["y"] > 100, f"{s['dim']} {s['x']:.1f} {s['y']:.1f} {s['z']:.1f}")
+    after = {**there(), **kept()}
+    check("rest: ender chest, inventory, armor, level, time, Nether and End are kept", all(after.values()) and all(before.values()), f"{before} -> {after}")
+
+    # changing dimension again and again
+    ask(g, "/gamemode creative")
+    g.key("f"); g.pg.wait_for_timeout(300)
+    memory = []
+    for turn in range(8):
+        for dim in ("the_nether", "the_end", "overworld"):
+            ask(g, f"/execute in minecraft:{dim} run tp @s {x + 0.5 if dim == 'overworld' else 3.5} {y if dim == 'overworld' else 101} {z + 0.5 if dim == 'overworld' else 3.5}", wait=300)
+            g.until(dim, lambda s: "world" in s and dim in s["world"]["dim"] and s["screen"] == "", 180)
+            g.pg.wait_for_timeout(2500)
+        memory.append(g.memory())
+    check("rest: memory doesn't climb with every change of dimension", memory[-1] < memory[2] * 1.4 + 80, memory)
+    check("rest: the overworld is as it was", is_block(g, x, y, z + 3, "gold_block"))
+
+    # reloading the packs again and again
+    memory = []
+    for turn in range(6):
+        g.pg.keyboard.down("F3"); g.key("t"); g.pg.keyboard.up("F3")
+        g.pg.wait_for_timeout(1500)
+        g.until("the end of reloading", lambda s: not s["overlay"], 180)
+        g.pg.wait_for_timeout(2500)
+        memory.append(g.memory())
+    check("rest: memory doesn't climb with every reload of the packs", memory[-1] < memory[1] * 1.4 + 80, memory)
+    play_on(g)
+
+    # almost no memory left
+    n = g.state()["saves"]
+    g.pg.evaluate("window.__eoMemoryLimit = 1")
+    g.pg.wait_for_timeout(14000)
+    g.shot("memory-message")
+    check("rest: almost no memory: the world is saved right away", g.state()["saves"] > n)
+    g.pg.evaluate("window.__eoMemoryLimit = 0")
+
+    # frames, standing still: is there a hitch every few seconds?
+    g.pg.wait_for_timeout(5000)
+    times = g.pg.evaluate("""() => new Promise(ok => { const t = []; let last = performance.now(), end = last + 40000;
+        const f = now => { t.push([Math.round(now - last), Math.round(now)]); last = now; now < end ? requestAnimationFrame(f) : ok(t); }; requestAnimationFrame(f); })""")
+    usual = sorted(t for t, _ in times)[len(times) // 2]
+    slow = [(t, now - times[0][1]) for t, now in times if t > max(usual * 3, 150)]
+    check("rest: no regular stutter while standing still", len(slow) <= 4, f"{len(times)} frames, usually {usual} ms, longer ones (ms, when): {slow[:20]}")
+    P.leave(g)
+
+    # the world's own thread dies, like when it has no memory left
+    g.pg.add_init_script("(() => { const W = window.Worker; window.__workers = []; window.Worker = class extends W { constructor(...a) { super(...a); window.__workers.push(this); } }; })()")
+    g.pg.reload()
+    P.open_world(g, "Rest")
+    g.pg.evaluate("window.__workers.forEach(w => w.terminate())")
+    s = g.until("the crash screen", lambda s: s["screen"] == "WorldCrashedScreen", 200)
+    g.pg.wait_for_timeout(700)
+    g.shot("world-crashed")
+    check("rest: a dead world gives a screen, the mouse is free", not g.state()["grabbed"], " | ".join(w["text"] for w in s["widgets"]))
+    g.click("Title Screen")
+    g.menu()
+    P.open_world(g, "Rest")
+    check("rest: the world opens again after that", True)
+    P.leave(g)
+
+    # damaged worlds
+    done = g.pg.evaluate(DAMAGE, ["Rest/region/", ""])
+    print("damaged:", done)
+    try:
+        g.reload()
+        s = P.open_world(g, "Rest")
+        g.pg.wait_for_timeout(5000)
+        g.shot("damaged-region")
+        check("rest: a world with a broken region opens, the game goes on", bool(done) and g.state()["world"]["alive"])
+        P.leave(g)
+    except (TimeoutError, LookupError) as e:
+        check("rest: a world with a broken region opens, the game goes on", False, e)
+        g.shot("damaged-region")
+        g.reload()
+    g.menu()
+    P.new_world(g, "Fine")
+    g.pg.wait_for_timeout(5000)
+    P.leave(g)
+    done = g.pg.evaluate(DAMAGE, ["Rest/level.dat", ""])
+    print("damaged:", done)
+    g.reload()
+    g.menu()
+    g.click("Singleplayer")
+    g.screen("SelectWorldScreen", 120)
+    g.pg.wait_for_timeout(3000)
+    g.shot("damaged-level")
+    rows = [w["text"] for w in g.state()["widgets"] if "Rest" in w["text"] or "Fine" in w["text"]]
+    print("list:", rows)
+    row = next((r for r in rows if "Rest" in r), None)
+    if row:
+        g.click("Rest")
+        try:
+            g.click("Play Selected World")
+            s = g.until("an answer", lambda s: s["screen"] not in ("SelectWorldScreen",) and not s["overlay"], 60)
+            g.pg.wait_for_timeout(3000)
+            s = g.state()
+            g.shot("damaged-level-open")
+            print("opening it:", s["screen"], s["title"], [w["text"] for w in s["widgets"]][:8])
+        except TimeoutError:
+            pass
+    g.reload()
+    s = P.open_world(g, "Fine")
+    check("rest: a broken world stops neither the game nor the other worlds", s["alive"], rows)
+    P.leave(g)
+
+    # nobody else's things were touched
+    other = g.pg.evaluate("""async () => { const db = await new Promise(ok => { const r = indexedDB.open('_net_other_worlds_1144'); r.onsuccess = () => ok(r.result); });
+        const v = await new Promise(ok => { const r = db.transaction('filesystem').objectStore('filesystem').get('saves/Old/level.dat'); r.onsuccess = () => ok(r.result); }); db.close();
+        return [localStorage.getItem('_eaglercraft_1144.g'), v, (await indexedDB.databases()).map(d => d.name), Object.keys(localStorage)]; }""")
+    mark = [P.bot.VERSION.replace(".", "_"), P.bot.VERSION.replace(".", "")]
+    own = [n for n in other[2] if "other" not in n and "check" not in n]
+    check("rest: own storage, other versions' things are untouched", other[:2] == ["other", "mine"] and own and all(any(m in n for m in mark) for n in own), other[2:])
+
+    # the browser ended the page while playing
+    g.pg.add_init_script("sessionStorage.setItem('eaglercraftonline.playing', '1')")
+    g.pg.reload()
+    s = g.until("the note", lambda s: "Alert" in s["screen"] and not s["overlay"], 240)
+    g.pg.wait_for_timeout(700)
+    g.shot("stopped-last-time")
+    check("rest: says that the browser stopped the game", "stopped the game" in s["title"], s["title"])
+    g.reload()
+
+    # start after start
+    times = []
+    for turn in range(10):
+        began = time.time()
+        g.reload()
+        g.menu()
+        times.append(round(time.time() - began, 1))
+    check("rest: starts ten times in a row", True, f"seconds: {times}")
+
+    # inside a frame like the launcher's, without a click first
+    page = g.ctx.new_page()
+    page.on("console", lambda m: (P.LOG.write(m.text[:3000] + "\n"), P.LOG.flush()))
+    page.route("**/launcher-test.html", lambda r: r.fulfill(content_type="text/html", body=f'<body style="margin:0"><iframe src="{P.PAGE}" allow="fullscreen; clipboard-read; clipboard-write; keyboard-map; autoplay" style="border:0;width:100vw;height:100vh"></iframe>'))
+    page.goto(P.PAGE.rsplit("/", 1)[0] + "/launcher-test.html")
+    frame = None
+    end = time.time() + 240
+    state = lambda: json.loads(frame.evaluate("new Promise(ok => { window.__eoState = null; window.__eoTest = 1; const f = () => window.__eoState ? ok(window.__eoState) : setTimeout(f, 30); f(); })"))
+    while time.time() < end:
+        frame = next((f for f in page.frames if f.parent_frame), None)
+        if frame and frame.evaluate("!!window.__eaglerGameReady"):
+            s = state()
+            if s["screen"] == "TitleScreen" and not s["overlay"]:
+                break
+        page.wait_for_timeout(500)
+        P.BEAT[0] = time.time()
+    page.wait_for_timeout(1500)
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(500)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(2500)
+    s = state()
+    page.screenshot(path=str(P.OUT / "rest-in-a-frame.png"))
+    check("rest: the keyboard works in a frame without a click first", s["screen"] not in ("", "TitleScreen"), s["screen"])
+
+
+TESTS["rest"] = t_rest

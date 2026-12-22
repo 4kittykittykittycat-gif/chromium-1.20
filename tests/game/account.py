@@ -114,7 +114,7 @@ def start():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 
-def server():
+def server(broken=False):
     """A second server of Mojang's, on port 25566, that checks accounts and offers a resource pack."""
     import hashlib
     d = Path(os.environ["SERVER_DIR"]).parent / "server-accounts"
@@ -123,12 +123,13 @@ def server():
     (d / "server.properties").write_text("\n".join((
         "online-mode=true", "server-ip=127.0.0.1", "server-port=25566", "level-seed=eaglercraft", "level-type=minecraft\\:flat", "spawn-protection=0", "view-distance=4",
         "simulation-distance=4", "motd=Account server", "max-tick-time=-1", "resource-pack=http://pack.example.com:8130/pack.zip",
-        "resource-pack-sha1=" + hashlib.sha1(PACK).hexdigest())) + "\n")
+        "resource-pack-sha1=" + hashlib.sha1(b"another pack" if broken else PACK).hexdigest())) + "\n")
     p = subprocess.Popen(["java", "-Xmx1500M", "-Dminecraft.api.session.host=http://127.0.0.1:8130", "-Dminecraft.api.services.host=http://127.0.0.1:8130",
                           "-Dminecraft.api.auth.host=http://127.0.0.1:8130", "-Dminecraft.api.account.host=http://127.0.0.1:8130",  # 1.20.1 only listens when all four are set
                           
                           "-jar", str(Path(os.environ["SERVER_DIR"], "server.jar")), "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, text=True)
     log = d / "logs/latest.log"
+    time.sleep(3)  # the last one's log is moved away first
     end = time.time() + 180
     while time.time() < end and not (log.exists() and "Done (" in log.read_text()):
         time.sleep(1)
