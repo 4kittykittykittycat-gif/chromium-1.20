@@ -1,20 +1,26 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -576,3 +576,3 @@
+@@ -445,2 +445,3 @@
+ 		} else {
++			this.chunkSaveCooldowns.clear();
+ 			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
+@@ -576,3 +577,3 @@
  			return v2;
 -		})).thenApplyAsync(v1 -> {
 +		})).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {
  			this.level.getProfiler().incrementCounter("chunkLoad");
-@@ -712,3 +712,3 @@
+@@ -712,3 +713,3 @@
  		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v1 = this.getChunkRangeFuture(v0, 1, v0x -> ChunkStatus.FULL);
 -		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either>thenApplyAsync(
 +		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
  				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
-@@ -746,2 +746,7 @@
+@@ -746,2 +747,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunk();
-+				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1 != null);
++				if (v1 == null || v1.isUnsaved()) {
++					net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1 != null);
++				}
 +			}
 +
  			if (!(v1 instanceof ImposterProtoChunk) && !(v1 instanceof LevelChunk)) {

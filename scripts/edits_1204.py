@@ -837,7 +837,9 @@ edit(CG + "storage/IOWorker",
 # then what was built there is never saved until Save and Quit. A finished chunk can be saved at any time.
 edit("net/minecraft/server/level/ChunkMap",
      ("			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n",
-      "			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n			if (v1 == null) {\n				v1 = v0.getFullChunk();\n				" + HOSTED + "WorldHost.busyChunk(v1 != null);\n			}\n\n"),
+      "			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n			if (v1 == null) {\n				v1 = v0.getFullChunk();\n				if (v1 == null || v1.isUnsaved()) {\n					" + HOSTED + "WorldHost.busyChunk(v1 != null);\n				}\n			}\n\n"),
+     # "save now" (pausing, a hidden tab, every 45 seconds) really means now: Minecraft leaves out chunks it already saved in the last 10 seconds
+     ("			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);\n		}\n", "			this.chunkSaveCooldowns.clear();\n			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);\n		}\n"),
      # decompiler: generics
      (")).thenApplyAsync(v1 -> {\n			this.level.getProfiler().incrementCounter(\"chunkLoad\");", ")).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {\n			this.level.getProfiler().incrementCounter(\"chunkLoad\");"),
      ("v1.<Either>thenApplyAsync(\n				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2))", "v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(\n				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2))"))
