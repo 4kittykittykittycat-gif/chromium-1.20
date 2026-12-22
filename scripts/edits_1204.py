@@ -713,3 +713,5 @@ edit("net/minecraft/client/gui/screens/packs/PackSelectionScreen",
 edit("net/minecraft/client/gui/screens/OptionsScreen",
      ("		v1.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));\n", ""))
 edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("		v3.add(v2.realmsNotifications());\n", ""))
+edit("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", # for tests, which click on slots
+     ("	protected int leftPos;", "	public int leftPos;"), ("	protected int topPos;", "	public int topPos;"))

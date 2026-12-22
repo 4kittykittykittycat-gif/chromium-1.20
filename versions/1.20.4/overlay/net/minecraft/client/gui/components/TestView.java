@@ -103,7 +103,13 @@ public final class TestView {
 		if (s != null) {
 			children(b, s.children(), 0);
 		}
-		b.append("],\"slots\":[");
+		b.append(']');
+		if (s instanceof AbstractContainerScreen<?> c) {
+			b.append(",\"left\":").append(c.leftPos).append(",\"top\":").append(c.topPos);
+			b.append(",\"carried\":");
+			text(b, item(c.getMenu().getCarried()));
+		}
+		b.append(",\"slots\":[");
 		if (s instanceof AbstractContainerScreen<?> c) {
 			boolean first = true;
 			for (Slot slot : c.getMenu().slots) {
@@ -133,6 +139,12 @@ public final class TestView {
 			} else {
 				text(b, "");
 			}
+			b.append(",\"state\":");
+			text(b, mc.hitResult instanceof BlockHitResult h ? mc.level.getBlockState(h.getBlockPos()).toString() : "");
+			b.append(",\"riding\":");
+			text(b, mc.player.getVehicle() == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(mc.player.getVehicle().getType()).getPath());
+			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
+			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
 			b.append(",\"items\":[");
 			for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
 				b.append(i == 0 ? "" : ",");

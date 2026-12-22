@@ -1,0 +1,296 @@
+"""The long test: at least half an hour of real play in a new world, then everything a player does around it."""
+import sys, time
+
+P = sys.modules["__main__"]
+
+
+def world(g):
+    return g.state()["world"]
+
+
+def ask(g, *commands, wait=700):
+    for c in commands:
+        g.command(c)
+        g.pg.wait_for_timeout(wait)
+
+
+def look(g, yaw, pitch):
+    ask(g, f"/tp @s ~ ~ ~ {yaw} {pitch}")
+
+
+def slot(g, number, button="left", shift=False):
+    """Clicks slot number n of the open container."""
+    s = g.state()
+    q = s["slots"][number]
+    g.aim(*g.point(s, s["left"] + q["x"] + 8, s["top"] + q["y"] + 8))
+    if shift:
+        g.pg.keyboard.down("Shift")
+    P.use_at(g, button)
+    if shift:
+        g.pg.keyboard.up("Shift")
+    g.pg.wait_for_timeout(300)
+    return g.state()
+
+
+def hold(g, item):
+    ask(g, f"/item replace entity @s weapon.mainhand with {item}")
+
+
+def close(g):
+    g.key("Escape")
+    g.screen("", 20)
+
+
+def play_world(g, survival=True):
+    """One round of everything. Leaves the player in the overworld near where it began."""
+    check = P.check
+    w = world(g)
+    x, y, z = int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
+    # a flat place of our own, so results don't depend on the seed
+    ask(g, "/gamemode creative", f"/fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 stone", "/fill ~-9 ~ ~-9 ~9 ~5 ~9 air", "/time set day", "/weather clear", "/gamerule doMobSpawning false")
+    home = f"/tp @s {x}.5 {y} {z}.5"
+
+    # dig and build
+    ask(g, home + " 0 60")
+    before = world(g)["hit"]
+    P.use(g, "left")
+    check("long: dig", world(g)["hit"] != before, f"{before} -> {world(g)['hit']}")
+    hold(g, "oak_planks 64")
+    P.use(g)
+    check("long: build", world(g)["hit"].startswith("oak_planks"), world(g)["hit"])
+    ask(g, "/gamemode survival", "/clear")
+
+    # craft planks and a table by hand
+    ask(g, "/give @s oak_log 4")
+    g.key("e")
+    s = g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+    n = next(i for i, q in enumerate(s["slots"]) if q["item"].startswith("oak_log"))
+    slot(g, n)
+    slot(g, 1)
+    s = slot(g, 0)
+    check("long: crafting", s["carried"].startswith("oak_planks"), s["carried"])
+    for i in (1, 2, 3, 4):
+        slot(g, i, "right") if i > 1 else None
+    close(g)
+    ask(g, "/clear")
+
+    # smelt
+    ask(g, home + " 0 45")
+    hold(g, "furnace")
+    P.use(g)
+    ask(g, "/clear", "/give @s raw_iron 1", "/give @s coal 1")
+    P.use(g)
+    s = g.until("furnace", lambda s: s["screen"] == "FurnaceScreen", 20)
+    for name in ("raw_iron", "coal"):
+        s = g.state()
+        slot(g, next(i for i, q in enumerate(s["slots"]) if q["item"].startswith(name)), shift=True)
+    g.pg.wait_for_timeout(1000)
+    try:
+        s = g.until("iron", lambda s: s["slots"][2]["item"].startswith("iron_ingot"), 60)
+        slot(g, 2, shift=True)
+        check("long: smelting", any(i.startswith("iron_ingot") for i in world(g)["items"]))
+    except TimeoutError as e:
+        check("long: smelting", False, e)
+    g.shot("furnace")
+    close(g)
+
+    # chest
+    ask(g, f"/setblock {x} {y} {z + 2} chest", home + " 0 30", "/clear", "/give @s diamond 7")
+    P.use(g)
+    s = g.until("chest", lambda s: s["screen"] == "ContainerScreen", 20)
+    slot(g, next(i for i, q in enumerate(s["slots"]) if q["item"].startswith("diamond")), shift=True)
+    close(g)
+    P.use(g)
+    s = g.until("chest", lambda s: s["screen"] == "ContainerScreen", 20)
+    g.shot("chest")
+    check("long: chest keeps things", s["slots"][0]["item"] == "diamond 7", s["slots"][0]["item"])
+    close(g)
+
+    # mobs
+    ask(g, f"/setblock {x} {y} {z + 2} air", f"/setblock {x} {y} {z + 1} air", home + " 0 20")
+    hold(g, "diamond_sword")
+    for mob in ("zombie", "cow", "sniffer"):
+        ask(g, f"/summon {mob} {x}.5 {y} {z + 2}.5 {{NoAI:1b}}")
+        seen = world(g)["hit"]
+        g.shot(mob)
+        for _ in range(14):
+            P.use(g, "left", 60)
+            if not world(g)["hit"].startswith(mob):
+                break
+        check(f"long: {mob} is there and can be killed", seen == mob and world(g)["hit"] != mob, f"{seen} -> {world(g)['hit']}")
+        ask(g, "/kill @e[type=!player]")
+
+    # sleep
+    ask(g, "/time set 14000", f"/setblock {x} {y} {z + 2} red_bed[part=foot,facing=south]", f"/setblock {x} {y} {z + 3} red_bed[part=head,facing=south]", home + " 0 35")
+    P.use(g)
+    slept = g.until("sleeping", lambda s: s["world"]["sleeping"] or s["screen"] == "InBedChatScreen", 20)
+    g.shot("bed")
+    try:
+        g.until("morning", lambda s: s["world"]["time"] % 24000 < 2000 and not s["world"]["sleeping"], 60)
+        check("long: sleeping makes it day", True)
+    except TimeoutError as e:
+        check("long: sleeping makes it day", False, e)
+        g.key("Escape")
+    ask(g, f"/fill {x} {y} {z + 2} {x} {y} {z + 3} air")
+
+    # die and come back
+    ask(g, "/kill @s")
+    s = g.until("death screen", lambda s: s["screen"] == "DeathScreen", 20)
+    g.pg.wait_for_timeout(2500)
+    s = g.state()
+    check("long: the death screen stays and the mouse is free", s["screen"] == "DeathScreen" and not s["grabbed"], s["screen"])
+    g.shot("death")
+    g.click("Respawn")
+    s = g.until("alive again", lambda s: s["screen"] == "" and s["world"]["alive"], 60)
+    check("long: respawned, mouse locked again", g.until("mouse", lambda s: s["grabbed"], 20) is not None)
+    ask(g, "/gamemode creative")
+
+    # the other dimensions and back
+    for dim, where in (("the_nether", "0 100 0"), ("the_end", "100 60 0")):
+        ask(g, f"/execute in {dim} run tp @s {where}")
+        s = g.until(dim, lambda s: s.get("world") and s["world"]["dim"] == dim and s["screen"] == "" and s["world"]["chunks"] > 20, 180)
+        g.pg.wait_for_timeout(6000)
+        g.shot(dim)
+        ask(g, "/fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 obsidian", "/setblock ~ ~ ~2 chest{Items:[{Slot:0b,id:\"minecraft:gold_ingot\",Count:3b}]}")
+        check(f"long: {dim}", world(g)["dim"] == dim, f"{world(g)['chunks']} chunks, {g.state()['fps']} fps")
+    ask(g, "/execute in overworld run " + home[1:].replace("tp @s", "tp @s") + " 0 30")
+    g.until("overworld", lambda s: s.get("world") and s["world"]["dim"] == "overworld" and s["screen"] == "", 180)
+    check("long: back in the overworld", world(g)["dim"] == "overworld")
+
+
+def twenty(g):
+    """What is new in 1.20."""
+    check = P.check
+    w = world(g)
+    x, y, z = int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
+    home = f"/tp @s {x}.5 {y} {z}.5"
+    ask(g, "/gamemode creative", "/clear", "/fill ~-9 ~ ~-9 ~9 ~8 ~9 air", home + " 0 25")
+    # hanging sign
+    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
+    P.use(g)
+    try:
+        g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
+        g.pg.keyboard.type("Hello", delay=30)
+        g.shot("hanging-sign-edit")
+        g.key("Escape")
+        g.screen("", 20)
+        g.command(f"/data get block {x} {y + 2} {z + 2} front_text.messages")
+        g.pg.wait_for_timeout(1000)
+        said = g.state()["chat"][0]
+        check("1.20: hanging sign", "Hello" in said, said)
+    except TimeoutError as e:
+        check("1.20: hanging sign", False, e)
+    g.shot("hanging-sign")
+    # chiseled bookshelf
+    ask(g, f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/setblock {x} {y + 1} {z + 2} chiseled_bookshelf[facing=north]", home + " 0 0")
+    hold(g, "book")
+    ask(g, "/gamemode survival")
+    P.use(g)
+    state = world(g)["state"]
+    check("1.20: chiseled bookshelf", "_occupied=true" in state, state)
+    g.shot("bookshelf")
+    ask(g, "/gamemode creative")
+    # archaeology
+    ask(g, f"/setblock {x} {y + 1} {z + 2} suspicious_sand{{item:{{id:\"minecraft:emerald\",Count:1b}}}}", f"/setblock {x} {y} {z + 2} stone", home + " 0 0")
+    hold(g, "brush")
+    P.use(g, "right", 9000)
+    g.pg.wait_for_timeout(1500)
+    s = g.state()
+    check("1.20: brushing", world(g)["hit"].startswith("sand"), world(g)["hit"])
+    # armor trim
+    ask(g, f"/setblock {x} {y + 1} {z + 2} smithing_table", "/clear", "/give @s iron_chestplate", "/give @s coast_armor_trim_smithing_template", "/give @s gold_ingot", home + " 0 0")
+    g.key("9")
+    P.use(g)
+    try:
+        s = g.until("smithing", lambda s: s["screen"] == "SmithingScreen", 20)
+        for name in ("coast_armor", "iron_chest", "gold_ingot"):
+            s = g.state()
+            slot(g, next(i for i, q in enumerate(s["slots"]) if q["item"].startswith(name)), shift=True)
+        g.pg.wait_for_timeout(1000)
+        s = g.state()
+        g.shot("trim")
+        check("1.20: armor trim", s["slots"][3]["item"].startswith("iron_chestplate"), s["slots"][:4])
+        close(g)
+    except TimeoutError as e:
+        check("1.20: armor trim", False, e)
+    # camel
+    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x}.5 {y} {z + 3}.5 {{Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 0")
+    g.pg.wait_for_timeout(1000)
+    g.shot("camel")
+    P.use(g)
+    s = g.state()
+    check("1.20: riding a camel", s["world"]["riding"] == "camel", s["world"]["riding"] or s["world"]["hit"])
+    g.key("Shift", 600)
+    ask(g, "/kill @e[type=!player]")
+    # cherry
+    ask(g, "/place feature minecraft:cherry ~4 ~ ~6", home + " -30 0", "/locate biome cherry_grove", wait=2500)
+    g.shot("cherry")
+    chat = g.state()["chat"]
+    check("1.20: cherry grove exists", any("cherry_grove" in c for c in chat), chat[:2])
+    # 1.21's experiment is off unless a player turns it on
+    ask(g, "/give @s crafter")
+    chat = g.state()["chat"]
+    check("1.21 experiment is off", not any(i.startswith("crafter") for i in world(g)["items"]), chat[:1])
+    ask(g, "/clear", home)
+
+
+def explore(g, seconds):
+    """Flies over new land."""
+    check = P.check
+    ask(g, "/gamemode creative", "/tp @s ~ 140 ~ 0 25")
+    g.key(" ", 80)
+    g.key(" ", 80)
+    a = world(g)
+    frames = []
+    end = time.time() + seconds
+    g.pg.keyboard.down("Control")
+    g.pg.keyboard.down("w")
+    try:
+        while time.time() < end:
+            g.pg.wait_for_timeout(2000)
+            s = g.state()
+            frames.append(s["fps"])
+    finally:
+        g.pg.keyboard.up("w")
+        g.pg.keyboard.up("Control")
+    b = world(g)
+    g.pg.wait_for_timeout(3000)
+    g.shot("explored")
+    way = ((a["x"] - b["x"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5
+    frames.sort()
+    check("long: flying over new land", way > seconds, f"{way:.0f} blocks in {seconds} s, fps lowest {frames[0]}, middle {frames[len(frames) // 2]}")
+    return way
+
+
+def t_long(g):
+    check = P.check
+    began = time.time()
+    g.menu()
+    P.new_world(g, "Long", creative=True)
+    g.pg.wait_for_timeout(5000)
+    memory = [("start", g.memory())]
+    rounds = 0
+    minutes = float(P.os.environ.get("LONG_MINUTES", "30"))
+    while rounds == 0 or time.time() - began < minutes * 60:
+        rounds += 1
+        play_world(g)
+        if rounds == 1:
+            twenty(g)
+        explore(g, 60)
+        ask(g, "/tp @s ~200 200 ~200", "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
+        memory.append((f"{(time.time() - began) / 60:.0f} min", g.memory()))
+        print("memory", memory[-1], flush=True)
+    check("long: played long enough", time.time() - began >= minutes * 60, f"{(time.time() - began) / 60:.0f} minutes, {rounds} rounds")
+
+    # save, quit, reload, open: five times
+    mark = P.put_block(g, "lapis_block")
+    for turn in range(5):
+        end = world(g)
+        P.leave(g)
+        g.reload()
+        s = P.open_world(g, "Long")
+        check(f"long: reopened {turn + 1}", s["hit"] == mark and s["items"] == end["items"] and abs(s["x"] - end["x"]) < 1.5, f"{s['hit']}, {g.memory()} MB")
+    P.leave(g)
+    memory.append(("end", g.memory()))
+    numbers = [m for _, m in memory if m > 0]
+    check("long: memory doesn't grow without end", not numbers or numbers[-2] < numbers[0] * 2.5 + 300, memory)

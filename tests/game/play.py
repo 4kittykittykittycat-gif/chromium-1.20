@@ -345,6 +345,10 @@ def use(g, button="right", ms=80):
     g.pg.wait_for_timeout(1200)
 
 
+def use_at(g, button="left"):
+    g.pg.mouse.down(button=button); g.pg.wait_for_timeout(70); g.pg.mouse.up(button=button)
+
+
 def put_block(g, block):
     """Places a block in front of the player and says what is there now."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
@@ -987,6 +991,10 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
+from long import t_long
+TESTS["long"] = t_long
+
+
 def watchdog():
     """Asking a frozen page anything waits forever, so end the test from outside."""
     time.sleep(LIMIT)
@@ -1003,7 +1011,7 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or TESTS:
+        for name in WANT or [t for t in TESTS if t != "long"]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
