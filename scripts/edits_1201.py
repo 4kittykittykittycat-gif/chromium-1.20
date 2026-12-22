@@ -104,6 +104,11 @@ edit("com/mojang/blaze3d/platform/Window",
 edit("net/minecraft/Util", ("		return Util.IdentityStrategy.INSTANCE;", "		return (Strategy<K>)Util.IdentityStrategy.INSTANCE;"))
 edit("net/minecraft/client/multiplayer/ClientPacketListener", ("TagNetworkSerialization.deserializeTagsFromNetwork(v0, v2, v1, v4::put);", "TagNetworkSerialization.deserializeTagsFromNetwork((ResourceKey<? extends Registry<T>>)v0, v2, v1, v4::put);"))
 
+# --- a player's advancements are saved with Gson and generics, which TeaVM doesn't keep. Since 1.20.2 it's done another way.
+edit("net/minecraft/server/PlayerAdvancements",
+     ("new TypeToken<Map<ResourceLocation, AdvancementProgress>>() {}", HOSTED + "Types.of(Map.class, ResourceLocation.class, AdvancementProgress.class)"),
+     ("GSON.toJsonTree(v0);", "GSON.toJsonTree(v0, TYPE_TOKEN.getType());"))
+
 # --- since 1.20.2 the game draws the background of every screen by itself. Here ours have to ask for it.
 edit("net/minecraft/client/gui/screens/Screen",
      ("	public void render(GuiGraphics v0, int v1, int v2, float v3) {\n", "	public void render(GuiGraphics v0, int v1, int v2, float v3) {\n		if (this instanceof eaglercraftonline.OwnScreen) {\n			this.renderBackground(v0);\n		}\n\n"))
