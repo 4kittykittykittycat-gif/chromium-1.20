@@ -7,6 +7,9 @@ import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.TestView;
 import net.minecraft.client.gui.screens.AlertScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -30,6 +33,11 @@ public final class EaglercraftOnline {
 		ChromiumTag.tick(); // logo next to Chromium players' names
 		WorldPicture.tick();
 		Minecraft mc = Minecraft.getInstance();
+		if (mc.screen instanceof SelectWorldScreen || mc.screen instanceof CreateWorldScreen) {
+			WorldClient.warmUp();
+		} else if (mc.screen instanceof JoinMultiplayerScreen || mc.screen instanceof ConnectScreen || mc.screen instanceof RealmsScreen) {
+			WorldClient.coolDown();
+		}
 		if (!warned && mc.screen instanceof SelectWorldScreen list) {
 			warned = true;
 			String warning = storageWarning();

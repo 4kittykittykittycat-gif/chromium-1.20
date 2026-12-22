@@ -63,6 +63,7 @@ public final class WorldClient {
 	private static final long SILENT_LIMIT = 120000L;
 	private static long silent;
 	private static int saves;
+	private static boolean warm;
 	@Nullable
 	private static String crash;
 	private static long crashedAt;
@@ -89,6 +90,23 @@ public final class WorldClient {
 		}
 	}
 
+	/** Starts the world's thread while the player still looks at the list of worlds: that is 10 to 20 seconds less to wait. */
+	public static void warmUp() {
+		if (!active && !warm) {
+			ClientPlatformSingleplayer.recieveAllPacket();
+			ClientPlatformSingleplayer.startIntegratedServer(false);
+			warm = true;
+		}
+	}
+
+	/** The player does something else, so its memory is better used there. */
+	public static void coolDown() {
+		if (warm) {
+			warm = false;
+			ClientPlatformSingleplayer.killWorker();
+		}
+	}
+
 	public static void start(String levelId) {
 		Minecraft mc = Minecraft.getInstance();
 		User user = mc.getUser();
@@ -104,8 +122,11 @@ public final class WorldClient {
 		link = null;
 		lastOptions = "";
 		out.reset();
-		ClientPlatformSingleplayer.recieveAllPacket(); // nothing from an earlier world
-		ClientPlatformSingleplayer.startIntegratedServer(false);
+		if (!warm) {
+			ClientPlatformSingleplayer.recieveAllPacket(); // nothing from an earlier world
+			ClientPlatformSingleplayer.startIntegratedServer(false);
+		}
+		warm = false;
 		active = true;
 		options();
 		order("start\t" + mc.getLevelSource().getBaseDir() + "\t" + levelId + "\t" + user.getName() + "\t" + user.getProfileId() + "\t0");
