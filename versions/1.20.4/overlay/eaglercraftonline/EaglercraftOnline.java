@@ -12,6 +12,9 @@ public final class EaglercraftOnline {
 
 	/** Every client tick. */
 	public static void tick() {
+		EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
+		ChromiumTag.tick(); // logo next to Chromium players' names
+		WorldPicture.tick();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null && mc.screen != null && !(mc.screen instanceof RegionsScreen)
 				&& "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTakeWantRegions", ""))) {
@@ -21,7 +24,8 @@ public final class EaglercraftOnline {
 
 	/** Every frame. */
 	public static void frame() {
-		WebLink.pumpAll(); // packets from servers
+		RealmHost.frame(); // realm guests
+		WebLink.pumpAll(); // packets from servers and guests
 		if (testAsks()) {
 			testAnswer(TestView.json());
 		}

@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/server/IntegratedServer.java
++++ b/net/minecraft/client/server/IntegratedServer.java
+@@ -94,2 +94,6 @@
+ 			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());
++			if (eaglercraftonline.RealmHost.isHosting()) {
++				v4 = Math.min(v4, 6); // an open realm sends chunks to every player
++			}
++
+ 			if (v4 != this.getPlayerList().getViewDistance()) {

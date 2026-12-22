@@ -33,3 +33,10 @@
 -		});
 +		return Optional.empty();
  	}
+@@ -1077,2 +1060,6 @@
+ 	protected void initializeKeyPair() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return;
++		}
++
+ 		LOGGER.info("Generating keypair");

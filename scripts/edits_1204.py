@@ -272,3 +272,97 @@ edit("net/minecraft/client/Minecraft",
 edit("net/minecraft/client/gui/components/ChatComponent", ("	private final List<GuiMessage> allMessages", "	final List<GuiMessage> allMessages"))
 # the welcome screen asks about the narrator, which a browser doesn't have
 edit("net/minecraft/client/Options", ("	public boolean onboardAccessibility = true;", "	public boolean onboardAccessibility = !" + HOSTED + "EaglerHosted.isActive();"))
+edit("net/minecraft/client/Minecraft",
+     ("	private static boolean checkIs64Bit() {\n", "	private static boolean checkIs64Bit() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return true; // the warning and what comes with it is about old Windows\n		}\n\n"))
+
+# --- Mojang's own Realms are never asked anything
+edit("com/mojang/realmsclient/client/RealmsClient",
+     ("	private String execute(Request<?> v0) throws RealmsServiceException {\n",
+      "	private String execute(Request<?> v0) throws RealmsServiceException {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n"
+      "			throw new RealmsServiceException(new RealmsError.CustomError(503, net.minecraft.network.chat.Component.literal(\"Not part of this game\")));\n		}\n\n"))
+
+# --- our Realms: guests, Secure Mode, the host's name
+edit("net/minecraft/server/network/ServerCommonPacketListenerImpl",
+     ("	private void keepConnectionAlive() {\n" if "private void keepConnectionAlive() {" in (R / "net/minecraft/server/network/ServerCommonPacketListenerImpl.java").read_text() else "	protected void keepConnectionAlive() {\n",
+      "	/** Joined from outside, not the player in this browser. */\n	public boolean eoIsGuest() {\n		return !this.connection.isMemoryConnection();\n	}\n\n	protected void keepConnectionAlive() {\n"))
+f = R / "net/minecraft/server/network/ServerGamePacketListenerImpl.java"
+s = f.read_text()
+SAME = "		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.serverLevel());\n"
+WAIT = "		if (eaglercraftonline.RealmGuard.blocked(this.player)) {\n			return; // Secure Mode: log in first\n		}\n\n"
+parts = s.split(SAME)
+FREE = ("handleAcceptTeleportPacket", "handleClientInformation", "handleChatSessionUpdate", "handleChunkBatchReceived", "handleClientCommand", "handleMovePlayer")
+out = parts[0]
+for part in parts[1:]:
+    method = out[out.rindex("	public void "):]
+    out += SAME + ("		if (eaglercraftonline.RealmGuard.holdStill(this)) {\n			return; // Secure Mode: stay put until logged in\n		}\n\n" if "handleMovePlayer(" in method
+                   else "" if any(m + "(" in method for m in FREE) else WAIT) + part
+s = out
+for old, new in (
+        ("	public void handleEditBook(ServerboundEditBookPacket v0) {\n", WAIT),
+        ("	public void handleSignUpdate(ServerboundSignUpdatePacket v0) {\n", WAIT),
+        ("	public void tick() {\n", "		eaglercraftonline.RealmGuard.tick(this);\n"),
+        ("	public void onDisconnect(Component v0) {\n", "		eaglercraftonline.RealmGuard.left(this.player);\n"),
+        ("			if (v1.isPresent()) {\n				this.server.submit(() -> {\n					PlayerChatMessage v2;\n", None),
+        ("				this.server.submit(() -> {\n					this.performChatCommand(v0, v1.get());\n", None)):
+    if s.count(old) != 1:
+        sys.exit("Secure Mode: " + old)
+    if new:
+        s = s.replace(old, old + new)
+s = s.replace("				this.server.submit(() -> {\n					PlayerChatMessage v2;\n",
+              "				this.server.submit(() -> {\n					if (eaglercraftonline.RealmGuard.onChat(this)) {\n						return;\n					}\n\n					PlayerChatMessage v2;\n")
+s = s.replace("				this.server.submit(() -> {\n					this.performChatCommand(v0, v1.get());\n",
+              "				this.server.submit(() -> {\n					// /register and /login are handled here and never logged\n					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {\n						return;\n					}\n\n					this.performChatCommand(v0, v1.get());\n")
+f.write_text(s)
+edit("net/minecraft/server/players/PlayerList",
+     ("		this.broadcastSystemMessage(v20.withStyle(ChatFormatting.YELLOW), false);\n", "		this.broadcastSystemMessage(v20.withStyle(ChatFormatting.YELLOW), false);\n		eaglercraftonline.RealmGuard.joined(v1);\n"))
+edit("net/minecraft/server/network/ServerLoginPacketListenerImpl",
+     ("		if (v1 != null && this.requestedUsername.equalsIgnoreCase(v1.getName())) {\n",
+      "		if (!this.connection.isMemoryConnection()) { // a realm guest\n"
+      "			Component refused = v1 != null && this.requestedUsername.equalsIgnoreCase(v1.getName())\n"
+      "				? Component.literal(\"That's the host's name. Pick another name to join.\")\n"
+      "				: eaglercraftonline.RealmGuard.refuse(this.server, this.requestedUsername);\n"
+      "			if (refused != null) {\n				this.disconnect(refused);\n				return;\n			}\n\n"
+      "			this.startClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername)); // the hub has no accounts to check\n			return;\n		}\n\n"
+      "		if (v1 != null && this.requestedUsername.equalsIgnoreCase(v1.getName())) {\n"))
+
+# --- the world's server: no keys (only needed to check Mojang accounts), and a crash while it starts is shown
+edit("net/minecraft/server/MinecraftServer",
+     ("	protected void initializeKeyPair() {\n", "	protected void initializeKeyPair() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return;\n		}\n\n"))
+edit("net/minecraft/client/Minecraft",
+     ("			crash(this, this.gameDirectory, this.delayedCrash.get());\n",
+      "			crash(this, this.gameDirectory, this.delayedCrash.get());\n			throw new " + HOSTED + "EaglerHosted.Stopped(); // crash() ends the program on a computer, here the page shows it\n"),
+     ("		while (this.progressListener.get() == null) {\n", "		while (this.progressListener.get() == null) {\n			this.handleDelayedCrash();\n"),
+     ("		} catch (ReportedException var5) {\n			LOGGER.error(LogUtils.FATAL_MARKER, \"Reported exception thrown!\"",
+      "		} catch (" + HOSTED + "EaglerHosted.Stopped var7) {\n			LOGGER.error(\"The game has stopped after a crash\");\n		} catch (ReportedException var5) {\n			LOGGER.error(LogUtils.FATAL_MARKER, \"Reported exception thrown!\""),
+     ("			&& !this.singleplayerServer.isPublished();\n		if (this.pause != v11) {", "			&& !this.singleplayerServer.isPublished()\n			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests\n		if (this.pause != v11) {"))
+edit("net/minecraft/client/server/IntegratedServer",
+     ("			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());\n",
+      "			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());\n			if (eaglercraftonline.RealmHost.isHosting()) {\n				v4 = Math.min(v4, 6); // an open realm sends chunks to every player\n			}\n\n"))
+
+# --- the Chromium tag, and data for Players & Bans
+edit("net/minecraft/client/gui/components/PlayerTabOverlay",
+     ("	public Component getNameForDisplay(PlayerInfo v0) {\n", "	public Component getNameForDisplay(PlayerInfo v0) {\n		return eaglercraftonline.ChromiumTag.name(v0.getProfile().getName(), this.eoNameForDisplay(v0));\n	}\n\n	private Component eoNameForDisplay(PlayerInfo v0) {\n"))
+edit("net/minecraft/client/renderer/entity/EntityRenderer",
+     ("			this.renderNameTag(v0, v0.getDisplayName(), v3, v4, v5);",
+      "			Component name = v0.getDisplayName();\n			this.renderNameTag(v0, v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name, v3, v4, v5);"))
+f = R / "net/minecraft/client/multiplayer/chat/ChatListener.java"
+s = f.read_text()
+for a, b in (("addMessage(v3);", "addMessage(eaglercraftonline.ChromiumTag.chat(v3));"), ("addMessage(v2, v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v2), v8, v7);"),
+             ("addMessage(v0.decorate(v10), v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10)), v8, v7);"), ("addMessage(v0);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0));")):
+    if s.count(a) != 1:
+        sys.exit("ChatListener: " + a)
+    s = s.replace(a, b)
+f.write_text(s)
+edit("net/minecraft/client/multiplayer/ClientPacketListener",
+     ("		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());\n",
+      "		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {\n			return; // data for Players & Bans\n		}\n\n		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());\n"))
+
+# --- pause menu: Realms instead of LAN (a browser can't open a port), no links to Mojang's pages
+s = (R / "net/minecraft/client/gui/screens/PauseScreen.java").read_text()
+a, b = s.index("		v1.addChild(\n			this.openLinkButton(\n				SEND_FEEDBACK"), s.index("		v1.addChild(this.openScreenButton(OPTIONS")
+s = s[:a] + s[b:]
+old = "			v1.addChild(this.openScreenButton(SHARE_TO_LAN, () -> new ShareToLanScreen(this)));"
+if s.count(old) != 1:
+    sys.exit("PauseScreen")
+s = s.replace(old, "			v1.addChild(this.openScreenButton(Component.literal(\"Realms\"), () -> new eaglercraftonline.RealmHostScreen(this)));")
+(R / "net/minecraft/client/gui/screens/PauseScreen.java").write_text(s)

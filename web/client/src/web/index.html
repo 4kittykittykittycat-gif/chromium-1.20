@@ -30,6 +30,17 @@ window.__log = [];
 			real.apply(null, arguments);
 		};
 	});
+	// The game's Java code may only read files from its own site. Mojang's servers, or an address a server or a pack
+	// names, must never be contacted. Servers are reached through our Wisp, accounts and Realms through our own scripts.
+	var open = XMLHttpRequest.prototype.open;
+	XMLHttpRequest.prototype.open = function (method, url) {
+		var u = new URL(url, location.href);
+		if (u.origin !== location.origin && u.protocol !== "data:" && u.protocol !== "blob:") {
+			console.warn("refused an outside address: " + u.hostname);
+			arguments[1] = location.origin + "/refused";
+		}
+		return open.apply(this, arguments);
+	};
 	// Never let tokens, addresses or realm codes into a report.
 	function clean(t) {
 		return String(t)
@@ -104,6 +115,8 @@ window.eaglercraftXOpts = {
 };
 </script>
 <!--RUNTIME-->
+<script src="wispcraft-login.js"></script>
+<script src="eaglercraft-online-net.js"></script>
 <script src="classes.wasm-runtime.js"></script>
 <script src="worker-bootstrap.js"></script>
 <!--/RUNTIME-->

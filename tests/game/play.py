@@ -141,7 +141,7 @@ def new_world(g, name, creative=True):
     s = g.state()
     check("world name typed", g.find(s, name, "EditBox"), name)
     start = time.time()
-    g.click("Create New World")
+    g.click("Create New World", "Button")
     enter(g)
     check("new world opens", True, f"{time.time() - start:.0f} s")
 
@@ -274,6 +274,15 @@ def main():
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
                                   args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
             ctx = b.new_context(viewport={"width": 1280, "height": 720})
+            # tests never touch the live hub, the account server or anything else outside
+            outside = set()
+
+            def refuse(route):
+                outside.add(route.request.url.split("/")[2])
+                route.abort()
+
+            ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "data:", "blob:")), refuse)
+            ctx.route_web_socket(lambda u: "127.0.0.1" not in u, lambda ws: (outside.add("ws " + ws.url.split("/")[2]), ws.close()))
             g = Game(ctx, name)
             try:
                 TESTS[name](g)
@@ -288,6 +297,9 @@ def main():
                             f.write(r)
                 except Exception as e2:
                     print("no picture:", e2)
+            print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
+            strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
+            check(name + ": only our own servers are contacted", not strange, strange)
             b.close()
     bad = [r for r in RESULTS if not r[1]]
     print(f"RESULT {len(RESULTS) - len(bad)} passed, {len(bad)} failed", flush=True)

@@ -43,4 +43,11 @@ public final class EaglerHosted {
 	public interface JoinServer {
 		void join(java.util.UUID id, String serverId) throws com.mojang.authlib.exceptions.AuthenticationException;
 	}
+
+	/** Ends the game's loop after a crash has been shown. Not a new problem, so nothing reports it again. */
+	public static final class Stopped extends Error {
+		public Stopped() {
+			super("The game has stopped");
+		}
+	}
 }

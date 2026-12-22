@@ -73,3 +73,27 @@ Found in build: link 15
 Real cause: the keyboard, mouse and window listeners were never attached. In 26.2 the game's Window class does it, in 1.20.4 nothing did.
 Fix, and commit: attached when the game creates its window (GLFW.glfwCreateWindow).
 Tested again in build: link 16, the game stays up and reaches the welcome screen (picture checked).
+
+## B-010 | open | cosmetic
+What happens: the main menu warned about a "32-bit system", and that check asked Mojang's own Realms server (Chrome refused it).
+How to make it happen: open the page.
+Found in build: link 17
+Real cause: the game looks for "64" in Java settings a browser doesn't have.
+Fix, and commit: the browser counts as 64-bit. Mojang's Realms client never asks anything. The page refuses any outside address for the game's Java code, and tests fail if an address that isn't ours is asked for.
+Tested again in build:
+
+## B-011 | open | crash
+What happens: a new world never opens.
+How to make it happen: Singleplayer, Create New World.
+Found in build: link 18
+Real cause: the world's server makes encryption keys to check Mojang accounts. A browser has none, and this game never needs them.
+Fix, and commit: skipped.
+Tested again in build:
+
+## B-012 | open | freeze
+What happens: the game hangs on a dirt screen when a world's server crashes while it starts.
+How to make it happen: B-011.
+Found in build: link 18
+Real cause: the game waits for the server's progress without looking whether it is still alive. Also in the original.
+Fix, and commit: it looks for a crash while it waits, and the game's loop ends after a crash is shown.
+Tested again in build:

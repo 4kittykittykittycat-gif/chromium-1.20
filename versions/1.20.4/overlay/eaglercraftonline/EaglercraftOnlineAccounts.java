@@ -1,0 +1,170 @@
+package eaglercraftonline;
+
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import net.lax1dude.eaglercraft.v1_8.opengl.ImageData;
+import net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile;
+import net.lax1dude.eaglercraft.v1_8.profile.SkinConverter;
+import net.lax1dude.eaglercraft.v1_8.profile.SkinModel;
+
+/** Accounts shared with the launcher and every version (page side: eaglercraft-online-net.js). */
+public final class EaglercraftOnlineAccounts {
+	private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("Accounts");
+
+	private EaglercraftOnlineAccounts() {
+	}
+
+	/** id, kind (java/offline), name, active ("1"/"0") */
+	public static List<String[]> list() {
+		List<String[]> out = new ArrayList<>();
+		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctList", "");
+		if (r == null || r.isEmpty()) return out;
+		for (String line : r.split("\n")) {
+			String[] p = line.split("\t", -1);
+			if (p.length >= 4) out.add(p);
+		}
+		return out;
+	}
+
+	/** kind and name of the account in use; kind "default" means the Eaglercraft Online profile name. */
+	public static String[] active() {
+		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctActive", "");
+		String[] p = r == null ? new String[0] : r.split("\t", -1);
+		return p.length >= 2 ? p : new String[] { "default", "" };
+	}
+
+	public static boolean isDefault() {
+		String[] a = active();
+		return "default".equals(a[0]) || a[1].isEmpty();
+	}
+
+	public static void start(String kind) {
+		EaglercraftOnlineNet.call("__eaglercraftOnlineAcctStart", kind);
+	}
+
+	public static void cancel() {
+		EaglercraftOnlineNet.call("__eaglercraftOnlineAcctCancel", "");
+	}
+
+	/** state, code, url, message, name */
+	public static String[] state() {
+		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctState", "");
+		String[] p = r == null ? new String[0] : r.split("\t", -1);
+		return p.length >= 5 ? p : new String[] { "idle", "", "", "", "" };
+	}
+
+	public static boolean useOffline(String name) {
+		return "ok".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineAcctOffline", name));
+	}
+
+	public static void use(String id) {
+		EaglercraftOnlineNet.call("__eaglercraftOnlineAcctUse", id);
+	}
+
+	public static boolean inLauncher() {
+		return "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineInLauncher", ""));
+	}
+
+	public static void openLauncherAccounts() {
+		EaglercraftOnlineNet.call("__eaglercraftOnlineOpenAccounts", "");
+	}
+
+	/** Puts the account's name on the profile (called at start and after a change). */
+	public static void applyName() {
+		EaglerProfile.readIfNeeded();
+		String current = EaglerProfile.getName();
+		String[] a = active();
+		String keep = EaglercraftOnlineNet.call("__eaglercraftOnlineGetKV", "profileName");
+		String name;
+		if ("default".equals(a[0]) || a[1].isEmpty()) {
+			// back to the Eaglercraft Online profile: the name chosen in Edit Profile before an account was used
+			name = keep != null && !keep.isEmpty() ? keep : current;
+			EaglercraftOnlineNet.call("__eaglercraftOnlineSetKV", "profileName\t");
+		} else {
+			if (keep == null || keep.isEmpty()) EaglercraftOnlineNet.call("__eaglercraftOnlineSetKV", "profileName\t" + current);
+			name = a[1];
+		}
+		name = name.replaceAll("[^A-Za-z0-9_]", "");
+		if (name.length() > 16) name = name.substring(0, 16);
+		while (name.length() < 3) name = name + "_";
+		if (!name.equals(current)) {
+			EaglerProfile.setName(name);
+			try {
+				EaglerProfile.save();
+			} catch (RuntimeException e) {
+				LOGGER.error("Could not save the profile", e);
+			}
+		}
+	}
+
+	/** true while the account in use brings its own skin (a Java account, or the launcher's profile), so it can't be changed */
+	public static boolean skinLocked() {
+		return lockedSkin;
+	}
+
+	private static String lastRev = "";
+	private static String lastSkin = "";
+	private static boolean lockedSkin = false;
+	private static int skinWait = 0;
+
+	/** Called every client tick: picks up account and skin changes from the launcher or the account screens. */
+	public static void tick() {
+		String rev = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctRev", "");
+		if (rev == null) return;
+		boolean changed = !rev.equals(lastRev);
+		if (!changed && (skinWait <= 0 || --skinWait % 20 != 0)) return;
+		lastRev = rev;
+		if (changed) {
+			applyName();
+			skinWait = 400; // the skin can arrive a few seconds later
+		}
+		String sk = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctSkin", "");
+		if (sk == null || sk.isEmpty()) {
+			lockedSkin = false;
+			return;
+		}
+		lockedSkin = true;
+		skinWait = 0;
+		if (sk.equals(lastSkin)) return;
+		lastSkin = sk;
+		applySkin(sk);
+	}
+
+	private static final String SKIN_NAME = "Account skin";
+
+	private static void applySkin(String sk) {
+		try {
+			int bar = sk.indexOf('|');
+			boolean slim = sk.startsWith("slim|");
+			ImageData img = ImageData.loadImageFile(Base64.getDecoder().decode(sk.substring(bar + 1)), "image/png");
+			if (img == null) return;
+			if (img.width == 64 && img.height == 32) {
+				ImageData n = new ImageData(64, 64, true);
+				SkinConverter.convert64x32to64x64(img, n);
+				img = n;
+			}
+			if (img.width != 64 || img.height != 64) return;
+			byte[] raw = new byte[16384];
+			for (int i = 0; i < 4096; ++i) {
+				int j = i << 2, k = img.pixels[i];
+				raw[j] = (byte) (k >>> 24);
+				raw[j + 1] = (byte) (k >>> 16);
+				raw[j + 2] = (byte) (k >>> 8);
+				raw[j + 3] = (byte) (k & 0xFF);
+			}
+			for (int y = 20; y < 32; ++y) for (int x = 16; x < 40; ++x) raw[(y << 8) | (x << 2)] = (byte) 0xff;
+			for (int i = EaglerProfile.customSkins.size() - 1; i >= 0; --i) {
+				if (SKIN_NAME.equals(EaglerProfile.customSkins.get(i).name)) EaglerProfile.customSkins.remove(i);
+			}
+			int idx = EaglerProfile.addCustomSkin(SKIN_NAME, raw);
+			if (idx < 0) return;
+			EaglerProfile.customSkins.get(idx).model = slim ? SkinModel.ALEX : SkinModel.STEVE;
+			EaglerProfile.customSkinId = idx;
+			EaglerProfile.presetSkinId = -1;
+			EaglerProfile.save();
+		} catch (RuntimeException e) {
+			LOGGER.warn("The account's skin is not usable, keeping the current one", e);
+		}
+	}
+}

@@ -88,7 +88,7 @@ def at(pos):
 
 print(f"{len(starts)} functions, {len(names)} names, {imported} imported")
 skip = ("java.lang.Throwable", "org.teavm.", "teavm@")
-for path in sys.argv[2:]:
+for path in filter(__import__("os").path.exists, sys.argv[2:]):
     text = open(path, errors="replace").read().replace("\\n", "\n").replace("\\t", "\t")
     last = None
     for line in text.splitlines():
