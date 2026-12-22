@@ -108,7 +108,10 @@ class Game:
                 self.pg.wait_for_timeout(100)
                 continue
             self.move(nx, ny)
-            self.pg.wait_for_timeout(60)
+            for _ in range(20):  # the game's cursor follows with the next frame
+                self.pg.wait_for_timeout(50)
+                if self.cursor() != c:
+                    break
         raise LookupError(f"can't reach {x:.0f},{y:.0f} with the game's cursor at {self.cursor()}")
 
     def reload(self):
@@ -176,8 +179,14 @@ class Game:
         self.pg.wait_for_timeout(150)
 
     def command(self, text):
-        self.key("t")
-        self.screen("ChatScreen", 20)
+        for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
+            self.key("t")
+            try:
+                self.screen("ChatScreen", 20)
+                break
+            except TimeoutError:
+                if last:
+                    raise
         self.pg.keyboard.type(text, delay=15)
         self.key("Enter")
         self.screen("", 20)

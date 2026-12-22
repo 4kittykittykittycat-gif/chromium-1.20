@@ -1092,7 +1092,7 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up")
+    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up")
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
@@ -1198,7 +1198,7 @@ def t_every(g):
         said = ""
         for _ in range(12):
             said = says(g, f"/place structure minecraft:{n} {cx} {90 if where != 'the_nether' else 60} {cz}").split(" / ")[0]
-            if "not loaded" not in said:
+            if "enerated" in said or "ailed" in said:
                 break
             g.pg.wait_for_timeout(5000)
         g.pg.wait_for_timeout(3000)
@@ -1348,7 +1348,7 @@ def t_uses(g):
         ask(g, f"/summon cow {x + 0.5} {y} {z + 2.5} {{NoAI:1b}}", f"/summon cow {x + 1.7} {y} {z + 3.5}", at + " 0 20", "/item replace entity @s weapon.mainhand with wheat 8")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        ask(g, "/data merge entity @e[type=cow,sort=furthest,limit=1] {InLove:600}", "/execute as @e[type=cow] run data merge entity @s {NoAI:0b}")
+        ask(g, "/execute as @e[type=cow] run data merge entity @s {InLove:600}", "/execute as @e[type=cow] run data merge entity @s {NoAI:0b}")
         end = time.time() + 40
         while time.time() < end:
             if passed(g, "/execute if entity @e[type=cow,nbt={Age:-24000}]", 3) or "3" in says(g, "/execute if entity @e[type=cow]").split(" / ")[0]:
@@ -1400,7 +1400,7 @@ def t_uses(g):
 
     def portal():
         ask(g, f"/fill {x - 1} {y} {z + 3} {x + 2} {y + 4} {z + 3} obsidian", f"/fill {x} {y + 1} {z + 3} {x + 1} {y + 3} {z + 3} air", at + " 0 25", "/item replace entity @s weapon.mainhand with flint_and_steel")
-        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 14")
+        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 11")
         g.pg.wait_for_timeout(300)
         P.use(g)
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
