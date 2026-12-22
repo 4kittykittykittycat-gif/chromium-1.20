@@ -9,6 +9,7 @@ VERSION = os.environ.get("GAME_VERSION", "1.20.4")
 PROTOCOL = json.loads((Path(__file__).resolve().parents[2] / "versions" / VERSION / "version.json").read_text())["protocol"]
 # packet numbers in play. Before 764 there is no configuration step and no chunk batch.
 IDS = {
+    766: dict(alive=0x26, ping=0x35, gone=0x1D, chat=(0x6C, 0x1E, 0x39, 0x65, 0x63), pos=0x40, batch=0x0C, chunk=0x27, s_alive=0x18, s_pong=0x27, s_move=0x1A),
     765: dict(alive=0x24, ping=0x33, gone=0x1B, chat=(0x69, 0x1C, 0x37, 0x63, 0x61), pos=0x3E, batch=0x0C, chunk=0x25, s_alive=0x15, s_pong=0x24, s_move=0x17),
     763: dict(alive=0x23, ping=0x32, gone=0x1A, chat=(0x64, 0x1B, 0x35, 0x5F, 0x5D), pos=0x3C, batch=None, chunk=0x24, s_alive=0x12, s_pong=0x20, s_move=0x14),
 }[PROTOCOL]
@@ -126,6 +127,16 @@ class Bot:
                 self.send(0, ABOUT)
 
     def config(self, pid, r):
+        if PROTOCOL >= 766:  # cookies came before the others, and the server asks which packs we know: none, so it sends everything
+            if pid == 0x0E:
+                self.send(7, varint(0))
+            elif pid == 0:
+                self.send(1, string(r.string()) + b"\0")
+            pid = pid - 1 if pid < 6 else -1
+            if pid in (2, 3, 4):
+                self.send({2: 3, 3: 4, 4: 5}[pid], r.take({2: 0, 3: 8, 4: 4}[pid]))
+                self.state = "play" if pid == 2 else self.state
+                return
         if pid == 1:
             self.gone = words(r.b[r.p:])
         elif pid == 2:
@@ -154,7 +165,7 @@ class Bot:
             self.moved_back += 1
             self.send(0, varint(r.varint()))
         elif pid == IDS["batch"]:
-            self.send(7, struct.pack(">f", 9.0))
+            self.send(8 if PROTOCOL >= 766 else 7, struct.pack(">f", 9.0))
         elif pid == IDS["chunk"]:
             self.chunks += 1
 
@@ -178,10 +189,12 @@ class Bot:
         return self.until(lambda: self.pos is not None, wait)
 
     def command(self, text):
+        if PROTOCOL >= 766:
+            return self.send(4, string(text))
         self.send(4, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + varint(0) + varint(0) + b"\0\0\0")
 
     def chat(self, text):
-        self.send(5, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0")
+        self.send(6 if PROTOCOL >= 766 else 5, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0")
 
     def step(self, dx, dz):
         x, y, z = self.pos
@@ -197,5 +210,5 @@ if __name__ == "__main__":
     print("in the world:", b.in_world(), b.pos, "gone:", b.gone)
     b.chat("hello from the bot")
     b.command("list")
-    print("chat:", b.hears("hello from the bot"), "command:", b.hears("players online"), b.heard[:4], "chunks:", b.chunks)
+    print("chat:", b.hears("hello from the bot"), "command:", b.hears("commands.list"), b.heard[:4], "chunks:", b.chunks)
     b.close()
