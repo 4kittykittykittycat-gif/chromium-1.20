@@ -57,6 +57,7 @@ other(MC, "	public void doWorldLoad(", swap(("new GenericDirtMessageScreen(", "n
 
 # --- the player in this browser is never asked if they are still there. Mojang does that by name now, ours is by the way they came in.
 other("net/minecraft/server/network/ServerCommonPacketListenerImpl", "		if (v0 - this.keepAliveTime >= 15000L) {", swap(("if (v0 - this.keepAliveTime", "if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime")))
+other("net/minecraft/server/level/ServerChunkCache", "			v4.incrementCounter(\"getChunkCacheMiss\");", swap(("CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>", "CompletableFuture<ChunkResult<ChunkAccess>>")))
 other("net/minecraft/server/level/ChunkMap", "			ChunkAccess v1 = v0.getChunkToSave()", swap(("v0.getFullChunk()", "v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null)")))
 other("net/minecraft/server/level/ChunkMap", ")).thenApplyAsync(v1 -> {", None)
 other("net/minecraft/server/level/ChunkMap", "v1.<Either>thenApplyAsync(", None)
