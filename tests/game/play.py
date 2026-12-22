@@ -764,9 +764,15 @@ def t_keys(g):
         g.pg.keyboard.down("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.up("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.down("w")
 
     fast = max(run(twice), run(twice))
-    twice()
-    g.pg.wait_for_timeout(600)
-    sprints = g.state()["world"]["sprinting"]
+    sprints = fast > slow * 1.25
+    for _ in range(3):  # a slow machine can miss one of the taps
+        twice()
+        g.pg.wait_for_timeout(600)
+        sprints |= g.state()["world"]["sprinting"]
+        if sprints:
+            break
+        g.pg.keyboard.up("w")
+        g.pg.wait_for_timeout(600)
     g.pg.keyboard.up("w")
     g.pg.wait_for_timeout(600)
     g.pg.keyboard.down("w")

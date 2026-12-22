@@ -1344,8 +1344,11 @@ def t_uses(g):
         ask(g, at + " 0 -20", "/item replace entity @s weapon.mainhand with ender_pearl")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        g.pg.wait_for_timeout(4000)
-        far = abs(world(g)["z"] - z)
+        for _ in range(30):
+            g.pg.wait_for_timeout(500)
+            far = abs(world(g)["z"] - z)
+            if far > 5:
+                break
         return far > 5, f"{far:.1f} blocks"
 
     def breeding():
@@ -1366,9 +1369,10 @@ def t_uses(g):
         return passed(g, "/execute if entity @e[type=sheep,nbt={Sheared:1b}]"), ""
 
     def buckets():
-        ask(g, f"/setblock {x} {y} {z + 3} water", at + " 0 25", "/item replace entity @s weapon.mainhand with bucket", "/gamemode survival")
+        # in the floor: on top of it, it runs and pushes the player away
+        ask(g, f"/setblock {x} {y - 1} {z + 3} water", at + " 0 30", "/item replace entity @s weapon.mainhand with bucket", "/gamemode survival")
         tried = []
-        for pitch in (25, 20, 30, 35):
+        for pitch in (30, 27, 33):
             ask(g, at + f" 0 {pitch}")
             g.pg.wait_for_timeout(1200)
             P.use(g)
@@ -1376,10 +1380,10 @@ def t_uses(g):
             tried.append((pitch, world(g)["hit"], world(g)["items"][0]))
             if has("water_bucket"):
                 break
-        gone = not passed(g, f"/execute if block {x} {y} {z + 3} water[level=0]", 5)
-        ask(g, at + " 0 40")
+        gone = not passed(g, f"/execute if block {x} {y - 1} {z + 3} water[level=0]", 5)
         P.use(g)
-        put = passed(g, f"/execute if block {x} {y} {z + 2} water[level=0]", 10)
+        put = any(passed(g, f"/execute if block {x} {b} {z + 3} water[level=0]", 6) for b in (y - 1, y))
+        ask(g, f"/setblock {x} {y} {z + 3} air", f"/setblock {x} {y - 1} {z + 3} stone")
         return gone and put, f"{tried}, taken {gone}, put back {put}"
 
     def redstone():
