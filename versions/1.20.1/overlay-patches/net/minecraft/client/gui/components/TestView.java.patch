@@ -9,7 +9,7 @@
 -					if (top + l.itemHeight < l.getY() || top > l.getBottom()) {
 +					if (top + l.itemHeight < l.y0 || top > l.y1) {
  						continue;
-@@ -147,3 +147,3 @@
+@@ -148,3 +148,3 @@
  			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
 -			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
 +			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedChunks()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllChunks());

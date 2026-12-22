@@ -9,7 +9,7 @@
 -	private static final String MADE_HERE = "made_in_1.20.4";
 +	private static final String MADE_HERE = "made_in_1.20.1";
  	private static boolean madeHere;
-@@ -272,9 +271,13 @@
+@@ -281,9 +280,13 @@
  		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
 -		Dynamic<?> data = access.getDataTag();
  		PackRepository packs = ServerPacksSource.createPackRepository(access);
@@ -27,7 +27,7 @@
 +
 +			return new WorldLoader.DataLoadOutput<>(d.getFirst(), d.getSecond().dimensionsRegistryAccess());
  		}, WorldStem::new, Util.backgroundExecutor(), main)).get();
-@@ -294,6 +297,6 @@
+@@ -303,6 +306,6 @@
  		ChannelPipeline pipeline = player.pipeline();
 -		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
 +		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND);

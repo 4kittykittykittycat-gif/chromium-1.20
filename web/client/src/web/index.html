@@ -82,7 +82,29 @@ window.__log = [];
 			};
 		}
 		document.body ? show() : addEventListener("DOMContentLoaded", show);
+		if (worldHere) {
+			setTimeout(function () { say("Your world is being saved. Wait with reloading."); }, 0);
+			setTimeout(function () { if (worldHere) { say("Your world is not completely saved yet. This takes unusually long."); } }, 90000);
+		}
 	};
+	function say(text) { var e = document.getElementById("stop_world"); if (e) { e.textContent = text; } }
+	// The world's own thread goes on when the page has stopped. It says when everything is in the browser's storage.
+	var worldHere = false, Thread = window.Worker;
+	if (Thread) {
+		window.Worker = class extends Thread {
+			constructor(a, b) {
+				super(a, b);
+				this.addEventListener("message", function (e) {
+					var d = e.data;
+					if (!d || d.ch !== "w" || !d.dat || d.dat.byteLength > 10) { return; }
+					var news = new TextDecoder().decode(d.dat);
+					if (news === "ready") { worldHere = true; }
+					if (news === "stopped") { worldHere = false; }
+					if (window.__stopped && (news === "safe" || news === "stopped")) { worldHere = false; say("Your world is saved. You can reload now."); }
+				});
+			}
+		};
+	}
 	window.__eaglerBoot = function (pct, text) {
 		console.log("boot " + pct + " " + text);
 		var t = document.getElementById("boot_text"), b = document.querySelector("#boot_bar i");
@@ -131,7 +153,7 @@ window.eaglercraftXOpts = {
 <div id="game_frame"></div>
 <div id="boot"><div>Eaglercraft Online</div><div id="boot_text">Loading...</div><div id="boot_bar"><i></i></div></div>
 <div id="stop"><h1 id="stop_title"></h1>
-<div>Minecraft 1.20.4, build <span id="stop_build"></span>. A world that was open saves itself. Reload to play on. The report has no tokens, realm codes or server addresses in it, and nobody gets it unless you send it.</div>
+<div>Minecraft 1.20.4, build <span id="stop_build"></span>. <b id="stop_world"></b> Reload to play on. The report has no tokens, realm codes or server addresses in it, and nobody gets it unless you send it.</div>
 <textarea id="stop_text" readonly></textarea>
 <div><button id="stop_copy">Copy bug report</button> <button onclick="location.reload()">Reload the game</button></div></div>
 <script>

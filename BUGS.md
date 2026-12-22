@@ -130,13 +130,13 @@ Real cause: measured in link 32, 172 s for a world. A third went into searching 
 Fix, and commit: a stronghold's exact place is only searched when a player comes near it. Threads take turns through messages: 5,000 turns in 46 ms instead of 20 s.
 Tested again in build: link 37: 65 to 112 s instead of 5 minutes
 
-## B-017 | open | data loss
+## B-017 | fixed | data loss
 What happens: nothing seen yet. Found by comparing TeaVM's basic types with real Java after B-015.
 How to make it happen: tests/java/CollectionsCheck.java, 4,000 random runs per type.
 Found in build: link 21 and all before
 Real cause: BitSet lost or changed bits when written out (light data and saves use that). PriorityQueue lost its order after a removal from the middle. TreeMap deleted past the end of a part, and several of its functions only returned null. ArrayList and LinkedList iterators went wrong after adding or removing.
 Fix, and commit: corrected copies in wasm-toolchain/teavm-eagler-patch/fixes. Before: up to 3,964 of 4,000 runs wrong. After: 0 for all ten types.
-Tested again in build:
+Tested again in build: links 36 to 42: worlds, inventories and commands work with the corrected classes
 
 ## B-018 | fixed | keyboard
 What happens: Ctrl+A, Ctrl+C and Ctrl+V do nothing when a frame takes long.
@@ -178,13 +178,13 @@ Real cause: the game sends everything printed to the log, and in the world's thr
 Fix, and commit: the thread's log keeps the real output from before the game replaces it.
 Tested again in build: link 30. The world opens, 21 fps without a graphics card, and opens again after a reload.
 
-## B-023 | open | visual
+## B-023 | fixed | visual
 What happens: armor, dropped items, cracks in blocks and some mobs are not drawn. The console says "Vertex shader input type does not match".
 How to make it happen: enter any world.
 Found in build: link 22 and 27
 Real cause: nine of Mojang's shaders take whole numbers as if they were decimals. Desktop drivers don't mind, WebGL draws nothing.
 Fix, and commit: ShaderES corrects the input type for all shaders.
-Tested again in build:
+Tested again in build: link 42: armor, frames, items, cracks and shine seen on pictures
 
 ## B-024 | fixed | lost worlds
 What happens: the autosave only reached memory. Closing the tab without "Save and Quit" would have lost everything since the world was opened.
@@ -366,28 +366,52 @@ Real cause: STBTruetype was empty.
 Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
 Tested again in build:
 
-## B-047 | open | mouse
+## B-047 | fixed | mouse
 What happens: after leaving a world, a kick or a lost connection the browser still holds the mouse. Menus work with the game's own cursor, but the mouse can't leave the page without Escape.
 How to make it happen: join a server, get kicked, move the mouse out of the page.
 Found in build: 1.20.3's first run (test M9)
 Real cause: menus over a world keep the lock on purpose, and nothing gave it back when the world was gone.
 Fix, and commit: PlatformInput.leftWorld when the world is gone.
-Tested again in build:
+Tested again in build: link 41: free on the crash screen, 1.20.3 after a kick next
 
-## B-048 | open | lost worlds
+## B-048 | fixed | lost worlds
 What happens: a block that was there for two automatic saves is gone when the tab is closed without saving.
 How to make it happen: slow computer, new world, place a block at once, wait 90 seconds, close the tab.
 Found in build: link 39 (it was fine in links 36 and 37)
 Real cause: probably that an automatic save skips every chunk with work going on around it. The game now says in its log how many that were.
 Fix, and commit: finished chunks are saved also then (edits_1204.py, ChunkMap).
-Tested again in build:
+Tested again in build: link 41: the block is there after closing the tab and after killing the browser
 
-## B-049 | open | crash or freeze
+## B-049 | fixed | crash or freeze
 What happens: some seconds after coming back to a tab that was in the background, "Connection Lost: Timed out" in your own world.
 How to make it happen: play, switch to another tab for 100 seconds, come back, wait 15 seconds.
 Found in build: link 39
 Real cause: the world asks every 15 seconds if the player is still there. The answer was still on its way when the tab went to sleep.
 Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
+Tested again in build: link 41: 100 s in the background
+
+## B-050 | fixed | crash
+What happens: the optimized build crashes with "dereferencing a null pointer" while a command is typed.
+How to make it happen: FULL build, wait until the browser has cleaned up memory once, type /give.
+Found in build: first FULL build (link 41)
+Real cause: a cleaned up weak reference reaches the game through a function that only JavaScript calls. TeaVM's optimizer thinks the queue is always empty and removes the code that handles it.
+Fix, and commit: worker-bootstrap.js never puts anything in that queue. Same for every version, also for 1.20.5 and later.
+Tested again in build: link 42: 20 minutes of commands in the optimized build
+
+## B-051 | open | lost worlds
+What happens: after "The browser stopped the game's graphics", reloading at once loses the last blocks.
+How to make it happen: place a block, lose the graphics (WEBGL_lose_context), reload within a few seconds on a slow computer.
+Found in build: link 41
+Real cause: saving goes on after the page has stopped, and the screen didn't say when it was done.
+Fix, and commit: the screen says "Your world is being saved. Wait with reloading." and then "Your world is saved. You can reload now."
+Tested again in build:
+
+## B-052 | open | mouse
+What happens: in a browser that can't hold the mouse, you can't look around and nothing says why (test M11).
+How to make it happen: a browser without requestPointerLock.
+Found in build: link 41
+Real cause: the message only existed for a refused lock.
+Fix, and commit: a line on the screen says so.
 Tested again in build:
 
 ## B-601 | open | visual | 1.20.5 and later

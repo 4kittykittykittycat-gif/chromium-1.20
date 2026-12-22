@@ -1836,6 +1836,12 @@ public class PlatformInput {
 			return;
 		}
 		if(pointerLockSupported == POINTER_LOCK_NONE) {
+			if(grab) {
+				showRelockHint();
+				relockHintEl.setInnerText("This browser can't hold the mouse, so you can't look around. Try Chrome, Edge or Firefox.");
+			}else {
+				hideRelockHint();
+			}
 			return;
 		}
 		long t = PlatformRuntime.steadyTimeMillis();

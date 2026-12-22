@@ -123,7 +123,13 @@ public final class WorldHost {
 			busyFinished = busyUnfinished = 0;
 		}
 		say("kept");
+		if (askedToSave) {
+			askedToSave = false;
+			say("safe"); // the page may be closed now (index.html waits for this)
+		}
 	}
+
+	private static volatile boolean askedToSave;
 
 	private static int busyFinished, busyUnfinished;
 
@@ -248,7 +254,10 @@ public final class WorldHost {
 			}
 			case "save" -> {
 				if (server != null) {
-					server.execute(() -> server.saveEverything(true, false, false));
+					server.execute(() -> {
+						askedToSave = true;
+						server.saveEverything(true, false, false);
+					});
 				}
 			}
 			case "hidden" -> hidden = "1".equals(a[1]);
