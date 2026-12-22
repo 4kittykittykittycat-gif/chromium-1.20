@@ -842,7 +842,145 @@ def t_mouse(g):
     leave(g)
 
 
-TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
+def t_screens(g):
+    """Every screen opens, shows something and closes with Escape."""
+    s = g.menu()
+
+    def visit(name, button, expect="", settle=700, close="Escape", where="TitleScreen"):
+        try:
+            g.click(button)
+            s = g.until(name, lambda s: s["screen"] not in ("", where) and not s["overlay"], 60)
+            g.pg.wait_for_timeout(settle)
+            s = g.state()
+            g.shot(name.replace(" ", "-"))
+            ok = expect.lower() in (s["screen"] + " " + s["title"]).lower()
+            g.key(close) if close else None
+            back = g.until("back from " + name, lambda s: s["screen"] == where, 30)
+            check("screen " + name, ok, s["screen"] + " / " + s["title"])
+        except (LookupError, TimeoutError) as e:
+            check("screen " + name, False, e)
+            for _ in range(6):
+                if g.state()["screen"] == where:
+                    break
+                g.key("Escape")
+                g.pg.wait_for_timeout(500)
+
+    visit("Realms", "Realms", "Realm")
+    visit("Edit Profile", "Edit Profile", "Profile")
+    visit("Language from the menu", "Language", "Language", 2500)
+    visit("Accessibility from the menu", "Accessibility", "Accessibility")
+    g.click("Options")
+    s = g.screen("OptionsScreen", 60)
+    g.shot("Options")
+    names = [w["text"] for w in s["widgets"] if w["text"]]
+    check("no telemetry in Options", not any("telemetry" in n.lower() for n in names), names)
+    for name, expect in (("Skin Customization", "Skin"), ("Music & Sounds", "Sound"), ("Video Settings", "Video"), ("Controls", "Control"), ("Language", "Language"),
+                         ("Chat Settings", "Chat"), ("Resource Packs", "Pack"), ("Accessibility Settings", "Accessibility"), ("Online", "Online"), ("Credits", "Credits")):
+        visit("Options " + name, name, expect, 2500 if name == "Language" else 700, where="OptionsScreen")
+    g.click("Controls")
+    g.until("controls", lambda s: s["screen"] == "ControlsScreen", 30)
+    visit("Key Binds", "Key Binds", "Key", where="ControlsScreen")
+    visit("Mouse Settings", "Mouse Settings", "Mouse", where="ControlsScreen")
+    g.key("Escape")
+    g.screen("OptionsScreen", 30)
+
+    # a language that needs other letters, and back
+    g.click("Language")
+    g.screen("LanguageSelectScreen", 30)
+    g.pg.wait_for_timeout(1500)
+    g.shot("languages")
+    g.key("Escape")
+    g.screen("OptionsScreen", 30)
+
+    # settings survive a reload
+    g.click("Video Settings")
+    g.screen("VideoSettingsScreen", 30)
+    g.pg.wait_for_timeout(500)
+    s = g.state()
+    g.click("GUI Scale")
+    g.pg.wait_for_timeout(800)
+    after = g.state()
+    check("GUI scale changes", after["scale"] != s["scale"], f"{s['scale']} -> {after['scale']}")
+    g.shot("gui-scale")
+    g.key("Escape")
+    g.screen("OptionsScreen", 30)
+    g.key("Escape")
+    g.menu()
+    g.reload()
+    s = g.menu()
+    check("the setting is kept after a reload", s["scale"] == after["scale"], s["scale"])
+    # settings that can't be read must not stop the second start
+    g.pg.evaluate("""(async () => { const list = await indexedDB.databases(); let n = 0;
+        for (const d of list.filter(d => d.name.includes('1_20_4'))) await new Promise(done => { const o = indexedDB.open(d.name); o.onsuccess = () => { const db = o.result;
+          if (!db.objectStoreNames.contains('filesystem')) { db.close(); done(); return; }
+          const t = db.transaction('filesystem', 'readwrite'), st = t.objectStore('filesystem'), q = st.getAllKeys();
+          q.onsuccess = () => q.result.forEach(k => { const p = '' + k; if (/options\\.txt|servers\\.dat|usercache|hotbar/.test(p)) { n++; st.put({ path: Array.isArray(k) ? k[0] : k, data: new Uint8Array([255, 0, 1, 2, 123, 200, 10, 58, 58]).buffer }); } });
+          t.oncomplete = () => { db.close(); done(); }; }; o.onerror = done; });
+        window.__spoiled = n; })()""")
+    check("settings files spoiled on purpose", g.pg.evaluate("window.__spoiled") > 0, g.pg.evaluate("window.__spoiled"))
+    g.reload()
+    g.menu()
+    check("starts with unreadable settings", True)
+
+    # small and strange windows
+    for w, h in ((320, 240), (854, 480), (1920, 1080), (400, 900), (1280, 720)):
+        g.pg.set_viewport_size({"width": w, "height": h})
+        g.pg.wait_for_timeout(1500)
+        s = g.state()
+        right = max(b["x"] + b["w"] for b in s["widgets"])
+        g.shot(f"menu-{w}x{h}")
+        check(f"menu fits {w}x{h}", right * s["scale"] <= w + 1 and s["screen"] == "TitleScreen", f"scale {s['scale']}, right edge {right * s['scale']:.0f}")
+
+
+def t_servers(g):
+    """Regions, Custom Wisp and Top Servers. The account server's list is ours for the test."""
+    g.pg.evaluate("window.__realTop = window.__eaglercraftOnlineTopList; window.__eaglercraftOnlineTopList = () => 'Test top\\ntop.example.com';")
+    g.menu()
+    g.click("Multiplayer")
+    s = g.until("server list", lambda s: s["screen"] == "JoinMultiplayerScreen" and any("Test top" in w["text"] for w in s["widgets"]), 60)
+    names = [w["text"] for w in s["widgets"]]
+    check("Top servers above your own", names.index("Top servers") < names.index("Your servers"), names)
+    check("nothing about the local network", not any("local network" in n for n in names))
+    add_server(g, "Mine", "127.0.0.1")
+    s = g.state()
+    names = [w["text"] for w in s["widgets"]]
+    g.shot("list")
+    top, mine = next(i for i, n in enumerate(names) if "Test top" in n), next(i for i, n in enumerate(names) if "Mine" in n)
+    check("own server under them", top < mine, names)
+    g.click("Test top")
+    s = g.state()
+    check("a Top Server can't be edited or deleted", not g.find(s, "Edit")["active"] and not g.find(s, "Delete")["active"] and g.find(s, "Join Server")["active"])
+    g.click("Mine")
+    s = g.state()
+    check("your own server can", g.find(s, "Edit")["active"] and g.find(s, "Delete")["active"])
+    g.click("Regions")
+    s = g.screen("RegionsScreen", 30)
+    g.shot("regions")
+    names = " | ".join(w["text"] for w in s["widgets"])
+    check("Regions New York and Los Angeles", "New York (NAE)" in names and "Los Angeles (NAW)" in names and "Custom Wisp" in names, names)
+    check("New York to start with", "140-82-13-220" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"), g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
+    g.click("Los Angeles")
+    g.pg.wait_for_timeout(500)
+    check("Los Angeles can be picked", "149-28-90-55" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
+    g.shot("los-angeles")
+    g.click("Custom Wisp")
+    s = g.until("custom wisp", lambda s: "CustomWisp" in s["screen"], 30)
+    g.shot("custom")
+    box = g.find(s, "", "EditBox")
+    g.aim(*g.point(s, box["x"] + 20, box["y"] + 10))
+    g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+    g.pg.keyboard.press("Control+a")
+    g.pg.keyboard.type("ws://127.0.0.1:8124/", delay=20)
+    g.shot("custom-typed")
+    g.click("Use")
+    g.pg.wait_for_timeout(700)
+    check("Custom Wisp is used", "127.0.0.1:8124" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"), g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
+    g.reload()
+    g.menu()
+    check("the region is kept after a reload", "127.0.0.1:8124" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
+
+
+TESTS = {"screens": t_screens, "servers": t_servers, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
 def watchdog():
