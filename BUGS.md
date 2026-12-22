@@ -146,13 +146,13 @@ Real cause: the game asks whether Ctrl is held while it handles the A. It got th
 Fix, and commit: the game now sees keys as held in the order they were pressed. Leaving the window also lets go of every key and button.
 Tested again in build: link 30. Ctrl+A works in text boxes at 21 fps.
 
-## B-019 | open | mouse
+## B-019 | fixed | mouse
 What happens: Escape can't close a menu in a window when Chrome keeps the key for itself.
 How to make it happen: not seen, found by reading the code. The part that passes Escape on was not connected in 1.20.4.
 Found in build: link 22
 Real cause: nobody listened to PlatformInput's Escape handler.
 Fix, and commit: GLFW passes it on as a normal Escape key.
-Tested again in build:
+Tested again in build: link 38: M1 to M7 pass both ways
 
 ## B-020 | fixed | online
 What happens: joining a server fails.
@@ -208,12 +208,12 @@ Real cause: measured. Joining a world throws away 100,000 chunk buffers, and for
 Fix, and commit: a buffer knows whether anything uses it, and buffers are only made when they are first filled.
 Tested again in build: link 32. Joined twice, stayed, left, kicked with the right reason.
 
-## B-027 | open | visual
+## B-027 | fixed | visual
 What happens: a crash showed a white page full of technical details, and the player's name was in it.
 How to make it happen: any crash.
 Real cause: the screen was the old Eaglercraft one.
 Fix, and commit: one screen with the error, the version, the build and "Copy bug report". Tokens, realm codes and server addresses are taken out. An open world gets 30 seconds to save itself.
-Tested again in build:
+Tested again in build: link 38
 
 ## B-028 | fixed | worlds
 What happens: a new world starts the player at 0, 0, 0, inside the ground.
@@ -286,13 +286,13 @@ Real cause: the list of packs goes from empty to "vanilla", which the game takes
 Fix, and commit: that step doesn't load anything. caa205b
 Tested again in build:
 
-## B-037 | open | lost worlds
+## B-037 | fixed | lost worlds
 What happens: the last block placed before Save and Quit was gone after a reload.
 How to make it happen: a world that is seconds behind (slow computer), place a block, Save and Quit at once.
 Found in build: link 36
 Real cause: the page closed the connection while the world still had the player's last packets waiting, and Minecraft drops those after a disconnect.
 Fix, and commit: closing now waits its turn behind them (WebLink.closeWhenDone, WorldHost).
-Tested again in build:
+Tested again in build: link 38: the last block is there
 
 ## B-038 | fixed | freeze
 What happens: during the save test nothing answered for 26 minutes, right after placing a block and pausing.
@@ -326,18 +326,26 @@ Real cause: Minecraft asks for the character set "ISO_8859_1", which TeaVM only 
 Fix, and commit: edits_1204.py, Crypt.
 Tested again in build:
 
-## B-042 | open | lost worlds
+## B-042 | fixed | lost worlds
 What happens: "Export World" stops with "Error: -5" and the download is not complete.
 How to make it happen: export a world that has an empty file in it (left over when the browser died during a save).
 Found in build: link 37
 Real cause: TeaVM's Deflater treats "nothing to do right now" as an error. Java returns 0.
 Fix, and commit: fixed TDeflater in our classlib fixes. tests/java/ZipEmptyCheck.java fails without it and passes with it.
-Tested again in build:
+Tested again in build: link 38: exported, imported and opened again
 
-## B-043 | open | lost worlds
+## B-043 | fixed | lost worlds
 What happens: a new player who never picked a name is another player after every reload. Advancements, statistics and rights are gone.
 How to make it happen: new profile, play a world, reload, open it again.
 Found in build: link 37
 Real cause: the random first name of the profile was never saved.
 Fix, and commit: EaglerProfile keeps and saves the name of the first start.
+Tested again in build: link 38: same player in five starts
+
+## B-044 | open | lost worlds
+What happens: after opening a world the player falls through the ground, down to -363, and everything is black.
+How to make it happen: open a world on a slow computer, so that the ground arrives some seconds late.
+Found in build: link 38
+Real cause: the client says about every chunk that it is there, so the player falls through the ones that aren't. On a computer they arrive at once.
+Fix, and commit: the player only moves when the chunk is there, or when flying (edits_1204.py, LocalPlayer).
 Tested again in build:

@@ -246,6 +246,11 @@ edit("net/minecraft/client/sounds/SoundManager",
 # --- servers that check accounts: browsers' Java doesn't know this old spelling
 edit("net/minecraft/util/Crypt", ('v0.getBytes("ISO_8859_1")', 'v0.getBytes("ISO-8859-1")'))
 
+# --- the world can be seconds behind here. Without this the player falls through ground that hasn't arrived yet.
+edit("net/minecraft/client/player/LocalPlayer",
+     ("		if (this.level().hasChunkAt(this.getBlockX(), this.getBlockZ())) {\n			super.tick();",
+      "		if (this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)\n			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger()) {\n			super.tick();"))
+
 # --- nothing is reported to Mojang
 f = R / "net/minecraft/client/Minecraft.java"
 s = f.read_text()

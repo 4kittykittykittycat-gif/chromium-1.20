@@ -458,6 +458,8 @@ def put_block(g, block):
     hit = g.state()["world"]["hit"]
     # a slow world answers later. When it answers this, it has placed the block too.
     before = g.state()["chat"][:1]
+    if not hit.startswith(block):
+        g.shot("nothing-placed")
     g.command("/time query day")
     g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
     return hit
@@ -472,7 +474,9 @@ def open_world(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
-    return g.state()["world"]
+    s = g.state()["world"]
+    check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
+    return s
 
 
 def t_save(g):
@@ -480,6 +484,7 @@ def t_save(g):
     g.menu()
     new_world(g, "Keep")
     g.pg.wait_for_timeout(5000)
+    g.command("/fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 stone")  # the spawn can be on a tree
     hit = put_block(g, "gold_block")
     check("a block to look for", hit.startswith("gold_block"), hit)
     began, n = time.time(), g.state()["saves"]
@@ -588,7 +593,9 @@ def open_world_row(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
-    return g.state()["world"]
+    s = g.state()["world"]
+    check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
+    return s
 
 
 def add_server(g, name, address):
@@ -1209,6 +1216,8 @@ def t_mouse(g):
     g.pg.set_viewport_size({"width": W, "height": H})
     g.pg.wait_for_timeout(1000)
     center()
+    g.move(g.mx + 20, g.my)  # the first one after a new window size doesn't count
+    g.pg.wait_for_timeout(300)
     a = g.state()["world"]["yaw"]
     turns = []
     for _ in range(8):
