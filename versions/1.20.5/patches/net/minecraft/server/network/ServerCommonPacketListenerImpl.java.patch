@@ -1,0 +1,10 @@
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -100,2 +100,7 @@
+ 
++	/** Joined from outside, not the player in this browser. */
++	public boolean eoIsGuest() {
++		return !this.connection.isMemoryConnection();
++	}
++
+ 	protected void keepConnectionAlive() {

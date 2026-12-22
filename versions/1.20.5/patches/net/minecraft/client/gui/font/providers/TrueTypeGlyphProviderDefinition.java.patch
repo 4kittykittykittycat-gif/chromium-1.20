@@ -1,0 +1,42 @@
+--- a/net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java
++++ b/net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java
+@@ -49,38 +49,3 @@
+ 	private GlyphProvider load(ResourceManager v0) throws IOException {
+-		FT_Face v1 = null;
+-		ByteBuffer v2 = null;
+-
+-		try {
+-			TrueTypeGlyphProvider var20;
+-			try (InputStream v3 = v0.open(this.location.withPrefix("font/"))) {
+-				v2 = TextureUtil.readResource(v3);
+-				v2.flip();
+-				synchronized (FreeTypeUtil.LIBRARY_LOCK) {
+-					try (MemoryStack v4 = MemoryStack.stackPush()) {
+-						PointerBuffer v5 = v4.mallocPointer(1);
+-						FreeTypeUtil.assertError(FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), v2, 0L, v5), "Initializing font face");
+-						v1 = FT_Face.create(v5.get());
+-					}
+-
+-					String v6 = FreeType.FT_Get_Font_Format(v1);
+-					if (!"TrueType".equals(v6)) {
+-						throw new IOException("Font is not in TTF format, was " + v6);
+-					}
+-
+-					FreeTypeUtil.assertError(FreeType.FT_Select_Charmap(v1, FreeType.FT_ENCODING_UNICODE), "Find unicode charmap");
+-					var20 = new TrueTypeGlyphProvider(v2, v1, this.size, this.oversample, this.shift.x, this.shift.y, this.skip);
+-				}
+-			}
+-
+-			return var20;
+-		} catch (Exception var17) {
+-			synchronized (FreeTypeUtil.LIBRARY_LOCK) {
+-				if (v1 != null) {
+-					FreeType.FT_Done_Face(v1);
+-				}
+-			}
+-
+-			MemoryUtil.memFree(v2);
+-			throw var17;
+-		}
++		throw new IOException("Fonts in .ttf files don't work in a browser yet");
+ 	}

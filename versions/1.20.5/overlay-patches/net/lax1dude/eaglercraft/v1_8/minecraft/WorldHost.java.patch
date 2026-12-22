@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -102,3 +102,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.20.6";
++	private static final String MADE_HERE = "made_in_1.20.5";
+ 	private static boolean madeHere;
