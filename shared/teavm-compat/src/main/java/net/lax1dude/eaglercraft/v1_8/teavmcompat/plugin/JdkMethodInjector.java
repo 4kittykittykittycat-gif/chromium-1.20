@@ -104,7 +104,6 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		{ "Inet6AddressInject", "java.net.Inet6Address", false },
 		{ "NetworkInterfaceInject", "java.net.NetworkInterface", false },
 		{ "URLInject", "java.net.URL", false },
-		{ "FileChannelInject", "java.nio.channels.FileChannel", false },
 		{ "TimeUnitInject", "java.util.concurrent.TimeUnit", false },
 		{ "AtomicReferenceArrayInject", "java.util.concurrent.atomic.AtomicReferenceArray", false },
 		{ "ByteBufferInject", "java.nio.ByteBuffer", false },
@@ -217,11 +216,6 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		// (CompletableFuture.applyToEither/exceptionallyAsync/exceptionallyComposeAsync
 		// were here until cycle 20, when the resource reload hit applyToEither for
 		// real — now implemented in the TCompletableFuture facade instead.)
-		Map.entry("java.nio.channels.FileChannel", List.of(
-			"position(J)Ljava/nio/channels/FileChannel;",
-			"truncate(J)Ljava/nio/channels/FileChannel;",
-			"tryLock()Ljava/nio/channels/FileLock;"
-		)),
 		Map.entry("java.nio.channels.spi.SelectorProvider", List.of(
 			"openSelector()Ljava/nio/channels/spi/AbstractSelector;"
 		)),

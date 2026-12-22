@@ -26,13 +26,13 @@ Real cause: every compile error was blamed on an old browser.
 Fix, and commit: only says so when the browser really is old.
 Tested again in build:
 
-## B-004 | open | crash
+## B-004 | fixed | crash
 What happens: the game stops while starting: "Bootstrap", IllegalArgumentException without a message.
 How to make it happen: open the page.
 Found in build: link 10
 Real cause: translations with %d go through Java's text replacement with a group that can be empty. TeaVM fails on that.
 Fix, and commit: replaced by hand in Language. Same kind of mistake looked for in all 32 text patterns of the game: \h, \v and named groups fixed in GlslPreprocessor, StringUtil and FileUtil, and in our own ShaderES.
-Tested again in build:
+Tested again in build: link 12, startup gets through.
 
 ## B-005 | open | lost data
 What happens: not seen, found by reading. Synced entity values could get wrong numbers, so entities would be garbage on servers and in worlds.
@@ -48,4 +48,12 @@ How to make it happen: any sound.
 Found in build: none
 Real cause: the game waits for its sound thread, and a page has one real thread.
 Fix, and commit: sound work runs right away.
+Tested again in build:
+
+## B-007 | open | crash
+What happens: "FileChannel.open is unsupported in the browser runtime" while the game is being built.
+How to make it happen: open the page.
+Found in build: link 12
+Real cause: the game keeps logs and worlds open as files, and the stand-in for that was empty.
+Fix, and commit: TMemoryFileChannel, keeps the file in memory and writes it back in one piece. 8 checks in tests/java/FileChannelCheck.java pass outside the browser.
 Tested again in build:

@@ -32,7 +32,14 @@
 -		}
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v10 < 260 ? v10 : 0;
  
-@@ -2450,3 +2466,3 @@
+@@ -2213,2 +2229,6 @@
+ 	public boolean allowsTelemetry() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return false;
++		}
++
+ 		return SharedConstants.IS_RUNNING_IN_IDE ? false : this.userProperties().flag(UserFlag.TELEMETRY_ENABLED);
+@@ -2450,3 +2470,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);

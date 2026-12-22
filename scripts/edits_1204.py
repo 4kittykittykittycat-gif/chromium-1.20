@@ -237,3 +237,14 @@ a, b = s.index("		int v3;\n		if (ENTITY_ID_POOL"), s.index("		if (v3 > 254)")
 s = s[:a] + "		int v3 = EntityDataLayout.next(v0);\n" + s[b:]
 s = s.replace("			ENTITY_ID_POOL.put(v0, v3);\n", "")
 f.write_text(s)
+
+# --- Gson type tokens
+edit("net/minecraft/client/Options", ("new TypeToken<List<String>>() {}", HOSTED + "Types.of(List.class, String.class)"))
+edit("net/minecraft/client/sounds/SoundManager",
+     ("new TypeToken<Map<String, SoundEventRegistration>>() {}", HOSTED + "Types.of(Map.class, String.class, SoundEventRegistration.class)"))
+
+# --- nothing is reported to Mojang
+f = R / "net/minecraft/client/Minecraft.java"
+s = f.read_text()
+s = s.replace("	public boolean allowsTelemetry() {\n", "	public boolean allowsTelemetry() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return false;\n		}\n\n", 1)
+f.write_text(s)

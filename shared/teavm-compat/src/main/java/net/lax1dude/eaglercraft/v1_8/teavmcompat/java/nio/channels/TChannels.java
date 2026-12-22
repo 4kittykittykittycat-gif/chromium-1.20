@@ -45,4 +45,8 @@ public final class TChannels {
 		return new OutputStreamWriter(ByteChannelAdapters.outputStream(ch), charset);
 	}
 
+
+	public static java.io.Reader newReader(ReadableByteChannel ch, Charset charset) {
+		return new java.io.InputStreamReader(newInputStream(ch), charset);
+	}
 }
