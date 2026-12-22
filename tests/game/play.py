@@ -897,6 +897,16 @@ HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { c
 def t_realm(g):
     """Hosts the world for guests: a bot joins, Secure Mode, kick, ban, close. The hub is a stand-in on this machine."""
     g.pg.add_init_script(HUB)
+    # the account server is a stand-in too: it says who plays on Chromium Client
+    told, wear = [], {}
+
+    def inbox(route):
+        told.append(route.request.post_data or "")
+        route.fulfill(json={"ok": True, "here": [{"mc": n, "icon": i} for n, i in wear.items()]}, headers={"Access-Control-Allow-Origin": "*"})
+
+    g.ctx.route("https://eaglercraft.online/api/inbox", lambda r: inbox(r) if r.request.method == "POST" else r.fulfill(status=204, headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}))
+    g.ctx.route("https://eaglercraft.online/api/realms", lambda r: r.fulfill(json={"realms": []}, headers={"Access-Control-Allow-Origin": "*"}))
+    g.pg.evaluate("localStorage.setItem('chromium.account.v1', JSON.stringify({token: 'test', user: 'test'}))")
     g.pg.reload()
     g.menu()
     new_world(g, "Realm world")
@@ -925,6 +935,7 @@ def t_realm(g):
         return False
 
     me = g.pg.evaluate("1") and g.state()["name"]
+    wear.update({me.lower(): "owner", "guestone": "player", "guesttwo": "media"})
     menu()
     g.shot("realm")
     g.click("Private")
@@ -952,8 +963,15 @@ def t_realm(g):
     s = g.until("chat", lambda s: any("logged in now" in c for c in s["chat"]), 20)
     check("chat before login never arrived", not any("not logged in" in c for c in s["chat"]), s["chat"][:4])
     check("the host sees the guest", s["world"]["entities"] > 0)
+    check("tag: the chat line has a logo in front", frames(lambda: a.chat("with a logo") or g.pg.wait_for_timeout(1500) or any("\ue102" in c and "with a logo" in c for c in g.state()["chat"]), 45), g.state()["chat"][:2])
+    check("tag: a private realm's code is never sent", told and not any("tested" in t.lower() for t in told) and any("Realm #" in t for t in told), told[-1:] )
+    g.command("/tp GuestOne ~ ~ ~4")
+    g.command("/tp @s ~ ~ ~ 0 0")
     g.pg.wait_for_timeout(1500)
+    g.pg.keyboard.down("Tab")
+    g.pg.wait_for_timeout(1000)
     g.shot("guest")
+    g.pg.keyboard.up("Tab")
     a.close()
     frames(lambda: False, 2)
     b = join("GuestOne")
