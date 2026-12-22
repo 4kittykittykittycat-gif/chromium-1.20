@@ -1,5 +1,5 @@
 """Start the game in Chrome and take pictures. Usage: menu.py <dist folder> <output folder> [seconds]"""
-import functools, http.server, sys, threading, time
+import functools, http.server, os, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -17,6 +17,20 @@ class H(http.server.SimpleHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(H, directory=dist))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 log = open(out / "console.txt", "w")
+for need in ("index.html", "classes.wasm", "assets.epk", "sounds.epk"):
+    if not (Path(dist) / need).exists():
+        sys.exit("not packaged: " + need)
+
+
+def watchdog():
+    """Asking a frozen page anything waits forever, so end the test from outside."""
+    time.sleep(limit + 90)
+    print("RESULT frozen: the page stopped answering", flush=True)
+    log.flush()
+    os._exit(2)
+
+
+threading.Thread(target=watchdog, daemon=True).start()
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome",
                           args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
@@ -24,11 +38,14 @@ with sync_playwright() as p:
     pg.set_default_timeout(120000)
     pg.on("console", lambda m: (log.write(m.text[:3000] + "\n"), log.flush()))
     pg.on("pageerror", lambda e: (log.write("PAGEERR " + str(e)[:3000] + "\n"), log.flush()))
-    pg.goto("http://127.0.0.1:8123/index.html")
+    r = pg.goto("http://127.0.0.1:8123/index.html")
+    if r.status != 200:
+        sys.exit(f"page answered {r.status}")
     start, n, ready = time.time(), 0, None
     state = "timeout"
     while time.time() - start < limit:
         pg.wait_for_timeout(5000)
+        print(round(time.time() - start), "s", flush=True) if n % 12 == 0 else None
         s = pg.evaluate("({ready: !!window.__eaglerGameReady, menu: !!window.__eaglerMenuReady, stopped: !!window.__stopped,"
                         " crash: !!document.querySelector('._eaglercraftX_crash_element')})")
         if s["ready"] and ready is None:

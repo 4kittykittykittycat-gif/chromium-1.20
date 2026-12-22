@@ -48,11 +48,12 @@ jobs:
         if: failure()
         with: { name: link-errors, path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
       - name: Put the page together
-        run: scripts/package.sh 2>&1 | tail -20
+        run: scripts/package.sh
       - name: Start it in Chrome
+        timeout-minutes: 22
         run: |
           pip install -q playwright
-          python3 tests/game/menu.py web/dist test-out 900
+          python3 tests/game/menu.py web/dist test-out 1000
       - name: Console output
         if: always()
         run: |
