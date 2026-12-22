@@ -2,29 +2,24 @@ package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.util.concurrent;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
-import java.util.concurrent.Delayed;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * Extends ThreadPoolExecutor as in real Java: the game keeps one in a field of that type, and Chrome refuses the
  * whole program if it isn't a subclass (B-002). Each task gets a cooperative thread, so waiting on a server never
  * blocks the page.
  */
-public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements ScheduledExecutorService {
+public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements TScheduledExecutorService {
 
-	private final ThreadFactory factory;
+	private final TThreadFactory factory;
 
 	public TScheduledThreadPoolExecutor(int corePoolSize) {
 		this(corePoolSize, null);
 	}
 
-	public TScheduledThreadPoolExecutor(int corePoolSize, ThreadFactory threadFactory) {
+	public TScheduledThreadPoolExecutor(int corePoolSize, TThreadFactory threadFactory) {
 		super(corePoolSize, Integer.MAX_VALUE, 0L, TimeUnit.NANOSECONDS, null);
 		this.factory = threadFactory;
 	}
@@ -45,7 +40,7 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 	}
 
 	@Override
-	public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+	public TScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
 		return this.begin(() -> {
 			command.run();
 			return null;
@@ -53,12 +48,12 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 	}
 
 	@Override
-	public <V> ScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
+	public <V> TScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
 		return this.begin(callable, unit.toMillis(delay), 0L, false);
 	}
 
 	@Override
-	public ScheduledFuture<?> scheduleAtFixedRate(Runnable command, long delay, long period, TimeUnit unit) {
+	public TScheduledFuture<?> scheduleAtFixedRate(Runnable command, long delay, long period, TimeUnit unit) {
 		return this.begin(() -> {
 			command.run();
 			return null;
@@ -66,7 +61,7 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 	}
 
 	@Override
-	public ScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long delay, long pause, TimeUnit unit) {
+	public TScheduledFuture<?> scheduleWithFixedDelay(Runnable command, long delay, long pause, TimeUnit unit) {
 		return this.begin(() -> {
 			command.run();
 			return null;
@@ -92,7 +87,7 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 		return new LinkedBlockingQueue<>();
 	}
 
-	private static final class Task<V> implements ScheduledFuture<V>, Runnable {
+	private static final class Task<V> implements TScheduledFuture<V>, Runnable {
 		private final TScheduledThreadPoolExecutor owner;
 		private final Callable<V> call;
 		private final long period;
@@ -184,12 +179,12 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 		}
 
 		@Override
-		public synchronized V get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TimeoutException {
+		public synchronized V get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TTimeoutException {
 			long end = System.currentTimeMillis() + unit.toMillis(timeout);
 			while (!this.done) {
 				long left = end - System.currentTimeMillis();
 				if (left <= 0L) {
-					throw new TimeoutException();
+					throw new TTimeoutException();
 				}
 				this.wait(left);
 			}
@@ -212,7 +207,7 @@ public class TScheduledThreadPoolExecutor extends TThreadPoolExecutor implements
 		}
 
 		@Override
-		public int compareTo(Delayed o) {
+		public int compareTo(TDelayed o) {
 			return Long.compare(this.getDelay(TimeUnit.MILLISECONDS), o.getDelay(TimeUnit.MILLISECONDS));
 		}
 	}
