@@ -48,7 +48,7 @@ def play_world(g, survival=True):
     x, y, z = int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
     # a flat place of our own, so results don't depend on the seed
     ask(g, "/gamemode creative", f"/fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 stone", "/fill ~-9 ~ ~-9 ~9 ~5 ~9 air", "/time set day", "/weather clear", "/gamerule doMobSpawning false")
-    home = f"/tp @s {x}.5 {y} {z}.5"
+    home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     # dig and build
     ask(g, home + " 0 60")
@@ -110,7 +110,7 @@ def play_world(g, survival=True):
     ask(g, f"/setblock {x} {y} {z + 2} air", f"/setblock {x} {y} {z + 1} air", home + " 0 20")
     hold(g, "diamond_sword")
     for mob in ("zombie", "cow", "sniffer"):
-        ask(g, f"/summon {mob} {x}.5 {y} {z + 2}.5 {{NoAI:1b}}")
+        ask(g, f"/summon {mob} {x + 0.5} {y} {z + 2.5} {{NoAI:1b}}")
         seen = world(g)["hit"]
         g.shot(mob)
         for _ in range(14):
@@ -163,7 +163,7 @@ def twenty(g):
     check = P.check
     w = world(g)
     x, y, z = int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
-    home = f"/tp @s {x}.5 {y} {z}.5"
+    home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     ask(g, "/gamemode creative", "/clear", "/fill ~-9 ~ ~-9 ~9 ~8 ~9 air", home + " 0 25")
     # hanging sign
     ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
@@ -214,7 +214,7 @@ def twenty(g):
     except TimeoutError as e:
         check("1.20: armor trim", False, e)
     # camel
-    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x}.5 {y} {z + 3}.5 {{Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 0")
+    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x + 0.5} {y} {z + 3.5} {{Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 0")
     g.pg.wait_for_timeout(1000)
     g.shot("camel")
     P.use(g)

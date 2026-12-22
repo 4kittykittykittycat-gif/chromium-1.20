@@ -133,6 +133,9 @@ edit("net/minecraft/network/chat/Component",
 edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
      ("	private void performChatCommand(", "	/** Joined from outside, not the player in this browser. */\n	public boolean eoIsGuest() {\n		return !this.connection.isMemoryConnection();\n	}\n\n	private void performChatCommand("))
 
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("		if (v0 - this.keepAliveTime >= 15000L) {\n", "		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {\n"))
+
 # --- crashes that are on the screen already
 edit(MC,
      ("		} catch (Throwable var6) {\n			CrashReport v6 = this.fillReport(new CrashReport(\"Unexpected error\", var6));", f"		}} catch (Throwable var6) {{\n			if ({HOSTED}EaglerHosted.Stopped.in(var6)) {{\n				return; // already shown\n			}}\n\n			CrashReport v6 = this.fillReport(new CrashReport(\"Unexpected error\", var6));"),

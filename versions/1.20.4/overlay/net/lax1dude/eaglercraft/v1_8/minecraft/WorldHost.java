@@ -118,7 +118,22 @@ public final class WorldHost {
 
 	/** Everything up to the last save is in the browser's storage now. */
 	public static void kept() {
+		if (busyFinished + busyUnfinished > 0) {
+			LOGGER.info("Saved {} chunks with work going on around them, {} are not finished yet", busyFinished, busyUnfinished);
+			busyFinished = busyUnfinished = 0;
+		}
 		say("kept");
+	}
+
+	private static int busyFinished, busyUnfinished;
+
+	/** An automatic save met a chunk that Minecraft would have skipped. */
+	public static void busyChunk(boolean finished) {
+		if (finished) {
+			busyFinished++;
+		} else {
+			busyUnfinished++;
+		}
 	}
 
 	private static long saidUnsaved;

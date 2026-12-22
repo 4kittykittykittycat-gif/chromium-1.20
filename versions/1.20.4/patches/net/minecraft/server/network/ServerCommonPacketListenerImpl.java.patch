@@ -8,3 +8,8 @@
 +	}
 +
  	protected void keepConnectionAlive() {
+@@ -84,3 +89,3 @@
+ 		long v0 = Util.getMillis();
+-		if (v0 - this.keepAliveTime >= 15000L) {
++		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {
