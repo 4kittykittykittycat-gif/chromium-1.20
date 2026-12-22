@@ -130,6 +130,42 @@ class Game:
         return self.pg.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1")
 
 
+class Profile:
+    """Where the page's main thread spends its time. Needs a build with names."""
+
+    def __init__(self, g, name):
+        self.g, self.name = g, name
+        self.cdp = g.ctx.new_cdp_session(g.pg)
+        self.cdp.send("Profiler.enable")
+        self.cdp.send("Profiler.setSamplingInterval", {"interval": 2000})
+        self.cdp.send("Profiler.start")
+        self.at = time.time()
+
+    def stop(self):
+        p = self.cdp.send("Profiler.stop")["profile"]
+        nodes = {n["id"]: n for n in p["nodes"]}
+        parent = {c: n["id"] for n in p["nodes"] for c in n.get("children", ())}
+        self_time, total = {}, {}
+        for node, us in zip(p["samples"], p["timeDeltas"]):
+            name = nodes[node]["callFrame"]["functionName"] or "(js)"
+            self_time[name] = self_time.get(name, 0) + us
+            seen = set()
+            while node is not None:
+                n = nodes[node]["callFrame"]["functionName"]
+                if n and n not in seen:
+                    seen.add(n)
+                    total[n] = total.get(n, 0) + us
+                node = parent.get(node)
+        whole = sum(p["timeDeltas"]) or 1
+        with open(OUT / "profile.txt", "a") as f:
+            f.write(f"==== {self.name}, {time.time() - self.at:.0f} s\n-- itself\n")
+            for n, us in sorted(self_time.items(), key=lambda x: -x[1])[:60]:
+                f.write(f"{us * 100 / whole:6.2f}%  {n[:170]}\n")
+            f.write("-- with everything it calls\n")
+            for n, us in sorted(total.items(), key=lambda x: -x[1])[:140]:
+                f.write(f"{us * 100 / whole:6.2f}%  {n[:170]}\n")
+
+
 def new_world(g, name, creative=True):
     g.click("Singleplayer")
     s = g.until("world list", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
@@ -147,7 +183,11 @@ def new_world(g, name, creative=True):
     check("world name typed", g.find(s, name, "EditBox"), name)
     start = time.time()
     g.click("Create New World", "Button")
-    enter(g)
+    p = Profile(g, "making a world")
+    try:
+        enter(g)
+    finally:
+        p.stop()
     check("new world opens", True, f"{time.time() - start:.0f} s")
 
 
@@ -200,6 +240,12 @@ def t_world(g):
     a = s["world"]
     check("fps", s["fps"] > 0, f"{s['fps']} fps, {a['chunks']} chunks, {a['entities']} entities, {g.memory()} MB")
     check("mouse locked in the world", s["grabbed"], s["grabbed"])
+    p = Profile(g, "standing in the world")
+    g.pg.wait_for_timeout(15000)
+    p.stop()
+    s = g.state()
+    check("fps after 20 s", s["fps"] > 0, f"{s['fps']} fps, {s['world']['chunks']} chunks, {g.memory()} MB")
+    a = s["world"]
     g.key("w", 1500)
     b = g.state()["world"]
     check("walking moves the player", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
