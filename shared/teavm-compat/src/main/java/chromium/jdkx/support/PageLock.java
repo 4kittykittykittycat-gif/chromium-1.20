@@ -1,4 +1,4 @@
-package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.nio.channels;
+package chromium.jdkx.support;
 
 import org.teavm.interop.Async;
 import org.teavm.interop.AsyncCallback;
@@ -10,9 +10,9 @@ import org.teavm.jso.JSObject;
  * One name can be held by one browser tab (or one of its workers) at a time. The browser lets go of it by itself when
  * the tab or worker ends, so a crash never leaves a world locked.
  */
-final class TPageLock {
+public final class PageLock {
 
-	private TPageLock() {
+	private PageLock() {
 	}
 
 	@JSFunctor
@@ -25,7 +25,7 @@ final class TPageLock {
 	 * later. True when the browser can't lock at all: then nothing can be known, and playing must still work.
 	 */
 	@Async
-	static native Boolean take(String name);
+	public static native Boolean take(String name);
 
 	private static void take(String name, AsyncCallback<Boolean> cb) {
 		request("chromium-1.20.4" + name, 1500, held -> cb.complete(held));
@@ -44,5 +44,5 @@ final class TPageLock {
 
 	@JSBody(params = "name", script = "name = 'chromium-1.20.4' + name; var held = globalThis.__eoLocks;"
 			+ "if (held && held[name]) { var done = held[name]; delete held[name]; done(); }")
-	static native void give(String name);
+	public static native void give(String name);
 }

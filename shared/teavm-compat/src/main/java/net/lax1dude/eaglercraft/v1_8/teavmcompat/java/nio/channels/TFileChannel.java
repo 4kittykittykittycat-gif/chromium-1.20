@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.nio.channels;
 
+import chromium.jdkx.support.PageLock;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
@@ -29,7 +30,7 @@ public abstract class TFileChannel implements SeekableByteChannel {
 	/** Null when another tab has the file, so a world is never open twice. */
 	public final TFileLock tryLock() throws IOException {
 		String name = this.name();
-		if (!TPageLock.take(name)) {
+		if (!PageLock.take(name)) {
 			return null;
 		}
 		return new TFileLock() {
@@ -44,7 +45,7 @@ public abstract class TFileChannel implements SeekableByteChannel {
 			public void release() {
 				if (this.valid) {
 					this.valid = false;
-					TPageLock.give(name);
+					PageLock.give(name);
 				}
 			}
 		};
