@@ -11,3 +11,19 @@ Don't commit anything the build produces. The finished page contains the game, s
 - `versions/1.20.4/overlay`: our own classes, and files we replace completely
 - `scripts/`: download, decompile, patch, check
 - `PROGRESS.md`, `BUGS.md`: where the work is, and every bug found
+
+## Get the finished game
+
+The build puts everything in one file, `Eaglercraft-Online-1.20.4-U<number>.html`. A public repo throws it away after the
+tests, a private one keeps it:
+
+1. On GitHub: **+ > Import repository**, paste this repo's address, choose **Private**.
+2. In the copy: **Settings > Actions > General**, allow all actions.
+3. **Actions > Browser build and test > Run workflow**, optimization `FULL`. It takes about an hour.
+4. Download `Eaglercraft-Online-1.20.4` at the bottom of the finished run.
+
+## Tests
+
+`tests/game/play.py` plays the real page in Chrome with a mouse and a keyboard. In a commit message, `[link]` builds the
+page and `tests: world server | save` says which tests run, `|` splits them over two machines. Servers, Realms hub, Wisp
+and accounts are stand-ins on the same machine: a test never contacts the live ones.
