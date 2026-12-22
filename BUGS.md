@@ -461,3 +461,11 @@ Found in build: none, found by comparing with real Java
 Real cause: shortcuts in TeaVM.
 Fix, and commit: exact versions (WasmRuntime, TMath, TRandom). 24,000 random calculations give the same results as Java.
 Tested again in build:
+
+## B-059 | open | crash
+What happens: after about two minutes in the End the world stops with a crash report.
+How to make it happen: go to the End, stay near the main island (test "rest", test "every").
+Found in build: run 51103159724 (1.20.1). Every version of ours before had it.
+Real cause: Minecraft makes the dragon's behaviors by reflection. TeaVM only allows that for classes it was told about.
+Fix, and commit: made directly (edits_1204.py, EnderDragonPhase).
+Tested again in build:
