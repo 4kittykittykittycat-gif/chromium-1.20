@@ -1,20 +1,38 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -445,2 +445,3 @@
+@@ -419,2 +419,12 @@
+ 
++	private int eoFromPlayers(ChunkHolder v0) {
++		int v1 = Integer.MAX_VALUE;
++
++		for (ServerPlayer v2 : this.level.players()) {
++			v1 = Math.min(v1, v0.getPos().getChessboardDistance(v2.chunkPosition()));
++		}
++
++		return v1;
++	}
++
+ 	protected void saveAllChunks(boolean v0) {
+@@ -445,3 +455,7 @@
  		} else {
+-			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
 +			this.chunkSaveCooldowns.clear();
- 			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
-@@ -576,3 +577,3 @@
++			// what the players are building first: a browser can be closed before all of it is written
++			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
++			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
++			eoAll.forEach(this::saveChunkIfNeeded);
+ 		}
+@@ -576,3 +590,3 @@
  			return v2;
 -		})).thenApplyAsync(v1 -> {
 +		})).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {
  			this.level.getProfiler().incrementCounter("chunkLoad");
-@@ -712,3 +713,3 @@
+@@ -712,3 +726,3 @@
  		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v1 = this.getChunkRangeFuture(v0, 1, v0x -> ChunkStatus.FULL);
 -		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either>thenApplyAsync(
 +		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
  				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
-@@ -746,2 +747,9 @@
+@@ -746,2 +760,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunk();
