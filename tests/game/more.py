@@ -1454,7 +1454,11 @@ def t_uses(g):
         g.screen("", 20)
         g.pg.wait_for_timeout(500)
         spot = next((c for c in range(1, 4) if passed(g, f"/execute if block {x} {y} {z + c} oak_sign", 3)), None)
-        a = says(g, f"/data get block {x} {y} {z + (spot or 1)} front_text.messages")
+        for _ in range(5):  # the world looks at the text in its own time
+            a = says(g, f"/data get block {x} {y} {z + (spot or 1)} front_text.messages")
+            if "Sign text" in a:
+                break
+            g.pg.wait_for_timeout(1500)
         return "Sign text" in a, a[:160]
 
     def lead_and_tag():
