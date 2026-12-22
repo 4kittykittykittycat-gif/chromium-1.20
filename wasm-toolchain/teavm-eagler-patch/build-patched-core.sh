@@ -19,6 +19,9 @@
 #   7. ProgramParser, ExprOptimizer, OptimizingVisitor, GlobalValueNumbering, BaseWasmGenerationVisitor.negate, and
 #      WasmRuntime.compare in fixes/ (Chromium 1.20): comparisons with NaN like Java. Stock TeaVM treats FCMPL and FCMPG
 #      the same and turns !(a < b) into a >= b, so "0f/0f > 0f" was true and a boat in the water got NaN for a speed.
+#   8. BaseWasmGenerationVisitor.divide, WasmGCGenerationVisitor (new arrays), WasmGCDependencies, WasmGCSupport in fixes/:
+#      dividing by zero and arrays of a negative size throw exceptions that Java code can catch, instead of stopping the page.
+#   9. DependencyGraphBuilder: every catch block can get the errors that no line of code throws.
 #   4. SuperClassFilter.tryExtract                         -- intersect fully known
 #      cached types before domain scans; preserve unknown/no-reduction fallbacks.
 #      SuperArrayFilter keeps its previous item-class fallback because its input
@@ -87,7 +90,9 @@ javac --release 11 -nowarn -cp "$CP" -d "$HERE/classes" \
   "$HERE/src/ProgramParser.java" \
   "$HERE/src/ExprOptimizer.java" \
   "$HERE/src/OptimizingVisitor.java" \
-  "$HERE/src/GlobalValueNumbering.java"
+  "$HERE/src/GlobalValueNumbering.java" \
+  "$HERE/src/WasmGCDependencies.java" \
+  "$HERE/src/DependencyGraphBuilder.java"
 
 echo "[patch] compiled classes:"
 find "$HERE/classes" -name '*.class' | sed "s#$HERE/classes/##" | sort

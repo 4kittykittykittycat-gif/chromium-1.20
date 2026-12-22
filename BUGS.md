@@ -445,3 +445,19 @@ Found in build: run 51081055078
 Real cause: a mistake in TeaVM, the program that turns Java into browser code. In Java, a comparison with NaN ("not a number") is always false. TeaVM turned "not greater" into "less or equal", so NaN could count as greater than zero. A boat that touches no ground gets 0/0 as its friction and must ignore it. Here it used it, and its speed became NaN too.
 Fix, and commit: the patched compiler compares like Java everywhere (ProgramParser, OptimizingVisitor, ExprOptimizer, GlobalValueNumbering, WasmRuntime). tests/java/NanCheck.java gives the same 105 results in Chrome as in Java, before the fix 27 were different. Every game built with this compiler has the mistake, also our 26.2.
 Tested again in build:
+
+## B-057 | open | crash
+What happens: dividing a whole number by zero, or making an array with a negative size, stops the page instead of giving an error that the game can handle. A guest in a realm could stop the host's world with a broken packet.
+How to make it happen: tests/java/ErrorsCheck.java in the browser.
+Found in build: none, found by comparing 1,450 lines of Java rules with real Java after B-056
+Real cause: WebAssembly stops everything there, and TeaVM doesn't look first. Also, a "catch" that only ever gets errors of this kind was compiled as if nothing could arrive.
+Fix, and commit: the patched compiler checks first and throws Java's own exceptions.
+Tested again in build:
+
+## B-058 | open | gameplay
+What happens: small wrong results: the remainder of big numbers (2,000,000 % 24,000.5 for example), rounding of halves below zero, minus zero, and java.util.Random ignoring its seed.
+How to make it happen: tests/java/SemanticsCheck.java in the browser.
+Found in build: none, found by comparing with real Java
+Real cause: shortcuts in TeaVM.
+Fix, and commit: exact versions (WasmRuntime, TMath, TRandom). 24,000 random calculations give the same results as Java.
+Tested again in build:

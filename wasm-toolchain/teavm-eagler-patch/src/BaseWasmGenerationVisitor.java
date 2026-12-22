@@ -63,6 +63,7 @@ import org.teavm.ast.UnwrapArrayExpr;
 import org.teavm.ast.VariableExpr;
 import org.teavm.ast.WhileStatement;
 import org.teavm.backend.wasm.WasmRuntime;
+
 import org.teavm.backend.wasm.generate.CachedExpression;
 import org.teavm.backend.wasm.generate.ExpressionCache;
 import org.teavm.backend.wasm.generate.TemporaryVariablePool;
@@ -72,6 +73,7 @@ import org.teavm.backend.wasm.model.WasmFunction;
 import org.teavm.backend.wasm.model.WasmLocal;
 import org.teavm.backend.wasm.model.WasmNumType;
 import org.teavm.backend.wasm.model.WasmType;
+import org.teavm.backend.wasm.runtime.gc.WasmGCSupport;
 import org.teavm.backend.wasm.model.expression.WasmBlock;
 import org.teavm.backend.wasm.model.expression.WasmBranch;
 import org.teavm.backend.wasm.model.expression.WasmBreak;
@@ -86,6 +88,8 @@ import org.teavm.backend.wasm.model.expression.WasmFloat64Constant;
 import org.teavm.backend.wasm.model.expression.WasmFloatBinary;
 import org.teavm.backend.wasm.model.expression.WasmFloatBinaryOperation;
 import org.teavm.backend.wasm.model.expression.WasmFloatType;
+import org.teavm.backend.wasm.model.expression.WasmFloatUnaryOperation;
+import org.teavm.backend.wasm.model.expression.WasmFloatUnary;
 import org.teavm.backend.wasm.model.expression.WasmGetLocal;
 import org.teavm.backend.wasm.model.expression.WasmInt32Constant;
 import org.teavm.backend.wasm.model.expression.WasmInt64Constant;
@@ -179,13 +183,17 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
                 generateBinary(WasmIntBinaryOperation.MUL, WasmFloatBinaryOperation.MUL, expr);
                 break;
             case DIVIDE:
-                generateBinary(WasmIntBinaryOperation.DIV_SIGNED, WasmFloatBinaryOperation.DIV, expr);
+                if (expr.getType() == OperationType.INT || expr.getType() == OperationType.LONG) {
+                    divide(WasmIntBinaryOperation.DIV_SIGNED, expr);
+                } else {
+                    generateBinary(WasmIntBinaryOperation.DIV_SIGNED, WasmFloatBinaryOperation.DIV, expr);
+                }
                 break;
             case MODULO: {
                 switch (expr.getType()) {
                     case INT:
                     case LONG:
-                        generateBinary(WasmIntBinaryOperation.REM_SIGNED, expr);
+                        divide(WasmIntBinaryOperation.REM_SIGNED, expr);
                         break;
                     default:
                         var type = convertType(expr.getType());
@@ -325,6 +333,43 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
         result.setLocation(expr.getLocation());
     }
 
+    /**
+     * Eaglercraft Online: WebAssembly stops the whole program when it divides by zero, or MIN_VALUE by -1. Java throws an
+     * exception that can be caught, or just gives MIN_VALUE.
+     */
+    private void divide(WasmIntBinaryOperation intOp, BinaryExpr expr) {
+        if (expr.getSecondOperand() instanceof ConstantExpr) {
+            var value = ((ConstantExpr) expr.getSecondOperand()).getValue();
+            if (value instanceof Number && ((Number) value).longValue() != 0 && ((Number) value).longValue() != -1) {
+                generateBinary(intOp, expr);
+                return;
+            }
+        }
+        var isLong = expr.getType() == OperationType.LONG;
+        var type = isLong ? long.class : int.class;
+        accept(expr.getFirstOperand());
+        var first = result;
+        var tmp = tempVars.acquire(isLong ? WasmType.INT64 : WasmType.INT32);
+        var block = new WasmBlock(false);
+        block.setType((isLong ? WasmType.INT64 : WasmType.INT32).asBlock());
+        var save = new WasmSetLocal(tmp, first);
+        save.setLocation(expr.getLocation());
+        block.getBody().add(save);
+        accept(expr.getSecondOperand());
+        var second = result;
+        var check = new WasmCall(context.functions().forStaticMethod(new MethodReference(WasmGCSupport.class, "divisor",
+                type, type, type)));
+        check.getArguments().add(new WasmGetLocal(tmp));
+        check.getArguments().add(second);
+        check.setLocation(expr.getLocation());
+        var division = new WasmIntBinary(isLong ? WasmIntType.INT64 : WasmIntType.INT32, intOp, new WasmGetLocal(tmp), check);
+        division.setLocation(expr.getLocation());
+        block.getBody().add(division);
+        block.setLocation(expr.getLocation());
+        result = block;
+        tempVars.release(tmp);
+    }
+
     private Class<?> convertType(OperationType type) {
         switch (type) {
             case INT:
@@ -429,13 +474,13 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
                         result.setLocation(expr.getLocation());
                         break;
                     case FLOAT:
-                        result = new WasmFloatBinary(WasmFloatType.FLOAT32, WasmFloatBinaryOperation.SUB,
-                                new WasmFloat32Constant(0), result);
+                        // Eaglercraft Online: 0 - x is 0 for 0, Java wants -0
+                        result = new WasmFloatUnary(WasmFloatType.FLOAT32, WasmFloatUnaryOperation.NEG, result);
                         result.setLocation(expr.getLocation());
                         break;
                     case DOUBLE:
-                        result = new WasmFloatBinary(WasmFloatType.FLOAT64, WasmFloatBinaryOperation.SUB,
-                                new WasmFloat64Constant(0), result);
+                        // Eaglercraft Online: 0 - x is 0 for 0, Java wants -0
+                        result = new WasmFloatUnary(WasmFloatType.FLOAT64, WasmFloatUnaryOperation.NEG, result);
                         result.setLocation(expr.getLocation());
                         break;
                 }
@@ -1035,7 +1080,6 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
         resultConsumer.add(block);
         --blockLevel;
     }
-
 
     @Override
     public void visit(BreakStatement statement) {

@@ -70,12 +70,73 @@ public final class WasmRuntime {
 
     @Unmanaged
     public static float remainder(float a, float b) {
-        return a - (float) (int) (a / b) * b;
+        // Eaglercraft Online: exact, like Java. Stock TeaVM's a - (int) (a / b) * b is off when a is much bigger than b.
+        float x = a < 0 ? -a : a;
+        float y = b < 0 ? -b : b;
+        if (x < y) {
+            return a;
+        }
+        double q = (double) x / y;
+        if (!(q < 268435456)) {
+            return (float) remainder((double) a, (double) b);
+        }
+        double r = x - (double) (int) q * y; // both have few enough bits to be exact
+        if (r < 0) {
+            r += y;
+        }
+        return a < 0 ? (float) -r : (float) r;
     }
 
     @Unmanaged
     public static double remainder(double a, double b) {
-        return a - (double) (long) (a / b) * b;
+        long ux = Double.doubleToRawLongBits(a);
+        long uy = Double.doubleToRawLongBits(b);
+        int ex = (int) (ux >>> 52) & 0x7ff;
+        int ey = (int) (uy >>> 52) & 0x7ff;
+        long sign = ux & Long.MIN_VALUE;
+        ux &= Long.MAX_VALUE;
+        uy &= Long.MAX_VALUE;
+        if (uy == 0 || uy > 0x7ff0000000000000L || ex == 0x7ff) {
+            return a * b / (a * b); // NaN
+        }
+        if (ux < uy) {
+            return a;
+        }
+        if (ex == 0) {
+            for (ex = 1; ux >>> 52 == 0 && ux != 0; ex--) {
+                ux <<= 1;
+            }
+        } else {
+            ux = ux & 0xfffffffffffffL | 0x10000000000000L;
+        }
+        if (ey == 0) {
+            for (ey = 1; uy >>> 52 == 0; ey--) {
+                uy <<= 1;
+            }
+        } else {
+            uy = uy & 0xfffffffffffffL | 0x10000000000000L;
+        }
+        for (; ex > ey; ex--) {
+            if (ux >= uy) {
+                ux -= uy;
+            }
+            ux <<= 1;
+        }
+        if (ux >= uy) {
+            ux -= uy;
+        }
+        if (ux == 0) {
+            return Double.longBitsToDouble(sign);
+        }
+        for (; ux >>> 52 == 0; ex--) {
+            ux <<= 1;
+        }
+        if (ex > 0) {
+            ux = ux & 0xfffffffffffffL | (long) ex << 52;
+        } else {
+            ux >>>= 1 - ex;
+        }
+        return Double.longBitsToDouble(ux | sign);
     }
 
     @Unmanaged
