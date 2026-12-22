@@ -7,9 +7,8 @@ import java.nio.file.OpenOption;
 import java.nio.file.Path;
 
 /**
- * java.nio.channels.FileChannel — link-only stub referenced by the
- * RandomAccessFile.getChannel() injection (which throws); no instance ever
- * exists in the browser runtime.
+ * java.nio.channels.FileChannel for the browser. Files opened by path are kept in memory while they are open, see
+ * TMemoryFileChannel.
  */
 public abstract class TFileChannel implements SeekableByteChannel {
 
@@ -24,8 +23,15 @@ public abstract class TFileChannel implements SeekableByteChannel {
 
 	public abstract TFileChannel truncate(long size) throws IOException;
 
-	/** Two tabs can't be told apart here. The page itself makes sure a world is only open once. */
+	/** Which file this is, the same for every tab. */
+	abstract String name();
+
+	/** Null when another tab has the file, so a world is never open twice. */
 	public final TFileLock tryLock() throws IOException {
+		String name = this.name();
+		if (!PageLock.take(name)) {
+			return null;
+		}
 		return new TFileLock() {
 			private boolean valid = true;
 
@@ -36,7 +42,10 @@ public abstract class TFileChannel implements SeekableByteChannel {
 
 			@Override
 			public void release() {
-				this.valid = false;
+				if (this.valid) {
+					this.valid = false;
+					PageLock.give(name);
+				}
 			}
 		};
 	}

@@ -2,11 +2,7 @@ package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.nio.channels;
 
 import java.io.IOException;
 
-/**
- * java.nio.channels.FileLock — link-only abstract stub. File locks are
- * meaningless in the browser sandbox; FileChannel is never obtained (see
- * TFileChannel), so no lock instance is ever acquired. release throws.
- */
+/** java.nio.channels.FileLock, always for a whole file. TFileChannel makes them. */
 public abstract class TFileLock implements AutoCloseable {
 
 	protected TFileLock() {

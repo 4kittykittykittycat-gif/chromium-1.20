@@ -470,3 +470,27 @@ m = re.search(r"\n\t\tTextureAtlasSprite\[\] (\w+) = [^\n]+;\n", s)
 s = s[:m.end()] + f"\n		for (TextureAtlasSprite sprite : {m[1]}) {{\n			sprite.eoUse();\n		}}\n\n" + s[m.end():]
 (R / "net/minecraft/client/renderer/block/LiquidBlockRenderer.java").write_text(s)
 edit("net/minecraft/client/Minecraft", ("	private void updateLevelInEngines(@Nullable ClientLevel v0) {\n", "	private void updateLevelInEngines(@Nullable ClientLevel v0) {\n		" + HOSTED + "EaglerHosted.world++;\n"))
+
+# --- saving: files stay in memory while they are open (TMemoryFileChannel), so an autosave has to write them out too
+edit("net/minecraft/world/level/chunk/storage/IOWorker",
+     ("	protected IOWorker(Path v0, boolean v1, String v2) {\n", """	private static final java.util.Set<IOWorker> OPEN = new java.util.LinkedHashSet<>();
+
+	/** Writes every open world file that changed to the browser's storage, after what is still waiting. */
+	public static void eoKeepAll() {
+		for (IOWorker worker : java.util.List.copyOf(OPEN)) {
+			worker.synchronize(true);
+		}
+	}
+
+	protected IOWorker(Path v0, boolean v1, String v2) {
+		OPEN.add(this);
+"""),
+     ("		if (this.shutdownRequested.compareAndSet(false, true)) {\n", "		if (this.shutdownRequested.compareAndSet(false, true)) {\n			OPEN.remove(this);\n"),
+     ("				LOGGER.warn(\"Failed to synchronize chunks\", (Throwable)var2x);\n", "				LOGGER.warn(\"Failed to synchronize chunks\", (Throwable)var2x);\n				" + HOSTED + "WorldHost.notSaved(var2x);\n"),
+     ("				LOGGER.error(\"Failed to close storage\", (Throwable)var2);\n", "				LOGGER.error(\"Failed to close storage\", (Throwable)var2);\n				" + HOSTED + "WorldHost.notSaved(var2);\n"))
+edit("net/minecraft/world/level/chunk/storage/RegionFileStorage",
+     ("this.regionCache.size() >= 256", "this.regionCache.size() >= 24"))
+edit("net/minecraft/server/MinecraftServer",
+     ("			var4 = this.saveAllChunks(v0, v1, v2);\n", "			var4 = this.saveAllChunks(v0, v1, v2);\n			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();\n"),
+     ("	private int ticksUntilAutosave = 6000;", "	private int ticksUntilAutosave = 900;"),
+     ("		int v3 = 300;\n		return Math.max(100, (int)(v1 * 300.0F));", "		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment"))

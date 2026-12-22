@@ -1,0 +1,28 @@
+--- a/net/minecraft/world/level/chunk/storage/IOWorker.java
++++ b/net/minecraft/world/level/chunk/storage/IOWorker.java
+@@ -39,3 +39,13 @@
+ 
++	private static final java.util.Set<IOWorker> OPEN = new java.util.LinkedHashSet<>();
++
++	/** Writes every open world file that changed to the browser's storage, after what is still waiting. */
++	public static void eoKeepAll() {
++		for (IOWorker worker : java.util.List.copyOf(OPEN)) {
++			worker.synchronize(true);
++		}
++	}
++
+ 	protected IOWorker(Path v0, boolean v1, String v2) {
++		OPEN.add(this);
+ 		this.storage = new RegionFileStorage(v0, v1);
+@@ -153,2 +163,3 @@
+ 				LOGGER.warn("Failed to synchronize chunks", (Throwable)var2x);
++				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var2x);
+ 				return Either.right(var2x);
+@@ -216,2 +227,3 @@
+ 		if (this.shutdownRequested.compareAndSet(false, true)) {
++			OPEN.remove(this);
+ 			this.mailbox.ask(v0 -> new StrictQueue.IntRunnable(IOWorker.Priority.SHUTDOWN.ordinal(), () -> v0.tell(Unit.INSTANCE))).join();
+@@ -223,2 +235,3 @@
+ 				LOGGER.error("Failed to close storage", (Throwable)var2);
++				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var2);
+ 			}

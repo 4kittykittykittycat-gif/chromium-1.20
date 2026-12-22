@@ -60,6 +60,9 @@ public final class WorldHost {
 	private static volatile int simulationDistance = 8;
 	private static volatile float entityScale = 1.0F;
 	private static volatile boolean paused;
+	/** The tab is in the background. Alone in the world, that is a pause; with guests the world goes on. */
+	private static volatile boolean hidden;
+	private static long lastAlive;
 	private static GameProfile owner = new GameProfile(new UUID(0L, 0L), "Player");
 
 	private static IntegratedServer server;
@@ -87,11 +90,22 @@ public final class WorldHost {
 	}
 
 	public static boolean isPaused() {
-		return paused;
+		return paused || hidden && !RealmGuard.isOpen();
 	}
 
 	public static File directory() {
 		return new File(".");
+	}
+
+	private static long saidUnsaved;
+
+	/** Part of the world could not be written, nearly always because the browser's storage is full. The player must know. */
+	public static void notSaved(Throwable why) {
+		long now = System.currentTimeMillis();
+		if (now - saidUnsaved > 60000L) {
+			saidUnsaved = now;
+			say("unsaved");
+		}
 	}
 
 	public static void crashed(CrashReport report) {
@@ -158,6 +172,11 @@ public final class WorldHost {
 					say("stopped");
 				}
 			}
+			long now = System.currentTimeMillis();
+			if (now - lastAlive > 2000L || now < lastAlive) {
+				lastAlive = now;
+				say("alive");
+			}
 			flush();
 			Thread.sleep(1L);
 		}
@@ -191,6 +210,7 @@ public final class WorldHost {
 					server.execute(() -> server.saveEverything(true, false, false));
 				}
 			}
+			case "hidden" -> hidden = "1".equals(a[1]);
 			case "realm" -> {
 				RealmGuard.setOpen("1".equals(a[1]), "1".equals(a[2]));
 				if ("0".equals(a[1])) {

@@ -8,6 +8,11 @@
  import javax.annotation.Nullable;
 -import javax.imageio.ImageIO;
  import net.minecraft.CrashReport;
+@@ -210,3 +208,3 @@
+ 	private int tickCount;
+-	private int ticksUntilAutosave = 6000;
++	private int ticksUntilAutosave = 900;
+ 	protected final Proxy proxy;
 @@ -451,5 +449,5 @@
  		this.nextTickTimeNanos = Util.getNanos();
 -		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 11, Unit.INSTANCE);
@@ -16,12 +21,16 @@
 -		while (v3.getTickingGenerated() != 441) {
 +		while (v3.getTickingGenerated() < 9) {
  			this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
-@@ -758,3 +756,3 @@
+@@ -528,2 +526,3 @@
+ 			var4 = this.saveAllChunks(v0, v1, v2);
++			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
+ 		} finally {
+@@ -758,3 +757,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		this.getProfiler().incrementCounter("runTask");
-@@ -764,18 +762,3 @@
+@@ -764,18 +763,3 @@
  	private Optional<ServerStatus.Favicon> loadStatusIcon() {
 -		Optional<Path> v0 = Optional.of(this.getFile("server-icon.png").toPath())
 -			.filter(v0x -> Files.isRegularFile(v0x))
@@ -40,6 +49,12 @@
 -			}
 -		});
 +		return Optional.empty();
+ 	}
+@@ -841,4 +825,3 @@
+ 
+-		int v3 = 300;
+-		return Math.max(100, (int)(v1 * 300.0F));
++		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment
  	}
 @@ -1077,2 +1060,6 @@
  	protected void initializeKeyPair() {

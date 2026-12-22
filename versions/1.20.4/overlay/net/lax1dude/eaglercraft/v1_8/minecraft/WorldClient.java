@@ -11,8 +11,10 @@ import net.lax1dude.eaglercraft.v1_8.sp.internal.ClientPlatformSingleplayer;
 import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.progress.StoringChunkProgressListener;
 import net.minecraft.world.level.ChunkPos;
@@ -57,6 +59,11 @@ public final class WorldClient {
 		return Minecraft.getInstance().getLevelSource().getLevelPath(level).resolve("icon.png");
 	}
 
+	/** The world's thread says something at least every 2 seconds, so this long without a word means it is gone. */
+	private static final long SILENT_LIMIT = 120000L;
+	private static long silent;
+	private static long lastPump;
+
 	public static void order(String text) {
 		if (active) {
 			flush();
@@ -82,6 +89,8 @@ public final class WorldClient {
 		Minecraft mc = Minecraft.getInstance();
 		User user = mc.getUser();
 		level = levelId;
+		silent = 0L;
+		lastPump = System.currentTimeMillis();
 		ready = false;
 		stopped = false;
 		progress = null;
@@ -124,7 +133,11 @@ public final class WorldClient {
 		}
 		options();
 		List<IPCPacketData> messages = ClientPlatformSingleplayer.recieveAllPacket();
-		if (messages != null) {
+		long now = System.currentTimeMillis();
+		silent += Math.min(Math.max(now - lastPump, 0L), 250L); // only time in which the page itself was awake
+		lastPump = now;
+		if (messages != null && !messages.isEmpty()) {
+			silent = 0L;
 			for (IPCPacketData m : messages) {
 				if (m.channel.equals("d")) {
 					if (link != null) {
@@ -141,6 +154,17 @@ public final class WorldClient {
 			link.pump();
 		}
 		flush();
+		if (silent > SILENT_LIMIT && !stopped) {
+			news("crash\tThe world gave no sign of life for " + SILENT_LIMIT / 1000L + " seconds.");
+		}
+	}
+
+	/** The tab went to the background or came back. Going away saves the world, since it may never come back. */
+	public static void hidden(boolean hidden) {
+		order("hidden\t" + (hidden ? 1 : 0));
+		if (hidden) {
+			order("save");
+		}
 	}
 
 	private static void news(String text) {
@@ -156,6 +180,8 @@ public final class WorldClient {
 			case "end" -> progress.stop();
 			case "ready" -> ready = true;
 			case "stopped" -> stopped = true;
+			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
+				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));
 			case "crash" -> {
 				stopped = true;
 				CrashReport report = new CrashReport("The world stopped", new WorldCrash(text.substring(6)));

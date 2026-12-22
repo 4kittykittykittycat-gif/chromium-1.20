@@ -1410,9 +1410,32 @@ public class PlatformInput {
 			paceFrameLimit(fpsLimit, yieldedForVsync);
 		}else {
 			syncTimer = 0.0;
-			PlatformRuntime.sleep(50);
+			hiddenPause(50);
 		}
 	}
+
+	@org.teavm.jso.JSFunctor
+	private interface HiddenDone extends JSObject {
+		void done();
+	}
+
+	/**
+	 * Waits in a tab that is in the background. The browser stretches a page's own timers to a second there, and to a
+	 * minute after a while, which gets the player kicked from servers. A worker's timers keep going.
+	 */
+	@Async
+	private static native void hiddenPause(int millis);
+
+	private static void hiddenPause(int millis, AsyncCallback<Void> cb) {
+		hiddenPause0(millis, () -> cb.complete(null));
+	}
+
+	@JSBody(params = { "millis", "done" }, script = "var t = window.__eoTicker; if (!t) { t = window.__eoTicker = {}; try {"
+			+ "t.w = new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){setTimeout(function(){postMessage(0)},e.data)}'], { type: 'text/javascript' })));"
+			+ "t.w.onmessage = function() { var d = t.d; t.d = null; if (d) d(); };"
+			+ "t.w.onerror = function() { t.w = null; var d = t.d; t.d = null; if (d) d(); }; } catch (e) { t.w = null; } }"
+			+ "if (t.w) { t.d = done; t.w.postMessage(millis); } else setTimeout(done, millis);")
+	private static native void hiddenPause0(int millis, HiddenDone done);
 
 	private static void paceFrameLimit(int fpsLimit, boolean alreadyYielded) {
 		if(fpsLimit != lastFpsLimit) {

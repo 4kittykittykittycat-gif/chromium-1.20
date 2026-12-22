@@ -1,9 +1,12 @@
 package eaglercraftonline;
 
 import net.lax1dude.eaglercraft.v1_8.minecraft.WebLink;
+import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.TestView;
 import org.teavm.jso.JSBody;
+import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSObject;
 
 /** Called from Minecraft: everything the shared Eaglercraft Online code does on its own. */
 public final class EaglercraftOnline {
@@ -22,14 +25,57 @@ public final class EaglercraftOnline {
 		}
 	}
 
+	private static boolean listening;
+	private static boolean asks;
+
 	/** Every frame. */
 	public static void frame() {
+		if (!listening) {
+			listening = true;
+			listen(WorldClient::hidden, () -> WorldClient.order("save"));
+		}
+		Minecraft mc = Minecraft.getInstance();
+		if (asks != (mc.level != null)) {
+			asks = !asks;
+			askBeforeLeaving(asks);
+			if (asks && WorldClient.active()) {
+				keepStorage();
+			}
+		}
+		mc.noRender = !pageVisible(); // nobody can see it
 		RealmHost.frame(); // realm guests
 		WebLink.pumpAll(); // packets from servers and guests
 		if (testAsks()) {
 			testAnswer(TestView.json());
 		}
 	}
+
+	@JSFunctor
+	private interface Hidden extends JSObject {
+		void now(boolean hidden);
+	}
+
+	@JSFunctor
+	private interface Leaving extends JSObject {
+		void now();
+	}
+
+	@JSBody(params = {"hidden", "leaving"}, script = "document.addEventListener('visibilitychange', function() { hidden(document.visibilityState === 'hidden'); });"
+		+ "window.addEventListener('pagehide', function() { hidden(true); });"
+		+ "window.addEventListener('pageshow', function(e) { if (e.persisted) hidden(false); });"
+		+ "window.addEventListener('beforeunload', function(e) { if (window.__eoInWorld) { leaving(); e.preventDefault(); e.returnValue = ''; } });")
+	private static native void listen(Hidden hidden, Leaving leaving);
+
+	/** The browser asks "Leave site?" while in a world or on a server. */
+	@JSBody(params = "on", script = "window.__eoInWorld = on;")
+	private static native void askBeforeLeaving(boolean on);
+
+	/** Asks the browser not to throw worlds away when the disk gets full. */
+	@JSBody(script = "try { navigator.storage.persist().catch(function() {}); } catch (e) {}")
+	private static native void keepStorage();
+
+	@JSBody(script = "return document.visibilityState !== 'hidden';")
+	private static native boolean pageVisible();
 
 	@JSBody(script = "return !!window.__eoTest;")
 	private static native boolean testAsks();

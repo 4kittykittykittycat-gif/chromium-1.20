@@ -71,6 +71,11 @@ final class TMemoryFileChannel extends TFileChannel {
 		}
 	}
 
+	@Override
+	String name() {
+		return this.path.toAbsolutePath().normalize().toString();
+	}
+
 	private static int index(long position) throws IOException {
 		if (position < 0L || position > 0x7FFFFF00L) {
 			throw new IOException("File position out of range: " + position);
