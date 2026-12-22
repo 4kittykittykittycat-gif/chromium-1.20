@@ -414,21 +414,21 @@ Real cause: the message only existed for a refused lock.
 Fix, and commit: a line on the screen says so.
 Tested again in build: run 51088038810: test M11 passes
 
-## B-053 | open | lost worlds
+## B-053 | fixed | lost worlds
 What happens: with a full disk, chunks that can't be saved are only mentioned in the log. The player sees nothing.
 How to make it happen: fill the browser's storage while playing (test "storage").
 Found in build: link 43
 Real cause: the message was only shown when a whole file failed to close, not for a single chunk.
 Fix, and commit: also for a chunk (edits_1204.py, IOWorker).
-Tested again in build:
+Tested again in build: run 51097659514: the message shows
 
-## B-054 | open | lost worlds
+## B-054 | fixed | lost worlds
 What happens: with blocked storage (some private windows) the warning before playing didn't show when there was no world yet.
 How to make it happen: block IndexedDB, click Singleplayer (test "storage").
 Found in build: run 51088038810
 Real cause: without worlds the list goes on to the screen for a new one at once, before the warning.
 Fix, and commit: the warning waits half a second and shows on either screen.
-Tested again in build:
+Tested again in build: run 51097659514
 
 ## B-055 | open | lost worlds
 What happens: a block placed a few seconds before pausing was gone when the browser was killed 15 seconds later.
@@ -436,4 +436,12 @@ How to make it happen: place two blocks in one chunk within 10 seconds, with an 
 Found in build: run 51091703627 (1.20.3), once in three tries
 Real cause: Minecraft doesn't save a chunk again within 10 seconds. The save when pausing left it out and still said that everything was kept.
 Fix, and commit: saving on request forgets about those 10 seconds (edits_1204.py, ChunkMap).
+Tested again in build:
+
+## B-056 | open | gameplay
+What happens: boats don't move.
+How to make it happen: put a boat on water, get in, hold W (test "boat").
+Found in build: run 51081055078
+Real cause: a mistake in TeaVM, the program that turns Java into browser code. In Java, a comparison with NaN ("not a number") is always false. TeaVM turned "not greater" into "less or equal", so NaN could count as greater than zero. A boat that touches no ground gets 0/0 as its friction and must ignore it. Here it used it, and its speed became NaN too.
+Fix, and commit: the patched compiler compares like Java everywhere (ProgramParser, OptimizingVisitor, ExprOptimizer, GlobalValueNumbering, WasmRuntime). tests/java/NanCheck.java gives the same 105 results in Chrome as in Java, before the fix 27 were different. Every game built with this compiler has the mistake, also our 26.2.
 Tested again in build:

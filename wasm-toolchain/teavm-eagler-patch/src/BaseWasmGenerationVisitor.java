@@ -1594,16 +1594,8 @@ public abstract class BaseWasmGenerationVisitor implements StatementVisitor, Exp
                 return WasmFloatBinaryOperation.NE;
             case NE:
                 return WasmFloatBinaryOperation.EQ;
-            case LT:
-                return WasmFloatBinaryOperation.GE;
-            case LE:
-                return WasmFloatBinaryOperation.GT;
-            case GT:
-                return WasmFloatBinaryOperation.LE;
-            case GE:
-                return WasmFloatBinaryOperation.LT;
             default:
-                return null;
+                return null; // Eaglercraft Online: with NaN, !(a < b) is not the same as a >= b
         }
     }
 
