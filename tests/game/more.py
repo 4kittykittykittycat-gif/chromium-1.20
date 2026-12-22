@@ -269,11 +269,16 @@ def t_looks(g):
 
 
 def t_settings(g):
-    """Every settings page from inside a world, video settings one after the other, Fabulous, every GUI scale."""
-    check = P.check
+    """Every settings page from inside a world, video settings one after the other, Fabulous."""
     g.menu()
     P.new_world(g, "Settings")
     g.pg.wait_for_timeout(4000)
+    settings_in_world(g)
+    P.leave(g)
+
+
+def settings_in_world(g):
+    check = P.check
 
     def options():
         g.move(P.W // 2, P.H // 2, steps=4)
@@ -341,7 +346,6 @@ def t_settings(g):
         g.pg.wait_for_timeout(4000)
         g.shot(f"graphics-{graphics}")
         check("in a world: " + now, g.state()["fps"] > 0 and not g.pg.evaluate("!!window.__stopped"), f"{g.state()['fps']} fps")
-    P.leave(g)
 
 
 def png(color):
