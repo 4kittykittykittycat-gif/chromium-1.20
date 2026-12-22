@@ -129,3 +129,11 @@ Found in build: link 21
 Real cause: not measured yet. This test build is not optimized, and everything shares one thread.
 Fix, and commit:
 Tested again in build:
+
+## B-017 | open | data loss
+What happens: nothing seen yet. Found by comparing TeaVM's basic types with real Java after B-015.
+How to make it happen: tests/java/CollectionsCheck.java, 4,000 random runs per type.
+Found in build: link 21 and all before
+Real cause: BitSet lost or changed bits when written out (light data and saves use that). PriorityQueue lost its order after a removal from the middle. TreeMap deleted past the end of a part, and several of its functions only returned null. ArrayList and LinkedList iterators went wrong after adding or removing.
+Fix, and commit: corrected copies in wasm-toolchain/teavm-eagler-patch/fixes. Before: up to 3,964 of 4,000 runs wrong. After: 0 for all ten types.
+Tested again in build:

@@ -1,0 +1,24 @@
+import java.lang.reflect.*;import java.math.*;import java.util.*;
+public class NumbersCheck{static Random r=new Random(3);static int bad;static Map<String,int[]> c=new TreeMap<>();static Map<String,String> ex=new TreeMap<>();
+interface T{Object t()throws Throwable;}
+static Object run(T t){try{return String.valueOf(t.t());}catch(Throwable e){Throwable q=e instanceof InvocationTargetException?e.getCause():e;if(q instanceof NoSuchMethodError)throw (NoSuchMethodError)q;return "!"+q.getClass().getSimpleName().replaceFirst("^T(?=[A-Z])","");}}
+static void cmp(String n,String in,T a,T b){Object x,y=run(b);try{x=run(a);}catch(NoSuchMethodError e){x="MISSING "+e.getMessage();}int[] k=c.computeIfAbsent(n,z->new int[2]);k[0]++;if(!x.equals(y)){k[1]++;ex.putIfAbsent(n,in+" got "+x+" want "+y);}}
+static Class<?> K(String s)throws Exception{return Class.forName("org.teavm.classlib.java."+s);}
+static Object st(Class<?> k,String m,Class<?>[] p,Object... a)throws Throwable{return k.getMethod(m,p).invoke(null,a);}
+static double d(){return switch(r.nextInt(8)){case 0->r.nextInt(2000)-1000;case 1->r.nextGaussian()*1e-5;case 2->r.nextGaussian()*1e12;case 3->Double.longBitsToDouble(r.nextLong());case 4->r.nextInt(1000)/100.0;case 5->0.0;case 6->-0.0;default->r.nextGaussian()*10;};}
+public static void main(String[] z)throws Throwable{Class<?> BI=K("math.TBigInteger"),D=K("lang.TDouble"),F=K("lang.TFloat"),I=K("lang.TInteger"),L=K("lang.TLong"),M=K("lang.TMath"),SM=null;
+Constructor<?> bc=BI.getConstructor(byte[].class);
+for(int i=0;i<20000;i++){long l=switch(r.nextInt(3)){case 0->r.nextLong();case 1->r.nextInt(200)-100;default->r.nextLong()>>r.nextInt(64);};int n=(int)l;int sh=r.nextInt(80)-8;double v=d(),w=d();float f=(float)v;
+cmp("Double.toString",""+v,()->st(D,"toString",new Class[]{double.class},v),()->Double.toString(v));cmp("Float.toString",""+f,()->st(F,"toString",new Class[]{float.class},f),()->Float.toString(f));
+String s=Double.toString(v);cmp("Double.parseDouble",s,()->st(D,"parseDouble",new Class[]{Class.forName("org.teavm.classlib.java.lang.TString")},s),()->Double.parseDouble(s));
+for(String m:List.of("bitCount","numberOfLeadingZeros","numberOfTrailingZeros","reverse","highestOneBit","lowestOneBit","reverseBytes","signum")){cmp("Integer."+m,""+n,()->st(I,m,new Class[]{int.class},n),()->Integer.class.getMethod(m,int.class).invoke(null,n));cmp("Long."+m,""+l,()->st(L,m,new Class[]{long.class},l),()->Long.class.getMethod(m,long.class).invoke(null,l));}
+cmp("Integer.rot","",()->st(I,"rotateLeft",new Class[]{int.class,int.class},n,sh),()->Integer.rotateLeft(n,sh));cmp("Long.rot","",()->st(L,"rotateRight",new Class[]{long.class,int.class},l,sh),()->Long.rotateRight(l,sh));
+for(String m:List.of("toHexString","toUnsignedString","toBinaryString"))cmp("Long."+m,""+l,()->st(L,m,new Class[]{long.class},l),()->Long.class.getMethod(m,long.class).invoke(null,l));
+for(String m:List.of("floor","ceil","rint","cbrt","ulp","signum")){cmp("Math."+m,""+v,()->st(M,m,new Class[]{double.class},v),()->Math.class.getMethod(m,double.class).invoke(null,v));}
+cmp("Math.round",""+v,()->st(M,"round",new Class[]{double.class},v),()->Math.round(v));cmp("Math.roundf",""+f,()->st(M,"round",new Class[]{float.class},f),()->Math.round(f));
+long q=l==0?1:l;for(String m:List.of("floorDiv","floorMod")){long g=r.nextInt(50)-25;long h=g==0?3:g;cmp("Math."+m,l+","+h,()->st(M,m,new Class[]{long.class,long.class},l,h),()->Math.class.getMethod(m,long.class,long.class).invoke(null,l,h));int hi=(int)h;cmp("Math."+m+"I",n+","+hi,()->st(M,m,new Class[]{int.class,int.class},n,hi),()->Math.class.getMethod(m,int.class,int.class).invoke(null,n,hi));}
+byte[] b1=new byte[1+r.nextInt(24)],b2=new byte[1+r.nextInt(12)];r.nextBytes(b1);r.nextBytes(b2);Object x1=bc.newInstance(b1),x2=bc.newInstance(b2);BigInteger y1=new BigInteger(b1),y2=new BigInteger(b2);
+for(String m:List.of("add","subtract","multiply","divide","mod","remainder","and","or","xor","gcd","compareTo"))cmp("BigInteger."+m,y1+","+y2,()->BI.getMethod(m,BI).invoke(x1,x2),()->BigInteger.class.getMethod(m,BigInteger.class).invoke(y1,y2));
+cmp("BigInteger.shift","",()->BI.getMethod("shiftRight",int.class).invoke(x1,sh),()->y1.shiftRight(sh));cmp("BigInteger.hex",""+y1,()->BI.getMethod("toString",int.class).invoke(x1,16),()->y1.toString(16));cmp("BigInteger.bytes",""+y1,()->Arrays.toString((byte[])BI.getMethod("toByteArray").invoke(x1)),()->Arrays.toString(y1.toByteArray()));
+if(i<3000){Object e=x2;byte[] mb=new byte[16];r.nextBytes(mb);mb[0]&=127;mb[15]|=1;cmp("BigInteger.modPow","",()->BI.getMethod("modPow",BI,BI).invoke(x1,BI.getMethod("abs").invoke(e),bc.newInstance(mb)),()->y1.modPow(y2.abs(),new BigInteger(mb)));}}
+for(var e:c.entrySet())if(e.getValue()[1]>0)System.out.println(e.getKey()+": "+e.getValue()[1]+" of "+e.getValue()[0]+" wrong: "+ex.get(e.getKey()));System.out.println(c.size()+" functions compared");}}
