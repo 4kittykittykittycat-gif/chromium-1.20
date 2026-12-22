@@ -64,6 +64,9 @@ public final class EaglercraftOnline {
 		if (asks != (mc.level != null)) {
 			asks = !asks;
 			askBeforeLeaving(asks);
+			if (!asks) {
+				net.lax1dude.eaglercraft.v1_8.internal.PlatformInput.leftWorld();
+			}
 			if (asks && WorldClient.active()) {
 				keepStorage();
 			}

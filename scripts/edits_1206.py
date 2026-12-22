@@ -55,6 +55,12 @@ other(SCREENS + "worldselection/EditWorldScreen", "		this.layout.addChild(Button
 other("net/minecraft/network/Connection", "	public static ChannelFuture connect(", swap(("PacketFlow.CLIENTBOUND, v2.bandwidthDebugMonitor", "PacketFlow.CLIENTBOUND, false, v2.bandwidthDebugMonitor")))
 other(MC, "	public void doWorldLoad(", swap(("new GenericDirtMessageScreen(", "new GenericMessageScreen("), ("isNew, took, text -> {}));", "isNew, took, text -> {}, null));")))
 
+# --- the player in this browser is never asked if they are still there. Mojang does that by name now, ours is by the way they came in.
+other("net/minecraft/server/network/ServerCommonPacketListenerImpl", "		if (v0 - this.keepAliveTime >= 15000L) {", swap(("if (v0 - this.keepAliveTime", "if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime")))
+other("net/minecraft/server/level/ChunkMap", "			ChunkAccess v1 = v0.getChunkToSave()", swap(("v0.getFullChunk()", "v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null)")))
+other("net/minecraft/server/level/ChunkMap", ")).thenApplyAsync(v1 -> {", None)
+other("net/minecraft/server/level/ChunkMap", "v1.<Either>thenApplyAsync(", None)
+
 # --- the rest
 other(MC, "	private static boolean checkIs64Bit() {", None)  # the warning is gone
 other(MC, "			this.updateScreenAndTick(v0);\n", swap(("if (v2 != null)", "if (v3 != null)")))
@@ -109,11 +115,34 @@ edit("net/minecraft/commands/ParserUtils",
 # --- decompiler: generics
 edit("net/minecraft/server/network/ServerGamePacketListenerImpl", ("this.filterableFromOutgoing(v0x).map(Component::literal)", "this.filterableFromOutgoing(v0x).<Component>map(Component::literal)"))
 
-# --- fonts in .ttf files: the game draws them with FreeType, a native library. B-601: they are left out, like in 1.20.4.
+# --- fonts in .ttf files: the game draws them with FreeType, a native library. Ours is overlay/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
 f = R / "net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java"
 s = f.read_text()
 a, b = s.index("		FT_Face v1 = null;\n		ByteBuffer v2 = null;"), s.index("	public record Shift(")
-s = s[:a] + "		throw new IOException(\"Fonts in .ttf files don't work in a browser yet\");\n	}\n\n" + s[b:]
+s = s[:a] + """		ByteBuffer v2 = null;
+		try (InputStream v3 = v0.open(this.location.withPrefix("font/"))) {
+			v2 = TextureUtil.readResource(v3);
+			v2.flip();
+			return new TrueTypeGlyphProvider(v2, this.size, this.oversample, this.shift.x, this.shift.y, this.skip); // takes a copy
+		} finally {
+			MemoryUtil.memFree(v2);
+		}
+	}
+
+""" + s[b:]
+f.write_text(s)
+f = R / "com/mojang/blaze3d/platform/NativeImage.java"
+s = f.read_text()
+a = s.index("	public boolean copyFromFont(FT_Face v0, int v1) {")
+b = s.index("\n	}\n\n", a) + len("\n	}\n\n")
+s = s[:a] + """	/** A letter of a .ttf font. The picture has the letter's size. */
+	public void eoDrawLetter(org.lwjgl.stb.STBTTFontinfo font, int glyph, float scale, float shiftX, float shiftY) {
+		this.checkAllocated();
+		org.lwjgl.stb.STBTruetype.nstbtt_MakeGlyphBitmapSubpixel(font.address(), this.pixels, this.width, this.height, this.width, scale, scale, shiftX, shiftY, glyph);
+	}
+
+""" + s[b:]
+s = "\n".join(l for l in s.split("\n") if not l.startswith("import org.lwjgl.util.freetype.") and l != "import net.minecraft.client.gui.font.providers.FreeTypeUtil;")
 f.write_text(s)
 edit(MC, ("			FreeTypeUtil.destroy();\n", ""), ("import net.minecraft.client.gui.font.providers.FreeTypeUtil;\n", ""))
 

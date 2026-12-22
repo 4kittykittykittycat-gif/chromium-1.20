@@ -1,9 +1,9 @@
 --- a/net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java
 +++ b/net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java
-@@ -49,38 +49,3 @@
+@@ -49,37 +49,9 @@
  	private GlyphProvider load(ResourceManager v0) throws IOException {
 -		FT_Face v1 = null;
--		ByteBuffer v2 = null;
+ 		ByteBuffer v2 = null;
 -
 -		try {
 -			TrueTypeGlyphProvider var20;
@@ -35,8 +35,11 @@
 -				}
 -			}
 -
--			MemoryUtil.memFree(v2);
++		try (InputStream v3 = v0.open(this.location.withPrefix("font/"))) {
++			v2 = TextureUtil.readResource(v3);
++			v2.flip();
++			return new TrueTypeGlyphProvider(v2, this.size, this.oversample, this.shift.x, this.shift.y, this.skip); // takes a copy
++		} finally {
+ 			MemoryUtil.memFree(v2);
 -			throw var17;
--		}
-+		throw new IOException("Fonts in .ttf files don't work in a browser yet");
- 	}
+ 		}

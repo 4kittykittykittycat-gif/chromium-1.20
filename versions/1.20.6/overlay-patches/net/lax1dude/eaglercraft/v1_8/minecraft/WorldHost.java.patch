@@ -10,7 +10,7 @@
 -	private static final String MADE_HERE = "made_in_1.20.4";
 +	private static final String MADE_HERE = "made_in_1.20.6";
  	private static boolean madeHere;
-@@ -279,3 +279,3 @@
+@@ -294,3 +294,3 @@
  		ChannelPipeline pipeline = player.pipeline();
 -		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
 +		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);

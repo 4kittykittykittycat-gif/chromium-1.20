@@ -8,3 +8,8 @@
 +	}
 +
  	protected void keepConnectionAlive() {
+@@ -103,3 +108,3 @@
+ 		long v0 = Util.getMillis();
+-		if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime >= 15000L) {
++		if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {

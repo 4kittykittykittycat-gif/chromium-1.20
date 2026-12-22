@@ -1,5 +1,5 @@
 """The rest of the bug list: rules, how things look, sound, packs, storage, settings while playing, joining ten times."""
-import io, json, re, struct, sys, time, zipfile, zlib
+import glob, io, json, re, struct, sys, time, zipfile, zlib
 
 from long import ask, close, hold, look, slot, world
 
@@ -48,7 +48,7 @@ def t_rules(g):
     P.new_world(g, "Rules")
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g)
-    at = f"/tp @s {x}.5 {y} {z}.5"
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     a = says(g, "/effect give @s minecraft:speed 30 1")
     check("rules: /effect", "Speed" in a, a)
@@ -146,7 +146,7 @@ def t_rules(g):
     g.shot("shield")
     # chat would let go of the shield, so the arrow is started by a command block with a delay
     g.pg.mouse.up(button="right")
-    ask(g, f'/setblock {x} {y + 5} {z + 8} command_block{{Command:"summon arrow {x}.5 {y + 1}.4 {z + 5} {{Motion:[0.0,0.0,-1.5],damage:4.0d}}"}}', f"/setblock {x + 1} {y + 5} {z + 8} repeater[delay=4,facing=west]",
+    ask(g, f'/setblock {x} {y + 5} {z + 8} command_block{{Command:"summon arrow {x + 0.5} {y + 1}.4 {z + 5} {{Motion:[0.0,0.0,-1.5],damage:4.0d}}"}}', f"/setblock {x + 1} {y + 5} {z + 8} repeater[delay=4,facing=west]",
         f"/setblock {x + 1} {y + 4} {z + 8} stone", f"/setblock {x + 2} {y + 5} {z + 8} redstone_block", wait=60)
     g.pg.mouse.down(button="right")
     g.pg.wait_for_timeout(3000)
@@ -179,7 +179,7 @@ def t_looks(g):
     P.new_world(g, "Looks")
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g, 12)
-    at = f"/tp @s {x}.5 {y} {z}.5"
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     skin = g.state()["name"]
     # things with a model of their own
     row = ["chest[facing=north]", "ender_chest[facing=north]", "shulker_box", "red_bed[facing=north,part=foot]", "white_banner", "player_head", "creeper_head", "oak_sign", "decorated_pot", "enchanting_table", "bell", "conduit", "lectern[facing=north]"]
@@ -363,7 +363,10 @@ def t_packs(g):
     check = P.check
     pink = png((255, 0, 255))
     meta = json.dumps({"pack": {"pack_format": 22, "description": "Pink stone"}})
-    good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink})
+    ttf = next((f for f in glob.glob("/usr/share/fonts/truetype/**/*.ttf", recursive=True) if "Mono" not in f and "Emoji" not in f), None)
+    print("font for the test:", ttf)
+    good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink, "assets/minecraft/font/test.json": json.dumps({"providers": [{"type": "ttf", "file": "minecraft:test.ttf", "size": 11, "oversample": 4}]}),
+                   "assets/minecraft/font/test.ttf": open(ttf, "rb").read() if ttf else b""})
     sick = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink[:40], "assets/minecraft/blockstates/dirt.json": "{ this is not json",
                    "assets/minecraft/lang/en_us.json": "[]", "assets/minecraft/shaders/core/rendertype_solid.fsh": "void main( {"})
     files = {"pink.zip": good, "broken-inside.zip": sick, "cut-off.zip": good[:len(good) // 2], "not-a-zip.zip": b"hello" * 100, "no-meta.zip": pack(**{"readme.txt": "hi"})}
@@ -422,6 +425,7 @@ def t_packs(g):
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g)
     look(g, 0, 40)
+    ask(g, '/tellraw @s {"text":"Letters from a ttf font: AaBbGgQq 123","font":"minecraft:test"}')
     g.pg.wait_for_timeout(2000)
     g.shot("world-with-pack")
     P.leave(g)
@@ -511,11 +515,17 @@ def t_sound(g):
     g.pg.wait_for_timeout(4000)
     flat(g)
     g.pg.wait_for_timeout(3000)
+    ask(g, "/kill @e[type=!player]", "/stopsound @s")
+    g.pg.wait_for_timeout(3000)
+    g.pg.evaluate("""(() => { const S = __sound; S.lengths = []; const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...a) { S.lengths.push(this.buffer ? Math.round(this.buffer.duration * 1000) : 0); return start.apply(this, a); }; })()""")
     a = sound()
     for _ in range(5):
         ask(g, "/playsound minecraft:block.note_block.bell master @s", wait=800)
     b = sound()
-    check("sound: a sound is played once", 5 <= b["started"] - a["started"] <= 7, f"5 sounds, {b['started'] - a['started']} started")
+    lengths = g.pg.evaluate("__sound.lengths")
+    same = max((lengths.count(n) for n in lengths), default=0)  # other sounds of the world can come in between
+    check("sound: a sound is played once", 5 <= same <= 6, f"5 sounds, {b['started'] - a['started']} started, lengths in ms {lengths}")
     other = g.ctx.new_page()
     other.goto("about:blank")
     other.bring_to_front()
@@ -545,8 +555,10 @@ def t_sound(g):
     g.pg.wait_for_timeout(500)
     set_to = next(w["text"] for w in g.state()["widgets"] if "Master" in w["text"])
     g.shot("sliders")
-    g.key("Escape")
-    g.key("Escape")
+    g.key("Escape", 30)
+    g.key("Escape", 30)  # two quick presses close two screens
+    g.pg.wait_for_timeout(1500)
+    check("keys: pressing Escape twice quickly closes two screens", g.state()["screen"] == "TitleScreen", g.state()["screen"])
     g.menu()
     g.reload()
     g.menu()
@@ -598,3 +610,87 @@ def t_again(g):
 
 
 TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "again": t_again}
+
+
+def t_mousetwo(g):
+    """The mouse tests that need more than a world: fullscreen, dimension, crash, browsers without raw movement or without any lock."""
+    check = P.check
+    locked = lambda: g.pg.evaluate("!!document.pointerLockElement")
+    g.menu()
+    P.new_world(g, "Mouse two")
+    g.pg.wait_for_timeout(4000)
+    flat(g)
+    # M8 fullscreen, in the game and in a menu
+    for where in ("playing", "a menu"):
+        if where == "a menu":
+            g.move(P.W // 2, P.H // 2, steps=4)
+            g.key("Escape")
+            g.screen("PauseScreen", 20)
+        for state in ("on", "off"):
+            g.key("F11")
+            g.pg.wait_for_timeout(2500)
+            full = g.pg.evaluate("!!document.fullscreenElement")
+            size = g.pg.evaluate("(() => { const c = document.querySelector('canvas'); return [c.width === Math.round(innerWidth * devicePixelRatio), c.height === Math.round(innerHeight * devicePixelRatio)]; })()")
+            s = g.state()
+            if where == "playing" and s["screen"] == "PauseScreen":  # Chrome frees the mouse when fullscreen ends
+                g.click("Back to Game")
+                g.pg.wait_for_timeout(1500)
+                s = g.state()
+            check(f"M8 fullscreen {state} in {where}", full == (state == "on") and all(size) and (s["grabbed"] if where == "playing" else not s["grabbed"]), f"fullscreen {full}, size fits {size}, locked {s['grabbed']}, {s['screen']}")
+    g.click("Options")
+    check("M8 clicks land where the cursor is afterwards", g.screen("OptionsScreen", 20) is not None)
+    for _ in range(3):
+        if g.state()["screen"] != "":
+            g.key("Escape")
+            g.pg.wait_for_timeout(700)
+    # M9 another dimension
+    ask(g, "/execute in the_nether run tp @s 0 100 0")
+    s = g.until("the Nether", lambda s: s.get("world", {}).get("dim") == "the_nether" and s["screen"] == "", 180)
+    g.pg.wait_for_timeout(2000)
+    s = g.state()
+    if s["screen"] == "PauseScreen":
+        check("M9 no pause menu after changing dimension", False, s["screen"])
+        g.click("Back to Game")
+    g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
+    g.pg.wait_for_timeout(1500)
+    check("M9 the mouse is locked after changing dimension", g.state()["grabbed"] and locked())
+    # M9 a crash
+    g.pg.keyboard.down("F3")
+    g.pg.keyboard.down("c")
+    g.pg.wait_for_function("window.__stopped", timeout=40000)
+    g.pg.keyboard.up("c")
+    g.pg.keyboard.up("F3")
+    g.pg.wait_for_timeout(1500)
+    check("M9 the mouse is free on the crash screen", not locked())
+    g.shot("crash")
+    g.pg.wait_for_timeout(8000)
+    for name, script in (("without raw mouse movement", """const ask = Element.prototype.requestPointerLock; Element.prototype.requestPointerLock = function (o) {
+                              if (o && o.unadjustedMovement) return Promise.reject(new DOMException('no raw input', 'NotSupportedError')); return ask.call(this); };"""),
+                         ("without any mouse lock", "delete Element.prototype.requestPointerLock; delete Document.prototype.exitPointerLock;")):
+        page = g.ctx.new_page()
+        page.set_default_timeout(120000)
+        page.on("console", lambda m: (P.LOG.write(m.text[:3000] + "\n"), P.LOG.flush()))
+        page.add_init_script(script)
+        g.pg.close()
+        g.pg = page
+        page.goto(P.PAGE)
+        g.menu()
+        g.click("Singleplayer")
+        g.screen("SelectWorldScreen", 120)
+        g.pg.wait_for_timeout(1500)
+        g.click("Mouse two")
+        g.click("Play Selected World")
+        P.enter(g, 300)
+        g.pg.wait_for_timeout(3000)
+        if g.state()["screen"] == "PauseScreen":
+            g.click("Back to Game")
+        g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
+        g.pg.wait_for_timeout(2500)
+        s = g.state()
+        hint = g.pg.evaluate("(() => { const e = document.getElementById('chromium_relock_hint'); return e && e.style.display !== 'none' ? e.textContent : ''; })()")
+        g.shot(name.replace(" ", "-"))
+        fine = locked() and s["grabbed"] if "raw" in name else (bool(hint) or s["screen"] != "")
+        check("M11 " + name, fine and not g.pg.evaluate("!!window.__stopped"), f"locked {s['grabbed']}, hint {hint!r}, screen {s['screen']!r}")
+
+
+TESTS["mousetwo"] = t_mousetwo

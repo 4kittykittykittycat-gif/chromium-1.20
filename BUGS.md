@@ -146,13 +146,13 @@ Real cause: the game asks whether Ctrl is held while it handles the A. It got th
 Fix, and commit: the game now sees keys as held in the order they were pressed. Leaving the window also lets go of every key and button.
 Tested again in build: link 30. Ctrl+A works in text boxes at 21 fps.
 
-## B-019 | open | mouse
+## B-019 | fixed | mouse
 What happens: Escape can't close a menu in a window when Chrome keeps the key for itself.
 How to make it happen: not seen, found by reading the code. The part that passes Escape on was not connected in 1.20.4.
 Found in build: link 22
 Real cause: nobody listened to PlatformInput's Escape handler.
 Fix, and commit: GLFW passes it on as a normal Escape key.
-Tested again in build:
+Tested again in build: link 38: M1 to M7 pass both ways
 
 ## B-020 | fixed | online
 What happens: joining a server fails.
@@ -193,12 +193,12 @@ Real cause: world files stay in memory while they are open, and Minecraft's auto
 Fix, and commit: every save writes them out, every 45 seconds instead of 5 minutes, and at once when the tab is hidden or the game is paused. A world can only be open in one tab. If the browser refuses to store it, the player is told.
 Tested again in build: link 36 and 37: two saves by itself, the block is there after the tab was closed without saving
 
-## B-025 | open | servers
+## B-025 | fixed | servers
 What happens: the name chosen in Edit Profile, a Microsoft account and the chosen skin were ignored in worlds and on servers until the next start (the skin always).
 How to make it happen: change the name, open a world.
 Real cause: 1.20.4 keeps the name from the start of the program.
 Fix, and commit: the game asks for the current name, id and skin each time.
-Tested again in build:
+Tested again in build: link 38: the game has the account's name
 
 ## B-026 | fixed | servers
 What happens: a server drops the player after about a minute with "Timed out".
@@ -208,12 +208,12 @@ Real cause: measured. Joining a world throws away 100,000 chunk buffers, and for
 Fix, and commit: a buffer knows whether anything uses it, and buffers are only made when they are first filled.
 Tested again in build: link 32. Joined twice, stayed, left, kicked with the right reason.
 
-## B-027 | open | visual
+## B-027 | fixed | visual
 What happens: a crash showed a white page full of technical details, and the player's name was in it.
 How to make it happen: any crash.
 Real cause: the screen was the old Eaglercraft one.
 Fix, and commit: one screen with the error, the version, the build and "Copy bug report". Tokens, realm codes and server addresses are taken out. An open world gets 30 seconds to save itself.
-Tested again in build:
+Tested again in build: link 38
 
 ## B-028 | fixed | worlds
 What happens: a new world starts the player at 0, 0, 0, inside the ground.
@@ -286,13 +286,13 @@ Real cause: the list of packs goes from empty to "vanilla", which the game takes
 Fix, and commit: that step doesn't load anything. caa205b
 Tested again in build:
 
-## B-037 | open | lost worlds
+## B-037 | fixed | lost worlds
 What happens: the last block placed before Save and Quit was gone after a reload.
 How to make it happen: a world that is seconds behind (slow computer), place a block, Save and Quit at once.
 Found in build: link 36
 Real cause: the page closed the connection while the world still had the player's last packets waiting, and Minecraft drops those after a disconnect.
 Fix, and commit: closing now waits its turn behind them (WebLink.closeWhenDone, WorldHost).
-Tested again in build:
+Tested again in build: link 38: the last block is there
 
 ## B-038 | fixed | freeze
 What happens: during the save test nothing answered for 26 minutes, right after placing a block and pausing.
@@ -302,52 +302,100 @@ Real cause: not known yet. The tests now kill the page from outside, and report 
 Fix, and commit:
 Tested again in build: link 37: no freeze any more. It was the test, not the game
 
-## B-039 | open | online
+## B-039 | fixed | online
 What happens: after "Disconnect" the player stays on the Java server until they join again or close the page. A closed realm keeps its connection to the hub too.
 How to make it happen: join a server through Wisp, leave, look at the server.
 Found in build: link 37
 Real cause: the Wisp library in wispcraft-login.js never sends the "close" message, its close() waits forever. Our other versions use the same library.
 Fix, and commit: server-net.js notes the number of every connection and sends "close" itself. Tried alone in Chrome against a Wisp server: the other side closes at once.
-Tested again in build:
+Tested again in build: link 38: the server sees the player leave, twice
 
-## B-040 | open | visual
+## B-040 | fixed | visual
 What happens: the Chromium logo in chat and the tab list is an empty box.
 How to make it happen: be in a realm with another Chromium player.
 Found in build: link 37
 Real cause: make_assets.py put our own files one folder too high in the page's files.
 Fix, and commit: right folder. Versions built on another one now also get its files.
-Tested again in build:
+Tested again in build: link 38: logo seen in chat, tab list and over a head
 
-## B-041 | open | online
+## B-041 | fixed | online
 What happens: "Internal Exception: Protocol error" on servers that check accounts.
 How to make it happen: join a server with online-mode=true.
 Found in build: link 37
 Real cause: Minecraft asks for the character set "ISO_8859_1", which TeaVM only knows as "ISO-8859-1".
 Fix, and commit: edits_1204.py, Crypt.
-Tested again in build:
+Tested again in build: link 38: signed in, the session is accepted
 
-## B-042 | open | lost worlds
+## B-042 | fixed | lost worlds
 What happens: "Export World" stops with "Error: -5" and the download is not complete.
 How to make it happen: export a world that has an empty file in it (left over when the browser died during a save).
 Found in build: link 37
 Real cause: TeaVM's Deflater treats "nothing to do right now" as an error. Java returns 0.
 Fix, and commit: fixed TDeflater in our classlib fixes. tests/java/ZipEmptyCheck.java fails without it and passes with it.
-Tested again in build:
+Tested again in build: link 38: exported, imported and opened again
 
-## B-043 | open | lost worlds
+## B-043 | fixed | lost worlds
 What happens: a new player who never picked a name is another player after every reload. Advancements, statistics and rights are gone.
 How to make it happen: new profile, play a world, reload, open it again.
 Found in build: link 37
 Real cause: the random first name of the profile was never saved.
 Fix, and commit: EaglerProfile keeps and saves the name of the first start.
+Tested again in build: link 38: same player in five starts
+
+## B-044 | fixed | lost worlds
+What happens: after opening a world the player falls through the ground, down to -363, and everything is black.
+How to make it happen: open a world on a slow computer, so that the ground arrives some seconds late.
+Found in build: link 38
+Real cause: the client says about every chunk that it is there, so the player falls through the ones that aren't. On a computer they arrive at once.
+Fix, and commit: the player only moves when the chunk is there, or when flying (edits_1204.py, LocalPlayer).
+Tested again in build: link 39: on the ground in all four starts
+
+## B-045 | fixed | mouse
+What happens: pressing Escape twice quickly closes only one screen.
+How to make it happen: Options, Music & Sounds, Escape twice within a quarter of a second.
+Found in build: link 38
+Real cause: one Escape can arrive as a key and as a lost mouse lock, so everything within 250 ms counted as the same press.
+Fix, and commit: only a key after a lost lock (or the other way round) is the same press.
+Tested again in build: link 39
+
+## B-046 | open | visual
+What happens: fonts in .ttf files from resource packs show as the normal font.
+How to make it happen: a resource pack with a "ttf" font.
+Found in build: none, found by chat D by reading (B-601)
+Real cause: STBTruetype was empty.
+Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
+Tested again in build:
+
+## B-047 | open | mouse
+What happens: after leaving a world, a kick or a lost connection the browser still holds the mouse. Menus work with the game's own cursor, but the mouse can't leave the page without Escape.
+How to make it happen: join a server, get kicked, move the mouse out of the page.
+Found in build: 1.20.3's first run (test M9)
+Real cause: menus over a world keep the lock on purpose, and nothing gave it back when the world was gone.
+Fix, and commit: PlatformInput.leftWorld when the world is gone.
+Tested again in build:
+
+## B-048 | open | lost worlds
+What happens: a block that was there for two automatic saves is gone when the tab is closed without saving.
+How to make it happen: slow computer, new world, place a block at once, wait 90 seconds, close the tab.
+Found in build: link 39 (it was fine in links 36 and 37)
+Real cause: probably that an automatic save skips every chunk with work going on around it. The game now says in its log how many that were.
+Fix, and commit: finished chunks are saved also then (edits_1204.py, ChunkMap).
+Tested again in build:
+
+## B-049 | open | crash or freeze
+What happens: some seconds after coming back to a tab that was in the background, "Connection Lost: Timed out" in your own world.
+How to make it happen: play, switch to another tab for 100 seconds, come back, wait 15 seconds.
+Found in build: link 39
+Real cause: the world asks every 15 seconds if the player is still there. The answer was still on its way when the tab went to sleep.
+Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
 Tested again in build:
 
 ## B-601 | open | visual | 1.20.5 and later
-What happens: fonts in .ttf files, which some resource packs and servers use, are left out. Those texts show in the normal font.
+What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
 How to make it happen: use a resource pack with a "ttf" font.
 Found in build: none, found by reading.
-Real cause: the game draws them with FreeType (1.20.4: STBTruetype), a native library. Our stand-in for STBTruetype is empty too, so 1.20.4 has the same.
-Fix, and commit: the game is told the font can't be read, instead of crashing.
+Real cause: the game draws them with FreeType since 1.20.5, a native library.
+Fix, and commit: our own TrueTypeGlyphProvider on the font reader of B-046, with FreeType's sizes. Compared with FreeType in 4 fonts and 3 sizes: 6,290 of 6,309 letters are exactly as wide. Not for .otf fonts.
 Tested again in build:
 
 ## B-602 | open | crash | 1.20.5 and later
