@@ -1378,6 +1378,8 @@ TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "acco
 
 from long import t_long
 TESTS["long"] = t_long
+import more
+TESTS.update(more.TESTS)
 
 
 def watchdog():

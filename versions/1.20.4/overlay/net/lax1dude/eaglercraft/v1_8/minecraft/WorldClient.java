@@ -234,8 +234,11 @@ public final class WorldClient {
 			case "ready" -> ready = true;
 			case "stopped" -> stopped = true;
 			case "kept" -> saves++;
-			case "unsaved" -> SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
+			case "unsaved" -> {
+				org.slf4j.LoggerFactory.getLogger("WorldClient").warn("Your world is NOT being saved: the browser has no space left");
+				SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));
+			}
 			case "crash" -> {
 				if (crash == null) {
 					crash = text.substring(6);
