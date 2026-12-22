@@ -5,7 +5,7 @@ Usage: python3 -I scripts/prepare_game.py <version> <cache dir> <output dir>
 
 Nothing this script produces may be committed: it is Mojang's code. See README.md.
 """
-import hashlib, json, os, shutil, subprocess, sys, urllib.request, zipfile
+import hashlib, json, os, re, shutil, struct, subprocess, sys, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,30 @@ def fetch(url, dest, sha1=None):
     tmp.write_bytes(data)
     tmp.replace(dest)
     return dest
+
+
+def rename_locals(name, data):
+    """Mojang names every local $$0, $$1.. so a method in an inner class hides the outer method's
+    variables and the decompiled code means something else. Give each nesting depth its own letters."""
+    depth = name.rsplit("/", 1)[-1].count("$")
+    prefix = ("v" + "w" * depth).encode()
+    count, = struct.unpack_from(">H", data, 8)
+    out, p, i = [data[:10]], 10, 1
+    while i < count:
+        tag = data[p]
+        if tag == 1:
+            n, = struct.unpack_from(">H", data, p + 1)
+            text, end = data[p + 3:p + 3 + n], p + 3 + n
+            m = re.fullmatch(rb"\$\$(\d+)", text)
+            if m:
+                text = prefix + m[1]
+            out.append(b"\x01" + struct.pack(">H", len(text)) + text)
+        else:
+            end = p + {3: 5, 4: 5, 5: 9, 6: 9, 7: 3, 8: 3, 9: 5, 10: 5, 11: 5, 12: 5, 15: 4, 16: 3, 17: 5, 18: 5, 19: 3, 20: 3}[tag]
+            out.append(data[p:end])
+        p = end
+        i += 2 if tag in (5, 6) else 1
+    return b"".join(out) + data[p:]
 
 
 def java(*args):
@@ -63,6 +87,12 @@ def main():
         largs = [x for l in libs for x in ("--lib", l)]
         java("-Xmx3g", "-jar", tools["art.jar"], "--input", slim, "--output", mapped, "--map", maps, "--reverse",
              "--ann-fix", "--record-fix", "--ids-fix", "--src-fix", *largs)
+    named = cache / "client-named.jar"
+    if not named.exists():
+        with zipfile.ZipFile(mapped) as zi, zipfile.ZipFile(named, "w", zipfile.ZIP_DEFLATED) as zo:
+            for i in zi.infolist():
+                if i.filename.endswith(".class"):
+                    zo.writestr(i.filename, rename_locals(i.filename[:-6], zi.read(i)))
     src = cache / "decompiled"
     if not (src / ".done").exists():
         shutil.rmtree(src, ignore_errors=True)
@@ -70,7 +100,7 @@ def main():
         eargs = [f"-e={l}" for l in libs]
         java("-Xmx" + os.environ.get("DECOMPILE_HEAP", "5g"), "-jar", tools["vineflower.jar"],
              "--include-runtime=current", "--indent-string=\t", "--log-level=warn",
-             "--ternary-constant-simplification=true", *eargs, mapped, "--folder", src)
+             *eargs, named, "--folder", src)
         (src / ".done").touch()
     shutil.rmtree(out, ignore_errors=True)
     n = 0

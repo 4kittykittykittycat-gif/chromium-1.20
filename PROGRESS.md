@@ -32,3 +32,8 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - [ ] 7. Bug list, long test twice
 
 ## Builds
+
+- run 1: 361 errors, nearly all from hidden variable names in inner classes. Fixed at the cause in `prepare_game.py`.
+- run 2: started, checks what is left. Next: fix by pattern.
+
+Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `ShaderES` (tests/shaders).
