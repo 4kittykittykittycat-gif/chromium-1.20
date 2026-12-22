@@ -125,6 +125,8 @@ def server():
         "simulation-distance=4", "motd=Account server", "max-tick-time=-1", "resource-pack=http://pack.example.com:8130/pack.zip",
         "resource-pack-sha1=" + hashlib.sha1(PACK).hexdigest())) + "\n")
     p = subprocess.Popen(["java", "-Xmx1500M", "-Dminecraft.api.session.host=http://127.0.0.1:8130", "-Dminecraft.api.services.host=http://127.0.0.1:8130",
+                          "-Dminecraft.api.auth.host=http://127.0.0.1:8130", "-Dminecraft.api.account.host=http://127.0.0.1:8130",  # 1.20.1 only listens when all four are set
+                          
                           "-jar", str(Path(os.environ["SERVER_DIR"], "server.jar")), "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, text=True)
     log = d / "logs/latest.log"
     end = time.time() + 180

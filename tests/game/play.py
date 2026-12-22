@@ -478,6 +478,8 @@ def open_world(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
+    g.command("/tp @s ~ ~ ~ 0 50")  # look where put_block looks
+    g.pg.wait_for_timeout(2500)
     s = g.state()["world"]
     check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
     return s
@@ -598,6 +600,8 @@ def open_world_row(g, name):
     g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
+    g.command("/tp @s ~ ~ ~ 0 50")  # look where put_block looks
+    g.pg.wait_for_timeout(2500)
     s = g.state()["world"]
     check("the player stands on the ground", s["y"] > -60 and s["alive"], f"height {s['y']:.1f}")
     return s
