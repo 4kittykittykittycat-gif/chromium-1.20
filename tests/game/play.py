@@ -521,6 +521,7 @@ def t_save(g):
     n = g.state()["saves"]
     g.key("Escape")
     g.until("the save when pausing", lambda s: s["saves"] > n, 120)
+    g.pg.wait_for_timeout(12000)  # the first one can be an automatic save that began before the block
     subprocess.run(["pkill", "-9", "-f", "type=renderer"])  # like a browser that crashes. The page is gone from here on.
     time.sleep(1)
     try:
