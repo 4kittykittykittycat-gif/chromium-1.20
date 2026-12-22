@@ -20,6 +20,9 @@ public final class EaglerHosted {
 	public static Function<String, byte[]> webDownloadBytes;
 	public static BiConsumer<String, Consumer<byte[]>> webDownloadBytesAsync;
 
+	/** Frames a second the game wants, 0 for no limit. The browser side paces frames with it. */
+	public static int fpsLimit = 60;
+
 	private EaglerHosted() {
 	}
 

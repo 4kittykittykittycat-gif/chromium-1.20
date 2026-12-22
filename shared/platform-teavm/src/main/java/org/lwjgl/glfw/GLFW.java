@@ -127,7 +127,6 @@ public final class GLFW {
 	private static GLFWScrollCallbackI scrollCallback;
 	private static double cursorX, cursorY;
 	private static boolean cursorDisabled;
-	private static int fpsLimit;
 	private static boolean readySent;
 	/** Mouse lock was lost without the game asking (Escape in Chrome): the game pauses here. */
 	public static Runnable eaglerLockLost;
@@ -207,11 +206,6 @@ public final class GLFW {
 		PlatformInput.setVSync(interval != 0);
 	}
 
-	/** The game's own limiter waits in a loop. The browser paces frames instead. 0 is no limit. */
-	public static void eaglerSetFpsLimit(final int limit) {
-		fpsLimit = limit;
-	}
-
 	@org.teavm.jso.JSBody(script = "globalThis.__eaglerGameReady = true;")
 	private static native void signalGameReady();
 
@@ -221,7 +215,7 @@ public final class GLFW {
 			readySent = true;
 			signalGameReady();
 		}
-		PlatformInput.update(fpsLimit);
+		PlatformInput.update(net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit);
 		eaglerPumpSizeCallbacks();
 	}
 

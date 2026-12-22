@@ -54,9 +54,6 @@ edit("net/minecraft/util/datafix/DataFixTypes",
       "	public <T> Dynamic<T> update(DataFixer v0, Dynamic<T> v1, int v2, int v3) {\n		if (v2 >= v3) {\n			return v1;\n		}\n\n"))
 
 # --- window, frame pacing, input
-edit("com/mojang/blaze3d/systems/RenderSystem",
-     ("	public static void limitDisplayFPS(int v0) {\n		double v1 = lastDrawTime + 1.0 / v0;\n",
-      "	public static void limitDisplayFPS(int v0) {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return; // the browser paces frames, see WebFrame\n		}\n\n		double v1 = lastDrawTime + 1.0 / v0;\n"))
 s = (R / "com/mojang/blaze3d/platform/InputConstants.java").read_text()
 a, b = s.index("		Lookup v0 = MethodHandles.lookup();"), s.index("		GLFW_RAW_MOUSE_MOTION_SUPPORTED = v2;")
 s = s[:a] + "		MethodHandle v2 = null; // the browser side always asks for raw movement itself\n		int v3 = 0;\n" + s[b:]
@@ -72,6 +69,7 @@ s = s.replace("import oshi.SystemInfo;\nimport oshi.hardware.CentralProcessor;\n
 
 # --- crashes: show the report, stop the game
 edit("net/minecraft/client/Minecraft",
+     ("		if (v10 < 260) {\n			RenderSystem.limitDisplayFPS(v10);\n		}\n", "		" + HOSTED + "EaglerHosted.fpsLimit = v10 < 260 ? v10 : 0;\n"),
      ("	private void onGameLoadFinished(@Nullable Minecraft.GameLoadCookie v0) {\n", "	private void onGameLoadFinished(@Nullable Minecraft.GameLoadCookie v0) {\n		net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();\n"),
      ("this.<CompletableFuture<Void>>submit(this::reloadResourcePacks)", "this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks)"),
      ("	public static void crash(@Nullable Minecraft v0,", "	/** Called while the page itself is failing, so it must not throw. */\n	public static void webStop() {\n		Minecraft game = instance;\n		if (game != null) {\n			game.running = false;\n		}\n	}\n\n	public static void crash(@Nullable Minecraft v0,"),
@@ -184,3 +182,10 @@ edit("net/minecraft/client/gui/screens/TitleScreen",
      ("this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)", "new JoinMultiplayerScreen(this)"),
      ("			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7 = v7 + I18n.get(\"menu.modded\");\n			}\n",
       "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))
+
+# --- fullscreen belongs to the browser: the window is always as big as the page
+edit("com/mojang/blaze3d/platform/Window",
+     ("		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;\n		if (this.fullscreen) {",
+      "		if (" + HOSTED + "EaglerHosted.isActive()) {\n			this.fullscreen = this.actuallyFullscreen = false;\n			return;\n		}\n\n		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;\n		if (this.fullscreen) {"),
+     ("		this.fullscreen = !this.fullscreen;\n", "		" + HOSTED + "EaglerHosted.webToggleFullscreen.run();\n"),
+     ("	public boolean isFullscreen() {\n		return this.fullscreen;", "	public boolean isFullscreen() {\n		return " + HOSTED + "EaglerHosted.webIsFullscreen.getAsBoolean();"))

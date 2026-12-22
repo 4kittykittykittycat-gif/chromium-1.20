@@ -292,6 +292,13 @@ public class ClientMain {
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier = PlatformRuntime::getAssetsMapTeaVM;
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen = net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::toggleFullscreen;
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen = net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::isFullscreen;
+			// Escape frees the mouse without telling the game. Pause, as if it had seen the key.
+			org.lwjgl.glfw.GLFW.eaglerLockLost = () -> {
+				net.minecraft.client.Minecraft game = net.minecraft.client.Minecraft.getInstance();
+				if (game != null && game.level != null) {
+					game.pauseGame(false);
+				}
+			};
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter = ClientMain::showCrashScreen;
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytes = url -> PlatformRuntime.downloadRemoteURIByteArray(url, false);
 			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytesAsync = (url, callback) -> PlatformRuntime.downloadRemoteURIByteArray(url, false, callback::accept);

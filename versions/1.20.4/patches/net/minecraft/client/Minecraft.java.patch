@@ -25,7 +25,14 @@
 +		}
 +
  		File v3 = new File(v1, "crash-reports");
-@@ -2450,3 +2468,3 @@
+@@ -1220,5 +1238,3 @@
+ 		int v10 = this.getFramerateLimit();
+-		if (v10 < 260) {
+-			RenderSystem.limitDisplayFPS(v10);
+-		}
++		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v10 < 260 ? v10 : 0;
+ 
+@@ -2450,3 +2466,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
