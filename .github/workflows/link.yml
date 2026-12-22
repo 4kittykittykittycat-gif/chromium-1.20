@@ -1,0 +1,48 @@
+name: Browser link check
+
+# Finds everything the browser compiler can't handle. The result has the game in it, so it isn't kept.
+on:
+  workflow_dispatch:
+    inputs:
+      optimization: { description: "SIMPLE, ADVANCED or FULL", default: "SIMPLE" }
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: link-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  link:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/swap.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: cache/dl
+          key: dl-1.20.4-${{ hashFiles('scripts/prepare_game.py', 'versions/1.20.4/version.json') }}
+      - run: |
+          set -o pipefail
+          python3 -I scripts/prepare_game.py 1.20.4 cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
+          python3 -I scripts/apply_patches.py 1.20.4 cache cache/game
+          chmod +x gradlew
+      - name: Link
+        shell: bash {0}
+        run: |
+          scripts/link.sh client net.lax1dude.eaglercraft.v1_8.internal.wasm_gc_teavm.MainClass classes.wasm ${{ inputs.optimization || 'SIMPLE' }} names > link.log 2>&1
+          code=$?
+          python3 -I scripts/link_errors.py link.log | tee link-errors.txt
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: link-errors, path: link-errors.txt, retention-days: 7 }

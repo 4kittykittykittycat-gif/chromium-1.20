@@ -35,7 +35,8 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 
 - run 1: 361 errors, nearly all from hidden variable names in inner classes. Fixed at the cause in `prepare_game.py`.
 - run 2: 115 errors, decompiler generics. The build now keeps Mojang's compiled classes and only recompiles files we change.
-- run 3: first run with patches and `platform-teavm`. Check: errors left in our own code and in the 26.2 classes that need 1.20.4 versions.
+- run 3: 1 error left in the game. `platform-teavm` not reached yet.
+- run 4 and link 1: first browser link. Check `link-errors` for missing Java classes and group them by cause.
 
 Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `ShaderES` (tests/shaders).
 

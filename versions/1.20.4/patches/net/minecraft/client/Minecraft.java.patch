@@ -1,6 +1,15 @@
 --- a/net/minecraft/client/Minecraft.java
 +++ b/net/minecraft/client/Minecraft.java
-@@ -895,2 +895,11 @@
+@@ -894,3 +894,20 @@
+ 
++	/** Called while the page itself is failing, so it must not throw. */
++	public static void webStop() {
++		Minecraft game = instance;
++		if (game != null) {
++			game.running = false;
++		}
++	}
++
  	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter != null) {
 +			if (v0 != null) {
@@ -12,3 +21,8 @@
 +		}
 +
  		File v3 = new File(v1, "crash-reports");
+@@ -2450,3 +2467,3 @@
+ 	public CompletableFuture<Void> delayTextureReload() {
+-		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
++		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
+ 	}

@@ -104,7 +104,7 @@ public class ClientMain {
 			System.setProperty("io.netty.allocator.type", "unpooled");
 
 			systemOut.println("ClientMain: [INFO] eaglercraftx is starting...");
-			emitBootStageJS(5, "Preparing Eaglercraft 26.2…");
+			emitBootStageJS(5, "Preparing Eaglercraft Online 1.20.4…");
 
 			// ==== logging bridge (Phase 3.2a item 3) — wired before anything else logs ====
 			// (1) lax1dude log4j facade -> single web log stream.
@@ -174,7 +174,7 @@ public class ClientMain {
 				}
 
 					((TeaVMClientConfigAdapter)TeaVMClientConfigAdapter.instance).loadNative(eaglercraftOpts);
-					net.lax1dude.eaglercraft.v1_8.minecraft.EaglerClientPerf.setEnabled(getPerfDebugFlag());
+					
 
 				systemOut.println("ClientMain: [INFO] configuration was successful");
 				emitBootStageJS(15, "Loading configuration…");
@@ -288,211 +288,13 @@ public class ClientMain {
 				EagRuntime.debugPrintStackTraceToSTDERR(t);
 			}
 
-			// ==== Phase 3.2b input self-test (opt-in: eaglercraftXOpts.inputSelfTest) ====
-			// Dead code unless the flag is set. Proves DOM keyboard/mouse/wheel events
-			// flow through the real PlatformInput backend into the eagler queues and the
-			// 26.2 host(GLFW) fields, before the Minecraft client (3.3) exists to pump them.
-			if(getInputSelfTestFlag()) {
-				try {
-					InputSelfTest.run();
-				}catch(Throwable t) {
-					systemErr.println("eagler-input-selftest: EXCEPTION");
-					EagRuntime.debugPrintStackTraceToSTDERR(t);
-				}
-			}
-
-			// ==== Phase 3.3a WebGL2 backend self-test (opt-in: eaglercraftXOpts.webgl2SelfTest) ====
-			// Dead code unless the flag is set. Proves the WebGL2 GpuDeviceBackend core
-			// plumbing (context, GLSL-300es shader compile, buffer upload, VAO, draw,
-			// readPixels) end to end, before the Minecraft client (3.3b) exists to drive it.
-			if(getWebGL2SelfTestFlag()) {
-				try {
-					WebGL2SelfTest.run();
-				}catch(Throwable t) {
-					systemErr.println("eagler-webgl2-selftest: EXCEPTION");
-					EagRuntime.debugPrintStackTraceToSTDERR(t);
-				}
-			}
-
-			// ==== WebGPU backend increment-1 self-test (opt-in: eaglercraftXOpts.webgpuSelfTest
-			//      or ?webgputest) ====
-			// Dead code unless the flag is set. Requests a WebGPU adapter/device, compiles
-			// the manifest 'position_color' WGSL from the shader pack, builds a tiny
-			// pipeline, renders one red triangle to a 64x64 offscreen texture and reads the
-			// centre pixel back — logging [WebGPUSelfTest] PASS/FAIL. Non-blocking to boot.
-			if(getWebGPUSelfTestFlag()) {
-				try {
-					WebGPUSelfTest.run();
-				}catch(Throwable t) {
-					systemErr.println("[WebGPUSelfTest] EXCEPTION");
-					EagRuntime.debugPrintStackTraceToSTDERR(t);
-				}
-			}
-
-			// ==== Mesh-worker plan Phase A self-test (opt-in: eaglercraftXOpts.meshWorkerSelfTest
-			//      or ?meshtest) ====
-			// Dead code unless the flag is set. Spawns one mesh worker from the same
-			// classes.js Blob, round-trips a synthetic SectionSnapshot through the
-			// transferable-ArrayBuffer channel, and asserts byte-parity of the codec +
-			// transfer (design doc §6 Phase A). Non-blocking: the echo compare logs
-			// asynchronously once the event loop drains, so boot continues normally.
-			if(getMeshWorkerSelfTestFlag()) {
-				try {
-					net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerSelfTest.run();
-				}catch(Throwable t) {
-					systemErr.println("[MeshWorkerSelfTest] EXCEPTION");
-					EagRuntime.debugPrintStackTraceToSTDERR(t);
-				}
-			}
-
-			// ==== Mesh-worker plan Phase B compile self-test (opt-in:
-			//      eaglercraftXOpts.meshWorkerCompileTest or ?meshtest2) ====
-			// Arms a poll that, once the world is loaded, byte-parity shadow-compares an
-			// inline SectionCompiler bake against a worker bake of one real section
-			// (design doc §6 Phase B). Dead code unless the flag is set; non-blocking.
-			if(getMeshWorkerCompileTestFlag()) {
-				try {
-					net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerCompileTest.run();
-				}catch(Throwable t) {
-					systemErr.println("[MeshWorkerCompileTest] EXCEPTION");
-					EagRuntime.debugPrintStackTraceToSTDERR(t);
-				}
-			}
-
-				// ==== Mesh-worker plan Phase C: real gameplay meshing on a Web Worker pool ====
-				// Opt-in: eaglercraftXOpts.meshWorkers === true OR ?meshworkers, disabled by
-				// ?nomesh; default OFF this build (default-on flip happens after headless
-				// verification). Registering the bridge here (before the 3.3b client handoff)
-				// means it exists when LevelRenderer.invalidateCompiledGeometry later broadcasts
-				// the baked model table and spawns the workers. Flag off -> no bridge -> the
-				// stock inline green-thread dispatcher runs unchanged.
-				if(getMeshWorkersFlag()) {
-					try {
-						net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerRuntime.setBridge(
-							new net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerPool(getMeshWorkerVerifyFlag()));
-						System.out.println("[MeshWorkerPool] bridge installed (meshWorkers enabled"
-							+ (getMeshWorkerVerifyFlag() ? ", verify on)" : ")"));
-					}catch(Throwable t) {
-						systemErr.println("[MeshWorkerPool] EXCEPTION installing bridge");
-						EagRuntime.debugPrintStackTraceToSTDERR(t);
-					}
-				}
-
-			// ==== Phase 3.3b: the real Minecraft 26.2 client handoff ====
-			// Seams injected before any gated :game class initializes deeper:
-			//  (1) GPU backend factory — PreferredGraphicsApi.getBackendsToTry()
-			//      returns ONLY the WebGL2 backend (context from PlatformRuntime);
-			//  (2) vanilla-pack map — ClientPackSource serves the built-in pack
-			//      from the EPK RAM map (EaglerEPKPackResources);
-			//  (3) titleProbe flag -> WebGL2Surface (120-frame pixel/drawcall log).
-			// Worker/SP seams stay unwired (SP join is Phase 3.4; the hosted pump's
-			// SingleplayerServerController26.runTick() no-ops without a booted server).
-			// Backend selection (WebGPU backend increment 1): default WebGL2. Choose the
-			// modern WebGPU blaze3d backend ONLY when navigator.gpu exists AND the opt-in
-			// flag is set (eaglercraftXOpts.webgpu === true OR ?webgpu). The default path
-			// is untouched, so the existing WebGL2 client keeps booting exactly as before.
-			if(getWebGPUFlag() && net.lax1dude.eaglercraft.v1_8.internal.webgpu.WebGPU.isSupported()) {
-				systemOut.println("ClientMain: [INFO] WebGPU backend selected (navigator.gpu present + webgpu flag)");
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webGpuBackendFactory =
-						() -> new net.lax1dude.eaglercraft.v1_8.internal.webgpu.WebGPUBackend();
-			} else {
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webGpuBackendFactory =
-						() -> new net.lax1dude.eaglercraft.v1_8.internal.webgl2.WebGL2Backend();
-			}
-			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier =
-					PlatformRuntime::getAssetsMapTeaVM;
-			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen =
-					net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::toggleFullscreen;
-			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen =
-					net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::isFullscreen;
-			net.lax1dude.eaglercraft.v1_8.internal.webgl2.WebGL2Surface.titleProbeEnabled = getTitleProbeFlag();
-			// (4) crash seam (Phase 3.3e) — System.exit is a NO-OP on TeaVM, so
-			//     Minecraft's crash paths hand the finished crash report here: the
-			//     classic Eagler crash page goes up, the client loop is stopped, and
-			//     the green thread unwinds (see Minecraft.eaglerTerminalCrash). This
-			//     is the 26.2 equivalent of 1.8's displayCrashReport ->
-			//     PlatformRuntime.writeCrashReport -> ClientMain.showCrashScreen.
-			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter =
-					ClientMain::showCrashScreen;
-			// (5) heap-stats seam — the F3 'minecraft:memory' entry shows the real JS
-			//     heap (performance.memory, Chromium-only) instead of TeaVM's
-			//     constant-folded Runtime values (0%/399% nonsense). Null = hide.
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webHeapStats = () -> {
-					if (!hasPerformanceMemory()) {
-						return null;
-					}
-					return new long[] { (long) perfMemUsed(), (long) perfMemTotal(), (long) perfMemLimit() };
-				};
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webClientAllocationStats = () ->
-						new long[] {
-							net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap.getLiveBytes(),
-							net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap.getPeakBytes(),
-							net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap.getLiveAllocations(),
-							net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap.getAllocationCount(),
-							net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap.getFreeCount()
-						};
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webRendererMemoryStats = () -> {
-					double[] rendererStats = rendererMemoryStats();
-					if (rendererStats == null || rendererStats.length < 5) {
-						return null;
-					}
-					long[] result = new long[5];
-					for (int i = 0; i < result.length; ++i) {
-						double value = rendererStats[i];
-						result[i] = Double.isFinite(value) && value > 0.0 ? (long) value : 0L;
-					}
-					return result;
-				};
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCpuInfo =
-						ClientMain::browserCpuInfo;
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytes =
-						url -> PlatformRuntime.downloadRemoteURIByteArray(url, false);
-				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytesAsync =
-						(url, callback) -> PlatformRuntime.downloadRemoteURIByteArray(url, false, callback);
-
-			// Args mirror target_lwjgl_desktop eaglercraftDebugRuntime, plus
-			// --offlineDeveloperMode: the browser must never block boot on the
-			// (unreachable) auth services — profile/user futures complete offline.
-			String[] mcArgs = new String[] {
-					"--version", "26.2-eagler",
-					"--gameDir", ".",
-					"--assetsDir", "assets",
-					// --assetIndex omitted on web: with it, GameConfig.getExternalAssetSource() runs
-						// IndexedAssetSource.createIndexFs on assets/indexes/<n>.json (absent in the
-						// browser VFS) -> "Can't open the resource index file" ERROR every boot. Web
-						// assets come from the in-RAM EPK (webAssetMapSupplier -> EaglerEPKPackResources),
-						// so the external object-store index is unused; omitting it returns the inert
-						// assets-dir path instead of erroring.
-					// --username is NEVER hardcoded: it comes from the Eagler profile
-						// store (localStorage "<ns>.username"; the Profile screen will
-						// write there once ported), with the classic 1.8 EaglerProfile
-						// random default ("YeeishVool1234"-style) for fresh browsers.
-					"--username", getEaglerUsername(),
-					"--accessToken", "0",
-					// --userType omitted: 26.2's arg parser dropped it, so "legacy" only
-						// produced a "Completely ignored arguments: [--userType, legacy]" log line.
-					"--offlineDeveloperMode"
-			};
-
-			// Eagler worker split (single-thread mode): the integrated-server supervisor
-			// main/update live in the game module; inject them into the single-thread
-			// worker so world creation works without a server Web Worker (Phase 3.4
-			// worker data-plane is deferred). Mirrors the desktop LWJGLEntryPoint seam.
-			// The Wasm-GC page ships a dedicated server-worker image. Do not pull the
-			// entire server graph into the page image a second time for an obsolete
-			// single-thread fallback. The JS target keeps its original fallback.
-			// Keep this as a DIRECT @PlatformMarker call. TeaVM folds direct marker
-			// invocations before dependency analysis, but it does not fold a helper
-			// wrapper around PlatformDetector. Using WasmWorkerBootstrap.isWasmGC()
-			// here therefore retained both method references below and pulled the
-			// complete integrated-server graph into the page Wasm even though the
-			// Wasm-GC shell always supplies the dedicated server image.
-			if(!EagRuntime.isWasmGC()) {
-				net.lax1dude.eaglercraft.v1_8.sp.server.internal.teavm.SingleThreadWorker
-						.setSingleThreadServerMain(net.lax1dude.eaglercraft.v1_8.sp.server.EaglerIntegratedServerWorker26::singleThreadMain);
-				net.lax1dude.eaglercraft.v1_8.sp.server.internal.teavm.SingleThreadWorker
-						.setSingleThreadServerUpdate(net.lax1dude.eaglercraft.v1_8.sp.server.EaglerIntegratedServerWorker26::singleThreadUpdate);
-			}
+			// Everything the game gets from the page. Set before any game class loads.
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier = PlatformRuntime::getAssetsMapTeaVM;
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen = net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::toggleFullscreen;
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen = net.lax1dude.eaglercraft.v1_8.internal.PlatformInput::isFullscreen;
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter = ClientMain::showCrashScreen;
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytes = url -> PlatformRuntime.downloadRemoteURIByteArray(url, false);
+			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webDownloadBytesAsync = (url, callback) -> PlatformRuntime.downloadRemoteURIByteArray(url, false, callback::accept);
 
 			systemOut.println("ClientMain: [INFO] handing off to net.minecraft.client.main.Main");
 			emitBootStageJS(80, "Starting Minecraft — registries, textures, shaders, and block models…");
@@ -504,7 +306,7 @@ public class ClientMain {
 			} catch (InterruptedException ignored) {
 			}
 			try {
-				net.minecraft.client.main.Main.main(mcArgs);
+				net.minecraft.client.main.WebMain.main(getEaglerUsername());
 			}catch(Throwable t) {
 				systemErr.println("ClientMain: [ERROR] Minecraft client crashed out of Main.main!");
 				EagRuntime.debugPrintStackTraceToSTDERR(t);
@@ -973,7 +775,7 @@ public class ClientMain {
 				if(!isCrashed) {
 				isCrashed = true;
 				try {
-					net.minecraft.client.Minecraft.eaglerEmergencyShutdownForNativeCrash();
+					net.minecraft.client.Minecraft.webStop();
 				}catch(Throwable tt) {
 				}
 				try {

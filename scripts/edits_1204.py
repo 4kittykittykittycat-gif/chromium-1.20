@@ -72,6 +72,8 @@ s = s.replace("import oshi.SystemInfo;\nimport oshi.hardware.CentralProcessor;\n
 
 # --- crashes: show the report, stop the game
 edit("net/minecraft/client/Minecraft",
+     ("this.<CompletableFuture<Void>>submit(this::reloadResourcePacks)", "this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks)"),
+     ("	public static void crash(@Nullable Minecraft v0,", "	/** Called while the page itself is failing, so it must not throw. */\n	public static void webStop() {\n		Minecraft game = instance;\n		if (game != null) {\n			game.running = false;\n		}\n	}\n\n	public static void crash(@Nullable Minecraft v0,"),
      ("	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {\n",
       f"""	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {{
 		if ({HOSTED}EaglerHosted.webCrashReporter != null) {{
