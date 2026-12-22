@@ -146,7 +146,7 @@ def play_world(g, survival=True):
     ask(g, "/gamemode creative")
 
     # the other dimensions and back
-    for dim, where in (("the_nether", "0 100 0"), ("the_end", "100 60 0")):
+    for dim, where in (("the_nether", "0 100 0"), ("the_end", "3 101 3")):
         ask(g, f"/execute in {dim} run tp @s {where}")
         s = g.until(dim, lambda s: s.get("world") and s["world"]["dim"] == dim and s["screen"] == "" and s["world"]["chunks"] > 20, 180)
         g.pg.wait_for_timeout(6000)

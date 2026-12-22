@@ -452,21 +452,21 @@ Real cause: a mistake in TeaVM, the program that turns Java into browser code. I
 Fix, and commit: the patched compiler compares like Java everywhere (ProgramParser, OptimizingVisitor, ExprOptimizer, GlobalValueNumbering, WasmRuntime). tests/java/NanCheck.java gives the same 105 results in Chrome as in Java, before the fix 27 were different. Every game built with this compiler has the mistake, also our 26.2.
 Tested again in build: run 51107643583: a boat on water goes 7.8 blocks
 
-## B-057 | open | crash
+## B-057 | fixed | crash
 What happens: dividing a whole number by zero, or making an array with a negative size, stops the page instead of giving an error that the game can handle. A guest in a realm could stop the host's world with a broken packet.
 How to make it happen: tests/java/ErrorsCheck.java in the browser.
 Found in build: none, found by comparing 1,450 lines of Java rules with real Java after B-056
 Real cause: WebAssembly stops everything there, and TeaVM doesn't look first. Also, a "catch" that only ever gets errors of this kind was compiled as if nothing could arrive.
 Fix, and commit: the patched compiler checks first and throws Java's own exceptions.
-Tested again in build:
+Tested again in build: runs 51154435853, 51162367486 and 51168923025 (test every, 121 of 121 checks); tests/java/ErrorsCheck.java
 
-## B-058 | open | gameplay
+## B-058 | fixed | gameplay
 What happens: small wrong results: the remainder of big numbers (2,000,000 % 24,000.5 for example), rounding of halves below zero, minus zero, and java.util.Random ignoring its seed.
 How to make it happen: tests/java/SemanticsCheck.java in the browser.
 Found in build: none, found by comparing with real Java
 Real cause: shortcuts in TeaVM.
 Fix, and commit: exact versions (WasmRuntime, TMath, TRandom). 24,000 random calculations give the same results as Java.
-Tested again in build:
+Tested again in build: the same runs; tests/java/SemanticsCheck.java
 
 ## B-059 | fixed | crash
 What happens: after about two minutes in the End the world stops with a crash report.
@@ -484,13 +484,13 @@ Real cause: TeaVM's Files.find stops with an error at every folder, and its path
 Fix, and commit: TFiles corrected, TDefaultPath written again.
 Tested again in build: run 51154435853: a world with a data pack folder opens, its functions run
 
-## B-061 | open | crash
+## B-061 | fixed | crash
 What happens: when something fails while a file is being closed, the first error gets lost and a different one shows up. Arrays.copyOfRange, String.isBlank and Collectors.joining also differ from Java.
 How to make it happen: tests/java/LibraryCheck.java in the browser.
 Found in build: none, found by comparing 82 lines of library features with real Java after B-060
 Real cause: mistakes in TeaVM's library.
 Fix, and commit: TThrowable, TArrays, TString, TCollectors, Duration.toSeconds.
-Tested again in build:
+Tested again in build: the same runs; tests/java/LibraryCheck.java
 
 ## B-062 | fixed | performance
 What happens: the world stands still for 30 to 70 seconds on the test machine when somebody enters the End or the Nether, or goes far away. Making a world waits just as long.
@@ -499,3 +499,11 @@ Found in build: run 51126519418, measured in run 51148860331
 Real cause: while one thread waits, it lets the others go first with Thread.yield. In TeaVM that only does something once every 100 ms, so every file and every hand-over between threads took 100 ms or more. Half of the time nobody worked.
 Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
 Tested again in build: runs 51154391781 and 51154435853: 114 files take 0.6 s instead of 25 s; the End 21 s instead of 65 s, that is real work
+
+## B-063 | open | mouse
+What happens: on a slow computer, a quick Shift+click in a chest or furnace picks the item up instead of moving it over.
+How to make it happen: Shift down, click, Shift up, all within one slow frame (long test: furnace, chest).
+Found in build: run 51168923025
+Real cause: all waiting keys were handled before all waiting clicks, so Shift was already let go when the click came.
+Fix, and commit: keys and clicks are handled in the order they happened (GLFW, PlatformInput).
+Tested again in build:
