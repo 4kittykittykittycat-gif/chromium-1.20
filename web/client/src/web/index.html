@@ -151,7 +151,10 @@ window.eaglercraftXOpts = {
 			var v = +(navigator.userAgent.match(/(?:Chrome|Firefox)\/(\d+)/) || [])[1] || 0, ff = /Firefox/.test(navigator.userAgent);
 			throw new Error((v >= (ff ? 131 : 137) ? "The browser refused the game file. This is a bug in the build." : tooOld) + "\n\n" + e.message);
 		}
-		window.__eaglerWasmModule = module;
+		// the world runs in a worker, from the same file
+		window.__eaglerWasmModule = window.__eaglerServerWasmModule = module;
+		window.__eaglerWasmWorkerBootstrapURL = new URL("worker-bootstrap.js", location.href).href;
+		window.__eaglerWasmRuntimeURL = new URL("classes.wasm-runtime.js", location.href).href;
 		var game = await window.__eaglerWasmGCInstantiate(module, { installImports: function () {} });
 		(function poll() {
 			if (window.__eaglerGameReady) { document.getElementById("boot").remove(); return; }

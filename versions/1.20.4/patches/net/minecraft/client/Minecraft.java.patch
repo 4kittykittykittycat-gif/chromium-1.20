@@ -43,8 +43,9 @@
 +		}
 +
  		File v3 = new File(v1, "crash-reports");
-@@ -1219,6 +1246,5 @@
+@@ -1219,6 +1246,6 @@
  		this.window.updateDisplay();
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.pump();
 +		eaglercraftonline.EaglercraftOnline.frame();
  		int v10 = this.getFramerateLimit();
 -		if (v10 < 260) {
@@ -52,29 +53,97 @@
 -		}
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v10 < 260 ? v10 : 0;
  
-@@ -1231,3 +1257,4 @@
+@@ -1231,3 +1258,3 @@
  			&& (this.screen != null && this.screen.isPauseScreen() || this.overlay != null && this.overlay.isPauseScreen())
 -			&& !this.singleplayerServer.isPublished();
-+			&& !this.singleplayerServer.isPublished()
 +			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests
  		if (this.pause != v11) {
-@@ -1767,2 +1794,3 @@
+@@ -1356,2 +1383,7 @@
+ 	private void emergencySave() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
++			net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.order("stop"); // the world is in another thread and saves itself
++			return;
++		}
++
+ 		try {
+@@ -1610,3 +1642,3 @@
+ 		if (this.screen == null) {
+-			boolean v1 = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
++			boolean v1 = this.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting();
+ 			if (v1) {
+@@ -1767,2 +1799,3 @@
  		this.clientTickCount++;
 +		eaglercraftonline.EaglercraftOnline.tick();
  		if (this.level != null && !this.pause) {
-@@ -2052,2 +2080,3 @@
+@@ -2024,2 +2057,28 @@
+ 
++	private void eoLoadWorld(String level, boolean isNew, Instant began) {
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.start(level);
++		this.isLocalServer = true;
++		this.updateReportEnvironment(ReportEnvironment.local());
++		Screen wait = null;
++		while (!net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.ready() || this.overlay != null) {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.progress() != null && !(wait instanceof LevelLoadingScreen)) {
++				wait = new LevelLoadingScreen(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.progress());
++				this.setScreen(wait);
++			} else if (wait == null) {
++				wait = new GenericDirtMessageScreen(Component.translatable("selectWorld.data_read"));
++				this.setScreen(wait);
++			}
++
++			wait.tick();
++			this.runTick(false);
++			this.handleDelayedCrash();
++		}
++
++		Duration took = Duration.between(began, Instant.now());
++		Connection c = net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.connect();
++		c.initiateServerboundPlayConnection("local", 0, new ClientHandshakePacketListenerImpl(c, this, null, null, isNew, took, text -> {}));
++		c.send(new ServerboundHelloPacket(this.getUser().getName(), this.getUser().getProfileId()));
++		this.pendingConnection = c;
++	}
++
+ 	public void doWorldLoad(LevelStorageSource.LevelStorageAccess v0, PackRepository v1, WorldStem v2, boolean v3) {
+@@ -2031,2 +2090,9 @@
+ 			v0.saveDataTag(v2.registries().compositeAccess(), v2.worldData());
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				v2.close();
++				v0.close(); // from here the worker has the world
++				this.eoLoadWorld(v0.getLevelId(), v3, v4);
++				return;
++			}
++
+ 			Services v5 = Services.create(this.authenticationService, this.gameDirectory);
+@@ -2052,2 +2118,3 @@
  		while (this.progressListener.get() == null) {
 +			this.handleDelayedCrash();
  			Thread.yield();
-@@ -2213,2 +2242,6 @@
+@@ -2118,2 +2185,6 @@
+ 			this.updateScreenAndTick(v0);
++			net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.finish(() -> {
++				this.runTick(false);
++				this.handleDelayedCrash();
++			});
+ 			if (this.level != null) {
+@@ -2213,2 +2284,6 @@
  	public boolean allowsTelemetry() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return false;
 +		}
 +
  		return SharedConstants.IS_RUNNING_IN_IDE ? false : this.userProperties().flag(UserFlag.TELEMETRY_ENABLED);
-@@ -2450,3 +2483,3 @@
+@@ -2450,3 +2525,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
+ 	}
+@@ -2469,3 +2544,3 @@
+ 	public boolean hasSingleplayerServer() {
+-		return this.isLocalServer && this.singleplayerServer != null;
++		return this.isLocalServer && (this.singleplayerServer != null || net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active());
+ 	}
+@@ -2479,3 +2554,3 @@
+ 		IntegratedServer v0 = this.getSingleplayerServer();
+-		return v0 != null && !v0.isPublished();
++		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active() && !eaglercraftonline.RealmHost.isHosting() || v0 != null && !v0.isPublished();
  	}

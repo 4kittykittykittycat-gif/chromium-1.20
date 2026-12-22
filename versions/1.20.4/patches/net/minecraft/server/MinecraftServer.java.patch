@@ -8,6 +8,14 @@
  import javax.annotation.Nullable;
 -import javax.imageio.ImageIO;
  import net.minecraft.CrashReport;
+@@ -451,5 +449,5 @@
+ 		this.nextTickTimeNanos = Util.getNanos();
+-		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 11, Unit.INSTANCE);
++		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 2, Unit.INSTANCE);
+ 
+-		while (v3.getTickingGenerated() != 441) {
++		while (v3.getTickingGenerated() < 9) {
+ 			this.nextTickTimeNanos = Util.getNanos() + PREPARE_LEVELS_DEFAULT_DELAY_NANOS;
 @@ -758,3 +756,3 @@
  
 -	protected void doRunTask(TickTask v0) {

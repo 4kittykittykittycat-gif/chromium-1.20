@@ -1,0 +1,14 @@
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -1227,4 +1227,4 @@
+ 		this.levelData.setSpawn(v0, v1);
+-		this.getChunkSource().removeRegionTicket(TicketType.START, v2, 11, Unit.INSTANCE);
+-		this.getChunkSource().addRegionTicket(TicketType.START, new ChunkPos(v0), 11, Unit.INSTANCE);
++		this.getChunkSource().removeRegionTicket(TicketType.START, v2, 2, Unit.INSTANCE);
++		this.getChunkSource().addRegionTicket(TicketType.START, new ChunkPos(v0), 2, Unit.INSTANCE);
+ 		this.getServer().getPlayerList().broadcastAll(new ClientboundSetDefaultSpawnPositionPacket(v0, v1));
+@@ -1479,3 +1479,3 @@
+ 				.stream()
+-				.sorted(Comparator.comparing(Entry::getIntValue).reversed())
++				.sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())
+ 				.limit(5L)

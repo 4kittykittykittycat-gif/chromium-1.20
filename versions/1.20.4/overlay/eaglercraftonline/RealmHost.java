@@ -2,7 +2,10 @@ package eaglercraftonline;
 
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -22,6 +25,7 @@ public final class RealmHost {
 	private static String code = "", error = "";
 	private static long lastInfo;
 	private static boolean iconSent;
+	private static final Set<Integer> guests = new HashSet<>();
 
 	public static boolean isHosting() {
 		return hosting;
@@ -44,13 +48,13 @@ public final class RealmHost {
 	}
 
 	public static int players() {
-		return RealmPeers.count() + 1;
+		return guests.size() + 1;
 	}
 
 	public static boolean start(boolean makePublic, boolean secureMode) {
 		if (hosting) return true;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.getSingleplayerServer() == null || mc.gameMode == null || mc.player == null) {
+		if (!WorldClient.active() || mc.gameMode == null || mc.player == null) {
 			error = "Open a world first.";
 			return false;
 		}
@@ -61,9 +65,15 @@ public final class RealmHost {
 			error = "busy".equals(r) ? "A realm is already open." : "Realms aren't available here.";
 			return false;
 		}
-		RealmGuard.setOpen(true, secureMode);
-		RealmPeers.setOut((stream, data) -> EaglercraftOnlineNet.call(data.length == 0 ? "__eaglercraftOnlineRealmCloseStream" : "__eaglercraftOnlineRealmSend",
-				data.length == 0 ? String.valueOf(stream) : stream + "\t" + Base64.getEncoder().encodeToString(data)));
+		WorldClient.order("realm\t1\t" + (secureMode ? "1" : "0"));
+		WorldClient.guestOut = (stream, data) -> {
+			if (data.length == 0) { // the world closed this guest's connection
+				guests.remove(stream);
+				EaglercraftOnlineNet.call("__eaglercraftOnlineRealmCloseStream", String.valueOf(stream));
+			} else {
+				EaglercraftOnlineNet.call("__eaglercraftOnlineRealmSend", stream + "\t" + Base64.getEncoder().encodeToString(data));
+			}
+		};
 		hosting = true;
 		isPublic = makePublic;
 		isSecure = secureMode;
@@ -79,8 +89,8 @@ public final class RealmHost {
 	}
 
 	private static void close(String why) {
-		RealmPeers.closeAll();
-		RealmGuard.setOpen(false, false);
+		guests.clear();
+		WorldClient.order("realm\t0\t0");
 		EaglercraftOnlineNet.call("__eaglercraftOnlineRealmStop", "");
 		hosting = false;
 		code = "";
@@ -90,8 +100,7 @@ public final class RealmHost {
 	/** Every frame while hosting: hub events in, players' bytes to the integrated server. */
 	public static void frame() {
 		if (!hosting) return;
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.getSingleplayerServer() == null) {
+		if (!WorldClient.active()) {
 			close("");
 			return;
 		}
@@ -107,18 +116,20 @@ public final class RealmHost {
 					close(p.length > 1 ? p[1] : "Realm closed.");
 					return;
 				case "open":
-					RealmPeers.open(mc.getSingleplayerServer(), Integer.parseInt(p[1]));
+					guests.add(Integer.parseInt(p[1]));
+					WorldClient.order("open\t" + p[1]);
 					break;
 				case "close":
-					RealmPeers.close(Integer.parseInt(p[1]));
+					guests.remove(Integer.valueOf(p[1]));
+					WorldClient.order("close\t" + p[1]);
 					break;
 				case "data":
-					if (p.length > 2) RealmPeers.data(Integer.parseInt(p[1]), Base64.getDecoder().decode(p[2]));
+					if (p.length > 2) WorldClient.guestData(Integer.parseInt(p[1]), Base64.getDecoder().decode(p[2]));
 					break;
 				// the upload is behind: hold the server's packets until it catches up, so the page can't run out of memory
 				case "pause":
 				case "resume":
-					RealmPeers.pause(p[0].equals("pause"));
+					WorldClient.order("hold\t" + (p[0].equals("pause") ? "1" : "0"));
 					break;
 				}
 			}

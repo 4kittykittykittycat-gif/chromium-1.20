@@ -31,7 +31,7 @@ public class MainClass {
 			clientMain();
 			return;
 		}
-		System.out.println("???");
+		WorldWorkerMain.main();
 	}
 
 	private static void clientMain() {

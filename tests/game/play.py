@@ -43,6 +43,7 @@ class Game:
         self.pg = self.ctx.new_page()
         self.pg.set_default_timeout(120000)
         self.pg.on("console", lambda m: (LOG.write(m.text[:3000] + "\n"), LOG.flush()))
+        self.pg.on("worker", lambda w: w.on("console", lambda m: (LOG.write("[world] " + m.text[:3000] + "\n"), LOG.flush())))
         self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
         self.mx, self.my = 0, 0
         self.pg.goto("http://127.0.0.1:8123/index.html")

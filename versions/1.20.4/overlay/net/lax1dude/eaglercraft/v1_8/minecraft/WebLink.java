@@ -4,7 +4,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
-import java.net.SocketAddress;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,15 +14,15 @@ import net.minecraft.network.Connection;
 
 /**
  * One end of a connection in a browser, where there are no sockets. The game's own packet code runs on it unchanged.
- * Used three ways: the world in this browser (packets handed over as they are), a server (bytes, over a websocket) and
- * a guest of a realm (bytes, over the hub).
+ * Used three ways: the world in this browser (bytes from and to its thread), a server (over a websocket) and a guest of
+ * a realm (over the hub).
  */
 public final class WebLink extends EmbeddedChannel {
 
 	/** Links that carry bytes from the page. They are read once per frame. */
 	private static final List<WebLink> pumped = new ArrayList<>();
 
-	private final boolean memory;
+	private boolean memory;
 	private final ArrayDeque<Object> arrived = new ArrayDeque<>();
 	private boolean reading;
 	private boolean closeWhenRead;
@@ -32,39 +31,13 @@ public final class WebLink extends EmbeddedChannel {
 	private Supplier<byte[]> source;
 	private BooleanSupplier sourceEnded;
 
-	private WebLink(boolean memory) {
+	private WebLink() {
 		super(false, false);
-		this.memory = memory;
-	}
-
-	/** The world's half of a connection. Every connect() makes a new player's connection. */
-	public abstract static class Local extends SocketAddress {
-		/** Adds the server's packet handling to its end. */
-		protected abstract void accept(WebLink server);
-
-		public final void connect(Consumer<WebLink> clientSetup) {
-			WebLink client = new WebLink(true), server = new WebLink(true);
-			client.out = server::arrive;
-			server.out = client::arrive;
-			client.onClose = server::closeFromOtherSide;
-			server.onClose = client::closeFromOtherSide;
-			Connection.setInitialProtocolAttributes(client);
-			Connection.setInitialProtocolAttributes(server);
-			this.accept(server);
-			clientSetup.accept(client);
-			server.start();
-			client.start();
-		}
-
-		@Override
-		public String toString() {
-			return "local";
-		}
 	}
 
 	/** A connection of bytes. Call start() once the packet handling has been added. */
 	public static WebLink bytes(Consumer<byte[]> send, Runnable onClose) {
-		WebLink link = new WebLink(false);
+		WebLink link = new WebLink();
 		link.out = msg -> {
 			ByteBuf buf = (ByteBuf) msg;
 			try {
@@ -91,6 +64,12 @@ public final class WebLink extends EmbeddedChannel {
 		}
 	}
 
+	/** The player in this browser: no time limit and no compression, like the original's own connection to its world. */
+	public WebLink asMemory() {
+		this.memory = true;
+		return this;
+	}
+
 	public boolean isMemory() {
 		return this.memory;
 	}
@@ -111,18 +90,6 @@ public final class WebLink extends EmbeddedChannel {
 	/** The other side is gone. What it sent before that is still handled first. */
 	public void closeWhenRead() {
 		this.closeWhenRead = true;
-	}
-
-	private void closeFromOtherSide() {
-		this.closeWhenRead = true;
-		this.read0();
-	}
-
-	private void arrive(Object msg) {
-		synchronized (this.arrived) {
-			this.arrived.addLast(msg);
-		}
-		this.read0();
 	}
 
 	/** Hands over what has arrived, in order. A packet sent while another is handled waits its turn. */

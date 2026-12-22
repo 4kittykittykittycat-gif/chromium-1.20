@@ -1,0 +1,194 @@
+package net.lax1dude.eaglercraft.v1_8.minecraft;
+
+import io.netty.channel.ChannelPipeline;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.lax1dude.eaglercraft.v1_8.internal.IPCPacketData;
+import net.lax1dude.eaglercraft.v1_8.sp.internal.ClientPlatformSingleplayer;
+import net.minecraft.CrashReport;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.progress.StoringChunkProgressListener;
+import net.minecraft.world.level.ChunkPos;
+
+/** The page's side of single player, see WorldHost. */
+public final class WorldClient {
+
+	private WorldClient() {
+	}
+
+	/** A realm guest's packets from the world. */
+	public interface GuestOut {
+		void send(int stream, byte[] data);
+	}
+
+	private static boolean active;
+	private static boolean ready;
+	private static boolean stopped;
+	private static String level = "";
+	private static String lastOptions = "";
+	private static StoringChunkProgressListener progress;
+	private static WebLink link;
+	private static final ByteArrayOutputStream out = new ByteArrayOutputStream(4096);
+	public static GuestOut guestOut;
+
+	/** A world is running in this browser. */
+	public static boolean active() {
+		return active;
+	}
+
+	public static boolean ready() {
+		return ready;
+	}
+
+	@Nullable
+	public static StoringChunkProgressListener progress() {
+		return progress;
+	}
+
+	/** The picture of the world in the list. */
+	public static Path icon() {
+		return Minecraft.getInstance().getLevelSource().getLevelPath(level).resolve("icon.png");
+	}
+
+	public static void order(String text) {
+		if (active) {
+			flush();
+			ClientPlatformSingleplayer.sendDataBatch("w", text.getBytes(StandardCharsets.UTF_8));
+		}
+	}
+
+	public static void guestData(int stream, byte[] data) {
+		if (active) {
+			ClientPlatformSingleplayer.sendDataBatch("g" + stream, data);
+		}
+	}
+
+	private static void flush() {
+		if (out.size() > 0) {
+			byte[] all = out.toByteArray();
+			out.reset();
+			ClientPlatformSingleplayer.sendDataBatch("d", all);
+		}
+	}
+
+	public static void start(String levelId) {
+		Minecraft mc = Minecraft.getInstance();
+		User user = mc.getUser();
+		level = levelId;
+		ready = false;
+		stopped = false;
+		progress = null;
+		link = null;
+		lastOptions = "";
+		out.reset();
+		ClientPlatformSingleplayer.recieveAllPacket(); // nothing from an earlier world
+		ClientPlatformSingleplayer.startIntegratedServer(false);
+		active = true;
+		options();
+		order("start\t" + mc.getLevelSource().getBaseDir() + "\t" + levelId + "\t" + user.getName() + "\t" + user.getProfileId() + "\t0");
+	}
+
+	/** The connection to the world. Real packets, exactly like a server. */
+	public static Connection connect() {
+		Connection c = new Connection(PacketFlow.CLIENTBOUND);
+		order("join");
+		link = WebLink.bytes(data -> out.write(data, 0, data.length), () -> order("leave"));
+		ChannelPipeline pipeline = link.pipeline();
+		Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, null);
+		c.configurePacketHandler(pipeline);
+		link.start();
+		return c;
+	}
+
+	private static void options() {
+		Minecraft mc = Minecraft.getInstance();
+		String now = "options\t" + mc.options.renderDistance().get() + "\t" + mc.options.simulationDistance().get() + "\t"
+			+ mc.options.entityDistanceScaling().get().floatValue() + "\t" + (mc.isPaused() ? 1 : 0);
+		if (!now.equals(lastOptions)) {
+			lastOptions = now;
+			order(now);
+		}
+	}
+
+	/** Every frame. */
+	public static void pump() {
+		if (!active) {
+			return;
+		}
+		options();
+		List<IPCPacketData> messages = ClientPlatformSingleplayer.recieveAllPacket();
+		if (messages != null) {
+			for (IPCPacketData m : messages) {
+				if (m.channel.equals("d")) {
+					if (link != null) {
+						link.arriveBytes(m.contents);
+					}
+				} else if (m.channel.equals("w")) {
+					news(new String(m.contents, StandardCharsets.UTF_8));
+				} else if (m.channel.startsWith("g") && guestOut != null) {
+					guestOut.send(Integer.parseInt(m.channel.substring(1)), m.contents);
+				}
+			}
+		}
+		if (link != null && link.isOpen()) {
+			link.pump();
+		}
+		flush();
+	}
+
+	private static void news(String text) {
+		String[] a = text.split("\t", -1);
+		switch (a[0]) {
+			case "progress" -> progress = new StoringChunkProgressListener(Integer.parseInt(a[1]));
+			case "begin" -> progress.start();
+			case "spawn" -> progress.updateSpawnPos(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
+			case "chunk" -> {
+				int status = Integer.parseInt(a[3]);
+				progress.onStatusChange(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])), status < 0 ? null : BuiltInRegistries.CHUNK_STATUS.byId(status));
+			}
+			case "end" -> progress.stop();
+			case "ready" -> ready = true;
+			case "stopped" -> stopped = true;
+			case "crash" -> {
+				stopped = true;
+				CrashReport report = new CrashReport("The world stopped", new WorldCrash(text.substring(6)));
+				Minecraft.getInstance().delayCrashRaw(report);
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** Stops the world and waits until everything is saved. Keeps drawing meanwhile. */
+	public static void finish(Runnable frame) {
+		if (!active) {
+			return;
+		}
+		if (link != null && link.isOpen()) {
+			link.close();
+		}
+		order("stop");
+		while (!stopped) {
+			frame.run(); // pumps
+		}
+		ClientPlatformSingleplayer.killWorker(); // its memory goes with it
+		active = false;
+		ready = false;
+		link = null;
+		progress = null;
+	}
+
+	/** The report of a crash in the world's thread, which can only come over as text. */
+	private static final class WorldCrash extends RuntimeException {
+		WorldCrash(String report) {
+			super(report, null, false, false);
+		}
+	}
+}

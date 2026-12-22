@@ -253,17 +253,7 @@ f.write_text(s)
 LINK = HOSTED + "WebLink"
 edit("net/minecraft/network/Connection",
      ("		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;",
-      "		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof " + LINK + " link && link.isMemory();"),
-     ("		final Connection v1 = new Connection(PacketFlow.CLIENTBOUND);\n		new Bootstrap()",
-      "		final Connection v1 = new Connection(PacketFlow.CLIENTBOUND);\n		if (v0 instanceof " + LINK + ".Local local) {\n			local.connect(link -> {\n"
-      "				configureInMemoryPipeline(link.pipeline(), PacketFlow.CLIENTBOUND);\n				v1.configurePacketHandler(link.pipeline());\n			});\n			return v1;\n		}\n\n		new Bootstrap()"))
-edit("net/minecraft/server/network/ServerConnectionListener",
-     ("	public SocketAddress startMemoryChannel() {\n",
-      "	public SocketAddress startMemoryChannel() {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return new " + LINK + ".Local() {\n				@Override\n"
-      "				protected void accept(" + LINK + " server) {\n					Connection c = new Connection(PacketFlow.SERVERBOUND);\n"
-      "					c.setListenerForServerboundHandshake(new MemoryServerHandshakePacketListenerImpl(ServerConnectionListener.this.server, c));\n"
-      "					ServerConnectionListener.this.connections.add(c);\n					Connection.configureInMemoryPipeline(server.pipeline(), PacketFlow.SERVERBOUND);\n"
-      "					c.configurePacketHandler(server.pipeline());\n				}\n			};\n		}\n\n"))
+      "		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof " + LINK + " link && link.isMemory();"))
 
 # --- our own work every tick and frame
 edit("net/minecraft/client/Minecraft",
@@ -337,7 +327,20 @@ edit("net/minecraft/client/Minecraft",
      ("			&& !this.singleplayerServer.isPublished();\n		if (this.pause != v11) {", "			&& !this.singleplayerServer.isPublished()\n			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests\n		if (this.pause != v11) {"))
 edit("net/minecraft/client/server/IntegratedServer",
      ("			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());\n",
-      "			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());\n			if (eaglercraftonline.RealmHost.isHosting()) {\n				v4 = Math.min(v4, 6); // an open realm sends chunks to every player\n			}\n\n"))
+      "			int v4 = Math.max(2, " + HOSTED + "WorldHost.renderDistance());\n"),
+     ("this.minecraft.options.simulationDistance().get()", HOSTED + "WorldHost.simulationDistance()"),
+     ("(int)(this.minecraft.options.entityDistanceScaling().get() * v0)", "(int)(" + HOSTED + "WorldHost.entityScale() * v0)"),
+     ("return this.minecraft.options.syncWrites;", "return false;"),
+     ("v1.getProxy(), v1.getFixerUpper()", "java.net.Proxy.NO_PROXY, net.minecraft.util.datafix.DataFixers.getDataFixer()"),
+     ("this.setSingleplayerProfile(v1.getGameProfile());\n		this.setDemo(v1.isDemo());", "this.setSingleplayerProfile(" + HOSTED + "WorldHost.owner());\n		this.setUUID(" + HOSTED + "WorldHost.owner().getId());"),
+     ("Minecraft.getInstance().isPaused()", HOSTED + "WorldHost.isPaused()"),
+     ("Minecraft.getInstance().getConnection() != null", "this.getPlayerCount() > 0"),
+     ("		this.minecraft.getDebugOverlay().logTickDuration(v0);\n", ""),
+     ("return this.minecraft.gameDirectory;", "return " + HOSTED + "WorldHost.directory();"),
+     ("		this.minecraft.delayCrashRaw(v0);\n", "		" + HOSTED + "WorldHost.crashed(v0);\n"),
+     ("		v0.setDetail(\"Launched Version\", this.minecraft::getLaunchedVersion);\n", ""),
+     ("return Minecraft.checkModStatus().merge(super.getModdedStatus());", "return super.getModdedStatus();"),
+     ("	public boolean publishServer(@Nullable GameType v0, boolean v1, int v2) {\n", "	public boolean publishServer(@Nullable GameType v0, boolean v1, int v2) {\n		if (this.minecraft == null) {\n			return false; // a browser can't open a port, Realms do this\n		}\n\n"))
 
 # --- the Chromium tag, and data for Players & Bans
 edit("net/minecraft/client/gui/components/PlayerTabOverlay",
@@ -388,3 +391,63 @@ edit("com/mojang/blaze3d/platform/NativeImage",
 # --- world files: this memory is only ever used from Java, so it can be ordinary memory
 edit("net/minecraft/world/level/chunk/storage/RegionFile",
      ("ByteBuffer.allocateDirect(1)", "ByteBuffer.allocate(1)"), ("ByteBuffer.allocateDirect(8192)", "ByteBuffer.allocate(8192)"))
+
+# --- the world runs in a worker of its own (WorldHost), the page talks to it (WorldClient)
+WC = HOSTED + "WorldClient"
+edit("net/minecraft/client/Minecraft",
+     ("			v0.saveDataTag(v2.registries().compositeAccess(), v2.worldData());\n			Services v5",
+      "			v0.saveDataTag(v2.registries().compositeAccess(), v2.worldData());\n			if (" + HOSTED + "EaglerHosted.isActive()) {\n"
+      "				v2.close();\n				v0.close(); // from here the worker has the world\n				this.eoLoadWorld(v0.getLevelId(), v3, v4);\n				return;\n			}\n\n			Services v5"),
+     ("	public void doWorldLoad(", """	private void eoLoadWorld(String level, boolean isNew, Instant began) {
+		WC.start(level);
+		this.isLocalServer = true;
+		this.updateReportEnvironment(ReportEnvironment.local());
+		Screen wait = null;
+		while (!WC.ready() || this.overlay != null) {
+			if (WC.progress() != null && !(wait instanceof LevelLoadingScreen)) {
+				wait = new LevelLoadingScreen(WC.progress());
+				this.setScreen(wait);
+			} else if (wait == null) {
+				wait = new GenericDirtMessageScreen(Component.translatable("selectWorld.data_read"));
+				this.setScreen(wait);
+			}
+
+			wait.tick();
+			this.runTick(false);
+			this.handleDelayedCrash();
+		}
+
+		Duration took = Duration.between(began, Instant.now());
+		Connection c = WC.connect();
+		c.initiateServerboundPlayConnection("local", 0, new ClientHandshakePacketListenerImpl(c, this, null, null, isNew, took, text -> {}));
+		c.send(new ServerboundHelloPacket(this.getUser().getName(), this.getUser().getProfileId()));
+		this.pendingConnection = c;
+	}
+
+	public void doWorldLoad(""".replace("WC.", WC + ".")),
+     ("			this.updateScreenAndTick(v0);\n			if (this.level != null) {\n				if (v2 != null) {",
+      "			this.updateScreenAndTick(v0);\n			" + WC + ".finish(() -> {\n				this.runTick(false);\n				this.handleDelayedCrash();\n			});\n			if (this.level != null) {\n				if (v2 != null) {"),
+     ("	private void emergencySave() {\n", "	private void emergencySave() {\n		if (" + WC + ".active()) {\n			" + WC + ".order(\"stop\"); // the world is in another thread and saves itself\n			return;\n		}\n\n"),
+     ("		return this.isLocalServer && this.singleplayerServer != null;", "		return this.isLocalServer && (this.singleplayerServer != null || " + WC + ".active());"),
+     ("			&& !this.singleplayerServer.isPublished()\n			&& !eaglercraftonline", "			&& !eaglercraftonline"),
+     ("			boolean v1 = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();", "			boolean v1 = this.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting();"),
+     ("		return v0 != null && !v0.isPublished();", "		return " + WC + ".active() && !eaglercraftonline.RealmHost.isHosting() || v0 != null && !v0.isPublished();"),
+     ("		eaglercraftonline.EaglercraftOnline.frame();\n", "		" + WC + ".pump();\n		eaglercraftonline.EaglercraftOnline.frame();\n"))
+edit("net/minecraft/client/gui/screens/PauseScreen",
+     ("if (this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished()) {", "if (this.minecraft.hasSingleplayerServer()) {"))
+edit("net/minecraft/client/gui/screens/social/SocialInteractionsScreen",
+     ("v2 = v0.getSingleplayerServer().getMotd();", "v2 = \"Realm\";"))
+edit("net/minecraft/client/renderer/GameRenderer",
+     ("				if (v1 != null && !v1.isStopped()) {\n					v1.getWorldScreenshotFile().ifPresent(",
+      "				if (" + WC + ".active()) {\n					java.util.Optional.of(" + WC + ".icon()).ifPresent("))
+# the area around the spawn point that is made before a world opens and stays loaded: 2 chunks, as in 1.20.5 and later
+for name in ("net/minecraft/server/MinecraftServer", "net/minecraft/server/level/ServerLevel"):
+    f = R / (name + ".java")
+    s = f.read_text()
+    n = s.count(", 11, Unit.INSTANCE)")
+    if not n:
+        sys.exit(name + " spawn radius")
+    f.write_text(s.replace(", 11, Unit.INSTANCE)", ", 2, Unit.INSTANCE)").replace("getTickingGenerated() != 441", "getTickingGenerated() < 9"))
+edit("net/minecraft/client/Options", ("		boolean v2 = v0.is64Bit();\n", "		boolean v2 = v0.is64Bit() && !" + HOSTED + "EaglerHosted.isActive(); // 8 chunks to start with\n"))
+edit("net/minecraft/server/level/ServerLevel",
+     (".sorted(Comparator.comparing(Entry::getIntValue).reversed())", ".sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())"))

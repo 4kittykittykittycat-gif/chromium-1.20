@@ -10,3 +10,8 @@
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	public boolean syncWrites;
+@@ -1003,3 +1003,3 @@
+ 		this.optionsFile = new File(v1, "options.txt");
+-		boolean v2 = v0.is64Bit();
++		boolean v2 = v0.is64Bit() && !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive(); // 8 chunks to start with
+ 		boolean v3 = v2 && Runtime.getRuntime().maxMemory() >= 1000000000L;

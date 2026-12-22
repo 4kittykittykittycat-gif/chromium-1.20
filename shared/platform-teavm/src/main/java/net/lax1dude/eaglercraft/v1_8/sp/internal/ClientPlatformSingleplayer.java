@@ -982,20 +982,9 @@ public class ClientPlatformSingleplayer {
 	// A worker error (uncaught throw / OOM / exit) is reported to the controller as a
 	// crash so the client shows the readable server-crash screen instead of hanging.
 	private static void reportWorkerErrorToClient(String message) {
-		String report = "The integrated server Web Worker crashed or exited unexpectedly.\n\n"
-				+ (message != null ? message : "(no message)")
-				+ "\n\nThe world could not continue. Try disabling serverWorker mode (remove"
-				+ " ?serverworker / eaglercraftXOpts.serverWorker) to fall back to single-thread mode.";
-		byte[] bytes;
-		try {
-			net.lax1dude.eaglercraft.v1_8.sp.ipc.IPCPacketManager pm = new net.lax1dude.eaglercraft.v1_8.sp.ipc.IPCPacketManager();
-			bytes = pm.IPCSerialize(new net.lax1dude.eaglercraft.v1_8.sp.ipc.IPCPacket15Crashed(report));
-		}catch(Throwable t) {
-			logger.error("Failed to synthesize worker-crash IPC packet");
-			return;
-		}
+		byte[] bytes = ("crash\t" + (message != null ? message : "The world's thread stopped without a reason")).getBytes(java.nio.charset.StandardCharsets.UTF_8);
 		synchronized(messageQueue) {
-			messageQueue.add(new IPCPacketData("~!IPC", bytes));
+			messageQueue.add(new IPCPacketData("w", bytes));
 		}
 	}
 

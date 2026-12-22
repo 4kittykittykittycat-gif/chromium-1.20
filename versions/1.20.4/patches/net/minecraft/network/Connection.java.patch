@@ -15,18 +15,7 @@
 +		}
 +
  		Class<? extends SocketChannel> v3;
-@@ -460,2 +467,10 @@
- 		final Connection v1 = new Connection(PacketFlow.CLIENTBOUND);
-+		if (v0 instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink.Local local) {
-+			local.connect(link -> {
-+				configureInMemoryPipeline(link.pipeline(), PacketFlow.CLIENTBOUND);
-+				v1.configurePacketHandler(link.pipeline());
-+			});
-+			return v1;
-+		}
-+
- 		new Bootstrap().group(LOCAL_WORKER_GROUP.get()).handler(new ChannelInitializer<Channel>() {
-@@ -557,2 +572,7 @@
+@@ -557,2 +564,7 @@
  	}
 +
 +	@Override
