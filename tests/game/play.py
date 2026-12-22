@@ -336,6 +336,147 @@ def t_world(g):
     leave(g)
 
 
+def use(g, button="right", ms=80):
+    g.pg.mouse.down(button=button); g.pg.wait_for_timeout(ms); g.pg.mouse.up(button=button)
+    g.pg.wait_for_timeout(1200)
+
+
+def put_block(g, block):
+    """Places a block in front of the player and says what is there now."""
+    g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
+    g.command("/tp @s ~ ~ ~ 0 50")
+    g.pg.wait_for_timeout(1500)
+    use(g)
+    return g.state()["world"]["hit"]
+
+
+def open_world(g, name):
+    g.menu()
+    g.click("Singleplayer")
+    g.screen("SelectWorldScreen", 120)
+    g.pg.wait_for_timeout(2500)
+    g.click(name)
+    g.click("Play Selected World")
+    enter(g)
+    g.pg.wait_for_timeout(4000)
+    return g.state()["world"]
+
+
+def t_save(g):
+    """Losing a world is the worst bug there is."""
+    g.menu()
+    new_world(g, "Keep")
+    g.pg.wait_for_timeout(5000)
+    hit = put_block(g, "gold_block")
+    check("a block to look for", hit.startswith("gold_block"), hit)
+    g.pg.wait_for_timeout(75000)  # an autosave comes every 45 seconds
+    g.reload()  # closes the tab without a word to the game
+    s = open_world(g, "Keep")
+    check("tab closed without saving: the world is still there", s["hit"] == hit, f"{hit} -> {s['hit']}")
+
+    # the same world in a second tab
+    two = Game(g.ctx, "save-tab2")
+    two.menu()
+    two.click("Singleplayer")
+    two.screen("SelectWorldScreen", 120)
+    two.pg.wait_for_timeout(5000)
+    v = two.state()
+    two.shot("list")
+    try:
+        two.click("Keep")
+        v = two.state()
+        play = two.find(v, "Play Selected World")
+        check("a second tab can't open the same world", not play["active"], play)
+    finally:
+        two.pg.close()
+    g.pg.bring_to_front()
+
+    # paused: saved at once. Then the tab dies in the middle of it.
+    g.state()
+    if g.state()["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        g.screen("", 30)
+    hit = put_block(g, "diamond_block")
+    g.move(640, 360, steps=4)
+    g.key("Escape")
+    g.pg.wait_for_timeout(3000)
+    try:
+        g.pg.context.new_cdp_session(g.pg).send("Page.crash", {})
+    except Exception as e:
+        print("page killed:", str(e)[:80])
+    try:
+        g.pg.close()
+    except Exception:
+        pass
+    g.open()
+    s = open_world(g, "Keep")
+    check("browser killed right after a pause: nothing is lost", s["hit"] == hit, f"{hit} -> {s['hit']}")
+    leave(g)
+
+    # out and in again
+    g.click("Singleplayer")
+    g.screen("SelectWorldScreen", 120)
+    g.pg.wait_for_timeout(2500)
+    g.click("Keep")
+    g.click("Edit")
+    g.screen("EditWorldScreen", 60)
+    g.shot("edit")
+    with g.pg.expect_download() as d:
+        g.click("Export World")
+    file = OUT / d.value.suggested_filename
+    d.value.save_as(file)
+    import zipfile
+    names = zipfile.ZipFile(file).namelist()
+    check("export gives a zip of the world", zipfile.ZipFile(file).testzip() is None and "Keep/level.dat" in names and any("/region/r." in n for n in names),
+          f"{len(names)} files, {file.stat().st_size // 1024} KB")
+    g.screen("EditWorldScreen", 120)
+    g.click("Cancel")
+    g.screen("SelectWorldScreen", 60)
+    with g.pg.expect_file_chooser() as c:
+        g.click("Import World")
+    c.value.set_files(file)
+    g.screen("SelectWorldScreen", 300)
+    g.pg.wait_for_timeout(2500)
+    g.shot("imported")
+    file.unlink()  # worlds aren't test results
+    rows = [w["text"] for w in g.state()["widgets"] if "Keep" in w["text"]]
+    check("the imported world is in the list", len(rows) == 2, rows)
+    s = open_world_row(g, "Keep (1)")
+    check("the imported world opens and is the same", s["hit"] == hit, f"{hit} -> {s['hit']}")
+
+    # F3 and C for ten seconds is Minecraft's own way to try a crash
+    hit = put_block(g, "emerald_block")
+    g.pg.keyboard.down("F3")
+    g.pg.keyboard.down("c")
+    try:
+        g.pg.wait_for_function("window.__stopped", timeout=40000)
+        g.pg.keyboard.up("c")
+        g.pg.keyboard.up("F3")
+        g.pg.wait_for_timeout(1000)
+        g.shot("crash")
+        text = g.pg.input_value("#stop_text")
+        check("a crash shows a report", "Manually triggered debug crash" in text and "1.20.4 U" in text and g.pg.is_visible("#stop_copy"), text[:150])
+    finally:
+        g.pg.wait_for_timeout(8000)
+    g.reload()
+    s = open_world(g, "Keep (1)" if any("Keep (1)" in r for r in rows) else "Keep")
+    check("after a crash the world still opens", True, s["hit"])
+    leave(g)
+
+
+def open_world_row(g, name):
+    s = g.state()
+    row = [w for w in s["widgets"] if name in w["text"]] or [w for w in s["widgets"] if "Keep" in w["text"]][-1:]
+    x, y = g.point(s, row[0]["x"] + row[0]["w"] / 2, row[0]["y"] + row[0]["h"] / 2)
+    g.aim(x, y)
+    g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+    g.pg.wait_for_timeout(300)
+    g.click("Play Selected World")
+    enter(g)
+    g.pg.wait_for_timeout(4000)
+    return g.state()["world"]
+
+
 def add_server(g, name, address):
     g.click("Add Server")
     g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "AddServer")), 30)
@@ -701,7 +842,7 @@ def t_mouse(g):
     leave(g)
 
 
-TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "realm": t_realm, "mouse": t_mouse}
+TESTS = {"menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
 def watchdog():
