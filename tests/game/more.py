@@ -28,13 +28,22 @@ def says(g, command, wait=1200):
     return " / ".join(g.state()["chat"][:2])
 
 
+def passed(g, condition, answer=8):
+    """Whether "/execute <condition>" is true. The world says a new word when it is: the order of lines in chat can't confuse that."""
+    word = f"yes{int(time.time() * 1000) % 1000000}"
+    g.command(f"/{condition.lstrip('/')} run say {word}")
+    end = time.time() + answer
+    while time.time() < end:
+        if any(word in c for c in g.state()["chat"]):
+            return True
+        g.pg.wait_for_timeout(200)
+    return False
+
+
 def is_block(g, x, y, z, block, wait=15):
     end = time.time() + wait
     while True:
-        # the answer has to be a new line, also when it says the same as the one before
-        g.command(f"/say {int(time.time() * 1000) % 100000}")
-        a = says(g, f"/execute if block {x} {y} {z} {block}")
-        if "passed" in a.split(" / ")[0].lower():
+        if passed(g, f"/execute if block {x} {y} {z} {block}", 4):
             return True
         if time.time() > end:
             return False
@@ -184,9 +193,12 @@ def t_rules(g):
     ask(g, "/gamemode creative")
     # mobs move by themselves
     ask(g, f"/summon chicken {x + 1} {y} {z - 4}", "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos")
-    a = g.state()["chat"][0]
-    g.pg.wait_for_timeout(15000)
-    b = says(g, "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos").split(" / ")[0]
+    a = b = g.state()["chat"][0]
+    for _ in range(5):  # a chicken can stand still for a while
+        g.pg.wait_for_timeout(12000)
+        b = says(g, "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos").split(" / ")[0]
+        if a != b:
+            break
     check("rules: mobs walk around", a != b, f"{a[-60:]} -> {b[-60:]}")
     # 20 ticks a second, no more. On the slow test machine it can be less.
     ask(g, "/kill @e[type=!player]")
@@ -806,11 +818,6 @@ DAMAGE = """async ([want, how]) => { const done = [];
       await new Promise(ok => { tx.oncomplete = ok; }); }
     db.close(); }
   return done; }"""
-
-
-def passed(g, command):
-    g.command(f"/say {int(time.time() * 1000) % 100000}")
-    return "passed" in says(g, command).split(" / ")[0].lower()
 
 
 def play_on(g):
