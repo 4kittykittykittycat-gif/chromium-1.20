@@ -8,10 +8,19 @@ def world(g):
     return g.state()["world"]
 
 
-def ask(g, *commands, wait=700):
+def ask(g, *commands, wait=300):
+    """Types commands and waits until the world has done them: on a slow computer it can be seconds behind."""
     for c in commands:
         g.command(c)
         g.pg.wait_for_timeout(wait)
+    if commands[-1] == "/kill @s":
+        return
+    word = f"done{int(time.time() * 1000) % 10000000}"
+    g.command(f"/say {word}")
+    end = time.time() + 60
+    while time.time() < end and not any(word in c for c in g.state()["chat"]):
+        g.pg.wait_for_timeout(150)
+    g.pg.wait_for_timeout(300)  # and until the page has drawn it
 
 
 def land(g, wait=180):
@@ -184,7 +193,7 @@ def twenty(g):
     home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     ask(g, "/gamemode creative", "/clear", "/fill ~-9 ~ ~-9 ~9 ~8 ~9 air", home + " 0 25")
     # hanging sign
-    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
+    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign[rotation=8]", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
     P.use(g)
     try:
         g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
@@ -235,7 +244,7 @@ def twenty(g):
     except TimeoutError as e:
         check("1.20: armor trim", False, e)
     # camel
-    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x + 0.5} {y} {z + 3.5} {{Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 15")
+    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x + 0.5} {y} {z + 3.5} {{NoAI:1b,Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 15")
     mob_ahead(g, "camel")
     g.shot("camel")
     P.use(g)
