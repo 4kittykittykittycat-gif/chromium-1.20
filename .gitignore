@@ -7,7 +7,7 @@ build/
 .gradle/
 node_modules/
 *.html
-!shared/**/web/*.html
+!web/*/src/web/*.html
 *.wasm
 *.epk
 *.log
@@ -15,3 +15,4 @@ tester-key.txt
 realms-key.txt
 hub.mjs
 .env
+/web/dist/

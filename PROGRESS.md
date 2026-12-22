@@ -41,7 +41,7 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - link 2: 46 problems, link 3: 21 (all Mojang Realms upload). Both fixed by cause.
 - link 4: every class compiles to browser code (27,813 classes, 167,499 methods, 90 s). Stopped on two file lookups, now read from the page assets.
 - link 5: linked with 0 errors. The page was never packaged (B-001), so nothing ran in Chrome.
-- link 6: javac error in our new menu code. link 7: first real start in Chrome.
+- link 6: javac error in our new menu code. link 7: linked and packed, but `.gitignore` had kept the page out of the repo. link 8: first real start in Chrome.
 
 World plan: first run the integrated server inside the page over the game's own local connection. Then move it to a worker for speed.
 

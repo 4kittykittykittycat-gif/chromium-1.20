@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eaglercraft Online 1.20.4</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+#game_frame { position: fixed; inset: 0; background: #000; }
+#boot { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #16121d; color: #fff; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+#boot_bar { width: min(320px, 80vw); height: 6px; margin-top: 16px; background: #302838; }
+#boot_bar i { display: block; height: 100%; width: 0; background: #7B4DFF; }
+#stop { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; gap: 12px; padding: 24px; box-sizing: border-box;
+  background: #16121d; color: #fff; font: 15px/1.5 system-ui, sans-serif; }
+#stop h1 { margin: 0; font-size: 20px; }
+#stop textarea { flex: 1; min-height: 0; background: #202028; color: #ddd; border: 1px solid #7B4DFF; font: 12px/1.4 monospace; padding: 8px; resize: none; }
+#stop button { padding: 8px 14px; font: inherit; color: #fff; background: #7B4DFF; border: 0; cursor: pointer; }
+</style>
+<script>
+"use strict";
+window.__build = "__BUILD__";
+window.__log = [];
+(function () {
+	["log", "warn", "error"].forEach(function (k) {
+		var real = console[k].bind(console);
+		console[k] = function () {
+			window.__log.push(Array.prototype.join.call(arguments, " ").slice(0, 2000));
+			if (window.__log.length > 3000) { window.__log.splice(0, 1000); }
+			real.apply(null, arguments);
+		};
+	});
+	// Never let tokens, addresses or realm codes into a report.
+	function clean(t) {
+		return String(t)
+			.replace(/\b(token|password|accessToken|refresh_token|code)(["'=:\s]+)[^\s"',&]+/gi, "$1$2[removed]")
+			.replace(/\bwss?:\/\/[^\s"']+/gi, "[address removed]")
+			.replace(/\b[a-z]{6}\.eaglerhost\.xyz\b/gi, "[realm removed]")
+			.replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, "[address removed]");
+	}
+	var KEY = "eaglercraftonline.1204.crashReports";
+	// Also called by the game for its own crash reports. The last 3 stay in this browser and go nowhere else.
+	window.__eaglerPersistCrashReport = function (text) {
+		text = clean("Eaglercraft Online 1.20.4 " + window.__build + "\n" + new Date().toISOString() + "\n\n" + text);
+		try {
+			var all = JSON.parse(localStorage.getItem(KEY) || "[]");
+			all.unshift(text.slice(0, 60000));
+			localStorage.setItem(KEY, JSON.stringify(all.slice(0, 3)));
+		} catch (e) {}
+		return text;
+	};
+	window.__stop = function (title, text) {
+		if (window.__stopped) { return; }
+		window.__stopped = true;
+		var report = window.__eaglerPersistCrashReport(text + "\n\nLast log lines:\n" + window.__log.slice(-60).join("\n"));
+		try { if (document.exitPointerLock) { document.exitPointerLock(); } } catch (e) {}
+		function show() {
+			document.getElementById("stop_title").textContent = title;
+			document.getElementById("stop_text").value = report;
+			document.getElementById("stop").style.display = "flex";
+			document.getElementById("stop_copy").onclick = function () {
+				var b = this, box = document.getElementById("stop_text");
+				box.select();
+				(navigator.clipboard ? navigator.clipboard.writeText(report) : Promise.reject()).catch(function () { document.execCommand("copy"); })
+					.then(function () { b.textContent = "Copied"; });
+			};
+		}
+		document.body ? show() : addEventListener("DOMContentLoaded", show);
+	};
+	window.__eaglerBoot = function (pct, text) {
+		console.log("boot " + pct + " " + text);
+		var t = document.getElementById("boot_text"), b = document.querySelector("#boot_bar i");
+		if (t && text) { t.textContent = text; }
+		if (b) { b.style.width = pct + "%"; }
+	};
+	addEventListener("error", function (e) {
+		var err = e.error;
+		console.error("page error: " + (err && err.stack || e.message));
+		if (err instanceof WebAssembly.RuntimeError || err instanceof RangeError) { __stop("The game crashed", String(err.stack || err)); }
+	});
+	addEventListener("unhandledrejection", function (e) { console.error("page rejection: " + (e.reason && e.reason.stack || e.reason)); });
+	// TeaVM may make a WeakRef to nothing, which browsers refuse.
+	var Real = window.WeakRef;
+	if (Real) {
+		window.WeakRef = class {
+			constructor(t) { try { this.r = new Real(t); } catch (e) { this.r = { deref: function () { return t; } }; } }
+			deref() { return this.r.deref(); }
+		};
+	}
+})();
+window.__wasm = function () { return fetch("classes.wasm"); };
+window.eaglercraftXOpts = {
+	container: "game_frame",
+	assetsURI: [{ url: "assets.epk", path: "" }, { url: "sounds.epk", path: "" }],
+	localesURI: "lang/",
+	// 1.20.4 has storage of its own, apart from our other versions.
+	worldsDB: "worlds_1204",
+	resourcePacksDB: "resourcePacks_1204",
+	localStorageNamespace: "_eaglercraft_1204",
+	crashOnUncaughtExceptions: true,
+	enableEPKVersionCheck: false,
+	allowBootMenu: false,
+	disableBlobURLs: true
+};
+</script>
+<!--RUNTIME-->
+<script src="classes.wasm-runtime.js"></script>
+<script src="worker-bootstrap.js"></script>
+<!--/RUNTIME-->
+</head>
+<body>
+<div id="game_frame"></div>
+<div id="boot"><div>Eaglercraft Online</div><div id="boot_text">Loading...</div><div id="boot_bar"><i></i></div></div>
+<div id="stop"><h1 id="stop_title"></h1><textarea id="stop_text" readonly></textarea>
+<div><button id="stop_copy">Copy bug report</button> <button onclick="location.reload()">Reload</button></div></div>
+<script>
+"use strict";
+(async function () {
+	var tooOld = "This game needs a newer browser. Use Chrome or Edge 137 or later, or Firefox 131 or later.";
+	try {
+		if (typeof WebAssembly === "undefined" || !WebAssembly.compileStreaming) { throw new Error(tooOld); }
+		if (!document.createElement("canvas").getContext("webgl2")) {
+			throw new Error("This browser has WebGL 2 turned off. Turn on graphics (hardware) acceleration in its settings.");
+		}
+		__eaglerBoot(2, "Downloading the game");
+		var module;
+		try {
+			var r = await window.__wasm();
+			if (!r.ok) { throw new Error("Couldn't download the game (" + r.status + ")"); }
+			var options = { builtins: ["js-string"] };
+			module = r.headers.get("content-type") === "application/wasm" ? await WebAssembly.compileStreaming(r, options)
+				: await WebAssembly.compile(await r.arrayBuffer(), options);
+		} catch (e) {
+			throw e instanceof WebAssembly.CompileError ? new Error(tooOld + "\n\n" + e.message) : e;
+		}
+		window.__eaglerWasmModule = module;
+		var game = await window.__eaglerWasmGCInstantiate(module, { installImports: function () {} });
+		(function poll() {
+			if (window.__eaglerGameReady) { document.getElementById("boot").remove(); return; }
+			if (!window.__stopped) { setTimeout(poll, 100); }
+		})();
+		setTimeout(function () {
+			try { game.exports.main([]); } catch (e) { __stop("The game couldn't start", String(e && e.stack || e)); }
+		}, 50);
+	} catch (e) {
+		__stop("The game couldn't start", String(e && (e.message + "\n\n" + (e.stack || "")) || e));
+	}
+})();
+</script>
+</body>
+</html>
