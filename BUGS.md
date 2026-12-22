@@ -486,6 +486,14 @@ Real cause: mistakes in TeaVM's library.
 Fix, and commit: TThrowable, TArrays, TString, TCollectors, Duration.toSeconds.
 Tested again in build:
 
+## B-062 | open | performance
+What happens: the world stands still for 30 to 70 seconds on the test machine when somebody enters the End or the Nether, or goes far away. Making a world waits just as long.
+How to make it happen: /execute in minecraft:the_end run tp @s 100 60 0 (test "ends").
+Found in build: run 51126519418, measured in run 51148860331
+Real cause: while one thread waits, it lets the others go first with Thread.yield. In TeaVM that only does something once every 100 ms, so every file and every hand-over between threads took 100 ms or more. Half of the time nobody worked.
+Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
+Tested again in build:
+
 ## B-601 | open | visual | 1.20.5 and later
 What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
 How to make it happen: use a resource pack with a "ttf" font.

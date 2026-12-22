@@ -19,6 +19,8 @@
 
 package net.lax1dude.eaglercraft.v1_8.internal.teavm;
 
+import net.lax1dude.eaglercraft.v1_8.internal.vfs2.StorageTimes;
+import net.lax1dude.eaglercraft.v1_8.EagRuntime;
 import org.teavm.interop.Async;
 import org.teavm.interop.AsyncCallback;
 import org.teavm.jso.JSBody;
@@ -110,36 +112,56 @@ public class IndexedDBFilesystem implements IEaglerFilesystem {
 
 	@Override
 	public boolean eaglerDelete(String pathName) {
-		return AsyncHandlers.deleteFile(database, pathName).bool;
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			return AsyncHandlers.deleteFile(database, pathName).bool;
+		} finally {
+			StorageTimes.done("delete", pathName, from);
+		}
 	}
 
 	@Override
 	public ByteBuffer eaglerRead(String pathName) {
-		ArrayBuffer ar = AsyncHandlers.readWholeFile(database, pathName);
-		if(ar == null) {
-			return null;
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			ArrayBuffer ar = AsyncHandlers.readWholeFile(database, pathName);
+			if(ar == null) {
+				return null;
+			}
+			return EaglerArrayBufferAllocator.wrapByteBufferTeaVM(Int8Array.create(ar));
+		} finally {
+			StorageTimes.done("read", pathName, from);
 		}
-		return EaglerArrayBufferAllocator.wrapByteBufferTeaVM(Int8Array.create(ar));
 	}
 
 	@Override
 	public void eaglerWrite(String pathName, ByteBuffer data) {
-		if(!AsyncHandlers.writeWholeFile(database, pathName, EaglerArrayBufferAllocator.getDataView8Unsigned(data).getBuffer()).bool) {
-			throw new EaglerFileSystemException("Failed to write " + data.remaining() + " byte file to indexeddb table: " + pathName);
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			if(!AsyncHandlers.writeWholeFile(database, pathName, EaglerArrayBufferAllocator.getDataView8Unsigned(data).getBuffer()).bool) {
+				throw new EaglerFileSystemException("Failed to write " + data.remaining() + " byte file to indexeddb table: " + pathName);
+			}
+		} finally {
+			StorageTimes.done("write", pathName, from);
 		}
 	}
 
 	@Override
 	public void eaglerWriteBatch(String[] pathNames, ByteBuffer[] data) {
-		if(pathNames.length != data.length) {
-			throw new IllegalArgumentException("path/data batch length mismatch");
-		}
-		ArrayBuffer[] buffers = new ArrayBuffer[data.length];
-		for(int i = 0; i < data.length; ++i) {
-			buffers[i] = EaglerArrayBufferAllocator.getDataView8Unsigned(data[i]).getBuffer();
-		}
-		if(!AsyncHandlers.writeWholeFiles(database, pathNames, buffers).bool) {
-			throw new EaglerFileSystemException("Failed to write " + data.length + " file batch to indexeddb table");
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			if(pathNames.length != data.length) {
+				throw new IllegalArgumentException("path/data batch length mismatch");
+			}
+			ArrayBuffer[] buffers = new ArrayBuffer[data.length];
+			for(int i = 0; i < data.length; ++i) {
+				buffers[i] = EaglerArrayBufferAllocator.getDataView8Unsigned(data[i]).getBuffer();
+			}
+			if(!AsyncHandlers.writeWholeFiles(database, pathNames, buffers).bool) {
+				throw new EaglerFileSystemException("Failed to write " + data.length + " file batch to indexeddb table");
+			}
+		} finally {
+			StorageTimes.done("write batch", pathNames[0], from);
 		}
 	}
 
@@ -159,7 +181,12 @@ public class IndexedDBFilesystem implements IEaglerFilesystem {
 
 	@Override
 	public boolean eaglerExists(String pathName) {
-		return AsyncHandlers.fileExists(database, pathName).bool;
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			return AsyncHandlers.fileExists(database, pathName).bool;
+		} finally {
+			StorageTimes.done("exists", pathName, from);
+		}
 	}
 
 	@Override
@@ -180,8 +207,13 @@ public class IndexedDBFilesystem implements IEaglerFilesystem {
 
 	@Override
 	public int eaglerSize(String pathName) {
-		ArrayBuffer old = AsyncHandlers.readWholeFile(database, pathName);
-		return old == null ? -1 : old.getByteLength();
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			ArrayBuffer old = AsyncHandlers.readWholeFile(database, pathName);
+			return old == null ? -1 : old.getByteLength();
+		} finally {
+			StorageTimes.done("size", pathName, from);
+		}
 	}
 
 	@Override
@@ -195,7 +227,12 @@ public class IndexedDBFilesystem implements IEaglerFilesystem {
 
 	@Override
 	public void eaglerIterateChildren(String pathName, VFSFilenameIterator itr) {
-		AsyncHandlers.iterateChildren(database, pathName, itr);
+		long from = EagRuntime.steadyTimeMillis();
+		try {
+			AsyncHandlers.iterateChildren(database, pathName, itr);
+		} finally {
+			StorageTimes.done("list", pathName, from);
+		}
 	}
 
 	@Override
