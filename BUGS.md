@@ -476,13 +476,13 @@ Real cause: Minecraft makes the dragon's behaviors by reflection. TeaVM only all
 Fix, and commit: made directly (edits_1204.py, EnderDragonPhase).
 Tested again in build: runs 51112396871 (1.20.3) and 51116913131 (1.20.4): five minutes in the End
 
-## B-060 | open | worlds
+## B-060 | fixed | worlds
 What happens: a data pack that is a folder can't be loaded. The world with it only opens in "safe mode".
 How to make it happen: import a world that has a folder in datapacks (test "every").
 Found in build: run 51116913131. Every version of ours before had it.
 Real cause: TeaVM's Files.find stops with an error at every folder, and its paths can't be gone through name by name (iterator() gave nothing), aren't equal to themselves, and get relative paths wrong.
 Fix, and commit: TFiles corrected, TDefaultPath written again.
-Tested again in build:
+Tested again in build: run 51154435853: a world with a data pack folder opens, its functions run
 
 ## B-061 | open | crash
 What happens: when something fails while a file is being closed, the first error gets lost and a different one shows up. Arrays.copyOfRange, String.isBlank and Collectors.joining also differ from Java.
@@ -492,10 +492,10 @@ Real cause: mistakes in TeaVM's library.
 Fix, and commit: TThrowable, TArrays, TString, TCollectors, Duration.toSeconds.
 Tested again in build:
 
-## B-062 | open | performance
+## B-062 | fixed | performance
 What happens: the world stands still for 30 to 70 seconds on the test machine when somebody enters the End or the Nether, or goes far away. Making a world waits just as long.
 How to make it happen: /execute in minecraft:the_end run tp @s 100 60 0 (test "ends").
 Found in build: run 51126519418, measured in run 51148860331
 Real cause: while one thread waits, it lets the others go first with Thread.yield. In TeaVM that only does something once every 100 ms, so every file and every hand-over between threads took 100 ms or more. Half of the time nobody worked.
 Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
-Tested again in build:
+Tested again in build: runs 51154391781 and 51154435853: 114 files take 0.6 s instead of 25 s; the End 21 s instead of 65 s, that is real work
