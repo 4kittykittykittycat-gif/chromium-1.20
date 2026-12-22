@@ -1,11 +1,11 @@
 package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.util.concurrent;
 
 import java.util.concurrent.TimeUnit;
+import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
 
 /**
  * java.util.concurrent.CountDownLatch for the single-threaded browser runtime.
- * Counting works normally; awaiting a non-zero latch would deadlock (no other
- * thread can count it down) and throws instead.
+ * Waiting lets the other cooperative threads run.
  */
 public class TCountDownLatch {
 
@@ -19,13 +19,20 @@ public class TCountDownLatch {
 	}
 
 	public void await() throws InterruptedException {
-		if (count > 0) {
-			throw new IllegalStateException("CountDownLatch.await() with count > 0 would deadlock in the browser runtime");
+		for (int round = 0; count > 0; round++) {
+			Waiting.pause(round);
 		}
 	}
 
 	public boolean await(long timeout, TimeUnit unit) throws InterruptedException {
-		return count == 0;
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		for (int round = 0; count > 0; round++) {
+			if (System.currentTimeMillis() >= end) {
+				return false;
+			}
+			Waiting.pause(round);
+		}
+		return true;
 	}
 
 	public void countDown() {

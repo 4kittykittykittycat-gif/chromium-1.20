@@ -74,26 +74,34 @@ Real cause: the keyboard, mouse and window listeners were never attached. In 26.
 Fix, and commit: attached when the game creates its window (GLFW.glfwCreateWindow).
 Tested again in build: link 16, the game stays up and reaches the welcome screen (picture checked).
 
-## B-010 | open | cosmetic
+## B-010 | fixed | cosmetic
 What happens: the main menu warned about a "32-bit system", and that check asked Mojang's own Realms server (Chrome refused it).
 How to make it happen: open the page.
 Found in build: link 17
 Real cause: the game looks for "64" in Java settings a browser doesn't have.
 Fix, and commit: the browser counts as 64-bit. Mojang's Realms client never asks anything. The page refuses any outside address for the game's Java code, and tests fail if an address that isn't ours is asked for.
-Tested again in build:
+Tested again in build: link 19, no outside address asked for.
 
-## B-011 | open | crash
+## B-011 | fixed | crash
 What happens: a new world never opens.
 How to make it happen: Singleplayer, Create New World.
 Found in build: link 18
 Real cause: the world's server makes encryption keys to check Mojang accounts. A browser has none, and this game never needs them.
 Fix, and commit: skipped.
-Tested again in build:
+Tested again in build: link 19, startup gets past it.
 
-## B-012 | open | freeze
+## B-012 | fixed | freeze
 What happens: the game hangs on a dirt screen when a world's server crashes while it starts.
 How to make it happen: B-011.
 Found in build: link 18
 Real cause: the game waits for the server's progress without looking whether it is still alive. Also in the original.
 Fix, and commit: it looks for a crash while it waits, and the game's loop ends after a crash is shown.
+Tested again in build: link 19, a crash while starting shows the crash screen.
+
+## B-013 | open | crash
+What happens: "CompletableFuture observed before completion" while a new world is made.
+How to make it happen: Singleplayer, Create New World.
+Found in build: link 19
+Real cause: our stand-ins for Java's waiting classes refused to wait. The world's server waits for its chunk workers.
+Fix, and commit: they give the page's thread back and look again. Same mistake fixed in futures, tasks, latches, queues and semaphores. 8 checks in tests/java/WaitingCheck.java pass outside the browser.
 Tested again in build:

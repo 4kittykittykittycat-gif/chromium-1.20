@@ -1,11 +1,11 @@
 package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.util.concurrent;
 
+import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
+
 /**
  * java.util.concurrent.Semaphore — absent from teavm-classlib 0.13.
  * Functional single-thread implementation backed by an int permit counter.
- * The browser runtime is cooperatively single-threaded, so acquire() can never
- * block on another thread; it decrements the counter and proceeds. Callers use
- * semaphores here for permit accounting, not for cross-thread blocking.
+ * Waiting lets the other cooperative threads run.
  */
 public class TSemaphore {
 
@@ -27,7 +27,9 @@ public class TSemaphore {
 		if (permitsToAcquire < 0) {
 			throw new IllegalArgumentException();
 		}
-		// single-threaded: nothing else can release, so just take the permits
+		for (int round = 0; permits < permitsToAcquire; round++) {
+			Waiting.pause(round);
+		}
 		permits -= permitsToAcquire;
 	}
 
@@ -38,6 +40,9 @@ public class TSemaphore {
 	public void acquireUninterruptibly(int permitsToAcquire) {
 		if (permitsToAcquire < 0) {
 			throw new IllegalArgumentException();
+		}
+		for (int round = 0; permits < permitsToAcquire; round++) {
+			Waiting.pauseQuietly(round);
 		}
 		permits -= permitsToAcquire;
 	}

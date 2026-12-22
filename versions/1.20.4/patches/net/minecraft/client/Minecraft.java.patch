@@ -4,23 +4,25 @@
  	private void onGameLoadFinished(@Nullable Minecraft.GameLoadCookie v0) {
 +		net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();
  		Runnable v1 = this.buildInitialScreens(v0);
-@@ -798,2 +799,4 @@
- 			}
-+		} catch (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.Stopped var7) {
-+			LOGGER.error("The game has stopped after a crash");
- 		} catch (ReportedException var5) {
-@@ -850,2 +853,6 @@
+@@ -850,2 +851,6 @@
  	private static boolean checkIs64Bit() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return true; // the warning and what comes with it is about old Windows
 +		}
 +
  		String[] v0 = new String[]{"sun.arch.data.model", "com.ibm.vm.bitmode", "os.arch"};
-@@ -885,2 +892,3 @@
+@@ -885,2 +890,3 @@
  			crash(this, this.gameDirectory, this.delayedCrash.get());
 +			throw new net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.Stopped(); // crash() ends the program on a computer, here the page shows it
  		}
-@@ -894,3 +902,20 @@
+@@ -889,2 +895,6 @@
+ 	public void emergencySaveAndCrash(CrashReport v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.Stopped.in(v0.getException())) {
++			return; // already shown
++		}
++
+ 		CrashReport v1 = this.fillReport(v0);
+@@ -894,3 +904,20 @@
  
 +	/** Called while the page itself is failing, so it must not throw. */
 +	public static void webStop() {
@@ -41,7 +43,7 @@
 +		}
 +
  		File v3 = new File(v1, "crash-reports");
-@@ -1219,6 +1244,5 @@
+@@ -1219,6 +1246,5 @@
  		this.window.updateDisplay();
 +		eaglercraftonline.EaglercraftOnline.frame();
  		int v10 = this.getFramerateLimit();
@@ -50,28 +52,28 @@
 -		}
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v10 < 260 ? v10 : 0;
  
-@@ -1231,3 +1255,4 @@
+@@ -1231,3 +1257,4 @@
  			&& (this.screen != null && this.screen.isPauseScreen() || this.overlay != null && this.overlay.isPauseScreen())
 -			&& !this.singleplayerServer.isPublished();
 +			&& !this.singleplayerServer.isPublished()
 +			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests
  		if (this.pause != v11) {
-@@ -1767,2 +1792,3 @@
+@@ -1767,2 +1794,3 @@
  		this.clientTickCount++;
 +		eaglercraftonline.EaglercraftOnline.tick();
  		if (this.level != null && !this.pause) {
-@@ -2052,2 +2078,3 @@
+@@ -2052,2 +2080,3 @@
  		while (this.progressListener.get() == null) {
 +			this.handleDelayedCrash();
  			Thread.yield();
-@@ -2213,2 +2240,6 @@
+@@ -2213,2 +2242,6 @@
  	public boolean allowsTelemetry() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return false;
 +		}
 +
  		return SharedConstants.IS_RUNNING_IN_IDE ? false : this.userProperties().flag(UserFlag.TELEMETRY_ENABLED);
-@@ -2450,3 +2481,3 @@
+@@ -2450,3 +2483,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);

@@ -4,6 +4,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
 
 /**
  * java.util.concurrent.FutureTask — synchronous implementation for the
@@ -84,12 +85,11 @@ public class TFutureTask<V> implements TRunnableFuture<V> {
 
 	@Override
 	public V get() throws InterruptedException, ExecutionException {
+		for (int round = 0; !done; round++) {
+			Waiting.pause(round);
+		}
 		if (cancelled) {
 			throw new CancellationException();
-		}
-		if (!done) {
-			// no other thread exists that could complete this task later
-			throw new IllegalStateException("FutureTask.get() before run() would deadlock in the browser runtime");
 		}
 		if (exception != null) {
 			throw new ExecutionException(exception);
@@ -99,8 +99,12 @@ public class TFutureTask<V> implements TRunnableFuture<V> {
 
 	@Override
 	public V get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TTimeoutException {
-		if (!done) {
-			throw new TTimeoutException();
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		for (int round = 0; !done; round++) {
+			if (System.currentTimeMillis() >= end) {
+				throw new TTimeoutException();
+			}
+			Waiting.pause(round);
 		}
 		return get();
 	}

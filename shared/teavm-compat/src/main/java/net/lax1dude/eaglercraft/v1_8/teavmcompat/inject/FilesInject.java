@@ -47,7 +47,7 @@ public final class FilesInject {
 	}
 
 	public static SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException {
-		throw new IOException("Files.newByteChannel is unsupported in the browser runtime: " + path);
+		return java.nio.channels.FileChannel.open(path, options);
 	}
 
 	public static Path setLastModifiedTime(Path path, FileTime time) throws IOException {

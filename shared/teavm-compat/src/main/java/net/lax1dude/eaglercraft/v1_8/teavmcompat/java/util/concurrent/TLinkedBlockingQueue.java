@@ -6,13 +6,12 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
+import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
 
 /**
  * java.util.concurrent.LinkedBlockingQueue — ArrayDeque-backed for the
  * single-threaded browser runtime. Non-blocking operations behave normally;
- * take() on an empty queue would deadlock (nothing can offer concurrently)
- * and throws UnsupportedOperationException instead, and timed poll() returns
- * immediately.
+ * Waiting lets the other cooperative threads run.
  */
 public class TLinkedBlockingQueue<E> extends AbstractQueue<E> implements BlockingQueue<E> {
 
@@ -46,13 +45,20 @@ public class TLinkedBlockingQueue<E> extends AbstractQueue<E> implements Blockin
 
 	@Override
 	public boolean offer(E e, long timeout, TimeUnit unit) throws InterruptedException {
-		return offer(e);
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		for (int round = 0; !offer(e); round++) {
+			if (System.currentTimeMillis() >= end) {
+				return false;
+			}
+			Waiting.pause(round);
+		}
+		return true;
 	}
 
 	@Override
 	public void put(E e) throws InterruptedException {
-		if (!offer(e)) {
-			throw new IllegalStateException("Queue full");
+		for (int round = 0; !offer(e); round++) {
+			Waiting.pause(round);
 		}
 	}
 
@@ -63,16 +69,22 @@ public class TLinkedBlockingQueue<E> extends AbstractQueue<E> implements Blockin
 
 	@Override
 	public E poll(long timeout, TimeUnit unit) throws InterruptedException {
-		return poll();
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		E value;
+		for (int round = 0; (value = deque.poll()) == null; round++) {
+			if (System.currentTimeMillis() >= end) {
+				return null;
+			}
+			Waiting.pause(round);
+		}
+		return value;
 	}
 
 	@Override
 	public E take() throws InterruptedException {
-		E value = deque.poll();
-		if (value == null) {
-			// blocking take() cannot be satisfied: no other thread can offer
-			throw new UnsupportedOperationException(
-					"LinkedBlockingQueue.take() on an empty queue would deadlock in the browser runtime");
+		E value;
+		for (int round = 0; (value = deque.poll()) == null; round++) {
+			Waiting.pause(round);
 		}
 		return value;
 	}

@@ -12,6 +12,7 @@ import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
 
 /**
  * java.util.concurrent.CompletableFuture — synchronous promise for the
@@ -21,10 +22,7 @@ import java.util.function.Supplier;
  * executor.execute() (which is also inline for this module's executors, but
  * respects game-provided executors such as MC's TracingExecutor wrappers).
  *
- * <p>get()/join() on an incomplete future throws IllegalStateException rather
- * than deadlocking — with inline executors every async chain is complete by
- * the time it is observed, so hitting that path indicates a real porting bug
- * we want loudly reported.</p>
+ * <p>get() and join() wait and let the other cooperative threads run.</p>
  */
 public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
@@ -247,7 +245,9 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	@Override
 	public T get() throws InterruptedException, ExecutionException {
-		checkDone();
+		for (int round = 0; !done; round++) {
+			Waiting.pause(round);
+		}
 		if (exception != null) {
 			if (exception instanceof CancellationException) {
 				throw (CancellationException) exception;
@@ -259,14 +259,24 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	@Override
 	public T get(long timeout, TimeUnit unit) throws InterruptedException, ExecutionException, TTimeoutException {
-		if (!done) {
-			throw new TTimeoutException();
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		for (int round = 0; !done; round++) {
+			if (System.currentTimeMillis() >= end) {
+				throw new TTimeoutException();
+			}
+			Waiting.pause(round);
 		}
 		return get();
 	}
 
 	public T join() {
-		checkDone();
+		for (int round = 0; !done; round++) {
+			Waiting.pauseQuietly(round);
+		}
+		return finished();
+	}
+
+	private T finished() {
 		if (exception != null) {
 			if (exception instanceof CancellationException) {
 				throw (CancellationException) exception;
@@ -283,7 +293,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 		if (!done) {
 			return valueIfAbsent;
 		}
-		return join();
+		return finished();
 	}
 
 	public T resultNow() {
@@ -298,14 +308,6 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 			throw new IllegalStateException("Task did not complete with an exception");
 		}
 		return exception;
-	}
-
-	private void checkDone() {
-		if (!done) {
-			// no other thread exists that could complete this future later
-			throw new IllegalStateException(
-					"CompletableFuture observed before completion; this would deadlock in the browser runtime");
-		}
 	}
 
 	// ------------------------------------------------------------------ dependents

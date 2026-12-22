@@ -49,5 +49,15 @@ public final class EaglerHosted {
 		public Stopped() {
 			super("The game has stopped");
 		}
+
+		/** True if this error only passes on that the game has stopped. Screens wrap errors in their own. */
+		public static boolean in(Throwable t) {
+			for (int i = 0; t != null && i < 20; i++, t = t.getCause()) {
+				if (t instanceof Stopped) {
+					return true;
+				}
+			}
+			return false;
+		}
 	}
 }
