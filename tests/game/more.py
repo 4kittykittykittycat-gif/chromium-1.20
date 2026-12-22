@@ -436,7 +436,7 @@ def t_packs(g):
         rows = [w["text"] for w in s["widgets"] if w["text"]]
         fine = name in ("pink.zip", "broken-inside.zip")
         check(f"packs: {name} is " + ("in the list" if fine else "refused"), any(name in r for r in rows) == fine and s["screen"] == "PackSelectionScreen", rows[:8])
-    for name in ("pink.zip", "broken-inside.zip"):
+    for name in ("broken-inside.zip", "pink.zip"):  # after a pack that breaks the shaders, Minecraft turns all of them off
         if g.state()["screen"] != "PackSelectionScreen":
             packs()
         s = g.state()
@@ -461,6 +461,9 @@ def t_packs(g):
     ask(g, '/tellraw @s {"text":"Letters from a ttf font: AaBbGgQq 123","font":"minecraft:test"}')
     g.pg.wait_for_timeout(2000)
     g.shot("world-with-pack")
+    from PIL import Image
+    r, gr, b = Image.open(io.BytesIO(g.pg.screenshot())).convert("RGB").getpixel((P.W // 2 + 60, P.H // 2 + 70))
+    check("packs: the pack's stone is pink", r > gr * 1.3 and b > gr * 1.1, (r, gr, b))
     P.leave(g)
     # packs that are on stay on, and the game starts with them
     g.reload()

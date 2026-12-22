@@ -263,12 +263,12 @@ Real cause: Wisp opens every connection at once and closes it when nobody is the
 Fix, and commit: when nothing at all was heard, the screen says that nothing answered and what to check.
 Tested again in build: link 36
 
-## B-034 | open | visual
+## B-034 | fixed | visual
 What happens: "Player Skin" and "Java Skin" are drawn over each other in Edit Profile.
 Found in build: link 34
 Real cause: the label was centered.
 Fix, and commit: left, like in the guide.
-Tested again in build:
+Tested again in build: run 51088038810: picture of Edit Profile is right
 
 ## B-035 | fixed | performance
 What happens: making a world got slower after the faster scheduler, 475 s.
@@ -278,13 +278,13 @@ Real cause: before the first chunk, Minecraft looks into 4,096 chunk places for 
 Fix, and commit: worlds made here are marked, and skip that search. Waiting threads look less often as long as others work.
 Tested again in build: link 37: 65 to 112 s on the test machine
 
-## B-036 | open | performance
+## B-036 | fixed | performance
 What happens: opening Resource Packs for the first time and closing it loads all of the game's files again. Clicks do nothing meanwhile.
 How to make it happen: new profile, Options, Resource Packs, Done.
 Found in build: link 36
 Real cause: the list of packs goes from empty to "vanilla", which the game takes for a change.
 Fix, and commit: that step doesn't load anything. caa205b
-Tested again in build:
+Tested again in build: run 51088038810: Resource Packs closes at once, other buttons work right after
 
 ## B-037 | fixed | lost worlds
 What happens: the last block placed before Save and Quit was gone after a reload.
@@ -406,13 +406,13 @@ Real cause: saving goes on after the page has stopped, and the screen didn't say
 Fix, and commit: the screen says "Your world is being saved. Wait with reloading." and then "Your world is saved. You can reload now."
 Tested again in build: link 43: the screen says so, the block is there
 
-## B-052 | open | mouse
+## B-052 | fixed | mouse
 What happens: in a browser that can't hold the mouse, you can't look around and nothing says why (test M11).
 How to make it happen: a browser without requestPointerLock.
 Found in build: link 41
 Real cause: the message only existed for a refused lock.
 Fix, and commit: a line on the screen says so.
-Tested again in build:
+Tested again in build: run 51088038810: test M11 passes
 
 ## B-053 | open | lost worlds
 What happens: with a full disk, chunks that can't be saved are only mentioned in the log. The player sees nothing.
@@ -420,4 +420,12 @@ How to make it happen: fill the browser's storage while playing (test "storage")
 Found in build: link 43
 Real cause: the message was only shown when a whole file failed to close, not for a single chunk.
 Fix, and commit: also for a chunk (edits_1204.py, IOWorker).
+Tested again in build:
+
+## B-054 | open | lost worlds
+What happens: with blocked storage (some private windows) the warning before playing didn't show when there was no world yet.
+How to make it happen: block IndexedDB, click Singleplayer (test "storage").
+Found in build: run 51088038810
+Real cause: without worlds the list goes on to the screen for a new one at once, before the warning.
+Fix, and commit: the warning waits half a second and shows on either screen.
 Tested again in build:
