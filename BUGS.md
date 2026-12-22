@@ -130,13 +130,13 @@ Real cause: measured in link 32, 172 s for a world. A third went into searching 
 Fix, and commit: a stronghold's exact place is only searched when a player comes near it. Threads take turns through messages: 5,000 turns in 46 ms instead of 20 s.
 Tested again in build: link 37: 65 to 112 s instead of 5 minutes
 
-## B-017 | open | data loss
+## B-017 | fixed | data loss
 What happens: nothing seen yet. Found by comparing TeaVM's basic types with real Java after B-015.
 How to make it happen: tests/java/CollectionsCheck.java, 4,000 random runs per type.
 Found in build: link 21 and all before
 Real cause: BitSet lost or changed bits when written out (light data and saves use that). PriorityQueue lost its order after a removal from the middle. TreeMap deleted past the end of a part, and several of its functions only returned null. ArrayList and LinkedList iterators went wrong after adding or removing.
 Fix, and commit: corrected copies in wasm-toolchain/teavm-eagler-patch/fixes. Before: up to 3,964 of 4,000 runs wrong. After: 0 for all ten types.
-Tested again in build:
+Tested again in build: links 36 to 42: worlds, inventories and commands work with the corrected classes
 
 ## B-018 | fixed | keyboard
 What happens: Ctrl+A, Ctrl+C and Ctrl+V do nothing when a frame takes long.
@@ -178,13 +178,13 @@ Real cause: the game sends everything printed to the log, and in the world's thr
 Fix, and commit: the thread's log keeps the real output from before the game replaces it.
 Tested again in build: link 30. The world opens, 21 fps without a graphics card, and opens again after a reload.
 
-## B-023 | open | visual
+## B-023 | fixed | visual
 What happens: armor, dropped items, cracks in blocks and some mobs are not drawn. The console says "Vertex shader input type does not match".
 How to make it happen: enter any world.
 Found in build: link 22 and 27
 Real cause: nine of Mojang's shaders take whole numbers as if they were decimals. Desktop drivers don't mind, WebGL draws nothing.
 Fix, and commit: ShaderES corrects the input type for all shaders.
-Tested again in build:
+Tested again in build: link 42: armor, frames, items, cracks and shine seen on pictures
 
 ## B-024 | fixed | lost worlds
 What happens: the autosave only reached memory. Closing the tab without "Save and Quit" would have lost everything since the world was opened.
@@ -390,13 +390,13 @@ Real cause: the world asks every 15 seconds if the player is still there. The an
 Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
 Tested again in build: link 41: 100 s in the background
 
-## B-050 | open | crash
+## B-050 | fixed | crash
 What happens: the optimized build crashes with "dereferencing a null pointer" while a command is typed.
 How to make it happen: FULL build, wait until the browser has cleaned up memory once, type /give.
 Found in build: first FULL build (link 41)
 Real cause: a cleaned up weak reference reaches the game through a function that only JavaScript calls. TeaVM's optimizer thinks the queue is always empty and removes the code that handles it.
 Fix, and commit: worker-bootstrap.js never puts anything in that queue. Same for every version, also for 1.20.5 and later.
-Tested again in build:
+Tested again in build: link 42: 20 minutes of commands in the optimized build
 
 ## B-051 | open | lost worlds
 What happens: after "The browser stopped the game's graphics", reloading at once loses the last blocks.
