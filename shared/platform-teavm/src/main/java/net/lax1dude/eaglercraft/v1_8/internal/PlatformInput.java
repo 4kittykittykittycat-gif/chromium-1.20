@@ -1923,6 +1923,7 @@ public class PlatformInput {
 				// behavior by exposing this edge to the game loop, which opens the
 				// pause screen instead of requiring a second Escape press.
 				unexpectedPointerLockLoss = true;
+				lastEscapeHandled = PlatformRuntime.steadyTimeMillis(); // some browsers also send the key
 			}
 			pointerLockFlag = false;
 		}

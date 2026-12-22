@@ -44,7 +44,33 @@ class Game:
         self.pg.set_default_timeout(120000)
         self.pg.on("console", lambda m: (LOG.write(m.text[:3000] + "\n"), LOG.flush()))
         self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
+        self.mx, self.my = 0, 0
         self.pg.goto("http://127.0.0.1:8123/index.html")
+
+    def move(self, x, y, steps=1):
+        self.pg.mouse.move(x, y, steps=steps)
+        self.mx, self.my = x, y
+
+    def cursor(self):
+        """The game's own cursor. In menus opened from a world the browser keeps the mouse locked and the game draws one."""
+        return self.pg.evaluate("""(() => { const c = document.getElementById('chromium_virtual_cursor');
+            if (!c || c.style.display === 'none') return null; const r = c.getBoundingClientRect(); return [r.left + 2, r.top + 1]; })()""")
+
+    def aim(self, x, y):
+        """Points at a place like a person would: by moving until the cursor is there."""
+        for _ in range(6):
+            c = self.cursor()
+            if c is None:
+                self.move(x, y)
+                return
+            if abs(c[0] - x) < 2 and abs(c[1] - y) < 2:
+                return
+            nx, ny = min(1278, max(1, self.mx + x - c[0])), min(718, max(1, self.my + y - c[1]))
+            if (nx, ny) == (self.mx, self.my):
+                break
+            self.move(nx, ny)
+            self.pg.wait_for_timeout(60)
+        raise LookupError(f"can't reach {x:.0f},{y:.0f} with the game's cursor at {self.cursor()}")
 
     def reload(self):
         LOG.write("==== page closed and opened again\n")
@@ -95,7 +121,7 @@ class Game:
         s = self.state()
         w = self.find(s, text, kind)
         x, y = self.point(s, w["x"] + w["w"] / 2, w["y"] + w["h"] / 2)
-        self.pg.mouse.move(x, y)
+        self.aim(x, y)
         self.pg.wait_for_timeout(120)
         for _ in range(2 if double else 1):
             self.pg.mouse.down()
@@ -180,7 +206,7 @@ def new_world(g, name, creative=True):
         g.click("Game Mode")
         g.click("Game Mode")
     s = g.state()
-    check("world name typed", g.find(s, name, "EditBox"), name)
+    check("world name typed", any(w["text"] == name for w in s["widgets"] if "EditBox" in w["type"]), name)
     start = time.time()
     g.click("Create New World", "Button")
     p = Profile(g, "making a world")
@@ -214,6 +240,8 @@ def enter(g, wait=600):
 
 
 def leave(g):
+    # back to the middle, so the game's cursor can reach everything
+    g.move(640, 360, steps=4)
     g.key("Escape")
     s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
     g.shot("pause")
@@ -249,10 +277,10 @@ def t_world(g):
     g.key("w", 1500)
     b = g.state()["world"]
     check("walking moves the player", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
-    g.pg.mouse.move(700, 500, steps=12)
+    g.move(g.mx + 100, g.my + 60, steps=12)
     c = g.state()["world"]
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
-    g.command("/tp @s ~ ~ ~ 0 75")
+    g.command("/tp @s ~ ~ ~ 0 50")
     g.command("/give @s stone 64")
     g.pg.wait_for_timeout(1500)
     s = g.state()
@@ -288,7 +316,8 @@ def t_world(g):
     g.screen("SelectWorldScreen", 120)
     g.pg.wait_for_timeout(1500)
     g.shot("list")
-    g.click("Test one", double=True)
+    g.click("Test one")
+    g.click("Play Selected World")
     enter(g)
     g.pg.wait_for_timeout(4000)
     s = g.state()["world"]
@@ -306,7 +335,9 @@ def add_server(g, name, address):
     s = g.state()
     boxes = [w for w in s["widgets"] if "EditBox" in w["type"]]
     for box, text in zip(boxes, (name, address)):
-        g.pg.mouse.click(*g.point(s, box["x"] + 20, box["y"] + 10))
+        g.aim(*g.point(s, box["x"] + 20, box["y"] + 10))
+        g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+        g.pg.wait_for_timeout(200)
         g.pg.keyboard.press("Control+a")
         g.pg.keyboard.type(text, delay=20)
     g.shot("add")
@@ -344,7 +375,8 @@ def t_server(g):
     if not check("server is in the list", row, [w["text"] for w in s["widgets"]]):
         return
     for turn in range(2):
-        g.click("Test server", double=True)
+        g.click("Test server")
+        g.click("Join Server")
         enter(g, 180)
         g.pg.wait_for_timeout(6000)
         s = g.state()
@@ -367,13 +399,15 @@ def t_server(g):
             server_do(f"execute at {name} run summon pig ~2 ~ ~")
             g.pg.wait_for_timeout(1500)
             g.shot("pig")
+        g.move(640, 360, steps=4)
         g.key("Escape")
         g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
         g.click("Disconnect")
         g.screen("JoinMultiplayerScreen", 60)
         check(f"left the server ({turn + 1})", server_log("left the game"))
     name = g.name_in_log()
-    g.click("Test server", double=True)
+    g.click("Test server")
+    g.click("Join Server")
     enter(g, 180)
     server_do(f"kick {name} Test kick")
     s = g.until("kicked", lambda s: "Disconnected" in s["screen"], 30)
@@ -381,7 +415,7 @@ def t_server(g):
     check("a kick shows its reason", True, s["title"])
 
 
-TESTS = {"menu": t_menu, "world": t_world, "server": t_server}
+TESTS = {"menu": t_menu, "server": t_server, "world": t_world}
 
 
 def watchdog():

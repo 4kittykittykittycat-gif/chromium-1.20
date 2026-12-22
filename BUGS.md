@@ -106,21 +106,21 @@ Real cause: our stand-ins for Java's waiting classes refused to wait. The world'
 Fix, and commit: they give the page's thread back and look again. Same mistake fixed in futures, tasks, latches, queues and semaphores. 8 checks in tests/java/WaitingCheck.java pass outside the browser.
 Tested again in build: link 21, the world is made and the player joins.
 
-## B-014 | open | data loss
+## B-014 | fixed | data loss
 What happens: "Chunk header is truncated", chunks that were never saved are read as damaged.
 How to make it happen: make a new world.
 Found in build: link 21
 Real cause: TeaVM gives out direct memory without clearing it, Java promises zeros. A new region file's table of contents was full of rubbish.
 Fix, and commit: the memory is cleared (wasm-toolchain/teavm-eagler-patch/fixes), and region files use ordinary memory.
-Tested again in build:
+Tested again in build: link 22, no damaged chunks in a new world.
 
-## B-015 | open | crash
+## B-015 | fixed | crash
 What happens: crash in ParticleEngine.tickParticle soon after joining a world.
 How to make it happen: open a world with particles.
 Found in build: link 21
 Real cause: a bug in TeaVM's ArrayDeque. Removing an item while going through the list skipped the next ones and then read empty places. The game uses that list in many places.
 Fix, and commit: corrected copy of the class. Compared with real Java in 20,000 random runs: 3,092 wrong before, 0 after.
-Tested again in build:
+Tested again in build: link 22, the world stays open and can be played.
 
 ## B-016 | open | performance
 What happens: making a world takes about 5 minutes on the test machine (4 slow cores without graphics card).
@@ -136,4 +136,20 @@ How to make it happen: tests/java/CollectionsCheck.java, 4,000 random runs per t
 Found in build: link 21 and all before
 Real cause: BitSet lost or changed bits when written out (light data and saves use that). PriorityQueue lost its order after a removal from the middle. TreeMap deleted past the end of a part, and several of its functions only returned null. ArrayList and LinkedList iterators went wrong after adding or removing.
 Fix, and commit: corrected copies in wasm-toolchain/teavm-eagler-patch/fixes. Before: up to 3,964 of 4,000 runs wrong. After: 0 for all ten types.
+Tested again in build:
+
+## B-018 | open | keyboard
+What happens: Ctrl+A, Ctrl+C and Ctrl+V do nothing when a frame takes long.
+How to make it happen: press Ctrl+A quickly while the game is slow.
+Found in build: link 22
+Real cause: the game asks whether Ctrl is held while it handles the A. It got the state at the end of the frame, when Ctrl was already up again.
+Fix, and commit: the game now sees keys as held in the order they were pressed. Leaving the window also lets go of every key and button.
+Tested again in build:
+
+## B-019 | open | mouse
+What happens: Escape can't close a menu in a window when Chrome keeps the key for itself.
+How to make it happen: not seen, found by reading the code. The part that passes Escape on was not connected in 1.20.4.
+Found in build: link 22
+Real cause: nobody listened to PlatformInput's Escape handler.
+Fix, and commit: GLFW passes it on as a normal Escape key.
 Tested again in build:

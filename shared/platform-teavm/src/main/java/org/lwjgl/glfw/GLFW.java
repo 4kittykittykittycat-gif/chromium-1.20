@@ -133,11 +133,54 @@ public final class GLFW {
 	/** Runs once per frame after input, for work that has to happen on the game's thread. */
 	public static Runnable eaglerFrame;
 
+	/** Keys and buttons as the game has been told so far. Asking the page instead gave the state after the whole frame. */
+	private static final java.util.BitSet held = new java.util.BitSet(512);
+	private static final java.util.BitSet heldButtons = new java.util.BitSet(8);
+	private static int escapes;
+	private static int escapeMods;
+
+	static {
+		// Escape arrives apart from the other keys: Chrome often takes it for itself to free the mouse.
+		PlatformInput.setTrustedEscapeHandler(mods -> {
+			escapes++;
+			escapeMods = mods;
+		});
+	}
+
+	/** Leaving the window lets go of everything, like real GLFW, so nothing stays pressed. */
+	private static void releaseAll() {
+		for (int key = held.nextSetBit(0); key >= 0; key = held.nextSetBit(key + 1)) {
+			held.clear(key);
+			if (keyCallback != null) {
+				keyCallback.invoke(EAGLER_WINDOW_HANDLE, key, 0, 0, 0);
+			}
+		}
+		for (int b = heldButtons.nextSetBit(0); b >= 0; b = heldButtons.nextSetBit(b + 1)) {
+			heldButtons.clear(b);
+			if (mouseButtonCallback != null) {
+				mouseButtonCallback.invoke(EAGLER_WINDOW_HANDLE, b, 0, 0);
+			}
+		}
+	}
+
 	public static void glfwPollEvents() {
+		while (escapes > 0) {
+			escapes--;
+			if (keyCallback != null) {
+				keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 1, escapeMods);
+				keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 0, escapeMods);
+			}
+		}
 		while (PlatformInput.keyboardNext()) {
 			boolean pressed = PlatformInput.keyboardGetEventKeyState();
 			int key = PlatformInput.keyboardGetEventHostKey();
 			int mods = PlatformInput.keyboardGetEventHostMods();
+			if (key == 256) {
+				continue; // see above
+			}
+			if (key > 0) {
+				held.set(key, pressed);
+			}
 			if (key != 0 && keyCallback != null) {
 				keyCallback.invoke(EAGLER_WINDOW_HANDLE, key, PlatformInput.keyboardGetEventHostScancode(),
 						pressed ? PlatformInput.keyboardIsRepeatEvent() ? 2 : 1 : 0, mods);
@@ -156,6 +199,7 @@ public final class GLFW {
 				move(PlatformInput.mouseGetEventX(), PlatformInput.getWindowHeight() - PlatformInput.mouseGetEventY());
 			}
 			if (button >= 0) {
+				heldButtons.set(button, PlatformInput.mouseGetEventButtonState());
 				if (mouseButtonCallback != null) {
 					mouseButtonCallback.invoke(EAGLER_WINDOW_HANDLE, button, PlatformInput.mouseGetEventButtonState() ? 1 : 0,
 							PlatformInput.mouseGetEventHostMods());
@@ -167,6 +211,9 @@ public final class GLFW {
 					scrollCallback.invoke(EAGLER_WINDOW_HANDLE, x, y);
 				}
 			}
+		}
+		if (!PlatformInput.getWindowFocused()) {
+			releaseAll();
 		}
 		int dx = PlatformInput.mouseGetDX();
 		int dy = PlatformInput.mouseGetDY();
@@ -322,11 +369,7 @@ public final class GLFW {
 	// ==== input queries ====
 
 	public static int glfwGetKey(final long window, final int key) {
-		// Poll the same held-key state used by the hosted event pump. Minecraft also
-		// polls modifiers directly, so delivering key callbacks alone is insufficient.
-		int eaglerKey = KeyboardConstants.getEaglerKeyFromGLFW(key);
-		return eaglerKey != KeyboardConstants.KEY_NONE && PlatformInput.keyboardIsKeyDown(eaglerKey)
-				? 1 : 0; // GLFW_PRESS / GLFW_RELEASE
+		return key > 0 && held.get(key) ? 1 : 0; // GLFW_PRESS / GLFW_RELEASE
 	}
 
 	public static String glfwGetKeyName(final int key, final int scancode) {
