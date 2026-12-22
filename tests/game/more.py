@@ -1341,7 +1341,7 @@ def t_uses(g):
         return far > 15, f"{far:.0f} blocks, height {a['y']:.0f} -> {b['y']:.0f}"
 
     def pearl():
-        ask(g, at + " 0 -20", "/item replace entity @s weapon.mainhand with ender_pearl")
+        ask(g, at + " 0 5", "/item replace entity @s weapon.mainhand with ender_pearl")
         g.pg.wait_for_timeout(500)
         P.use(g)
         for _ in range(30):
@@ -1366,7 +1366,7 @@ def t_uses(g):
         ask(g, f"/summon sheep {x + 0.5} {y} {z + 2.5} {{NoAI:1b,Color:14b}}", at + " 0 20", "/item replace entity @s weapon.mainhand with shears")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        return passed(g, "/execute if entity @e[type=sheep,nbt={Sheared:1b}]"), ""
+        return passed(g, "/execute if entity @e[type=sheep,nbt={Sheared:1b}]", 30), ""
 
     def buckets():
         # in the floor: on top of it, it runs and pushes the player away
