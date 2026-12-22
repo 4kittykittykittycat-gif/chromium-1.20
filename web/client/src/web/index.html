@@ -131,7 +131,10 @@ window.eaglercraftXOpts = {
 			module = r.headers.get("content-type") === "application/wasm" ? await WebAssembly.compileStreaming(r, options)
 				: await WebAssembly.compile(await r.arrayBuffer(), options);
 		} catch (e) {
-			throw e instanceof WebAssembly.CompileError ? new Error(tooOld + "\n\n" + e.message) : e;
+			if (!(e instanceof WebAssembly.CompileError)) { throw e; }
+			// An old browser and a mistake in our build both end up here, so only blame the browser when it is old.
+			var v = +(navigator.userAgent.match(/(?:Chrome|Firefox)\/(\d+)/) || [])[1] || 0, ff = /Firefox/.test(navigator.userAgent);
+			throw new Error((v >= (ff ? 131 : 137) ? "The browser refused the game file. This is a bug in the build." : tooOld) + "\n\n" + e.message);
 		}
 		window.__eaglerWasmModule = module;
 		var game = await window.__eaglerWasmGCInstantiate(module, { installImports: function () {} });
