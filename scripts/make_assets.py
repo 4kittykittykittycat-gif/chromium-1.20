@@ -6,7 +6,7 @@ Writes <output>/assets and <output>/sounds. Music and records are left out (430 
 Sounds are packed smaller with ffmpeg when it is there (107 MB are too much for one page).
 Results are Mojang's files: never commit or publish them.
 """
-import hashlib, json, os, shutil, subprocess, sys, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, threading, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -34,7 +34,7 @@ def smaller(f):
     t = cache / "sounds" / (f.name + ".ogg")
     if not t.exists():
         t.parent.mkdir(parents=True, exist_ok=True)
-        part = t.with_suffix(".part.ogg")
+        part = t.with_name(f"{f.name}.{threading.get_ident()}.part.ogg")
         r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(f), "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "0", str(part)],
                            capture_output=True, text=True)
         if r.returncode or not part.stat().st_size:
