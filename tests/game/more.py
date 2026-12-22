@@ -9,10 +9,12 @@ P = sys.modules["__main__"]
 def flat(g, size=9):
     """A clean stone floor under an open sky, so results don't depend on the seed. Returns where the player stands."""
     ask(g, "/gamemode creative", "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/time set noon", "/weather clear")
-    ask(g, "/tp @s ~ 150 ~ 0 0", f"/fill ~-{size} ~-1 ~-{size} ~{size} ~-1 ~{size} stone", wait=1500)
-    ask(g, "/tp @s ~ 150 ~ 0 0", wait=1500)
     w = world(g)
-    return int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
+    x, y, z = int(w["x"] // 1), 150, int(w["z"] // 1)
+    # by numbers, not by "~": on a slow machine the player is somewhere else when the world gets to it
+    ask(g, f"/fill {x - size} {y - 1} {z - size} {x + size} {y - 1} {z + size} stone", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0", wait=1500)
+    g.until("the player on the floor", lambda s: abs(s["world"]["y"] - y) < 0.1, 60)
+    return x, y, z
 
 
 def says(g, command, wait=1200):
@@ -181,10 +183,10 @@ def t_rules(g):
     check("rules: a shield stops an arrow", world(g)["health"] >= before, f"{before} -> {world(g)['health']}")
     ask(g, "/gamemode creative")
     # mobs move by themselves
-    ask(g, f"/summon chicken {x + 1} {y} {z - 4}", "/data get entity @e[type=chicken,limit=1] Pos")
+    ask(g, f"/summon chicken {x + 1} {y} {z - 4}", "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos")
     a = g.state()["chat"][0]
     g.pg.wait_for_timeout(15000)
-    b = says(g, "/data get entity @e[type=chicken,limit=1] Pos").split(" / ")[0]
+    b = says(g, "/data get entity @e[type=chicken,limit=1,sort=nearest] Pos").split(" / ")[0]
     check("rules: mobs walk around", a != b, f"{a[-60:]} -> {b[-60:]}")
     # 20 ticks a second, no more. On the slow test machine it can be less.
     ask(g, "/kill @e[type=!player]")
@@ -478,9 +480,9 @@ def t_storage(g):
     cdp = g.ctx.new_cdp_session(g.pg)
     use = cdp.send("Storage.getUsageAndQuota", {"origin": "http://127.0.0.1:8123"})
     print("storage in use:", int(use["usage"]) // 1024, "KB")
+    at = log_now()
     cdp.send("Storage.overrideQuotaForOrigin", {"origin": "http://127.0.0.1:8123", "quotaSize": int(use["usage"]) + 1000})
     ask(g, "/tp @s ~300 ~60 ~300", "/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 diamond_ore", wait=4000)
-    at = log_now()
     told = False
     for _ in range(100):
         g.pg.wait_for_timeout(1000)
@@ -505,7 +507,9 @@ def t_storage(g):
     g.pg = page
     page.goto(P.PAGE)
     s = g.until("the warning", lambda s: not s["overlay"] and ("Alert" in s["screen"] or s["screen"] == "TitleScreen" or "Username" in s["screen"]), 240)
-    g.pg.wait_for_timeout(1000)
+    g.click("Singleplayer")
+    s = g.until("the warning or the list", lambda s: s["screen"] not in ("", "TitleScreen"), 60)
+    g.pg.wait_for_timeout(1500)
     s = g.state()
     g.shot("blocked")
     check("blocked storage: a warning before playing", "Alert" in s["screen"], s["screen"] + " / " + s["title"])
@@ -725,3 +729,50 @@ def t_mousetwo(g):
 
 
 TESTS["mousetwo"] = t_mousetwo
+
+
+def t_boat(g):
+    """Only the boat: summoned and placed by hand, with everything the game knows about it."""
+    check = P.check
+    g.menu()
+    P.new_world(g, "Boat")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = flat(g, 14)
+    ask(g, f"/fill {x - 6} {y - 1} {z + 2} {x + 6} {y - 1} {z + 13} water", f"/fill {x - 7} {y - 2} {z + 1} {x + 7} {y - 2} {z + 14} stone")
+    g.pg.wait_for_timeout(2000)
+    for way in ("summoned", "placed", "camel"):
+        if way == "summoned":
+            ask(g, f"/summon boat {x + 0.5} {y} {z + 4.5}", "/ride @s mount @e[type=boat,limit=1,sort=nearest]")
+        elif way == "placed":
+            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 40", "/item replace entity @s weapon.mainhand with oak_boat")
+            g.until("a boat in the hand", lambda s: any("oak_boat" in i for i in s["world"]["items"]), 30)
+            g.pg.wait_for_timeout(500)
+            P.use(g)
+            g.pg.wait_for_timeout(2500)
+            ask(g, "/clear", wait=1500)
+            P.use(g)
+        else:
+            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z - 9.5} 0 0", f'/summon camel {x + 0.5} {y} {z - 9.5} {{Tame:1b,SaddleItem:{{id:"minecraft:saddle",Count:1b}}}}', "/ride @s mount @e[type=camel,limit=1,sort=nearest]")
+        try:
+            g.until("riding", lambda s: s["world"]["riding"] in ("boat", "camel"), 30)
+        except TimeoutError as e:
+            check(f"ride ({way})", False, e)
+            g.shot("not-riding-" + way)
+            continue
+        g.pg.wait_for_timeout(2000)
+        a = world(g)
+        g.pg.keyboard.down("w")
+        for _ in range(6):
+            g.pg.wait_for_timeout(500)
+            print(way, g.state()["world"].get("vehicle"), flush=True)
+        g.pg.keyboard.up("w")
+        b = world(g)
+        g.shot(way)
+        far = abs(a["x"] - b["x"]) + abs(a["z"] - b["z"])
+        check(f"ride ({way})", far > 1, f"{far:.1f} blocks")
+        g.key("Shift", 300)
+        g.pg.wait_for_timeout(1500)
+    P.leave(g)
+
+
+TESTS["boat"] = t_boat

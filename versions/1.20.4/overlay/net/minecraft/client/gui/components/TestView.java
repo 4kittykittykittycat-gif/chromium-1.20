@@ -144,6 +144,13 @@ public final class TestView {
 			text(b, mc.hitResult instanceof BlockHitResult h ? mc.level.getBlockState(h.getBlockPos()).toString() : "");
 			b.append(",\"riding\":");
 			text(b, mc.player.getVehicle() == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(mc.player.getVehicle().getType()).getPath());
+			net.minecraft.world.entity.Entity v = mc.player.getVehicle();
+			if (v != null) {
+				b.append(",\"vehicle\":");
+				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround() + " wall " + v.horizontalCollision
+					+ " water " + v.isInWater() + " keys " + mc.player.input.up + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
+					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.Boat boat ? " paddle " + boat.getPaddleState(0) : ""));
+			}
 			b.append(",\"sprinting\":").append(mc.player.isSprinting());
 			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
 			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());

@@ -333,7 +333,8 @@ def leave(g):
     g.key("Escape")
     s = g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
     g.shot("pause")
-    g.click("Save and Quit")
+    # on a server the button says Disconnect
+    g.click("Save and Quit" if any("Save and Quit" in w["text"] for w in s["widgets"]) else "Disconnect")
     g.menu()
 
 
