@@ -906,6 +906,14 @@ def t_rest(g):
     check("rest: almost no memory: the world is saved right away", g.state()["saves"] > n)
     g.pg.evaluate("window.__eoMemoryLimit = 0")
 
+    # closing the tab in a world: the browser asks first
+    asked = []
+    g.pg.once("dialog", lambda d: (asked.append(d.type), d.dismiss()))
+    g.pg.close(run_before_unload=True)
+    g.pg.wait_for_timeout(3000)
+    check("rest: leaving a world asks first, and staying works", asked == ["beforeunload"] and "world" in g.state(), asked)
+    play_on(g)
+
     # frames, standing still: is there a hitch every few seconds?
     g.pg.wait_for_timeout(5000)
     times = g.pg.evaluate("""() => new Promise(ok => { const t = []; let last = performance.now(), end = last + 40000;
