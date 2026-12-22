@@ -5,6 +5,10 @@ import net.lax1dude.eaglercraft.v1_8.minecraft.WebLink;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.TestView;
+import net.minecraft.client.gui.screens.AlertScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
@@ -14,12 +18,24 @@ public final class EaglercraftOnline {
 	private EaglercraftOnline() {
 	}
 
+	private static boolean warned;
+
+	@JSBody(script = "return window.__eoStorageWarning || '';")
+	private static native String storageWarning();
+
 	/** Every client tick. */
 	public static void tick() {
 		EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
 		ChromiumTag.tick(); // logo next to Chromium players' names
 		WorldPicture.tick();
 		Minecraft mc = Minecraft.getInstance();
+		if (!warned && mc.screen instanceof SelectWorldScreen list) {
+			warned = true;
+			String warning = storageWarning();
+			if (!warning.isEmpty()) {
+				mc.setScreen(new AlertScreen(() -> mc.setScreen(list), Component.literal("Your worlds may not be kept"), Component.literal(warning), CommonComponents.GUI_CONTINUE, true));
+			}
+		}
 		if (mc.level == null && mc.screen != null && !(mc.screen instanceof RegionsScreen)
 				&& "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTakeWantRegions", ""))) {
 			mc.setScreen(new RegionsScreen(mc.screen));

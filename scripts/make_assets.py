@@ -3,9 +3,10 @@
 
 Usage: python3 -I scripts/make_assets.py <version> <cache dir> <decompiled dir> <output dir>
 Writes <output>/assets and <output>/sounds. Music and records are left out (430 MB of the 660).
+Sounds are packed smaller with ffmpeg when it is there (107 MB are too much for one page).
 Results are Mojang's files: never commit or publish them.
 """
-import hashlib, json, shutil, sys, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -26,6 +27,26 @@ def wanted(name):
     return not name.startswith(("realms/textures/", "minecraft/resourcepacks/"))
 
 
+def smaller(f):
+    """The same sound with fewer bits, or the original when that isn't smaller."""
+    if not FFMPEG:
+        return f
+    t = cache / "sounds" / (f.name + ".ogg")
+    if not t.exists():
+        t.parent.mkdir(parents=True, exist_ok=True)
+        part = t.with_suffix(".part.ogg")
+        r = subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(f), "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "0", str(part)],
+                           capture_output=True, text=True)
+        if r.returncode or not part.stat().st_size:
+            print("sound kept as it is:", f.name, r.stderr.strip()[:200])
+            shutil.copyfile(f, part)
+        os.replace(part, t)
+    return t if t.stat().st_size < f.stat().st_size else f
+
+
+FFMPEG = shutil.which("ffmpeg")
+
+
 def get(item):
     name, o = item
     f = store / o["hash"]
@@ -37,7 +58,7 @@ def get(item):
         f.write_bytes(b)
     t = out / ("sounds" if name.endswith(".ogg") else "assets") / "assets" / name
     t.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(f, t)
+    shutil.copyfile(smaller(f) if name.endswith(".ogg") else f, t)
     return o["size"]
 
 
@@ -48,4 +69,4 @@ if extra.exists():
     shutil.copytree(extra, out / "assets", dirs_exist_ok=True)
 with ThreadPoolExecutor(16) as pool:
     sizes = list(pool.map(get, [i for i in objects.items() if wanted(i[0])]))
-print(len(sizes), "extra files,", round(sum(sizes) / 1e6, 1), "MB")
+print(len(sizes), "extra files,", round(sum(sizes) / 1e6, 1), "MB,", "sounds", round(sum(f.stat().st_size for f in (out / "sounds").rglob("*.ogg")) / 1e6, 1), "MB packed" if FFMPEG else "MB")

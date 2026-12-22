@@ -32,6 +32,8 @@ jobs:
         with:
           path: cache/dl
           key: dl-1.20.4-${{ hashFiles('scripts/prepare_game.py', 'versions/1.20.4/version.json') }}
+      - uses: actions/cache@v4
+        with: { path: cache/sounds, key: sounds-1.20.4-q0 }
       - run: |
           set -o pipefail
           python3 -I scripts/prepare_game.py 1.20.4 cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
@@ -48,7 +50,9 @@ jobs:
         if: failure()
         with: { name: link-errors, path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
       - name: Put the page together
-        run: scripts/package.sh
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          scripts/package.sh
       - name: Start it in Chrome
         env: { MESSAGE: "${{ github.event.head_commit.message }}" }
         timeout-minutes: 45

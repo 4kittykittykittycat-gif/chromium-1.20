@@ -136,6 +136,31 @@ window.eaglercraftXOpts = {
 <div><button id="stop_copy">Copy bug report</button> <button onclick="location.reload()">Reload the game</button></div></div>
 <script>
 "use strict";
+// Worlds need IndexedDB. Blocked: play from memory, and say so before a world is opened.
+async function storage() {
+	window.__eoStorageWarning = "";
+	try {
+		localStorage.setItem("eaglercraftonline.check", "1");
+		localStorage.removeItem("eaglercraftonline.check");
+		await new Promise(function (ok, no) {
+			var o = indexedDB.open("eaglercraftonline_check");
+			o.onsuccess = function () { o.result.close(); indexedDB.deleteDatabase("eaglercraftonline_check"); ok(); };
+			o.onerror = o.onblocked = function () { no(o.error); };
+			setTimeout(function () { no(new Error("no answer")); }, 5000);
+		});
+	} catch (e) {
+		console.warn("storage is blocked: " + (e && e.message));
+		window.eaglercraftXOpts.ramdiskMode = true;
+		window.__eoStorageWarning = "This browser doesn't let the game store anything. Your worlds and settings are gone when you close this tab.";
+		return;
+	}
+	try {
+		var s = await navigator.storage.estimate();
+		if (s.quota - s.usage < 300 * 1048576) {
+			window.__eoStorageWarning = "The browser only has " + Math.round((s.quota - s.usage) / 1048576) + " MB left for this game. This can be a private window, where worlds are gone when you close it, or a full disk.";
+		}
+	} catch (e) {}
+}
 (async function () {
 	var tooOld = "This game needs a newer browser. Use Chrome or Edge 137 or later, or Firefox 131 or later.";
 	try {
@@ -143,6 +168,7 @@ window.eaglercraftXOpts = {
 		if (!document.createElement("canvas").getContext("webgl2")) {
 			throw new Error("This browser has WebGL 2 turned off. Turn on graphics (hardware) acceleration in its settings.");
 		}
+		await storage();
 		__eaglerBoot(2, "Downloading the game");
 		var module;
 		try {
