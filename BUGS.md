@@ -358,13 +358,13 @@ Real cause: one Escape can arrive as a key and as a lost mouse lock, so everythi
 Fix, and commit: only a key after a lost lock (or the other way round) is the same press.
 Tested again in build: link 39
 
-## B-046 | open | visual
+## B-046 | fixed | visual
 What happens: fonts in .ttf files from resource packs show as the normal font.
 How to make it happen: a resource pack with a "ttf" font.
 Found in build: none, found by chat D by reading (B-601)
 Real cause: STBTruetype was empty.
 Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
-Tested again in build:
+Tested again in build: run 51107643583, see the picture packs-*-world-with-pack
 
 ## B-047 | fixed | mouse
 What happens: after leaving a world, a kick or a lost connection the browser still holds the mouse. Menus work with the game's own cursor, but the mouse can't leave the page without Escape.
@@ -430,21 +430,21 @@ Real cause: without worlds the list goes on to the screen for a new one at once,
 Fix, and commit: the warning waits half a second and shows on either screen.
 Tested again in build: run 51097659514
 
-## B-055 | open | lost worlds
+## B-055 | fixed | lost worlds
 What happens: a block placed a few seconds before pausing was gone when the browser was killed 15 seconds later.
 How to make it happen: place two blocks in one chunk within 10 seconds, with an automatic save in between, pause, kill the browser (test "save").
 Found in build: run 51091703627 (1.20.3), once in three tries
 Real cause: Minecraft doesn't save a chunk again within 10 seconds. The save when pausing left it out and still said that everything was kept.
 Fix, and commit: saving on request forgets about those 10 seconds (edits_1204.py, ChunkMap).
-Tested again in build:
+Tested again in build: run 51107643583: test save passes
 
-## B-056 | open | gameplay
+## B-056 | fixed | gameplay
 What happens: boats don't move.
 How to make it happen: put a boat on water, get in, hold W (test "boat").
 Found in build: run 51081055078
 Real cause: a mistake in TeaVM, the program that turns Java into browser code. In Java, a comparison with NaN ("not a number") is always false. TeaVM turned "not greater" into "less or equal", so NaN could count as greater than zero. A boat that touches no ground gets 0/0 as its friction and must ignore it. Here it used it, and its speed became NaN too.
 Fix, and commit: the patched compiler compares like Java everywhere (ProgramParser, OptimizingVisitor, ExprOptimizer, GlobalValueNumbering, WasmRuntime). tests/java/NanCheck.java gives the same 105 results in Chrome as in Java, before the fix 27 were different. Every game built with this compiler has the mistake, also our 26.2.
-Tested again in build:
+Tested again in build: run 51107643583: a boat on water goes 7.8 blocks
 
 ## B-057 | open | crash
 What happens: dividing a whole number by zero, or making an array with a negative size, stops the page instead of giving an error that the game can handle. A guest in a realm could stop the host's world with a broken packet.

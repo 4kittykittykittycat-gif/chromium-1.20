@@ -762,13 +762,13 @@ def t_boat(g):
     P.new_world(g, "Boat")
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g, 14)
-    ask(g, f"/fill {x - 6} {y - 1} {z + 2} {x + 6} {y - 1} {z + 13} water", f"/fill {x - 7} {y - 2} {z + 1} {x + 7} {y - 2} {z + 14} stone")
+    ask(g, f"/fillbiome {x - 14} {y - 4} {z - 14} {x + 14} {y + 4} {z + 14} minecraft:plains", f"/fill {x - 6} {y - 1} {z + 2} {x + 6} {y - 1} {z + 13} water", f"/fill {x - 7} {y - 2} {z + 1} {x + 7} {y - 2} {z + 14} stone")
     g.pg.wait_for_timeout(2000)
     for way in ("summoned", "placed", "camel"):
         if way == "summoned":
             ask(g, f"/summon boat {x + 0.5} {y} {z + 4.5}", "/ride @s mount @e[type=boat,limit=1,sort=nearest]")
         elif way == "placed":
-            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 40", "/item replace entity @s weapon.mainhand with oak_boat")
+            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 25", "/item replace entity @s weapon.mainhand with oak_boat")
             g.until("a boat in the hand", lambda s: any("oak_boat" in i for i in s["world"]["items"]), 30)
             g.pg.wait_for_timeout(500)
             P.use(g)
@@ -786,9 +786,13 @@ def t_boat(g):
         g.pg.wait_for_timeout(2000)
         a = world(g)
         g.pg.keyboard.down("w")
-        for _ in range(6):
+        for n in range(16):  # a camel may have to get up first
             g.pg.wait_for_timeout(500)
-            print(way, g.state()["world"].get("vehicle"), flush=True)
+            b = world(g)
+            if n % 4 == 0:
+                print(way, b.get("vehicle"), flush=True)
+            if n >= 5 and abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1:
+                break
         g.pg.keyboard.up("w")
         b = world(g)
         g.shot(way)
