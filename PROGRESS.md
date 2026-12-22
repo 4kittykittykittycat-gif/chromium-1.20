@@ -32,7 +32,8 @@ Steps 1 to 3 are done for both. **Next: when 1.20.4 is marked finished above, me
 - 1.20.2 is between the two others: joining, skins screens and entity Display like 1.20.4, crashes, saving, downloads, Edit World and boats like 1.20.1.
   `edits_1202.py` takes those edits out of `edits_1201.py` by their first words (`like_1201`). If one is renamed there, it stops and says which.
 - 1.20 differs from 1.20.1 in 11 files. Only connecting (`Connection`) needed its own edit, and widgets draw in a public method.
-- Compared with 1.20.4, both use no new graphics calls and one new shader (`rendertype_translucent_no_crumbling`), not tested in `ShaderES` yet.
+- Compared with 1.20.4, both use no new graphics calls and one other shader (`rendertype_translucent_no_crumbling`).
+  All 157 shaders compile and 89 programs link in Chrome for both (tests/shaders).
 - For Chat C, `shared:` commits: 9c43b35 (test player knows protocol 764), fdbce01 (B-201, affects 1.20.1).
 - Decided: 1.20.2 has its own login library class made from both others, because its library (authlib 5) is between them.
 
