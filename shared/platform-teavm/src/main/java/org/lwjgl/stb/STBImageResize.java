@@ -48,4 +48,10 @@ public final class STBImageResize {
 		}
 		return outPtr;
 	}
+
+	public static int nstbir_resize_uint8(final long in, final int inW, final int inH, final int strideIn, final long out, final int outW,
+			final int outH, final int strideOut, final int channels) {
+		nstbir_resize_uint8_linear(in, inW, inH, strideIn, out, outW, outH, strideOut, channels);
+		return 1;
+	}
 }

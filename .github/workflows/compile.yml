@@ -31,12 +31,12 @@ jobs:
         run: python3 -I scripts/prepare_game.py 1.20.4 cache cache/game 2>&1 | grep -vE '^WARN|processed twice'
         shell: bash -eo pipefail {0}
       - name: Apply our patches
-        run: python3 -I scripts/apply_patches.py 1.20.4 cache/game
+        run: python3 -I scripts/apply_patches.py 1.20.4 cache cache/game
       - name: Compile
         shell: bash {0}
         run: |
           chmod +x gradlew
-          ./gradlew ${GRADLE_TASKS:-:game:compileJava} --continue --console=plain --no-daemon > compile.log 2>&1
+          ./gradlew ${GRADLE_TASKS:-:game:compileJava :platform-teavm:compileJava} --continue --console=plain --no-daemon > compile.log 2>&1
           code=$?
           # error lines only: the log must not carry the game's source
           python3 -I scripts/errors.py compile.log | tee errors.txt

@@ -118,8 +118,111 @@ public final class GLFW {
 		return 0;
 	}
 
+	// ==== input: DOM events go to the callbacks the game registered, like real GLFW ====
+
+	private static GLFWKeyCallbackI keyCallback;
+	private static GLFWCharModsCallbackI charModsCallback;
+	private static GLFWCursorPosCallbackI cursorPosCallback;
+	private static GLFWMouseButtonCallbackI mouseButtonCallback;
+	private static GLFWScrollCallbackI scrollCallback;
+	private static double cursorX, cursorY;
+	private static boolean cursorDisabled;
+	private static int fpsLimit;
+	private static boolean readySent;
+	/** Mouse lock was lost without the game asking (Escape in Chrome): the game pauses here. */
+	public static Runnable eaglerLockLost;
+	/** Runs once per frame after input, for work that has to happen on the game's thread. */
+	public static Runnable eaglerFrame;
+
 	public static void glfwPollEvents() {
-		// DOM events queue asynchronously; the hosted pump drains PlatformInput
+		while (PlatformInput.keyboardNext()) {
+			boolean pressed = PlatformInput.keyboardGetEventKeyState();
+			int key = PlatformInput.keyboardGetEventHostKey();
+			int mods = PlatformInput.keyboardGetEventHostMods();
+			if (key != 0 && keyCallback != null) {
+				keyCallback.invoke(EAGLER_WINDOW_HANDLE, key, PlatformInput.keyboardGetEventHostScancode(),
+						pressed ? PlatformInput.keyboardIsRepeatEvent() ? 2 : 1 : 0, mods);
+			}
+			char typed = PlatformInput.keyboardGetEventCharacter();
+			if (pressed && typed != 0 && charModsCallback != null) {
+				charModsCallback.invoke(EAGLER_WINDOW_HANDLE, typed, mods);
+			}
+		}
+		while (PlatformInput.mouseNext()) {
+			// While either side has the mouse locked, the browser's absolute position means nothing.
+			// Passing it on would turn the camera on the next click or scroll.
+			boolean locked = cursorDisabled || PlatformInput.isMouseGrabbed();
+			int button = PlatformInput.mouseGetEventButton();
+			if (!locked) {
+				move(PlatformInput.mouseGetEventX(), PlatformInput.getWindowHeight() - PlatformInput.mouseGetEventY());
+			}
+			if (button >= 0) {
+				if (mouseButtonCallback != null) {
+					mouseButtonCallback.invoke(EAGLER_WINDOW_HANDLE, button, PlatformInput.mouseGetEventButtonState() ? 1 : 0,
+							PlatformInput.mouseGetEventHostMods());
+				}
+			} else {
+				float y = PlatformInput.mouseGetEventDWheelF();
+				float x = PlatformInput.mouseGetEventHostScrollX();
+				if ((x != 0.0F || y != 0.0F) && scrollCallback != null) {
+					scrollCallback.invoke(EAGLER_WINDOW_HANDLE, x, y);
+				}
+			}
+		}
+		int dx = PlatformInput.mouseGetDX();
+		int dy = PlatformInput.mouseGetDY();
+		if (cursorDisabled && PlatformInput.isMouseGrabbed() && (dx != 0 || dy != 0)) {
+			move(cursorX + dx, cursorY - dy);
+		}
+		if (PlatformInput.consumeUnexpectedPointerLockLoss() && cursorDisabled && eaglerLockLost != null) {
+			eaglerLockLost.run();
+		}
+		if (eaglerFrame != null) {
+			eaglerFrame.run();
+		}
+	}
+
+	private static void move(double x, double y) {
+		if (x != cursorX || y != cursorY) {
+			cursorX = x;
+			cursorY = y;
+			if (cursorPosCallback != null) {
+				cursorPosCallback.invoke(EAGLER_WINDOW_HANDLE, x, y);
+			}
+		}
+	}
+
+	public static void glfwWaitEventsTimeout(final double seconds) {
+		net.lax1dude.eaglercraft.v1_8.EagUtils.sleep(Math.max(1, (int) (seconds * 1000.0)));
+	}
+
+	public static long glfwGetCurrentContext() {
+		return EAGLER_WINDOW_HANDLE;
+	}
+
+	public static void glfwMakeContextCurrent(final long window) {
+	}
+
+	public static void glfwSwapInterval(final int interval) {
+		PlatformInput.setVSync(interval != 0);
+	}
+
+	/** The game's own limiter waits in a loop. The browser paces frames instead. 0 is no limit. */
+	public static void eaglerSetFpsLimit(final int limit) {
+		fpsLimit = limit;
+	}
+
+	@org.teavm.jso.JSBody(script = "globalThis.__eaglerGameReady = true;")
+	private static native void signalGameReady();
+
+	/** End of a frame: the browser shows the canvas while this thread waits for the next one. */
+	public static void glfwSwapBuffers(final long window) {
+		if (!readySent) {
+			readySent = true;
+			signalGameReady();
+		}
+		PlatformInput.update(fpsLimit);
+		eaglerPumpSizeCallbacks();
 	}
 
 	// ==== window lifecycle ====
@@ -264,14 +367,23 @@ public final class GLFW {
 	}
 
 	public static void glfwSetCursorPos(final long window, final double xpos, final double ypos) {
+		cursorX = xpos;
+		cursorY = ypos;
+		if (!cursorDisabled) {
+			PlatformInput.mouseSetCursorPosition((int) xpos, (int) ypos);
+		}
 	}
 
 	public static void glfwSetInputMode(final long window, final int mode, final int value) {
+		if (mode == 208897) { // GLFW_CURSOR
+			cursorDisabled = value == 212995; // GLFW_CURSOR_DISABLED
+			PlatformInput.mouseSetGrabbed(cursorDisabled);
+		}
 	}
 
 	public static int glfwGetInputMode(final long window, final int mode) {
 		if (mode == 208897) { // GLFW_CURSOR
-			return 212993; // GLFW_CURSOR_NORMAL
+			return cursorDisabled ? 212995 : 212993;
 		}
 		return 0; // e.g. GLFW_IME (208903): off
 	}
@@ -356,6 +468,7 @@ public final class GLFW {
 	}
 
 	public static GLFWKeyCallback glfwSetKeyCallback(final long window, final GLFWKeyCallbackI callback) {
+		keyCallback = callback;
 		return null; // hosted input never registers these (setup() gated), linkage only
 	}
 
@@ -372,18 +485,26 @@ public final class GLFW {
 	}
 
 	public static GLFWCursorPosCallback glfwSetCursorPosCallback(final long window, final GLFWCursorPosCallbackI callback) {
+		cursorPosCallback = callback;
 		return null;
 	}
 
 	public static GLFWMouseButtonCallback glfwSetMouseButtonCallback(final long window, final GLFWMouseButtonCallbackI callback) {
+		mouseButtonCallback = callback;
 		return null;
 	}
 
 	public static GLFWScrollCallback glfwSetScrollCallback(final long window, final GLFWScrollCallbackI callback) {
+		scrollCallback = callback;
 		return null;
 	}
 
 	public static GLFWDropCallback glfwSetDropCallback(final long window, final GLFWDropCallbackI callback) {
+		return null;
+	}
+
+	public static GLFWCharModsCallbackI glfwSetCharModsCallback(final long window, final GLFWCharModsCallbackI callback) {
+		charModsCallback = callback;
 		return null;
 	}
 }

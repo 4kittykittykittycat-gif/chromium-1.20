@@ -1,0 +1,9 @@
+--- a/com/mojang/blaze3d/systems/RenderSystem.java
++++ b/com/mojang/blaze3d/systems/RenderSystem.java
+@@ -199,2 +199,6 @@
+ 	public static void limitDisplayFPS(int v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return; // the browser paces frames, see WebFrame
++		}
++
+ 		double v1 = lastDrawTime + 1.0 / v0;

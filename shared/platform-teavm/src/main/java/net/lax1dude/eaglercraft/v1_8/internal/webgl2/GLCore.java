@@ -690,6 +690,7 @@ public class GLCore {
 		for (int i = 0; i < count; i++) {
 			sb.append(MemoryUtil.memUTF8(MemoryUtil.memGetAddress(strings + i * 8L)));
 		}
+		MemoryUtil.nmemFree(strings);
 		Shad s = shaders.get(shader);
 		s.source = ShaderES.translate(sb.toString(), s.fragment);
 		gl().shaderSource(s.js, s.source);

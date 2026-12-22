@@ -34,6 +34,25 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 ## Builds
 
 - run 1: 361 errors, nearly all from hidden variable names in inner classes. Fixed at the cause in `prepare_game.py`.
-- run 2: started, checks what is left. Next: fix by pattern.
+- run 2: 115 errors, decompiler generics. The build now keeps Mojang's compiled classes and only recompiles files we change.
+- run 3: first run with patches and `platform-teavm`. Check: errors left in our own code and in the 26.2 classes that need 1.20.4 versions.
 
 Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `ShaderES` (tests/shaders).
+
+## How to change a game file
+
+Add the edit to `scripts/edits_1204.py`, run it on a fresh copy of the decompiled game, then `make_patches.py`.
+Whole classes of our own go in `versions/1.20.4/overlay`.
+
+## TeaVM traps 26.2 already found (check each in 1.20.4)
+
+- Netty can't find generic types: `Connection`, `PacketEncoder`, `PacketBundlePacker`/`Unpacker`, `Varint21LengthFieldPrepender` need an explicit type check.
+- `Throwable.getSuppressed()` can crash on errors that come from JavaScript (`Connection`, `ServerConnectionListener`).
+- `System.exit` does nothing. Crash paths must stop the game themselves.
+- Data fixers use reflection that doesn't exist. Skip them for current data.
+- `Files.find()` can return null, and `Files.createDirectories` can throw for a folder that exists.
+- `CompoundTag` and `ListTag` must never store null.
+- `SynchedEntityData`: a subclass can be set up before its parent class.
+- `SoundEngineExecutor`: `join()` can deadlock.
+- `LocateCommand` and worldgen must hand the page back regularly.
+- Named groups in `FileUtil`'s regex don't work.

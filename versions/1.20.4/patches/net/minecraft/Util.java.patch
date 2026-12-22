@@ -1,0 +1,21 @@
+--- a/net/minecraft/Util.java
++++ b/net/minecraft/Util.java
+@@ -108,3 +108,3 @@
+ 		.findFirst()
+-		.orElseThrow(() -> new IllegalStateException("No jar file system provider found"));
++		.orElse(null); // browsers have none
+ 	private static Consumer<String> thePauser = v0 -> {};
+@@ -140,2 +140,6 @@
+ 	private static ExecutorService makeExecutor(String v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(v0, 4);
++		}
++
+ 		int v1 = Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, getMaxThreads());
+@@ -218,2 +222,6 @@
+ 	private static ExecutorService makeIoExecutor(String v0, boolean v1) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(v0, 4);
++		}
++
+ 		AtomicInteger v2 = new AtomicInteger(1);

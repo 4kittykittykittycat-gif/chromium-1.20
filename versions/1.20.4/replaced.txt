@@ -1,0 +1,1 @@
+# Classes taken from platform-teavm or teavm-compat instead of the game

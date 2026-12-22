@@ -482,4 +482,12 @@ public final class MemoryUtil {
 		}
 		return i;
 	}
+
+	public static java.nio.FloatBuffer memAllocFloat(final int count) {
+		return memAlloc(count << 2).asFloatBuffer();
+	}
+
+	/** Buffers without their own address are plain memory, so there is nothing to free. */
+	public static void memFree(final java.nio.FloatBuffer buffer) {
+	}
 }

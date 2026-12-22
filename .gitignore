@@ -1,6 +1,7 @@
 # Mojang's code and assets must never be committed. The build makes them again.
 /cache/
 /game/src/
+/game/libs/
 /out/
 build/
 .gradle/

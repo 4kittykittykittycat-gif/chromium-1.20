@@ -50,4 +50,18 @@ public class PointerBuffer {
 	public int remaining() {
 		return this.limit - this.position;
 	}
+
+	/** Stores the address of a buffer, as LWJGL does. */
+	public PointerBuffer put(final java.nio.ByteBuffer buffer) {
+		return this.put(org.lwjgl.system.MemoryUtil.memAddress(buffer));
+	}
+
+	/** The values as memory, for calls that take a pointer to pointers. Lives as long as this object is used. */
+	public long address0() {
+		long a = org.lwjgl.system.MemoryUtil.nmemAlloc(Math.max(8L, this.values.length * 8L));
+		for (int i = 0; i < this.values.length; ++i) {
+			org.lwjgl.system.MemoryUtil.memPutLong(a + i * 8L, this.values[i]);
+		}
+		return a;
+	}
 }

@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/Minecraft.java
++++ b/net/minecraft/client/Minecraft.java
+@@ -895,2 +895,11 @@
+ 	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter != null) {
++			if (v0 != null) {
++				v0.running = false;
++			}
++
++			net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webCrashReporter.accept(v2.getFriendlyReport());
++			return;
++		}
++
+ 		File v3 = new File(v1, "crash-reports");
