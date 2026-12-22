@@ -630,6 +630,50 @@ def t_server(g):
     check("a kick shows its reason", True, s["title"])
 
 
+def t_trouble(g):
+    """Servers that aren't there or misbehave: a clear message each time, and back to the menu."""
+    import fake
+    fake.start()
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    for name, address, wait, words in (
+            ("server that is off", "off.example.com:25589", 60, ("refused", "connect", "reach", "closed")),
+            ("older server", "old.example.com:25581", 60, ("1.19.4",)),
+            ("server that hangs up", "bye.example.com:25582", 60, ("disconnected", "closed", "lost", "end of stream")),
+            ("server that sends garbage", "bad.example.com:25584", 60, ("",)),
+            ("server that never answers", "quiet.example.com:25583", 60, ("timed out",))):
+        g.click("Direct Connection")
+        s = g.screen("DirectJoinServerScreen", 30)
+        box = g.find(s, "", "EditBox")
+        g.aim(*g.point(s, box["x"] + 20, box["y"] + 10))
+        use_at(g)
+        g.pg.keyboard.press("Control+a")
+        g.pg.keyboard.type(address, delay=15)
+        began = time.time()
+        g.click("Join Server")
+        try:
+            s = g.until("a message", lambda s: s["screen"] == "DisconnectedScreen", wait)
+            g.pg.wait_for_timeout(500)
+            g.shot(name.replace(" ", "-"))
+            text = g.pg.evaluate("window.__log.filter(l => /disconnected with reason|Couldn.t connect/i.test(l)).slice(-1)[0] || ''")
+            check(name + ": says what happened", any(w in text.lower() for w in words), f"{text[-160:]} after {time.time() - began:.0f} s")
+            g.click("Back")
+            g.screen("JoinMultiplayerScreen", 30)
+        except (TimeoutError, LookupError) as e:
+            check(name, False, e)
+            for _ in range(4):
+                if g.state()["screen"] == "JoinMultiplayerScreen":
+                    break
+                g.key("Escape")
+    check("servers see version 765", fake.LOGINS and set(fake.LOGINS) == {765}, fake.LOGINS)
+    g.key("Escape")
+    g.menu()
+    check("back in the menu after all of them", True)
+
+
 HUB = """(() => { const Real = WebSocket; window.WebSocket = new Proxy(Real, { construct: (t, a) =>
     new t(String(a[0]).startsWith('wss://hub.eaglerhost.xyz/') ? 'ws://127.0.0.1:8127/realm' : a[0], ...a.slice(1)) }); })()"""
 
@@ -1038,7 +1082,7 @@ def t_servers(g):
     check("the region is kept after a reload", "127.0.0.1:8124" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
 
 
-TESTS = {"screens": t_screens, "servers": t_servers, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
+TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
 from long import t_long
