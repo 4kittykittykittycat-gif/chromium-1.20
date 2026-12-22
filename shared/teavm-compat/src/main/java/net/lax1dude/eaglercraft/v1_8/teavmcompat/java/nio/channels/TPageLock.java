@@ -10,9 +10,9 @@ import org.teavm.jso.JSObject;
  * One name can be held by one browser tab (or one of its workers) at a time. The browser lets go of it by itself when
  * the tab or worker ends, so a crash never leaves a world locked.
  */
-final class PageLock {
+final class TPageLock {
 
-	private PageLock() {
+	private TPageLock() {
 	}
 
 	@JSFunctor

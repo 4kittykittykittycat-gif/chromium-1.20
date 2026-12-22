@@ -29,7 +29,7 @@ public abstract class TFileChannel implements SeekableByteChannel {
 	/** Null when another tab has the file, so a world is never open twice. */
 	public final TFileLock tryLock() throws IOException {
 		String name = this.name();
-		if (!PageLock.take(name)) {
+		if (!TPageLock.take(name)) {
 			return null;
 		}
 		return new TFileLock() {
@@ -44,7 +44,7 @@ public abstract class TFileChannel implements SeekableByteChannel {
 			public void release() {
 				if (this.valid) {
 					this.valid = false;
-					PageLock.give(name);
+					TPageLock.give(name);
 				}
 			}
 		};

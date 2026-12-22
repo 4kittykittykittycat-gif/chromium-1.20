@@ -207,3 +207,10 @@ Found in build: link 27
 Real cause: not certain yet. Packets were handled up to 20 seconds late. The next build measures it.
 Fix, and commit:
 Tested again in build:
+
+## B-027 | open | visual
+What happens: a crash showed a white page full of technical details, and the player's name was in it.
+How to make it happen: any crash.
+Real cause: the screen was the old Eaglercraft one.
+Fix, and commit: one screen with the error, the version, the build and "Copy bug report". Tokens, realm codes and server addresses are taken out. An open world gets 30 seconds to save itself.
+Tested again in build:
