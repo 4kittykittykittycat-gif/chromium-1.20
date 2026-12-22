@@ -8,10 +8,37 @@ def world(g):
     return g.state()["world"]
 
 
-def ask(g, *commands, wait=700):
+def ask(g, *commands, wait=300):
+    """Types commands and waits until the world has done them: on a slow computer it can be seconds behind."""
     for c in commands:
         g.command(c)
         g.pg.wait_for_timeout(wait)
+    if commands[-1] == "/kill @s":
+        return
+    word = f"done{int(time.time() * 1000) % 10000000}"
+    g.command(f"/say {word}")
+    end = time.time() + 60
+    while time.time() < end and not any(word in c for c in g.state()["chat"]):
+        g.pg.wait_for_timeout(150)
+    g.pg.wait_for_timeout(300)  # and until the page has drawn it
+
+
+def land(g, wait=180):
+    """Waits until there is land around the player, like a person would."""
+    began = time.time()
+    try:
+        g.until("land", lambda s: s.get("world") and s["screen"] == "" and s["world"]["chunks"] > 20 and "void_air" not in s["world"]["hit"], wait)
+    except TimeoutError:
+        P.check("long: the land comes", False, f"not after {wait} s")
+    return time.time() - began
+
+
+def mob_ahead(g, mob, wait=15):
+    """Waits until the player looks at that mob."""
+    end = time.time() + wait
+    while time.time() < end and world(g)["hit"] != mob:
+        g.pg.wait_for_timeout(300)
+    return world(g)["hit"]
 
 
 def look(g, yaw, pitch):
@@ -67,6 +94,10 @@ def play_world(g, survival=True):
     n = next(i for i, q in enumerate(s["slots"]) if q["item"].startswith("oak_log"))
     slot(g, n)
     slot(g, 1)
+    try:  # the world tells the page what comes out
+        g.until("the recipe", lambda s: s["slots"][0]["item"] != "", 15)
+    except TimeoutError:
+        pass
     s = slot(g, 0)
     check("long: crafting", s["carried"].startswith("oak_planks"), s["carried"])
     for i in (1, 2, 3, 4):
@@ -111,7 +142,7 @@ def play_world(g, survival=True):
     hold(g, "diamond_sword")
     for mob in ("zombie", "cow", "sniffer"):
         ask(g, f"/summon {mob} {x + 0.5} {y} {z + 2.5} {{NoAI:1b}}")
-        seen = world(g)["hit"]
+        seen = mob_ahead(g, mob)
         g.shot(mob)
         for _ in range(14):
             P.use(g, "left", 60)
@@ -166,7 +197,7 @@ def twenty(g):
     home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     ask(g, "/gamemode creative", "/clear", "/fill ~-9 ~ ~-9 ~9 ~8 ~9 air", home + " 0 25")
     # hanging sign
-    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
+    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign[rotation=8]", home + " 0 -20", "/item replace entity @s weapon.mainhand with air")
     P.use(g)
     try:
         g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
@@ -174,9 +205,12 @@ def twenty(g):
         g.shot("hanging-sign-edit")
         g.key("Escape")
         g.screen("", 20)
-        g.command(f"/data get block {x} {y + 2} {z + 2} front_text.messages")
-        g.pg.wait_for_timeout(1000)
-        said = g.state()["chat"][0]
+        for _ in range(6):  # the world puts the text on the sign a moment later
+            g.command(f"/data get block {x} {y + 2} {z + 2} front_text.messages")
+            g.pg.wait_for_timeout(1500)
+            said = g.state()["chat"][0]
+            if "Hello" in said:
+                break
         check("1.20: hanging sign", "Hello" in said, said)
     except TimeoutError as e:
         check("1.20: hanging sign", False, e)
@@ -191,7 +225,7 @@ def twenty(g):
     g.shot("bookshelf")
     ask(g, "/gamemode creative")
     # archaeology
-    ask(g, f"/setblock {x} {y + 1} {z + 2} suspicious_sand{{item:{{id:\"minecraft:emerald\",Count:1b}}}}", f"/setblock {x} {y} {z + 2} stone", home + " 0 0")
+    ask(g, f"/setblock {x} {y} {z + 2} stone", f"/setblock {x} {y + 1} {z + 2} suspicious_sand{{item:{{id:\"minecraft:emerald\",Count:1b}}}}", home + " 0 0")
     hold(g, "brush")
     P.use(g, "right", 9000)
     g.pg.wait_for_timeout(1500)
@@ -214,8 +248,8 @@ def twenty(g):
     except TimeoutError as e:
         check("1.20: armor trim", False, e)
     # camel
-    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x + 0.5} {y} {z + 3.5} {{Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 0")
-    g.pg.wait_for_timeout(1000)
+    ask(g, f"/setblock {x} {y + 1} {z + 2} air", f"/setblock {x} {y} {z + 2} air", f"/summon camel {x + 0.5} {y} {z + 3.5} {{NoAI:1b,Tame:1b,SaddleItem:{{id:\"minecraft:saddle\",Count:1b}}}}", "/clear", home + " 0 15")
+    mob_ahead(g, "camel")
     g.shot("camel")
     P.use(g)
     s = g.state()
@@ -238,8 +272,14 @@ def explore(g, seconds):
     """Flies over new land."""
     check = P.check
     ask(g, "/gamemode creative", "/tp @s ~ 140 ~ 0 25")
-    g.key(" ", 80)
-    g.key(" ", 80)
+    for _ in range(5):  # with very few frames a double tap can be too slow for the game, as in Java
+        g.key(" ", 80)
+        g.key(" ", 80)
+        high = world(g)["y"]
+        g.pg.wait_for_timeout(1500)
+        if world(g)["y"] > high - 2:
+            break
+        ask(g, "/tp @s ~ 140 ~ 0 25")
     a = world(g)
     frames = []
     end = time.time() + seconds
@@ -256,6 +296,7 @@ def explore(g, seconds):
     b = world(g)
     g.pg.wait_for_timeout(3000)
     g.shot("explored")
+    print(f"land after the flight: {land(g):.0f} s", flush=True)
     way = ((a["x"] - b["x"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5
     frames.sort()
     check("long: flying over new land", way > seconds, f"{way:.0f} blocks in {seconds} s, fps lowest {frames[0]}, middle {frames[len(frames) // 2]}")
@@ -339,7 +380,10 @@ def t_long(g):
         if rounds == 1:
             twenty(g)
         explore(g, 60)
-        ask(g, "/tp @s ~200 200 ~200", "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
+        ask(g, "/tp @s ~200 200 ~200")
+        g.pg.wait_for_timeout(3000)
+        print(f"land after going away: {land(g):.0f} s", flush=True)
+        ask(g, "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
         memory.append((f"{(time.time() - began) / 60:.0f} min", g.memory()))
         print("memory", memory[-1], flush=True)
     # standing still: memory that keeps growing now is a leak
