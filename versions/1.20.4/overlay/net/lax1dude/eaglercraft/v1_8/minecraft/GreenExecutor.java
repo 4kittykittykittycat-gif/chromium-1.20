@@ -28,6 +28,8 @@ public final class GreenExecutor extends AbstractExecutorService {
 	private final ArrayDeque<Runnable> tasks = new ArrayDeque<>();
 	private int threads;
 	private static int busy;
+	private static int round;
+	private static int workedIn = -1;
 	private int counter;
 	private boolean shutdown;
 
@@ -45,6 +47,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 		long until = EagRuntime.steadyTimeMillis() + 2L;
 		do {
 			Thread.yield();
+			round++;
 		} while (busy > 0 && !news.getAsBoolean() && EagRuntime.steadyTimeMillis() < until);
 	}
 
@@ -67,7 +70,16 @@ public final class GreenExecutor extends AbstractExecutorService {
 		t.start();
 	}
 
+	/** Only one of our threads works between two turns of the thread that waits, or a world's tick waits for all of them. */
+	private static void takeTurn() {
+		for (int i = 0; i < 3 && workedIn == round; i++) {
+			Thread.yield();
+		}
+		workedIn = round;
+	}
+
 	private void drain() {
+		takeTurn();
 		long until = EagRuntime.steadyTimeMillis() + sliceMillis;
 		while (true) {
 			Runnable task;
@@ -87,6 +99,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 			}
 			if (EagRuntime.steadyTimeMillis() >= until) {
 				Thread.yield();
+				takeTurn();
 				until = EagRuntime.steadyTimeMillis() + sliceMillis;
 			}
 		}

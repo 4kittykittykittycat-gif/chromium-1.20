@@ -339,8 +339,8 @@
 					ws.onclose = ws.onerror = function () { ended = true; if (wake) { wake(); wake = null; } };
 					reader = { read: async function () { while (!q.length && !ended) await new Promise(function (r) { wake = r; }); return q.length ? { done: false, value: q.shift() } : { done: true }; } };
 				} else {
-					if (typeof window.__wispcraftTcp !== "function") throw new Error("Realms need the region connection (Wisp).");
-					var conn = await window.__wispcraftTcp(REALMS_HUB + ":" + HOST_PORT);
+					var conn = await window.__eoTcp(REALMS_HUB + ":" + HOST_PORT);
+					h.hangUp = conn.hangUp;
 					h.writer = conn.write.getWriter();
 					reader = conn.read.getReader();
 				}
@@ -390,7 +390,7 @@
 	window.__eaglercraftOnlineRealmSend = function (arg) { var i = arg.indexOf("\t"); send(frame(3, +arg.slice(0, i), unb64(arg.slice(i + 1)))); return ""; };
 	window.__eaglercraftOnlineRealmCloseStream = function (id) { send(frame(4, +id)); return ""; };
 	window.__eaglercraftOnlineRealmInfo = function (arg) { var p = String(arg).split("|"), info = { players: +p[0] || 0 }; if (p[1]) info.icon = p[1]; send(frame(6, 0, new TextEncoder().encode(JSON.stringify(info)))); return ""; };
-	window.__eaglercraftOnlineRealmStop = function () { if (host) { host.closed = true; try { host.writer && host.writer.close(); } catch (e) { } } host = null; return ""; };
+	window.__eaglercraftOnlineRealmStop = function () { var h = host; host = null; if (h) { h.closed = true; setTimeout(function () { try { h.hangUp ? h.hangUp() : h.writer && h.writer.close(); } catch (e) { } }, 300); } return ""; };
 	window.__eaglercraftOnlineRealmAddr = function (code) {
 		code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 		return code ? code.toLowerCase() + "." + REALMS_DOMAIN + (JOIN_PORT === 25565 ? "" : ":" + JOIN_PORT) : "";
