@@ -509,7 +509,7 @@ def t_storage(g):
     s = g.until("the warning", lambda s: not s["overlay"] and ("Alert" in s["screen"] or s["screen"] == "TitleScreen" or "Username" in s["screen"]), 240)
     g.click("Singleplayer")
     s = g.until("the warning or the list", lambda s: s["screen"] not in ("", "TitleScreen"), 60)
-    g.pg.wait_for_timeout(1500)
+    g.pg.wait_for_timeout(4000)
     s = g.state()
     g.shot("blocked")
     check("blocked storage: a warning before playing", "Alert" in s["screen"], s["screen"] + " / " + s["title"])

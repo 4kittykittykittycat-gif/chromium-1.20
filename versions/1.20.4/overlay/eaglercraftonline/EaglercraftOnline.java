@@ -6,6 +6,7 @@ import net.lax1dude.eaglercraft.v1_8.minecraft.WebLink;
 import net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.TestView;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -23,6 +24,7 @@ public final class EaglercraftOnline {
 	}
 
 	private static boolean warned;
+	private static int listTicks;
 
 	@JSBody(script = "return window.__eoStorageWarning || '';")
 	private static native String storageWarning();
@@ -38,7 +40,10 @@ public final class EaglercraftOnline {
 		} else if (mc.screen instanceof JoinMultiplayerScreen || mc.screen instanceof ConnectScreen || mc.screen instanceof RealmsScreen) {
 			WorldClient.coolDown();
 		}
-		if (!warned && mc.screen instanceof SelectWorldScreen list) {
+		// not at once: without any world the list goes on to the screen for a new one, and would take the warning away
+		listTicks = mc.screen instanceof SelectWorldScreen || mc.screen instanceof CreateWorldScreen ? listTicks + 1 : 0;
+		if (!warned && listTicks > 10) {
+			Screen list = mc.screen;
 			warned = true;
 			String warning = storageWarning();
 			if (!warning.isEmpty()) {
