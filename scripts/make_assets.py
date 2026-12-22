@@ -69,4 +69,11 @@ if extra.exists():
     shutil.copytree(extra, out / "assets", dirs_exist_ok=True)
 with ThreadPoolExecutor(16) as pool:
     sizes = list(pool.map(get, [i for i in objects.items() if wanted(i[0])]))
+# the list of sounds must not name music that isn't there, or the game writes a warning for each file
+f = out / "assets/assets/minecraft/sounds.json"
+sounds = json.loads(f.read_text())
+name = lambda x: x if isinstance(x, str) else x["name"]
+for e in sounds.values():
+    e["sounds"] = [x for x in e.get("sounds", []) if not name(x).startswith(("music/", "records/"))]
+f.write_text(json.dumps(sounds, separators=(",", ":")))
 print(len(sizes), "extra files,", round(sum(sizes) / 1e6, 1), "MB,", "sounds", round(sum(f.stat().st_size for f in (out / "sounds").rglob("*.ogg")) / 1e6, 1), "MB packed" if FFMPEG else "MB")
