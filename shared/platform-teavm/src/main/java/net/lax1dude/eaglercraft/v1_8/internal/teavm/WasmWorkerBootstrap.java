@@ -112,6 +112,7 @@ public final class WasmWorkerBootstrap {
 	// see worker-side logs (unknown metas are ignored/logged by both consumers).
 	@JSBody(params = { "w" }, script = "w.postMessage({ eaglerWasmBoot: {"
 			+ " module: window.__eaglerServerWasmModule,"
+			+ " files: window.__eoWorkerFiles || null,"
 			+ " runtime: (typeof window.__eaglerWasmRuntimeURL === \"string\") ? window.__eaglerWasmRuntimeURL : null,"
 			+ " args: [\"_worker_process_\"],"
 			+ " perfDebug: window.__eaglerPerfEnabled === true,"

@@ -89,6 +89,17 @@
 					} catch (ignored) {}
 				});
 			}
+			if (boot.files) {
+				// A page opened from a file can't share blob: addresses with its worker, so it hands over the files.
+				var own = {};
+				boot.files.forEach(function (f) { own[f.url] = URL.createObjectURL(f.blob); });
+				var open = XMLHttpRequest.prototype.open, get = self.fetch;
+				XMLHttpRequest.prototype.open = function (method, url) {
+					arguments[1] = own[url] || url;
+					return open.apply(this, arguments);
+				};
+				self.fetch = function (url, init) { return get.call(self, own[url] || url, init); };
+			}
 			if (boot.logForward) {
 				// Forward worker logs to the page when requested.
 				(function () {

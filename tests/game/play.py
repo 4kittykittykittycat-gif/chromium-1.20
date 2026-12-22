@@ -11,7 +11,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from bot import Bot
 
 DIST, OUT = sys.argv[1], Path(sys.argv[2])
-WANT = sys.argv[3:]
+WANT = [a for a in sys.argv[3:] if a != "file"]
+# "file": play the finished one-file game, opened like a double click does
+PAGE = "http://127.0.0.1:8123/index.html"
+if "file" in sys.argv[3:]:
+    PAGE = next(Path(DIST).resolve().glob("Eaglercraft-Online-*.html")).as_uri()
 OUT.mkdir(parents=True, exist_ok=True)
 LIMIT = int(os.environ.get("TEST_SECONDS", "2400"))
 LOG = open(OUT / "console.txt", "w")
@@ -50,7 +54,7 @@ class Game:
         self.pg.on("worker", lambda w: w.on("console", lambda m: (LOG.write("[world] " + m.text[:3000] + "\n"), LOG.flush())))
         self.pg.on("pageerror", lambda e: (LOG.write("PAGEERR " + str(e)[:3000] + "\n"), LOG.flush()))
         self.mx, self.my = 0, 0
-        self.pg.goto("http://127.0.0.1:8123/index.html")
+        self.pg.goto(PAGE)
 
     def move(self, x, y, steps=1):
         self.pg.mouse.move(x, y, steps=steps)
@@ -1012,7 +1016,7 @@ def main():
                 outside.add(route.request.url.split("/")[2])
                 route.abort()
 
-            ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "ws://127.0.0.1:", "data:", "blob:")), refuse)
+            ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "ws://127.0.0.1:", "data:", "blob:", "file:")), refuse)
             ctx.route_web_socket(lambda u: "127.0.0.1" not in u, lambda ws: (outside.add("ws " + ws.url.split("/")[2]), ws.close()))
             g = Game(ctx, name)
             try:

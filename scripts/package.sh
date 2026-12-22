@@ -9,4 +9,6 @@ python3 -I scripts/make_epk.py cache/assets/assets web/dist/assets.epk
 python3 -I scripts/make_epk.py cache/assets/sounds web/dist/sounds.epk
 cp web/client/build/wasm/classes.wasm web/client/build/wasm/classes.wasm-runtime.js web/client/src/web/{worker-bootstrap,eaglercraft-online-net,wispcraft-login,server-net}.js web/dist/
 sed "s/__BUILD__/U$(tr -dc 0-9 < versions/1.20.4/VERSION) ${GITHUB_SHA:0:8}/" web/client/src/web/index.html > web/dist/index.html
+# the one file that players get
+python3 -I scripts/single_html.py web/dist "web/dist/Eaglercraft-Online-1.20.4-U$(tr -dc 0-9 < versions/1.20.4/VERSION).html"
 ls -la web/dist
