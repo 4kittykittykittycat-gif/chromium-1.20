@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/gui/screens/worldselection/SelectWorldScreen.java
++++ b/net/minecraft/client/gui/screens/worldselection/SelectWorldScreen.java
+@@ -68,2 +68,11 @@
+ 		);
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			Component v1 = Component.literal("Join a Realm").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
++			this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(5, 5, this.font.width(v1), 10, v1,
++				v0 -> eaglercraftonline.Screens.realms(this), this.font));
++			Component v2 = Component.literal("Import World").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
++			this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(this.width - 5 - this.font.width(v2), 5, this.font.width(v2), 10, v2,
++				v0 -> this.minecraft.setScreen(new eaglercraftonline.ImportWorldScreen(this)), this.font));
++		}
++
+ 		this.updateButtonStatus(false, false);

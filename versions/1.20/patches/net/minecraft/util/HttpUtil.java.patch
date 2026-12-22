@@ -1,0 +1,21 @@
+--- a/net/minecraft/util/HttpUtil.java
++++ b/net/minecraft/util/HttpUtil.java
+@@ -52,4 +52,3 @@
+ 				byte[] v9 = new byte[4096];
+-				v6 = (HttpURLConnection)v1.openConnection(v5);
+-				v6.setInstanceFollowRedirects(true);
++				byte[] all = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.download(v1.toString(), v3);
+ 				float v10 = 0.0F;
+@@ -58,3 +57,2 @@
+ 				for (Entry<String, String> v12 : v2.entrySet()) {
+-					v6.setRequestProperty(v12.getKey(), v12.getValue());
+ 					if (v4 != null) {
+@@ -64,5 +62,5 @@
+ 
+-				v7 = v6.getInputStream();
+-				v11 = v6.getContentLength();
+-				int v13 = v6.getContentLength();
++				v7 = new java.io.ByteArrayInputStream(all);
++				v11 = all.length;
++				int v13 = all.length;
+ 				if (v4 != null) {

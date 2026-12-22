@@ -1,0 +1,7 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -33,3 +33,3 @@
+ 		} else {
+-			if (this.regionCache.size() >= 256) {
++			if (this.regionCache.size() >= 24) {
+ 				this.regionCache.removeLast().close();
