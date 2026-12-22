@@ -175,3 +175,12 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacke
 	}}
 }}
 """)
+
+# --- main menu: Singleplayer, Multiplayer, Realms, then Options and Edit Profile. No Mojang notices, no quit.
+edit("net/minecraft/client/gui/screens/TitleScreen",
+     ('Component.translatable("menu.quit"), v0x -> this.minecraft.stop())', 'Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this))'),
+     ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", ""),
+     ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
+     ("this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)", "new JoinMultiplayerScreen(this)"),
+     ("			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7 = v7 + I18n.get(\"menu.modded\");\n			}\n",
+      "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))

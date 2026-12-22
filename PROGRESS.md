@@ -2,6 +2,7 @@
 
 To carry on: read this file and `BUGS.md`, check the running builds, continue with the first open step.
 Never sit and wait for a build. Write the next part or review what is already written.
+While working, message maz_35 every 30 minutes: what is new, what is running, milestones, a new predicted finish time.
 
 ## Plan
 
