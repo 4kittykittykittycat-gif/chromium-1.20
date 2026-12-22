@@ -13,6 +13,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 LIMIT = int(os.environ.get("TEST_SECONDS", "2400"))
 LOG = open(OUT / "console.txt", "w")
 RESULTS = []
+BEGAN = time.time()
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -24,7 +25,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), str(detail)))
-    print("PASS" if ok else "FAIL", name, str(detail)[:300], flush=True)
+    print("PASS" if ok else "FAIL", name, str(detail)[:300], f"[{time.time() - BEGAN:.0f} s]", flush=True)
     return ok
 
 
@@ -254,7 +255,9 @@ def leave(g):
 
 def t_menu(g):
     s = g.menu()
-    g.pg.wait_for_timeout(1500)
+    g.pg.wait_for_timeout(3000)
+    s = g.state()
+    check("menu is fluent", s["fps"] >= 10, f"{s['fps']} fps")
     g.shot("menu")
     for b in ("Singleplayer", "Multiplayer", "Realms", "Options", "Edit Profile"):
         check("menu has " + b, any(b.lower() in w["text"].lower() for w in s["widgets"]), [w["text"] for w in s["widgets"]])
@@ -369,9 +372,12 @@ def t_server(g):
     g.screen("JoinMultiplayerScreen", 60)
     g.shot("multiplayer")
     add_server(g, "Test server", "play.example.com")
-    g.pg.wait_for_timeout(9000)
+    p = Profile(g, "server list")
+    g.pg.wait_for_timeout(15000)
+    p.stop()
     g.shot("list")
     s = g.state()
+    check("server list is fluent", s["fps"] >= 10, f"{s['fps']} fps")
     row = next((w for w in s["widgets"] if "Test server" in w["text"]), None)
     if not check("server is in the list", row, [w["text"] for w in s["widgets"]]):
         return

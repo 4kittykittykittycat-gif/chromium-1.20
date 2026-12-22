@@ -153,3 +153,19 @@ Found in build: link 22
 Real cause: nobody listened to PlatformInput's Escape handler.
 Fix, and commit: GLFW passes it on as a normal Escape key.
 Tested again in build:
+
+## B-020 | open | online
+What happens: joining a server fails.
+How to make it happen: join any Java server with compression on (nearly all).
+Found in build: link 23
+Real cause: two things. Our stand-in for Java's Inflater couldn't read from buffers, which every compressed packet needs. And the page was so slow on the server list that the login timed out first (B-021).
+Fix, and commit: the Inflater methods are written.
+Tested again in build:
+
+## B-021 | open | performance
+What happens: the game gets very slow on the server list once a server has answered.
+How to make it happen: add a server, wait for its ping.
+Found in build: link 23
+Real cause: not found yet. The next build measures it.
+Fix, and commit:
+Tested again in build:

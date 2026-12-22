@@ -73,6 +73,7 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		{ "StringInject", "java.lang.String", true },
 		{ "SystemInject", "java.lang.System", false },
 		{ "RandomAccessFileInject", "java.io.RandomAccessFile", false },
+		{ "InflaterInject", "java.util.zip.Inflater", false },
 		{ "FilesInject", "java.nio.file.Files", false },
 		{ "Base64Inject", "java.util.Base64", false },
 		{ "DateInject", "java.util.Date", false },
@@ -246,10 +247,6 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 			"getShort(Ljava/lang/Object;J)S",
 			"putShort(JS)V",
 			"putShort(Ljava/lang/Object;JS)V"
-		)),
-		Map.entry("java.util.zip.Inflater", List.of(
-			"inflate(Ljava/nio/ByteBuffer;)I",
-			"setInput(Ljava/nio/ByteBuffer;)V"
 		)),
 		Map.entry("java.time.Duration", List.of(
 			"toSeconds()J"
