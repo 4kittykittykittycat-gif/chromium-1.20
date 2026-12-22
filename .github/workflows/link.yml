@@ -50,6 +50,7 @@ jobs:
       - name: Put the page together
         run: scripts/package.sh
       - name: Start it in Chrome
+        env: { MESSAGE: "${{ github.event.head_commit.message }}" }
         timeout-minutes: 45
         run: |
           pip install -q playwright websockets
@@ -57,7 +58,9 @@ jobs:
           python3 tests/game/hub.py 8127 25570 > hub.log 2>&1 &
           export SERVER_DIR=$PWD/cache/dl/server
           tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
-          TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out
+          # "tests: menu world" in the commit message runs only those
+          only=$(sed -n 's/.*tests:\([a-z ]*\).*/\1/p' <<< "$MESSAGE" | head -1)
+          TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out $only
       - name: Console output
         if: always()
         run: |
