@@ -1,6 +1,7 @@
 #!/bin/bash
 # The TeaVM links need more memory than a free runner has: compressed RAM swap first, then disk swap.
-sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+# takes two minutes, so not while everything else waits for it
+nohup sudo ionice -c3 rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
 sudo swapoff -a || true
 if sudo modprobe zram num_devices=1 2>/dev/null; then
   echo lz4 | sudo tee /sys/block/zram0/comp_algorithm >/dev/null || true
