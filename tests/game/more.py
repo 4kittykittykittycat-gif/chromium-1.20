@@ -982,9 +982,12 @@ def t_rest(g):
         g.pg.wait_for_timeout(500)
         path = []
         try:
-            for _ in range(5):  # Minecraft offers the copy it keeps of the file
+            for _ in range(8):  # Minecraft offers the copy it keeps of the file
                 s = g.state()
-                b = next((w for t in ("Play Selected World", "Recover", "Yes", "Proceed", "Continue") for w in s["widgets"] if t in w["text"] and w["active"] and "Button" in w["type"]), None)
+                if s["screen"] == "SelectWorldScreen" and path:  # back in the list
+                    g.click("Rest")
+                    s = g.state()
+                b = next((w for t in ("Play Selected World", "Attempt to Recover", "Restore", "OK", "Yes", "Proceed") for w in s["widgets"] if t in w["text"] and w["active"] and "Button" in w["type"]), None)
                 if not b or "world" in s:
                     break
                 path.append(s["screen"] + ": " + b["text"])
