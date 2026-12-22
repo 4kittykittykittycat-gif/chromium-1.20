@@ -1,0 +1,34 @@
+# Progress on 1.20.4
+
+To carry on: read this file and `BUGS.md`, check the running builds, continue with the first open step.
+Never sit and wait for a build. Write the next part or review what is already written.
+
+## Plan
+
+**From 26.2:** `platform`, `platform-teavm`, `teavm-compat`, the patched TeaVM 0.13.1 and the standalone linker.
+It already replaces `org.lwjgl.*`, `MemoryUtil`, STB, GLFW and OpenAL, has the IndexedDB files, green threads and the server worker.
+
+**From 1.14.4:** mouse lock handling (`platformInput.js`), Realms, Regions, accounts, tag, screen layouts.
+
+**New for 1.20.4:**
+- `org.lwjgl.opengl.GL11..GL32C` on WebGL2. The game makes about 80 different GL calls, nearly all in `GlStateManager`,
+  so the game's own render code stays almost untouched. 26.2's renderer (GpuDevice) does not fit and is not used.
+- GLSL 150 core to GLSL 300 es for the game's core and post shaders.
+- `STBTruetype`, `STBVorbis`, `glfwSetCharModsCallback`: 26.2 has no versions of these.
+- Server worker, world storage and packet bridge adapted to 1.20.4's class names.
+
+**Not published:** the finished HTML has Mojang's whole game in it, so it isn't put on a public branch, artifact or release.
+Browser tests run inside the Actions runner; only logs and screenshots are kept.
+
+## Steps
+
+- [x] Repo, download, remap, decompile (4721 files, 0 failed)
+- [ ] 1. Compiles
+- [ ] 2. Main menu
+- [ ] 3. World: make, save, reopen
+- [ ] 4. Mouse lock and input tests
+- [ ] 5. Servers through our Wisp
+- [ ] 6. Realms, logins, tag
+- [ ] 7. Bug list, long test twice
+
+## Builds

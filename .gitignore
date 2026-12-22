@@ -1,0 +1,16 @@
+# Mojang's code and assets must never be committed. The build makes them again.
+/cache/
+/game/src/
+/out/
+build/
+.gradle/
+node_modules/
+*.html
+!shared/**/web/*.html
+*.wasm
+*.epk
+*.log
+tester-key.txt
+realms-key.txt
+hub.mjs
+.env
