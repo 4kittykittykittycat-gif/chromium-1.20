@@ -42,7 +42,7 @@ jobs:
       - name: Link
         shell: bash {0}
         run: |
-          scripts/link.sh client net.lax1dude.eaglercraft.v1_8.internal.wasm_gc_teavm.MainClass classes.wasm ${{ inputs.optimization || 'SIMPLE' }} names > link.log 2>&1
+          scripts/link.sh client net.lax1dude.eaglercraft.v1_8.internal.wasm_gc_teavm.MainClass classes.wasm ${{ inputs.optimization || (contains(github.event.head_commit.message, '[full]') && 'FULL') || 'SIMPLE' }} names > link.log 2>&1
           code=$?
           python3 -I scripts/link_errors.py link.log | tee link-errors.txt
           exit $code

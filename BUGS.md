@@ -34,21 +34,21 @@ Real cause: translations with %d go through Java's text replacement with a group
 Fix, and commit: replaced by hand in Language. Same kind of mistake looked for in all 32 text patterns of the game: \h, \v and named groups fixed in GlslPreprocessor, StringUtil and FileUtil, and in our own ShaderES.
 Tested again in build: link 12, startup gets through.
 
-## B-005 | open | lost data
+## B-005 | fixed | lost data
 What happens: not seen, found by reading. Synced entity values could get wrong numbers, so entities would be garbage on servers and in worlds.
 How to make it happen: a child entity class sets up before its parent.
 Found in build: none
 Real cause: TeaVM doesn't promise Java's order for setting up classes.
 Fix, and commit: fixed table made from the 1.20.4 classes (91 classes, 205 values). It stops the game if it ever doesn't match.
-Tested again in build:
+Tested again in build: links 27 and 30. Pigs, sheep and players on a real server look and move right.
 
-## B-006 | open | freeze
+## B-006 | fixed | freeze
 What happens: not seen, found by reading. Starting a sound could wait forever.
 How to make it happen: any sound.
 Found in build: none
 Real cause: the game waits for its sound thread, and a page has one real thread.
 Fix, and commit: sound work runs right away.
-Tested again in build:
+Tested again in build: link 30. Sounds start in worlds and on servers without a freeze.
 
 ## B-007 | fixed | crash
 What happens: "FileChannel.open is unsupported in the browser runtime" while the game is being built.
@@ -138,13 +138,13 @@ Real cause: BitSet lost or changed bits when written out (light data and saves u
 Fix, and commit: corrected copies in wasm-toolchain/teavm-eagler-patch/fixes. Before: up to 3,964 of 4,000 runs wrong. After: 0 for all ten types.
 Tested again in build:
 
-## B-018 | open | keyboard
+## B-018 | fixed | keyboard
 What happens: Ctrl+A, Ctrl+C and Ctrl+V do nothing when a frame takes long.
 How to make it happen: press Ctrl+A quickly while the game is slow.
 Found in build: link 22
 Real cause: the game asks whether Ctrl is held while it handles the A. It got the state at the end of the frame, when Ctrl was already up again.
 Fix, and commit: the game now sees keys as held in the order they were pressed. Leaving the window also lets go of every key and button.
-Tested again in build:
+Tested again in build: link 30. Ctrl+A works in text boxes at 21 fps.
 
 ## B-019 | open | mouse
 What happens: Escape can't close a menu in a window when Chrome keeps the key for itself.
@@ -154,15 +154,15 @@ Real cause: nobody listened to PlatformInput's Escape handler.
 Fix, and commit: GLFW passes it on as a normal Escape key.
 Tested again in build:
 
-## B-020 | open | online
+## B-020 | fixed | online
 What happens: joining a server fails.
 How to make it happen: join any Java server with compression on (nearly all).
 Found in build: link 23
 Real cause: two things. Our stand-in for Java's Inflater couldn't read from buffers, which every compressed packet needs. And the page was so slow on the server list that the login timed out first (B-021).
 Fix, and commit: the Inflater methods are written.
-Tested again in build:
+Tested again in build: links 27 and 30, joined a real 1.20.4 server with compressed packets.
 
-## B-021 | open | performance
+## B-021 | fixed | performance
 What happens: 0 to 1 fps in every menu on the test machine.
 How to make it happen: open the page without a graphics card.
 Found in build: link 23
