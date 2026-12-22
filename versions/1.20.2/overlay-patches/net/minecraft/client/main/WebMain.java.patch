@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -46,3 +46,3 @@
+ 			report.addCategory("Initialization");
+-			Minecraft.crash(game, dir, report);
++			Minecraft.crash(report);
+ 			return;

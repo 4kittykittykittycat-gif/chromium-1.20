@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -173,3 +173,3 @@
+ 		RealmList(Minecraft mc, int width, int height, int y) {
+-			super(mc, width, height, y, 36);
++			super(mc, width, height, y, y + height, 36);
+ 		}

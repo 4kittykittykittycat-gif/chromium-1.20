@@ -1,0 +1,55 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -8,3 +8,2 @@
+ import com.mojang.authlib.HttpAuthenticationService;
+-import com.mojang.authlib.SignatureState;
+ import com.mojang.authlib.exceptions.AuthenticationException;
+@@ -15,3 +14,2 @@
+ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+-import com.mojang.authlib.minecraft.MinecraftProfileTextures;
+ import com.mojang.authlib.minecraft.MinecraftSessionService;
+@@ -56,3 +54,3 @@
+ 
+-	public UserApiService createUserApiService(String accessToken) {
++	public UserApiService createUserApiService(String accessToken) throws AuthenticationException {
+ 		return UserApiService.OFFLINE;
+@@ -94,24 +92,21 @@
+ 
+-		@Nullable
+ 		@Override
+-		public Property getPackedTextures(GameProfile profile) {
++		public Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> getTextures(GameProfile profile, boolean secure) {
++			Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> all = new HashMap<>();
+ 			for (Property p : profile.getProperties().get("textures")) {
+-				return p;
+-			}
+-			return null;
+-		}
+-
+-		@Override
+-		public MinecraftProfileTextures unpackTextures(Property packed) {
+-			try {
+-				String json = new String(Base64.getDecoder().decode(packed.value()), StandardCharsets.UTF_8);
+-				JsonObject textures = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("textures");
+-				if (textures == null) {
+-					return MinecraftProfileTextures.EMPTY;
++				try {
++					String json = new String(Base64.getDecoder().decode(p.value()), StandardCharsets.UTF_8);
++					JsonObject textures = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("textures");
++					for (MinecraftProfileTexture.Type type : MinecraftProfileTexture.Type.values()) {
++						MinecraftProfileTexture t = textures == null ? null : read(textures, type.name());
++						if (t != null) {
++							all.put(type, t);
++						}
++					}
++				} catch (RuntimeException e) {
++					LOGGER.warn("A player's skin data is not readable: {}", e.toString());
+ 				}
+-				return new MinecraftProfileTextures(read(textures, "SKIN"), read(textures, "CAPE"), read(textures, "ELYTRA"), SignatureState.UNSIGNED);
+-			} catch (RuntimeException e) {
+-				LOGGER.warn("A player's skin data is not readable: {}", e.toString());
+-				return MinecraftProfileTextures.EMPTY;
++				break;
+ 			}
++			return all;
+ 		}

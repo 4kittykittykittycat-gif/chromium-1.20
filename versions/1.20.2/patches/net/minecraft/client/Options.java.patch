@@ -1,0 +1,42 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -77,3 +77,3 @@
+ 	static final Gson GSON = new Gson();
+-	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = new TypeToken<List<String>>() {};
++	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
+ 	public static final int RENDER_DISTANCE_TINY = 2;
+@@ -123,3 +123,3 @@
+ 		Codec.intRange(10, 260),
+-		120,
++		260,
+ 		v0x -> Minecraft.getInstance().getWindow().setFramerateLimit(v0x)
+@@ -133,3 +133,3 @@
+ 		),
+-		CloudStatus.FANCY,
++		CloudStatus.FAST,
+ 		v0x -> {
+@@ -177,3 +177,3 @@
+ 		),
+-		GraphicsStatus.FANCY,
++		GraphicsStatus.FAST,
+ 		v0x -> {}
+@@ -663,3 +663,3 @@
+ 	);
+-	public boolean onboardAccessibility = true;
++	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
+ 	public boolean syncWrites;
+@@ -726,3 +726,3 @@
+ 		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
+-		if (!v3.equals(v1)) {
++		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
+ 			this.minecraft.reloadResourcePacks();
+@@ -996,3 +996,3 @@
+ 			new OptionInstance.IntRange(2, v3 ? 32 : 16),
+-			v2 ? 12 : 8,
++			6,
+ 			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
+@@ -1004,3 +1004,3 @@
+ 			new OptionInstance.IntRange(5, v3 ? 32 : 16),
+-			v2 ? 12 : 8,
++			5,
+ 			v0x -> {}

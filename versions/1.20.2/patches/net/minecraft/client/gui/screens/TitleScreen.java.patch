@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/gui/screens/TitleScreen.java
++++ b/net/minecraft/client/gui/screens/TitleScreen.java
+@@ -135,3 +135,3 @@
+ 		this.addRenderableWidget(
+-			Button.builder(Component.translatable("menu.quit"), v0x -> this.minecraft.stop()).bounds(this.width / 2 + 2, v3 + 72 + 12, 98, 20).build()
++			Button.builder(Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)).bounds(this.width / 2 + 2, v3 + 72 + 12, 98, 20).build()
+ 		);
+@@ -144,6 +144,2 @@
+ 		);
+-		if (this.realmsNotificationsScreen == null) {
+-			this.realmsNotificationsScreen = new RealmsNotificationsScreen();
+-		}
+-
+ 		if (this.realmsNotificationsEnabled()) {
+@@ -169,3 +165,3 @@
+ 		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), v0x -> {
+-			Screen v1x = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
++			Screen v1x = (Screen)(new JoinMultiplayerScreen(this));
+ 			this.minecraft.setScreen(v1x);
+@@ -173,3 +169,3 @@
+ 		this.addRenderableWidget(
+-				Button.builder(Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())
++				Button.builder(Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))
+ 					.bounds(this.width / 2 - 100, v0 + v1 * 2, 200, 20)
+@@ -299,5 +295,4 @@
+ 
+-			if (Minecraft.checkModStatus().shouldReportAsModified()) {
+-				v7 = v7 + I18n.get("menu.modded");
+-			}
++			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();
++			v0.drawCenteredString(this.font, "Current Account: " + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);
+ 

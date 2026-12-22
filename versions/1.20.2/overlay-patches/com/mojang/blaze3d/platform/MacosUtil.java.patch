@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/platform/MacosUtil.java
++++ b/com/mojang/blaze3d/platform/MacosUtil.java
+@@ -7,3 +7,3 @@
+ public class MacosUtil {
+-	public static void exitNativeFullscreen(long window) {
++	public static void toggleFullscreen(long window) {
+ 	}

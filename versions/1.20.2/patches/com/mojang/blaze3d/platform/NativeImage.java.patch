@@ -1,0 +1,6 @@
+--- a/com/mojang/blaze3d/platform/NativeImage.java
++++ b/com/mojang/blaze3d/platform/NativeImage.java
+@@ -428,2 +428,3 @@
+ 		this.format.setPackPixelStoreState();
++		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.textureWidth = this.getWidth();
+ 		GlStateManager._getTexImage(3553, v0, this.format.glFormat(), 5121, this.pixels);
