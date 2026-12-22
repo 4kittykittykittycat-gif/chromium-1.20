@@ -1,0 +1,17 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -41,3 +41,3 @@
+ import net.minecraft.world.level.block.entity.SkullBlockEntity;
+-import net.minecraft.world.level.chunk.ChunkStatus;
++import net.minecraft.world.level.chunk.status.ChunkStatus;
+ import net.minecraft.world.level.dimension.LevelStem;
+@@ -102,3 +102,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.20.4";
++	private static final String MADE_HERE = "made_in_1.20.6";
+ 	private static boolean madeHere;
+@@ -276,3 +276,3 @@
+ 		ChannelPipeline pipeline = player.pipeline();
+-		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
++		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
+ 		Connection c = new Connection(PacketFlow.SERVERBOUND);

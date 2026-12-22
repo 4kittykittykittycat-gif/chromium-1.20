@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmPeers.java
++++ b/eaglercraftonline/RealmPeers.java
+@@ -58,3 +58,3 @@
+ 		pipeline.addLast("timeout", new ReadTimeoutHandler(30));
+-		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
++		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
+ 		Connection c = new Connection(PacketFlow.SERVERBOUND);

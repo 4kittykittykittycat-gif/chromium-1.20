@@ -5,7 +5,8 @@
 | 1.20.4 | being tested, **not finished** | Chat C |
 | 1.20.1 | all changes fit, quick check has 0 errors, not built yet | Chat C |
 | 1.20.3 | not started | Chat C |
-| 1.20.6, 1.20.5 | not started | Chat D, branch `port-1.20.6` |
+| 1.20.6 | all changes fit, quick check has 0 errors, compile check running | Chat D, branch `port-1.20.6` |
+| 1.20.5 | not started, will be built on 1.20.6 | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | not started | Chat E, branch `port-1.20.2` |
 
 ## A new version on top of a finished one

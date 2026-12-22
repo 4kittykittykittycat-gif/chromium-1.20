@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""1.20.6: all edits of 1.20.4 (edits_1204.py), except where the game is different. Those are here.
+
+Usage: python3 -I scripts/edits_1206.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+SCREENS = "net/minecraft/client/gui/screens/"
+BASE = (ROOT / "scripts/edits_1204.py").read_text()
+
+
+def again(start, stop, *changes):
+    """Runs a piece of the base's script with other words in it, so a later fix there still arrives here."""
+    a = BASE.index(start)
+    text = BASE[a:BASE.index(stop, a) + len(stop)]
+    for old, new in changes:
+        if old not in text:
+            FAILED.append(f"again: not in the base any more: {old[:120]!r}")
+        text = text.replace(old, new)
+    exec(text, {"R": R, "HOSTED": HOSTED, "sys": sys, "re": re, "edit": edit})
+
+
+begin()
+
+# --- packs know where they come from (PackLocationInfo). The server and the player compare that when joining.
+other("net/minecraft/server/packs/VanillaPackResourcesBuilder", "		return new VanillaPackResources(this.metadata,", swap(
+    ("return new VanillaPackResources(this.metadata,", "return new VanillaPackResources(v0, this.metadata,"),
+    ("new AssetMapPack(this.metadata,", "new AssetMapPack(v0, this.metadata,"), (', "", "vanilla")', ', "")')))
+other("net/minecraft/server/packs/repository/BuiltInPackSource", "		this.vanillaPack.listRawPaths(this.packType,", swap(
+    ("				PackResources pack = new net.minecraft.server.packs.AssetMapPack(null, java.util.Set.of(\"minecraft\"), files, folder + name + \"/\", name);\n", ""),
+    ("fixedResources(pack)", "net.minecraft.server.packs.AssetMapPack.inside(files, folder + name + \"/\")")))
+
+# --- screens
+other(SCREENS + "TitleScreen", 'Component.translatable("menu.online")', swap(("this.realmsButtonClicked()", "this.minecraft.setScreen(new RealmsMainScreen(this))")))
+other(SCREENS + "multiplayer/ServerSelectionList", "		protected OnlineServerEntry(", lambda o, n: (
+    o.replace("JoinMultiplayerScreen vw1, ServerData vw2", "final JoinMultiplayerScreen vw1, final ServerData vw2"), n))
+other(SCREENS + "worldselection/SelectWorldScreen", "		this.updateButtonStatus(null);", swap(("\n		this.setInitialFocus(this.searchBox);", "\n	}\n")))
+other(SCREENS + "packs/PackSelectionScreen", "		v0.drawCenteredString(this.font, DRAG_AND_DROP", lambda o, n: ("		v0.addChild(new StringWidget(DRAG_AND_DROP, this.font));\n", ""))
+other(SCREENS + "packs/PackSelectionScreen", "			Button.builder(Component.translatable(\"pack.openFolder\")", lambda o, n: (
+    "			Button.builder(OPEN_PACK_FOLDER_TITLE, v0x -> Util.getPlatform().openUri(this.packDir.toUri())).tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP)).build()\n",
+    "			Button.builder(Component.literal(\"Import Pack\"), v0x -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir))).build()\n"))
+other(SCREENS + "OptionsScreen", "		v1.addChild(this.openScreenButton(TELEMETRY", lambda o, n: (
+    "		Button v4 = v3.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));\n		if (!this.minecraft.allowsTelemetry()) {\n"
+    "			v4.active = false;\n			v4.setTooltip(TELEMETRY_DISABLED_TOOLTIP);\n		}\n\n", ""))
+
+other(SCREENS + "worldselection/EditWorldScreen", "		this.layout.addChild(Button.builder(FOLDER_BUTTON,", swap(("this.layout.addChild(v6);\n			this.setInitialFocus(v5);", "this.layout.addChild(v5);")))
+
+# --- connections: whether it stays in this computer is a word of its own now, and a server can send players on to another one
+other("net/minecraft/network/Connection", "	public static ChannelFuture connect(", swap(("PacketFlow.CLIENTBOUND, v2.bandwidthDebugMonitor", "PacketFlow.CLIENTBOUND, false, v2.bandwidthDebugMonitor")))
+other(MC, "	public void doWorldLoad(", swap(("new GenericDirtMessageScreen(", "new GenericMessageScreen("), ("isNew, took, text -> {}));", "isNew, took, text -> {}, null));")))
+
+# --- the rest
+other(MC, "	private static boolean checkIs64Bit() {", None)  # the warning is gone
+other(MC, "			this.updateScreenAndTick(v0);\n", swap(("if (v2 != null)", "if (v3 != null)")))
+other("net/minecraft/client/server/IntegratedServer", "		this.minecraft.getDebugOverlay()", None)
+other("net/minecraft/client/renderer/entity/EntityRenderer", "			this.renderNameTag(v0, v0.getDisplayName()", swap(("v3, v4, v5);", "v3, v4, v5, v2);")))
+other("com/mojang/blaze3d/vertex/VertexConsumer", "		float[] v9 = ", swap(("float[] v9", "float[] v10")))
+other("net/minecraft/world/level/chunk/storage/IOWorker", "	protected IOWorker(", swap(("IOWorker(Path v0, boolean v1, String v2)", "IOWorker(RegionStorageInfo v0, Path v1, boolean v2)")))
+other("net/minecraft/world/level/storage/PrimaryLevelData", "CompoundTag.CODEC.parse", lambda o, n: (
+    'v0.get("Player").flatMap(CompoundTag.CODEC::parse).result().orElse(null)', 'v0.get("Player").flatMap(CompoundTag.CODEC::parse).result().filter(v6 -> !v6.isEmpty()).orElse(null)'))
+
+# --- statements of edits_1204.py that change a file as text
+skip('f = R / "net/minecraft/network/syncher/SynchedEntityData.java"',
+     'f = R / "net/minecraft/server/network/ServerGamePacketListenerImpl.java"',
+     'f = R / "net/minecraft/client/Options.java"',
+     'for name in ("net/minecraft/server/MinecraftServer", "net/minecraft/server/level/ServerLevel")')  # the game rule spawnChunkRadius does this now, and is 2
+
+base("1.20.4")
+
+# --- entity values: the same fixed table, but now the game also asks how many there are
+edit("net/minecraft/network/syncher/SynchedEntityData",
+     ("ID_REGISTRY.define(v0)", "EntityDataLayout.next(v0)"),
+     ("SynchedEntityData.ID_REGISTRY.getCount(vw0.getClass())", "EntityDataLayout.count(vw0.getClass())"))
+
+# --- first settings
+again('f = R / "net/minecraft/client/Options.java"', "f.write_text(s)\n",
+      ("			v2 ? 12 : 8,\\n			v0x -> Minecraft", "			12,\\n			v0x -> Minecraft"), ("			v2 ? 12 : 8,\\n			v0x -> {}", "			12,\\n			v0x -> {}"))
+
+# --- our Realms: Secure Mode. Chat and commands arrive in other methods, and commands with a signature in one of their own.
+again('f = R / "net/minecraft/server/network/ServerGamePacketListenerImpl.java"', "f.write_text(s)\n",
+      ('''        ("			if (v1.isPresent()) {\\n				this.server.submit(() -> {\\n					PlayerChatMessage v2;\\n", None),
+        ("				this.server.submit(() -> {\\n					this.performChatCommand(v0, v1.get());\\n", None)):''',
+       '''        ("			this.tryHandleChat(v0.message(), () -> {\\n				PlayerChatMessage v2;\\n", None),
+        ("				this.performSignedChatCommand(v0, v1.get());\\n", None),
+        ("			this.performUnsignedChatCommand(v0.command());\\n", None)):'''),
+      ("				this.server.submit(() -> {\\n					PlayerChatMessage v2;\\n", "			this.tryHandleChat(v0.message(), () -> {\\n				PlayerChatMessage v2;\\n"),
+      ("				this.server.submit(() -> {\\n					if (eaglercraftonline.RealmGuard.onChat(this))", "			this.tryHandleChat(v0.message(), () -> {\\n					if (eaglercraftonline.RealmGuard.onChat(this))"),
+      ("				this.server.submit(() -> {\\n					this.performChatCommand(v0, v1.get());\\n", "				this.performSignedChatCommand(v0, v1.get());\\n"),
+      ("				this.server.submit(() -> {\\n					// /register", "					// /register"),
+      ("					this.performChatCommand(v0, v1.get());\\n\")", "				this.performSignedChatCommand(v0, v1.get());\\n\")"))
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("			this.performUnsignedChatCommand(v0.command());\n", "			// /register and /login are handled here and never logged\n			if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {\n				return;\n			}\n\n			this.performUnsignedChatCommand(v0.command());\n"))
+
+# --- the world runs in a worker: there is no debug screen to write the time of every tick to
+edit("net/minecraft/client/server/IntegratedServer",
+     ("	public boolean isTickTimeLoggingEnabled() {\n		return true;", "	public boolean isTickTimeLoggingEnabled() {\n		return this.minecraft != null;"))
+
+# --- JSON in commands: other names in the method around it
+edit("net/minecraft/commands/ParserUtils",
+     ("		JsonReader v3 = new JsonReader(new java.io.StringReader(v1.getRemaining()));", "		String text = v1.getRemaining();\n		int length = jsonLength(text);\n		JsonReader v3 = new JsonReader(new java.io.StringReader(text.substring(0, length)));"),
+     ("getPos(v3)", "length"))
+
+# --- decompiler: generics
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl", ("this.filterableFromOutgoing(v0x).map(Component::literal)", "this.filterableFromOutgoing(v0x).<Component>map(Component::literal)"))
+
+# --- fonts in .ttf files: the game draws them with FreeType, a native library. B-601: they are left out, like in 1.20.4.
+f = R / "net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition.java"
+s = f.read_text()
+a, b = s.index("		FT_Face v1 = null;\n		ByteBuffer v2 = null;"), s.index("	public record Shift(")
+s = s[:a] + "		throw new IOException(\"Fonts in .ttf files don't work in a browser yet\");\n	}\n\n" + s[b:]
+f.write_text(s)
+edit(MC, ("			FreeTypeUtil.destroy();\n", ""), ("import net.minecraft.client.gui.font.providers.FreeTypeUtil;\n", ""))
+
+# --- world files packed with LZ4 (servers can choose that): read by our own class, the library needs a real computer
+edit("net/minecraft/world/level/chunk/storage/RegionFileVersion",
+     ("new LZ4BlockInputStream(v0)", "new eaglercraftonline.Lz4Reader(v0)"),
+     ("v0 -> new BufferedOutputStream(new LZ4BlockOutputStream(v0))", "v0 -> {\n			throw new java.io.IOException(\"Worlds are never written with LZ4 here\");\n		}"),
+     ("import net.jpountz.lz4.LZ4BlockInputStream;\nimport net.jpountz.lz4.LZ4BlockOutputStream;\n", ""))
+
+# --- our own files of 1.20.4 (versions/1.20.4/overlay), where they touch something that is different here
+ours("net/minecraft/server/packs/AssetMapPack",
+     ("	private final String id;\n", ""), ("		this.id = id;\n", ""),
+     ("	public AssetMapPack(BuiltInMetadata metadata, Set<String> namespaces, Map<String, byte[]> files, String root, String id) {\n		super(metadata,",
+      "	public AssetMapPack(PackLocationInfo location, BuiltInMetadata metadata, Set<String> namespaces, Map<String, byte[]> files, String root) {\n		super(location, metadata,"),
+     ("	/** Names of the packs below a folder,", """	/** A pack inside the game, opened with the place the game gives it. */
+	public static Pack.ResourcesSupplier inside(Map<String, byte[]> files, String root) {
+		return new Pack.ResourcesSupplier() {
+			@Override
+			public PackResources openPrimary(PackLocationInfo location) {
+				return new AssetMapPack(location, null, Set.of("minecraft"), files, root);
+			}
+
+			@Override
+			public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
+				return this.openPrimary(location);
+			}
+		};
+	}
+
+	/** Names of the packs below a folder,"""),
+     ("\n	@Override\n	public String packId() {\n		return this.id;\n	}\n", ""),
+     ("import net.minecraft.server.packs.resources.IoSupplier;\n", "import net.minecraft.server.packs.repository.Pack;\nimport net.minecraft.server.packs.resources.IoSupplier;\n"))
+T = '		COUNTS.put("net.minecraft.world.entity.'
+ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_layout.py 1.20.6
+     (T + 'AreaEffectCloud", 4);', T + 'AreaEffectCloud", 3);'),
+     (T + 'animal.Wolf", 3);\n', T + 'animal.Wolf", 4);\n' + T + 'animal.armadillo.Armadillo", 1);\n'),
+     (T + 'animal.horse.Llama", 3);', T + 'animal.horse.Llama", 2);'),
+     ("	static {\n", "	static {\n" + T + 'OminousItemSpawner", 1);\n' + T + 'monster.Bogged", 1);\n'),
+     ("protocol 765", "protocol 766"),
+     ("	static synchronized int next(", """	/** How many values an entity of this class has, with those of its parents. */
+	static int count(Class<?> type) {
+		int all = 0;
+		for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+			all += COUNTS.getOrDefault(c.getName(), 0);
+		}
+		return all;
+	}
+
+	static synchronized int next("""))
+FLOW = "Connection.configureSerialization(pipeline, PacketFlow."
+for name, way in (("eaglercraftonline/RealmPeers", "SERVERBOUND"), ("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", "SERVERBOUND"), ("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient", "CLIENTBOUND")):
+    ours(name, (FLOW + way + ", null)", FLOW + way + ", false, null)"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WebLink", ("		Connection.setInitialProtocolAttributes(link);\n", ""), ("import net.minecraft.network.Connection;\n", ""))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient", ("new StoringChunkProgressListener(", "StoringChunkProgressListener.createFromGameruleRadius("))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ("import net.minecraft.world.level.chunk.ChunkStatus;", "import net.minecraft.world.level.chunk.status.ChunkStatus;"))
+ours("eaglercraftonline/RealmsScreen", ("ServerAddress.parseString(addr), data, false);", "ServerAddress.parseString(addr), data, false, null);"))
+ours("eaglercraftonline/RealmGuard",
+     ("static Accounts load(CompoundTag tag) {", "static Accounts load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {"),
+     ("public CompoundTag save(CompoundTag tag) {", "public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {"))
+for name in ("EaglerProfileScreen", "EaglerImportExportScreen", "EaglerCapeScreen"):
+    ours("net/lax1dude/eaglercraft/v1_8/profile/" + name, ("this.renderDirtBackground(graphics);", "super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens"))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("pose.mulPoseMatrix(", "pose.mulPose("))
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.20.4", "1.20.6"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20.4"', '"made_in_1.20.6"'))
+
+finish()

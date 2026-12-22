@@ -1,0 +1,8 @@
+--- a/net/minecraft/util/thread/BlockableEventLoop.java
++++ b/net/minecraft/util/thread/BlockableEventLoop.java
+@@ -136,4 +136,3 @@
+ 	public void waitForTasks() {
+-		Thread.yield();
+-		LockSupport.parkNanos("waiting for tasks", 100000L);
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.waitForTasks(() -> !this.pendingRunnables.isEmpty());
+ 	}

@@ -283,3 +283,19 @@ Tested again in build:
 - Opening Resource Packs for the first time and closing it again loads all of the game's resources again, and clicks do nothing meanwhile.
 - Cause: the list goes from empty to "vanilla", which the game takes for a change.
 - Fix: that one step doesn't load anything (edits_1204.py, `Options`). Waiting for a test.
+
+## B-601 | open | visual | 1.20.5 and later
+What happens: fonts in .ttf files, which some resource packs and servers use, are left out. Those texts show in the normal font.
+How to make it happen: use a resource pack with a "ttf" font.
+Found in build: none, found by reading.
+Real cause: the game draws them with FreeType (1.20.4: STBTruetype), a native library. Our stand-in for STBTruetype is empty too, so 1.20.4 has the same.
+Fix, and commit: the game is told the font can't be read, instead of crashing.
+Tested again in build:
+
+## B-602 | open | crash | 1.20.5 and later
+What happens: not seen, found by reading. Every entity would stop the game.
+How to make it happen: open a world.
+Found in build: none
+Real cause: our fixed table (B-005) gives out the numbers of synced values. This version also asks how many a class has, and that question went to the game's own list, which stays empty.
+Fix, and commit: EntityDataLayout.count answers it. The table is made again for 1.20.6 (207 values, 6 classes different).
+Tested again in build:

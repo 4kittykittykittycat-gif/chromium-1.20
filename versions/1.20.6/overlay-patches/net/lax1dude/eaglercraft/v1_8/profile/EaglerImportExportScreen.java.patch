@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
+@@ -64,3 +64,3 @@
+ 	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+-		this.renderDirtBackground(graphics);
++		super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens
+ 	}
