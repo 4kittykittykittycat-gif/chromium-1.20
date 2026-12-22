@@ -93,7 +93,7 @@ class Game:
 
     def aim(self, x, y):
         """Points at a place like a person would: by moving until the cursor is there."""
-        for _ in range(6):
+        for _ in range(15):
             c = self.cursor()
             if c is None:
                 self.move(x, y)
@@ -740,7 +740,16 @@ def t_keys(g):
         g.pg.keyboard.down("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.up("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.down("w")
 
     fast = max(run(twice), run(twice))
-    check("double-tap W sprints", fast > slow * 1.12, f"{slow:.1f} walking, {fast:.1f} sprinting")
+    twice()
+    g.pg.wait_for_timeout(600)
+    sprints = g.state()["world"]["sprinting"]
+    g.pg.keyboard.up("w")
+    g.pg.wait_for_timeout(600)
+    g.pg.keyboard.down("w")
+    g.pg.wait_for_timeout(600)
+    walks = not g.state()["world"]["sprinting"]
+    g.pg.keyboard.up("w")
+    check("double-tap W sprints", sprints and walks, f"sprinting after two taps {sprints}, walking after one {walks}; {slow:.1f} blocks and {fast:.1f} blocks")
     g.key("/")
     s = g.screen("ChatScreen", 20)
     check("/ opens the chat with a slash", g.find(s, "", "EditBox")["text"] == "/", g.find(s, "", "EditBox")["text"])
@@ -818,7 +827,12 @@ def t_keys(g):
     hit = put_block(g, "copper_block")
     g.pg.evaluate("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
     g.pg.wait_for_function("window.__stopped", timeout=30000)
-    g.pg.wait_for_timeout(8000)
+    saved = True
+    try:
+        g.pg.wait_for_function("document.getElementById('stop_world').textContent.includes('is saved')", timeout=90000)
+    except Exception:
+        saved = False
+    check("lost graphics: says when the world is saved", saved, g.pg.inner_text("#stop_world"))
     g.shot("graphics-lost")
     check("lost graphics: says so", "graphics" in g.pg.inner_text("#stop_title"), g.pg.inner_text("#stop_title"))
     g.reload()

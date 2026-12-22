@@ -366,29 +366,29 @@ Real cause: STBTruetype was empty.
 Fix, and commit: TrueTypeFont.java reads and draws them. Compared with FreeType in three fonts and three sizes: same letters, same widths, pixels differ by 1 of 255 on average. For 1.20.5 and later the FreeType stand-in can use the same class. Not for .otf fonts.
 Tested again in build:
 
-## B-047 | open | mouse
+## B-047 | fixed | mouse
 What happens: after leaving a world, a kick or a lost connection the browser still holds the mouse. Menus work with the game's own cursor, but the mouse can't leave the page without Escape.
 How to make it happen: join a server, get kicked, move the mouse out of the page.
 Found in build: 1.20.3's first run (test M9)
 Real cause: menus over a world keep the lock on purpose, and nothing gave it back when the world was gone.
 Fix, and commit: PlatformInput.leftWorld when the world is gone.
-Tested again in build:
+Tested again in build: link 41: free on the crash screen, 1.20.3 after a kick next
 
-## B-048 | open | lost worlds
+## B-048 | fixed | lost worlds
 What happens: a block that was there for two automatic saves is gone when the tab is closed without saving.
 How to make it happen: slow computer, new world, place a block at once, wait 90 seconds, close the tab.
 Found in build: link 39 (it was fine in links 36 and 37)
 Real cause: probably that an automatic save skips every chunk with work going on around it. The game now says in its log how many that were.
 Fix, and commit: finished chunks are saved also then (edits_1204.py, ChunkMap).
-Tested again in build:
+Tested again in build: link 41: the block is there after closing the tab and after killing the browser
 
-## B-049 | open | crash or freeze
+## B-049 | fixed | crash or freeze
 What happens: some seconds after coming back to a tab that was in the background, "Connection Lost: Timed out" in your own world.
 How to make it happen: play, switch to another tab for 100 seconds, come back, wait 15 seconds.
 Found in build: link 39
 Real cause: the world asks every 15 seconds if the player is still there. The answer was still on its way when the tab went to sleep.
 Fix, and commit: that question is only for guests, not for the player in this browser (edits_1204.py, edits_1201.py).
-Tested again in build:
+Tested again in build: link 41: 100 s in the background
 
 ## B-050 | open | crash
 What happens: the optimized build crashes with "dereferencing a null pointer" while a command is typed.
@@ -396,4 +396,20 @@ How to make it happen: FULL build, wait until the browser has cleaned up memory 
 Found in build: first FULL build (link 41)
 Real cause: a cleaned up weak reference reaches the game through a function that only JavaScript calls. TeaVM's optimizer thinks the queue is always empty and removes the code that handles it.
 Fix, and commit: worker-bootstrap.js never puts anything in that queue. Same for every version, also for 1.20.5 and later.
+Tested again in build:
+
+## B-051 | open | lost worlds
+What happens: after "The browser stopped the game's graphics", reloading at once loses the last blocks.
+How to make it happen: place a block, lose the graphics (WEBGL_lose_context), reload within a few seconds on a slow computer.
+Found in build: link 41
+Real cause: saving goes on after the page has stopped, and the screen didn't say when it was done.
+Fix, and commit: the screen says "Your world is being saved. Wait with reloading." and then "Your world is saved. You can reload now."
+Tested again in build:
+
+## B-052 | open | mouse
+What happens: in a browser that can't hold the mouse, you can't look around and nothing says why (test M11).
+How to make it happen: a browser without requestPointerLock.
+Found in build: link 41
+Real cause: the message only existed for a refused lock.
+Fix, and commit: a line on the screen says so.
 Tested again in build:

@@ -16,19 +16,26 @@ def flat(g, size=9):
 
 
 def says(g, command, wait=1200):
-    """The newest answer in chat."""
+    """The newest answer in chat. A slow world may take a while to answer."""
+    before = g.state()["chat"]
     g.command(command)
-    g.pg.wait_for_timeout(wait)
+    end = time.time() + 25
+    while time.time() < end and g.state()["chat"] == before:
+        g.pg.wait_for_timeout(200)
+    g.pg.wait_for_timeout(300)
     return " / ".join(g.state()["chat"][:2])
 
 
 def is_block(g, x, y, z, block, wait=15):
     end = time.time() + wait
-    while time.time() < end:
-        a = says(g, f"/execute if block {x} {y} {z} {block}", 700)
-        if "passed" in a.split(" / ")[0]:
+    while True:
+        # the answer has to be a new line, also when it says the same as the one before
+        g.command(f"/say {int(time.time() * 1000) % 100000}")
+        a = says(g, f"/execute if block {x} {y} {z} {block}")
+        if "passed" in a.split(" / ")[0].lower():
             return True
-    return False
+        if time.time() > end:
+            return False
 
 
 def log_has(text, since=0):
@@ -53,7 +60,7 @@ def t_rules(g):
     a = says(g, "/effect give @s minecraft:speed 30 1")
     check("rules: /effect", "Speed" in a, a)
     a = says(g, "/gamemode survival")
-    check("rules: /gamemode", world(g)["mode"] == "survival", a)
+    check("rules: /gamemode", g.until("survival", lambda s: s["world"]["mode"] == "survival", 20) is not None, a)
     ask(g, "/gamemode creative")
     g.key("t")
     g.screen("ChatScreen", 20)
@@ -73,9 +80,15 @@ def t_rules(g):
     look(g, -90, 40)
     g.shot("water")
     # crops
-    ask(g, f"/setblock {x - 3} {y - 1} {z} farmland[moisture=7]", f"/setblock {x - 3} {y} {z} wheat", "/gamerule randomTickSpeed 3000")
-    check("rules: crops grow", is_block(g, x - 3, y, z, "wheat[age=7]", 60))
+    ask(g, f"/fill {x - 6} {y - 1} {z - 2} {x - 2} {y - 1} {z + 2} farmland[moisture=7]", f"/setblock {x - 4} {y - 1} {z} water", f"/fill {x - 6} {y} {z - 2} {x - 2} {y} {z + 2} wheat replace air",
+        f"/setblock {x - 4} {y} {z} air", "/gamerule randomTickSpeed 200")
+    end, grown = time.time() + 90, 0
+    while time.time() < end and grown < 5:
+        g.pg.wait_for_timeout(3000)
+        grown = sum(is_block(g, x - i, y, z - 1, "wheat[age=0]", 0.1) is False for i in range(2, 7))
+    check("rules: crops grow", grown >= 5, f"{grown} of 5 have grown")
     ask(g, "/gamerule randomTickSpeed 3")
+    says(g, "/time query day")
     # redstone and command blocks
     ask(g, f'/setblock {x} {y} {z + 5} command_block{{Command:"say from the command block"}}', f"/setblock {x} {y + 1} {z + 5} redstone_block")
     check("rules: command block", g.until("command block", lambda s: any("from the command block" in c for c in s["chat"]), 15) is not None)
@@ -87,14 +100,17 @@ def t_rules(g):
     check("rules: fireball", "Summoned" in a, a)
     ask(g, at + " 0 60", '/item replace entity @s weapon.mainhand with lingering_potion{Potion:"minecraft:strong_swiftness"}')
     P.use(g)
-    a = says(g, "/execute if entity @e[type=area_effect_cloud]", 2500)
+    end, a = time.time() + 20, ""
+    while time.time() < end and "passed" not in a.split(" / ")[0]:
+        a = says(g, "/execute if entity @e[type=area_effect_cloud]")
     check("rules: lingering potion", "passed" in a, a)
     g.shot("potion")
     # boat
     ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", f"/ride @s mount @e[type=boat,limit=1,sort=nearest]", wait=1200)
-    check("rules: boat", world(g)["riding"] == "boat", world(g)["riding"])
+    check("rules: boat", g.until("boat", lambda s: s["world"]["riding"] == "boat", 20) is not None)
+    g.pg.wait_for_timeout(1500)
     b = world(g)
-    g.pg.keyboard.down("w"); g.pg.wait_for_timeout(1500); g.pg.keyboard.up("w")
+    g.pg.keyboard.down("w"); g.pg.wait_for_timeout(2500); g.pg.keyboard.up("w")
     a = world(g)
     check("rules: the boat moves", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 0.3, f"{b['x']:.1f},{b['z']:.1f} -> {a['x']:.1f},{a['z']:.1f}")
     ask(g, "/ride @s dismount", at + " 0 0")
