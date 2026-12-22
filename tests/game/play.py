@@ -389,6 +389,8 @@ def t_world(g):
     g.move(g.mx + 100, g.my + 60, steps=12)
     c = g.state()["world"]
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
+    g.command("/fill ~-1 ~ ~1 ~1 ~2 ~4 air")  # it may have walked against a hill
+    g.command("/fill ~-1 ~-1 ~1 ~1 ~-1 ~4 dirt")
     g.command("/tp @s ~ ~ ~ 0 50")
     g.command("/give @s stone 64")
     try:
@@ -542,7 +544,7 @@ def t_save(g):
     n = g.state()["saves"]
     g.key("Escape")
     g.until("the save when pausing", lambda s: s["saves"] > n, 120)
-    g.pg.wait_for_timeout(12000)  # the first one can be an automatic save that began before the block
+    g.pg.wait_for_timeout(20000)  # the first one can be an automatic save that began before the block. What is around the player is written first
     subprocess.run(["pkill", "-9", "-f", "type=renderer"])  # like a browser that crashes. The page is gone from here on.
     time.sleep(1)
     try:

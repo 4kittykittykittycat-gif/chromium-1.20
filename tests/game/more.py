@@ -1508,7 +1508,7 @@ def t_ends(g):
         print(name, "answers after (second, yes, seconds):", waits, flush=True)
         P.check("ends: " + name + ": the world answers again", waits[-1][1], f"longest wait {max(x[2] for x in waits)} s")
 
-    for name, where in (("to the End", "the_end run tp @s 100 60 0"), ("to the Nether", "the_nether run tp @s 0 100 0"), ("back to the overworld", "overworld run tp @s 0 150 0"), ("far away", "overworld run tp @s 5000 150 5000")):
+    for name, where in (("to the End", "the_end run tp @s 3 101 3"), ("to the Nether", "the_nether run tp @s 0 100 0"), ("back to the overworld", "overworld run tp @s 0 150 0"), ("far away", "overworld run tp @s 5000 150 5000")):
         g.command("/execute in minecraft:" + where)
         answers(name, 60)
     P.leave(g)
