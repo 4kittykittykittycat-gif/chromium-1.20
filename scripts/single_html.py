@@ -10,6 +10,31 @@ dist, out = Path(sys.argv[1]), Path(sys.argv[2])
 page = (dist / "index.html").read_text(encoding="utf-8")
 
 
+def without_names(wasm):
+    """The code without its list of function names, and that list. Players don't need it and it is a third of the file."""
+    out, names, at = bytearray(wasm[:8]), b"", 8
+
+    def number(p):
+        n = shift = 0
+        while True:
+            b = wasm[p]
+            n, shift, p = n | (b & 127) << shift, shift + 7, p + 1
+            if b < 128:
+                return n, p
+
+    while at < len(wasm):
+        size, body = number(at + 1)
+        end = body + size
+        if wasm[at] == 0:
+            n, p = number(body)
+            if wasm[p:p + n] == b"name":
+                names, at = names + wasm[at:end], end
+                continue
+        out += wasm[at:end]
+        at = end
+    return bytes(out), names
+
+
 def script(name):
     text = (dist / name).read_text(encoding="utf-8")
     # "</script" inside a script would end it early, "<!--" would swallow the rest
@@ -72,6 +97,9 @@ with open(out, "w", encoding="utf-8", newline="\n") as f:
     for name in ("classes.wasm", "assets.epk", "sounds.epk"):
         data = (dist / name).read_bytes()
         if name.endswith(".wasm"):
+            data, names = without_names(data)
+            if names:  # to read a crash report of this build later. Has Minecraft's names in it, so never publish it
+                (dist / "names.bin").write_bytes(names)
             data = gzip.compress(data, 9, mtime=0)
         for i in range(0, len(data), PART):
             f.write(f'<script type="text/plain" data-file="{name}">' + base64.b64encode(data[i:i + PART]).decode() + "</script>\n")
