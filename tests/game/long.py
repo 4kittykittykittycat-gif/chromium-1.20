@@ -94,6 +94,10 @@ def play_world(g, survival=True):
     n = next(i for i, q in enumerate(s["slots"]) if q["item"].startswith("oak_log"))
     slot(g, n)
     slot(g, 1)
+    try:  # the world tells the page what comes out
+        g.until("the recipe", lambda s: s["slots"][0]["item"] != "", 15)
+    except TimeoutError:
+        pass
     s = slot(g, 0)
     check("long: crafting", s["carried"].startswith("oak_planks"), s["carried"])
     for i in (1, 2, 3, 4):
@@ -268,8 +272,14 @@ def explore(g, seconds):
     """Flies over new land."""
     check = P.check
     ask(g, "/gamemode creative", "/tp @s ~ 140 ~ 0 25")
-    g.key(" ", 80)
-    g.key(" ", 80)
+    for _ in range(5):  # with very few frames a double tap can be too slow for the game, as in Java
+        g.key(" ", 80)
+        g.key(" ", 80)
+        high = world(g)["y"]
+        g.pg.wait_for_timeout(1500)
+        if world(g)["y"] > high - 2:
+            break
+        ask(g, "/tp @s ~ 140 ~ 0 25")
     a = world(g)
     frames = []
     end = time.time() + seconds
