@@ -193,3 +193,47 @@ edit("com/mojang/blaze3d/platform/Window",
 # --- links open in a new tab
 edit("net/minecraft/Util",
      ("		public void openUrl(URL vw0) {\n", "		public void openUrl(URL vw0) {\n			if (" + HOSTED + "EaglerHosted.webOpenLink != null) {\n				" + HOSTED + "EaglerHosted.webOpenLink.accept(vw0.toString());\n				return;\n			}\n\n"))
+
+# --- text patterns TeaVM's Java doesn't know: \h, \v and named groups
+SPACE = "[ \\\\t\\\\u00A0\\\\u1680\\\\u180E\\\\u2000-\\\\u200A\\\\u202F\\\\u205F\\\\u3000]"
+LINES = "\\\\n\\\\u000B\\\\f\\\\r\\\\u0085\\\\u2028\\\\u2029"
+for name in ("com/mojang/blaze3d/preprocessor/GlslPreprocessor", "net/minecraft/util/StringUtil"):
+    f = R / (name + ".java")
+    s = f.read_text()
+    s = s.replace("[^\\\\v]", "[^" + LINES + "]").replace("|\\\\v)", "|[" + LINES + "])").replace("|\\\\v\"", "|[" + LINES + "]\"").replace("|\\\\h)", "|" + SPACE + ")")
+    assert "\\\\v" not in s and "\\\\h" not in s, name
+    f.write_text(s)
+edit("net/minecraft/FileUtil",
+     ('"(<name>.*) \\\\((<count>\\\\d*)\\\\)"', '"(.*) \\\\((\\\\d*)\\\\)"'),
+     ('v4.group("name")', "v4.group(1)"), ('v4.group("count")', "v4.group(2)"),
+     ("		Files.createDirectories(Files.exists(v0) ? v0.toRealPath() : v0);", "		if (!Files.isDirectory(v0)) { // TeaVM fails on a folder that is already there\n			Files.createDirectories(v0);\n		}"))
+
+# --- "%d" and "%1$d" in translations become "%s". TeaVM can't put an empty group into a replacement.
+edit("net/minecraft/locale/Language",
+     ("UNSUPPORTED_FORMAT_PATTERN.matcher(GsonHelper.convertToString(v3.getValue(), v3.getKey())).replaceAll(\"%$1s\")", "plainFormats(GsonHelper.convertToString(v3.getValue(), v3.getKey()))"),
+     ("	public static void loadFromJson(", """	private static String plainFormats(String text) {
+		if (text.indexOf('%') < 0) {
+			return text;
+		}
+
+		java.util.regex.Matcher m = UNSUPPORTED_FORMAT_PATTERN.matcher(text);
+		StringBuilder out = new StringBuilder();
+		int at = 0;
+		while (m.find()) {
+			String number = m.group(1);
+			out.append(text, at, m.start()).append('%').append(number == null ? "" : number).append('s');
+			at = m.end();
+		}
+
+		return out.append(text, at, text.length()).toString();
+	}
+
+	public static void loadFromJson("""))
+
+# --- entity values are numbered from a fixed table, not from the order classes set up in
+f = R / "net/minecraft/network/syncher/SynchedEntityData.java"
+s = f.read_text()
+a, b = s.index("		int v3;\n		if (ENTITY_ID_POOL"), s.index("		if (v3 > 254)")
+s = s[:a] + "		int v3 = EntityDataLayout.next(v0);\n" + s[b:]
+s = s.replace("			ENTITY_ID_POOL.put(v0, v3);\n", "")
+f.write_text(s)

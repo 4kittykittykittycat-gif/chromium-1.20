@@ -23,13 +23,28 @@ public final class ShaderES {
 	private ShaderES() {
 	}
 
+	/** a + group 1 + b + group 2 + c. TeaVM's replaceAll can't be trusted with "$1". */
+	private static String fill(Pattern p, String s, String a, String b, String c) {
+		Matcher m = p.matcher(s);
+		StringBuilder out = new StringBuilder(s.length() + 64);
+		int at = 0;
+		while (m.find()) {
+			out.append(s, at, m.start()).append(a).append(m.group(1)).append(b);
+			if (c != null) {
+				out.append(m.group(2)).append(c);
+			}
+			at = m.end();
+		}
+		return out.append(s, at, s.length()).toString();
+	}
+
 	public static String translate(String source, boolean fragment) {
 		String s = VERSION.matcher(source).replaceAll("");
 		s = LINE.matcher(s).replaceAll("");
-		s = IVEC_DIV.matcher(s).replaceAll("vec2($1) / $2");
-		s = IVEC_COPY.matcher(s).replaceAll("$1 = vec2($2);");
-		s = FLOAT_INIT.matcher(s).replaceAll("float $1 = $2.0;");
-		s = UNIFORM_INIT.matcher(s).replaceAll("$1;");
+		s = fill(IVEC_DIV, s, "vec2(", ") / ", "");
+		s = fill(IVEC_COPY, s, "", " = vec2(", ");");
+		s = fill(FLOAT_INIT, s, "float ", " = ", ".0;");
+		s = fill(UNIFORM_INIT, s, "", ";", null);
 		return (fragment ? FRAGMENT_HEAD : VERTEX_HEAD) + s;
 	}
 

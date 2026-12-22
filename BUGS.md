@@ -30,6 +30,22 @@ Tested again in build:
 What happens: the game stops while starting: "Bootstrap", IllegalArgumentException without a message.
 How to make it happen: open the page.
 Found in build: link 10
-Real cause:
-Fix, and commit:
+Real cause: translations with %d go through Java's text replacement with a group that can be empty. TeaVM fails on that.
+Fix, and commit: replaced by hand in Language. Same kind of mistake looked for in all 32 text patterns of the game: \h, \v and named groups fixed in GlslPreprocessor, StringUtil and FileUtil, and in our own ShaderES.
+Tested again in build:
+
+## B-005 | open | lost data
+What happens: not seen, found by reading. Synced entity values could get wrong numbers, so entities would be garbage on servers and in worlds.
+How to make it happen: a child entity class sets up before its parent.
+Found in build: none
+Real cause: TeaVM doesn't promise Java's order for setting up classes.
+Fix, and commit: fixed table made from the 1.20.4 classes (91 classes, 205 values). It stops the game if it ever doesn't match.
+Tested again in build:
+
+## B-006 | open | freeze
+What happens: not seen, found by reading. Starting a sound could wait forever.
+How to make it happen: any sound.
+Found in build: none
+Real cause: the game waits for its sound thread, and a page has one real thread.
+Fix, and commit: sound work runs right away.
 Tested again in build:
