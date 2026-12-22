@@ -630,6 +630,123 @@ def t_server(g):
     check("a kick shows its reason", True, s["title"])
 
 
+HIDE = """v => { Object.defineProperty(document, 'visibilityState', { get: () => v, configurable: true });
+    Object.defineProperty(document, 'hidden', { get: () => v === 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event(v === 'hidden' ? 'blur' : 'focus')); }"""
+
+
+def t_keys(g):
+    """Keyboard, clipboard, window sizes, a hidden tab and a lost graphics card."""
+    g.ctx.grant_permissions(["clipboard-read", "clipboard-write"])
+    g.menu()
+    g.click("Singleplayer")  # the first key after loading works without another click
+    s = g.until("new world", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
+    g.key("Escape")
+    new_world(g, "Keys")
+    g.pg.wait_for_timeout(5000)
+    s = g.state()
+    x, y, z = (int(s["world"][k] // 1) for k in "xyz")
+    g.command("/fill ~-15 ~-1 ~-2 ~15 ~-1 ~40 stone")
+    g.command("/fill ~-15 ~ ~-2 ~15 ~5 ~40 air")
+    home = f"/tp @s {x}.5 {y} {z}.5 0 0"
+
+    def run(before, ms=1500):
+        g.command(home)
+        g.pg.wait_for_timeout(800)
+        a = g.state()["world"]["z"]
+        before()
+        g.pg.wait_for_timeout(ms)
+        g.pg.keyboard.up("w")
+        g.pg.wait_for_timeout(300)
+        return g.state()["world"]["z"] - a
+
+    slow = run(lambda: g.pg.keyboard.down("w"))
+
+    def twice():
+        g.pg.keyboard.down("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.up("w"); g.pg.wait_for_timeout(70); g.pg.keyboard.down("w")
+
+    fast = run(twice)
+    check("double-tap W sprints", fast > slow * 1.12, f"{slow:.1f} walking, {fast:.1f} sprinting")
+    g.key("/")
+    s = g.screen("ChatScreen", 20)
+    check("/ opens the chat with a slash", g.find(s, "", "EditBox")["text"] == "/", g.find(s, "", "EditBox")["text"])
+    g.pg.keyboard.type("gamem", delay=30)
+    g.pg.wait_for_timeout(1000)
+    g.key("Tab")
+    g.pg.wait_for_timeout(500)
+    text = g.find(g.state(), "", "EditBox")["text"]
+    check("Tab completes commands and stays in the game", text.startswith("/gamemode"), text)
+    g.pg.keyboard.press("Control+a")
+    g.key("Backspace")
+    check("Ctrl+A and Backspace", g.find(g.state(), "", "EditBox")["text"] == "")
+    g.pg.evaluate("navigator.clipboard.writeText('pasted text')")
+    g.pg.keyboard.press("Control+v")
+    g.pg.wait_for_timeout(700)
+    text = g.find(g.state(), "", "EditBox")["text"]
+    check("paste", text == "pasted text", text)
+    g.pg.keyboard.press("Control+a"); g.pg.keyboard.press("Control+c")
+    g.pg.wait_for_timeout(500)
+    g.pg.keyboard.type("x")
+    g.pg.wait_for_timeout(200)
+    check("copy", g.pg.evaluate("navigator.clipboard.readText()") == "pasted text", g.pg.evaluate("navigator.clipboard.readText()"))
+    g.key("Backspace")
+    g.pg.keyboard.type("h\u00e9llo \u00f1 \u00fc \u0436", delay=30)
+    g.pg.wait_for_timeout(500)
+    text = g.find(g.state(), "", "EditBox")["text"]
+    check("letters of other keyboards", text == "h\u00e9llo \u00f1 \u00fc \u0436", text)
+    g.key("Escape")
+    g.screen("", 20)
+    top = g.pg.evaluate("[scrollX, scrollY, location.href]")
+    for k in (" ", "ArrowDown", "ArrowUp", "PageDown", "F1", "F1", "F5", "F5", "F5", "Backspace", "Tab"):
+        g.key(k)
+    check("game keys don't move or reload the page", g.pg.evaluate("[scrollX, scrollY, location.href]") == top and g.state()["world"] is not None)
+    g.key("F3")
+    g.pg.wait_for_timeout(1500)
+    g.shot("f3")
+    g.key("F3")
+
+    # the window changes while playing
+    for w, h in ((640, 360), (1600, 900), (320, 240), (1280, 720)):
+        g.pg.set_viewport_size({"width": w, "height": h})
+        g.pg.wait_for_timeout(1200)
+        s = g.state()
+        g.shot(f"window-{w}x{h}")
+        size = g.pg.evaluate("(() => { const c = document.querySelector('canvas'); return [c.width, c.height]; })()")
+        check(f"window {w}x{h} in a world", size == [w, h] and "world" in s, size)
+
+    # a tab in the background: the world stands still, nothing piles up, nobody is thrown out
+    if g.state()["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        g.screen("", 20)
+    a = g.state()["world"]["time"]
+    g.pg.evaluate(HIDE, "hidden")
+    g.pg.wait_for_timeout(100000)
+    g.pg.evaluate(HIDE, "visible")
+    g.pg.wait_for_timeout(1500)
+    s = g.state()
+    check("100 seconds in the background: still in the world", "world" in s and "Disconnect" not in s["screen"], s["screen"])
+    check("and the time stood still", s["world"]["time"] - a < 200, s["world"]["time"] - a)
+    if s["screen"] == "PauseScreen":
+        g.click("Back to Game")
+        s = g.screen("", 20)
+    a = s["world"]["time"]
+    g.pg.wait_for_timeout(5000)
+    n = g.state()["world"]["time"] - a
+    check("20 ticks a second afterwards, no catching up", 70 < n < 130, f"{n} ticks in 5 s")
+
+    # the graphics card goes away
+    hit = put_block(g, "copper_block")
+    g.pg.evaluate("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
+    g.pg.wait_for_function("window.__stopped", timeout=30000)
+    g.pg.wait_for_timeout(8000)
+    g.shot("graphics-lost")
+    check("lost graphics: says so", "graphics" in g.pg.inner_text("#stop_title"), g.pg.inner_text("#stop_title"))
+    g.reload()
+    s = open_world(g, "Keys")
+    check("lost graphics: the world was saved", s["hit"] == hit, f"{hit} -> {s['hit']}")
+    leave(g)
+
+
 def t_trouble(g):
     """Servers that aren't there or misbehave: a clear message each time, and back to the menu."""
     import fake
@@ -1181,7 +1298,7 @@ def t_servers(g):
     check("the region is kept after a reload", "127.0.0.1:8124" in g.pg.evaluate("window.__eaglercraftOnlineGetWisp('')"))
 
 
-TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
+TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
 from long import t_long
