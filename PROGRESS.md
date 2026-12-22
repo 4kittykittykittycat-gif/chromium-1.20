@@ -2,12 +2,11 @@
 
 | Version | State | Who |
 |---|---|---|
-| 1.20.4 | being tested, **not finished** | Chat C |
-| 1.20.1 | 107 of 109 checks passed in the optimized build, long test still to come | Chat C |
-| 1.20.3 | menu, worlds and Java servers work, full tests still to come | Chat C |
-| 1.20.6, 1.20.5 | not started | Chat D, branch `port-1.20.6` |
-| 1.20.2 | compiles on GitHub, not built or played yet | Chat E, branch `port-1.20.2` |
-| 1.20 | compiles on GitHub, not built or played yet | Chat E, branch `port-1.20.2` |
+| 1.20.4 | every test passed at least once in the optimized build. The long test must still pass twice: **not finished** | Chat C |
+| 1.20.1 | nearly every test passed in the optimized build, long test still to come: **not finished** | Chat C |
+| 1.20.3 | nearly every test passed in the optimized build, long test still to come: **not finished** | Chat C |
+| 1.20.6, 1.20.5 | compile, wait for 1.20.4 | Chat D, branch `port-1.20.6` |
+| 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
 
 ## A new version on top of a finished one
 
@@ -64,11 +63,11 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 
 - [x] Repo, download, remap, decompile (4721 files, 0 failed)
 - [x] 1. Compiles (run 5, 0 errors, game + browser layer)
-- [ ] 2. Main menu
+- [x] 2. Main menu (run 51168923025)
 - [x] 3. World: make, save, reopen (link 30)
-- [ ] 4. Mouse lock and input tests
-- [ ] 5. Servers through our Wisp
-- [ ] 6. Realms, logins, tag
+- [x] 4. Mouse lock and input tests, M1 to M13 (run 51180704995)
+- [x] 5. Servers through our Wisp (run 51180704995, own test servers)
+- [x] 6. Realms, logins, tag (run 51180704995, own test hub and test account server)
 - [ ] 7. Bug list, long test twice
 
 ## Builds

@@ -887,3 +887,8 @@ edit(CG + "storage/IOWorker",
 # A world that was made here can't have any.
 edit(CG + "storage/IOWorker",
      ("	public boolean isOldChunkAround(ChunkPos v0, int v1) {\n", "	public boolean isOldChunkAround(ChunkPos v0, int v1) {\n		if (" + HOSTED + "WorldHost.madeHere()) {\n			return false;\n		}\n\n"))
+
+# --- in the own world the player can't get ahead of the land. Minecraft lets them fly on, and then the whole world stands still
+# for every chunk they enter (B-064). Now they wait at the edge until it is there, and the world goes on.
+edit("net/minecraft/world/entity/Entity",
+     ("	public void move(MoverType v0, Vec3 v1) {\n", "	public void move(MoverType v0, Vec3 v1) {\n		if (this.level().isClientSide && this.isControlledByLocalInstance() && !eaglercraftonline.LandAhead.isThere(this, v1)) {\n			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0));\n			return;\n		}\n\n"))

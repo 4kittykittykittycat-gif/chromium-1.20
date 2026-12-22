@@ -500,10 +500,18 @@ Real cause: while one thread waits, it lets the others go first with Thread.yiel
 Fix, and commit: GreenExecutor gives real turns (sleep of 0 ms).
 Tested again in build: runs 51154391781 and 51154435853: 114 files take 0.6 s instead of 25 s; the End 21 s instead of 65 s, that is real work
 
-## B-063 | open | mouse
+## B-063 | fixed | mouse
 What happens: on a slow computer, a quick Shift+click in a chest or furnace picks the item up instead of moving it over.
 How to make it happen: Shift down, click, Shift up, all within one slow frame (long test: furnace, chest).
 Found in build: run 51168923025
 Real cause: all waiting keys were handled before all waiting clicks, so Shift was already let go when the click came.
 Fix, and commit: keys and clicks are handled in the order they happened (GLFW, PlatformInput).
-Tested again in build:
+Tested again in build: run 51180704995 (long: smelting, long: chest keeps things)
+
+## B-064 | fixed | performance
+What happens: after a fast flight over new land the world stands still: nothing answers, and the land comes in slowly.
+How to make it happen: sprint-fly for a minute over land nobody has seen, on a slow computer (long test).
+Found in build: run 51180704995
+Real cause: Minecraft lets the player fly into land that isn't made yet. For every step into such a chunk the world stops everything else until the chunk is done (`handleMovePlayer`, `getChunkForCollisions`), 3 to 6 seconds each.
+Fix, and commit: in the own world the player waits at the edge until the land is there (LandAhead). The world never has to stop for them.
+Tested again in build: run 51188249791 (three flights over new land: the land is there right away, no waiting during the flight)
