@@ -462,13 +462,13 @@ Real cause: shortcuts in TeaVM.
 Fix, and commit: exact versions (WasmRuntime, TMath, TRandom). 24,000 random calculations give the same results as Java.
 Tested again in build:
 
-## B-059 | open | crash
+## B-059 | fixed | crash
 What happens: after about two minutes in the End the world stops with a crash report.
 How to make it happen: go to the End, stay near the main island (test "rest", test "every").
 Found in build: run 51103159724 (1.20.1). Every version of ours before had it.
 Real cause: Minecraft makes the dragon's behaviors by reflection. TeaVM only allows that for classes it was told about.
 Fix, and commit: made directly (edits_1204.py, EnderDragonPhase).
-Tested again in build:
+Tested again in build: runs 51112396871 (1.20.3) and 51116913131 (1.20.4): five minutes in the End
 
 ## B-060 | open | worlds
 What happens: a data pack that is a folder can't be loaded. The world with it only opens in "safe mode".
