@@ -22,6 +22,11 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    # "tests: a b | c d" plays the two halves on two machines
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(contains(github.event.head_commit.message, ' | ') && '[1, 2]' || '[1]') }}
     steps:
       - uses: actions/checkout@v4
       - run: bash ci/swap.sh
@@ -48,7 +53,7 @@ jobs:
           exit $code
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: link-errors, path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "link-errors-${{ matrix.part }}", path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
       - name: Put the page together
         run: |
           sudo apt-get install -y -qq ffmpeg > /dev/null
@@ -63,7 +68,7 @@ jobs:
           export SERVER_DIR=$PWD/cache/dl/server
           tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
           # "tests: menu world" in the commit message runs only those
-          only=$(sed -n 's/.*tests:\([a-z ]*\).*/\1/p' <<< "$MESSAGE" | head -1)
+          only=$(sed -n 's/.*tests:\([a-z |]*\).*/\1/p' <<< "$MESSAGE" | head -1 | cut -d'|' -f${{ matrix.part }})
           TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out $only
       - name: Console output
         if: always()
@@ -75,7 +80,7 @@ jobs:
           head -c 60000 test-out/readable.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: test-pictures, path: test-out, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "test-pictures${{ matrix.part == 2 && '-2' || '' }}", path: test-out, retention-days: 7, if-no-files-found: ignore }
       - name: Keep the build (private repos only)
         if: github.event.repository.private == true
         uses: actions/upload-artifact@v4
