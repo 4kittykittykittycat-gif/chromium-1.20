@@ -490,4 +490,11 @@ public final class MemoryUtil {
 	/** Buffers without their own address are plain memory, so there is nothing to free. */
 	public static void memFree(final java.nio.FloatBuffer buffer) {
 	}
+
+	public static long memAddress0(final Buffer buffer) {
+		if (buffer instanceof ByteBuffer b) {
+			return memAddress0(b);
+		}
+		throw new UnsupportedOperationException("memAddress0 on " + buffer);
+	}
 }

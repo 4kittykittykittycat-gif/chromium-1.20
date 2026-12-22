@@ -26,7 +26,7 @@ public interface Narrator {
 
 	Narrator EMPTY = new Narrator() {
 		@Override
-		public void say(final String message, final boolean interrupt, final float volume) {
+		public void say(final String message, final boolean interrupt) {
 		}
 
 		@Override
@@ -43,7 +43,7 @@ public interface Narrator {
 		}
 	};
 
-	void say(String message, boolean interrupt, float volume);
+	void say(String message, boolean interrupt);
 
 	void clear();
 

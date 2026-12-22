@@ -23,7 +23,7 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 ## Steps
 
 - [x] Repo, download, remap, decompile (4721 files, 0 failed)
-- [ ] 1. Compiles
+- [x] 1. Compiles (run 5, 0 errors, game + browser layer)
 - [ ] 2. Main menu
 - [ ] 3. World: make, save, reopen
 - [ ] 4. Mouse lock and input tests
@@ -36,7 +36,8 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - run 1: 361 errors, nearly all from hidden variable names in inner classes. Fixed at the cause in `prepare_game.py`.
 - run 2: 115 errors, decompiler generics. The build now keeps Mojang's compiled classes and only recompiles files we change.
 - run 3: 1 error left in the game. `platform-teavm` not reached yet.
-- run 4 and link 1: first browser link. Check `link-errors` for missing Java classes and group them by cause.
+- run 4: 5 errors in the browser layer. run 5: 0 errors.
+- link 2: first browser link that gets past javac. Check `link-errors`: missing Java classes, grouped by cause.
 
 Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `ShaderES` (tests/shaders).
 

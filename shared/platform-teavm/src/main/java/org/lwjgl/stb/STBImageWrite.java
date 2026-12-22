@@ -41,7 +41,7 @@ public final class STBImageWrite {
 			in.get(raw, y * (row + 1) + 1, row); // the byte before each row stays 0: no filter
 		}
 		ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length / 4 + 64);
-		out.writeBytes(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' });
+		out.write(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' }, 0, 8);
 		byte type = (byte) (channels == 4 ? 6 : channels == 3 ? 2 : channels == 2 ? 4 : 0);
 		chunk(out, "IHDR", new byte[] { (byte) (w >> 24), (byte) (w >> 16), (byte) (w >> 8), (byte) w, (byte) (h >> 24), (byte) (h >> 16),
 				(byte) (h >> 8), (byte) h, 8, type, 0, 0, 0 });

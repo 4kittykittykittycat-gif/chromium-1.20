@@ -26,6 +26,10 @@ public abstract class TSelector implements Channel {
 
 	public abstract int select(long timeout) throws java.io.IOException;
 
+	public int select() throws java.io.IOException {
+		return this.select(0L);
+	}
+
 	public abstract int selectNow() throws java.io.IOException;
 
 	public abstract java.nio.channels.Selector wakeup();

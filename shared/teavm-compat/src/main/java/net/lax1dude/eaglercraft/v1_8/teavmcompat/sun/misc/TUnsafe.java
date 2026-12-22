@@ -186,4 +186,17 @@ public final class TUnsafe {
 	public void fullFence() {
 	}
 
+
+	public void throwException(Throwable t) {
+		TUnsafe.<RuntimeException>sneaky(t);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <E extends Throwable> void sneaky(Throwable t) throws E {
+		throw (E) t;
+	}
+
+	public void putIntVolatile(Object o, long offset, int x) {
+		this.putInt(o, offset, x);
+	}
 }

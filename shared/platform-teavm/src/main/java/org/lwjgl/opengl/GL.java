@@ -17,7 +17,7 @@ public final class GL {
 		return caps == null ? createCapabilities() : caps;
 	}
 
-	public static Object getFunctionProvider() {
+	public static org.lwjgl.system.FunctionProvider getFunctionProvider() {
 		return null;
 	}
 }

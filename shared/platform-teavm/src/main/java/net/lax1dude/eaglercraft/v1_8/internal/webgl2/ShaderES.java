@@ -26,10 +26,10 @@ public final class ShaderES {
 	public static String translate(String source, boolean fragment) {
 		String s = VERSION.matcher(source).replaceAll("");
 		s = LINE.matcher(s).replaceAll("");
-		s = IVEC_DIV.matcher(s).replaceAll(m -> "vec2(" + m.group(1) + ") / " + m.group(2));
-		s = IVEC_COPY.matcher(s).replaceAll(m -> m.group(1) + " = vec2(" + m.group(2) + ");");
-		s = FLOAT_INIT.matcher(s).replaceAll(m -> "float " + m.group(1) + " = " + m.group(2) + ".0;");
-		s = UNIFORM_INIT.matcher(s).replaceAll(m -> m.group(1) + ";");
+		s = IVEC_DIV.matcher(s).replaceAll("vec2($1) / $2");
+		s = IVEC_COPY.matcher(s).replaceAll("$1 = vec2($2);");
+		s = FLOAT_INIT.matcher(s).replaceAll("float $1 = $2.0;");
+		s = UNIFORM_INIT.matcher(s).replaceAll("$1;");
 		return (fragment ? FRAGMENT_HEAD : VERTEX_HEAD) + s;
 	}
 

@@ -503,7 +503,7 @@ public final class GLFW {
 		return null;
 	}
 
-	public static GLFWCharModsCallbackI glfwSetCharModsCallback(final long window, final GLFWCharModsCallbackI callback) {
+	public static GLFWCharModsCallback glfwSetCharModsCallback(final long window, final GLFWCharModsCallbackI callback) {
 		charModsCallback = callback;
 		return null;
 	}

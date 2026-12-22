@@ -13,4 +13,11 @@ public final class TinyFileDialogs {
 		System.err.println("[tinyfd stub] " + title + ": " + message);
 		return defaultButton;
 	}
+
+	/** Shown as a page message. The game asks this before it can draw anything. */
+	public static boolean tinyfd_messageBox(CharSequence title, CharSequence message, CharSequence dialogType, CharSequence iconType,
+			boolean defaultOkYes) {
+		System.err.println(title + ": " + message);
+		return defaultOkYes;
+	}
 }

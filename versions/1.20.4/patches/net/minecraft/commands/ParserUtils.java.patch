@@ -1,0 +1,77 @@
+--- a/net/minecraft/commands/ParserUtils.java
++++ b/net/minecraft/commands/ParserUtils.java
+@@ -9,3 +9,2 @@
+ import com.mojang.serialization.JsonOps;
+-import java.lang.reflect.Field;
+ import net.minecraft.Util;
+@@ -13,27 +12,36 @@
+ public class ParserUtils {
+-	private static final Field JSON_READER_POS = Util.make(() -> {
+-		try {
+-			Field v0 = JsonReader.class.getDeclaredField("pos");
+-			v0.setAccessible(true);
+-			return v0;
+-		} catch (NoSuchFieldException var1) {
+-			throw new IllegalStateException("Couldn't get field 'pos' for JsonReader", var1);
+-		}
+-	});
+-	private static final Field JSON_READER_LINESTART = Util.make(() -> {
+-		try {
+-			Field v0 = JsonReader.class.getDeclaredField("lineStart");
+-			v0.setAccessible(true);
+-			return v0;
+-		} catch (NoSuchFieldException var1) {
+-			throw new IllegalStateException("Couldn't get field 'lineStart' for JsonReader", var1);
++	/** Length of the first JSON value in the text, including spaces before it. */
++	static int jsonLength(String text) {
++		int i = 0;
++		while (i < text.length() && Character.isWhitespace(text.charAt(i))) {
++			i++;
+ 		}
+-	});
+ 
+-	private static int getPos(JsonReader v0) {
+-		try {
+-			return JSON_READER_POS.getInt(v0) - JSON_READER_LINESTART.getInt(v0) + 1;
+-		} catch (IllegalAccessException var2) {
+-			throw new IllegalStateException("Couldn't read position of JsonReader", var2);
++		int depth = 0;
++		boolean quoted = false;
++		for (; i < text.length(); i++) {
++			char c = text.charAt(i);
++			if (quoted) {
++				if (c == '\\') {
++					i++;
++				} else if (c == '"') {
++					quoted = false;
++					if (depth == 0) {
++						return i + 1;
++					}
++				}
++			} else if (c == '"') {
++				quoted = true;
++			} else if (c == '{' || c == '[') {
++				depth++;
++			} else if (c == '}' || c == ']') {
++				if (--depth <= 0) {
++					return depth < 0 ? i : i + 1;
++				}
++			} else if (depth == 0 && (Character.isWhitespace(c) || c == ',')) {
++				return i;
++			}
+ 		}
++
++		return Math.min(i, text.length());
+ 	}
+@@ -41,3 +49,5 @@
+ 	public static <T> T parseJson(StringReader v0, Codec<T> v1) {
+-		JsonReader v2 = new JsonReader(new java.io.StringReader(v0.getRemaining()));
++		String text = v0.getRemaining();
++		int length = jsonLength(text);
++		JsonReader v2 = new JsonReader(new java.io.StringReader(text.substring(0, length)));
+ 		v2.setLenient(false);
+@@ -51,3 +61,3 @@
+ 		} finally {
+-			v0.setCursor(v0.getCursor() + getPos(v2));
++			v0.setCursor(v0.getCursor() + length);
+ 		}

@@ -86,3 +86,71 @@ edit("net/minecraft/client/Minecraft",
 		}}
 
 """))
+
+# --- things that ask the computer about itself
+def cut(name, start, stop, new, *drop):
+    f = R / (name + ".java")
+    s = f.read_text()
+    a = s.index(start)
+    s = s[:a] + new + s[s.index(stop, a):]
+    for d in drop:
+        s = "\n".join(l for l in s.split("\n") if not l.startswith(d))
+    f.write_text(s)
+
+
+cut("net/minecraft/SystemReport", '		this.ignoreErrors("hardware"', '		this.setDetail("JVM Flags"', "", "import oshi.")
+cut("net/minecraft/SystemReport", "	private void putHardware(", "	private void ignoreErrors(", "")
+cut("net/minecraft/SystemReport", "	private void putPhysicalMemory(", "	public void appendToCrashReportString(", "")
+cut("net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider", "		try {\n			ServerMetricsSamplersProvider.CpuStats", "		v0.add(\n", "",
+    "import oshi.", "	private static final Logger")
+cut("net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider", "	static class CpuStats {", "\n}\n", "")
+
+# --- JSON in commands: the game reads a private position of Gson by reflection. Find the end of the text ourselves.
+f = R / "net/minecraft/commands/ParserUtils.java"
+s = f.read_text()
+a, b = s.index("	private static final Field JSON_READER_POS"), s.index("	public static <T> T parseJson(")
+s = s[:a] + """	/** Length of the first JSON value in the text, including spaces before it. */
+	static int jsonLength(String text) {
+		int i = 0;
+		while (i < text.length() && Character.isWhitespace(text.charAt(i))) {
+			i++;
+		}
+
+		int depth = 0;
+		boolean quoted = false;
+		for (; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (quoted) {
+				if (c == '\\\\') {
+					i++;
+				} else if (c == '"') {
+					quoted = false;
+					if (depth == 0) {
+						return i + 1;
+					}
+				}
+			} else if (c == '"') {
+				quoted = true;
+			} else if (c == '{' || c == '[') {
+				depth++;
+			} else if (c == '}' || c == ']') {
+				if (--depth <= 0) {
+					return depth < 0 ? i : i + 1;
+				}
+			} else if (depth == 0 && (Character.isWhitespace(c) || c == ',')) {
+				return i;
+			}
+		}
+
+		return Math.min(i, text.length());
+	}
+
+""" + s[b:]
+s = s.replace("		JsonReader v2 = new JsonReader(new java.io.StringReader(v0.getRemaining()));",
+              "		String text = v0.getRemaining();\n		int length = jsonLength(text);\n		JsonReader v2 = new JsonReader(new java.io.StringReader(text.substring(0, length)));")
+s = s.replace("getPos(v2)", "length").replace("import java.lang.reflect.Field;\n", "")
+f.write_text(s)
+
+# --- server icon files need Java's image library. Realm pictures come from the world icon instead.
+cut("net/minecraft/server/MinecraftServer", "		Optional<Path> v0 = Optional.of(this.getFile(\"server-icon.png\")", "	}\n\n", "		return Optional.empty();\n",
+    "import java.awt.", "import javax.imageio.")
