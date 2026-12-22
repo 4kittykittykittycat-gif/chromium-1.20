@@ -1192,7 +1192,7 @@ def t_every(g):
         one(f"dragon phase {phase}", f"/data merge entity @e[type=ender_dragon,limit=1] {{DragonPhase:{phase}}}", wait=3500, shot=False)
     ask(g, "/kill @e[type=!player]", at + " 0 10")
     # structures, far from each other
-    picky = ("end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
+    picky = ("desert_pyramid", "swamp_hut", "igloo", "end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
     for i, n in enumerate(structures):
         where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
         cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
