@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/Minecraft.java
 +++ b/net/minecraft/client/Minecraft.java
-@@ -894,3 +894,20 @@
+@@ -623,2 +623,3 @@
+ 	private void onGameLoadFinished(@Nullable Minecraft.GameLoadCookie v0) {
++		net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();
+ 		Runnable v1 = this.buildInitialScreens(v0);
+@@ -894,3 +895,20 @@
  
 +	/** Called while the page itself is failing, so it must not throw. */
 +	public static void webStop() {
@@ -21,7 +25,7 @@
 +		}
 +
  		File v3 = new File(v1, "crash-reports");
-@@ -2450,3 +2467,3 @@
+@@ -2450,3 +2468,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);

@@ -1,6 +1,7 @@
-name: Browser link check
+name: Browser build and test
 
-# Finds everything the browser compiler can't handle. The result has the game in it, so it isn't kept.
+# Builds the browser version and plays it in Chrome on the runner. The build has Mojang's game in it, so on a
+# public repo it is deleted with the runner: only logs and pictures are kept. A private copy of this repo gets the file.
 on:
   workflow_dispatch:
     inputs:
@@ -45,4 +46,23 @@ jobs:
           exit $code
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: link-errors, path: link-errors.txt, retention-days: 7 }
+        with: { name: link-errors, path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
+      - name: Put the page together
+        run: scripts/package.sh 2>&1 | tail -20
+      - name: Start it in Chrome
+        run: |
+          pip install -q playwright
+          python3 tests/game/menu.py web/dist test-out 900
+      - name: Console output
+        if: always()
+        run: |
+          [ -f test-out/console.txt ] || exit 0
+          wc -l test-out/console.txt; head -c 15000 test-out/console.txt; echo; echo "--- end"; tail -c 15000 test-out/console.txt
+          echo "--- report"; head -c 12000 test-out/report.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-pictures, path: test-out, retention-days: 7, if-no-files-found: ignore }
+      - name: Keep the build (private repos only)
+        if: github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with: { name: "Eaglercraft-Online-1.20.4", path: web/dist, retention-days: 14 }

@@ -37,7 +37,8 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - run 2: 115 errors, decompiler generics. The build now keeps Mojang's compiled classes and only recompiles files we change.
 - run 3: 1 error left in the game. `platform-teavm` not reached yet.
 - run 4: 5 errors in the browser layer. run 5: 0 errors.
-- link 2: first browser link that gets past javac. Check `link-errors`: missing Java classes, grouped by cause.
+- link 2: 46 problems, link 3: 21 (all Mojang Realms upload). Both fixed by cause.
+- link 4: first run that also starts the page in Chrome (tests/game/menu.py). Look at `test-pictures` and the console output.
 
 Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `ShaderES` (tests/shaders).
 
