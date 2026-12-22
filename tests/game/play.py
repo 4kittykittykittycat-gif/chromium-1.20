@@ -133,7 +133,7 @@ def new_world(g, name, creative=True):
         g.screen("CreateWorldScreen", 180)
     g.shot("create")
     g.click("New World", "EditBox")
-    g.key("Control+a")
+    g.pg.keyboard.press("Control+a")
     g.pg.keyboard.type(name, delay=20)
     if creative:
         g.click("Game Mode")
