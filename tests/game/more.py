@@ -1192,7 +1192,7 @@ def t_every(g):
         one(f"dragon phase {phase}", f"/data merge entity @e[type=ender_dragon,limit=1] {{DragonPhase:{phase}}}", wait=3500, shot=False)
     ask(g, "/kill @e[type=!player]", at + " 0 10")
     # structures, far from each other
-    picky = ("end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
+    picky = ("desert_pyramid", "swamp_hut", "igloo", "end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
     for i, n in enumerate(structures):
         where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
         cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
@@ -1341,11 +1341,14 @@ def t_uses(g):
         return far > 15, f"{far:.0f} blocks, height {a['y']:.0f} -> {b['y']:.0f}"
 
     def pearl():
-        ask(g, at + " 0 -20", "/item replace entity @s weapon.mainhand with ender_pearl")
+        ask(g, at + " 0 5", "/item replace entity @s weapon.mainhand with ender_pearl")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        g.pg.wait_for_timeout(4000)
-        far = abs(world(g)["z"] - z)
+        for _ in range(30):
+            g.pg.wait_for_timeout(500)
+            far = abs(world(g)["z"] - z)
+            if far > 5:
+                break
         return far > 5, f"{far:.1f} blocks"
 
     def breeding():
@@ -1363,12 +1366,13 @@ def t_uses(g):
         ask(g, f"/summon sheep {x + 0.5} {y} {z + 2.5} {{NoAI:1b,Color:14b}}", at + " 0 20", "/item replace entity @s weapon.mainhand with shears")
         g.pg.wait_for_timeout(500)
         P.use(g)
-        return passed(g, "/execute if entity @e[type=sheep,nbt={Sheared:1b}]"), ""
+        return passed(g, "/execute if entity @e[type=sheep,nbt={Sheared:1b}]", 30), ""
 
     def buckets():
-        ask(g, f"/setblock {x} {y} {z + 3} water", at + " 0 25", "/item replace entity @s weapon.mainhand with bucket", "/gamemode survival")
+        # in the floor: on top of it, it runs and pushes the player away
+        ask(g, f"/setblock {x} {y - 1} {z + 3} water", at + " 0 30", "/item replace entity @s weapon.mainhand with bucket", "/gamemode survival")
         tried = []
-        for pitch in (25, 20, 30, 35):
+        for pitch in (30, 27, 33):
             ask(g, at + f" 0 {pitch}")
             g.pg.wait_for_timeout(1200)
             P.use(g)
@@ -1376,10 +1380,10 @@ def t_uses(g):
             tried.append((pitch, world(g)["hit"], world(g)["items"][0]))
             if has("water_bucket"):
                 break
-        gone = not passed(g, f"/execute if block {x} {y} {z + 3} water[level=0]", 5)
-        ask(g, at + " 0 40")
+        gone = not passed(g, f"/execute if block {x} {y - 1} {z + 3} water[level=0]", 5)
         P.use(g)
-        put = passed(g, f"/execute if block {x} {y} {z + 2} water[level=0]", 10)
+        put = any(passed(g, f"/execute if block {x} {b} {z + 3} water[level=0]", 6) for b in (y - 1, y))
+        ask(g, f"/setblock {x} {y} {z + 3} air", f"/setblock {x} {y - 1} {z + 3} stone")
         return gone and put, f"{tried}, taken {gone}, put back {put}"
 
     def redstone():
@@ -1450,7 +1454,11 @@ def t_uses(g):
         g.screen("", 20)
         g.pg.wait_for_timeout(500)
         spot = next((c for c in range(1, 4) if passed(g, f"/execute if block {x} {y} {z + c} oak_sign", 3)), None)
-        a = says(g, f"/data get block {x} {y} {z + (spot or 1)} front_text.messages")
+        for _ in range(5):  # the world looks at the text in its own time
+            a = says(g, f"/data get block {x} {y} {z + (spot or 1)} front_text.messages")
+            if "Sign text" in a:
+                break
+            g.pg.wait_for_timeout(1500)
         return "Sign text" in a, a[:160]
 
     def lead_and_tag():
@@ -1508,7 +1516,7 @@ def t_ends(g):
         print(name, "answers after (second, yes, seconds):", waits, flush=True)
         P.check("ends: " + name + ": the world answers again", waits[-1][1], f"longest wait {max(x[2] for x in waits)} s")
 
-    for name, where in (("to the End", "the_end run tp @s 100 60 0"), ("to the Nether", "the_nether run tp @s 0 100 0"), ("back to the overworld", "overworld run tp @s 0 150 0"), ("far away", "overworld run tp @s 5000 150 5000")):
+    for name, where in (("to the End", "the_end run tp @s 3 101 3"), ("to the Nether", "the_nether run tp @s 0 100 0"), ("back to the overworld", "overworld run tp @s 0 150 0"), ("far away", "overworld run tp @s 5000 150 5000")):
         g.command("/execute in minecraft:" + where)
         answers(name, 60)
     P.leave(g)

@@ -1,10 +1,28 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -433,2 +433,3 @@
+@@ -407,2 +407,12 @@
+ 
++	private int eoFromPlayers(ChunkHolder v0) {
++		int v1 = Integer.MAX_VALUE;
++
++		for (ServerPlayer v2 : this.level.players()) {
++			v1 = Math.min(v1, v0.getPos().getChessboardDistance(v2.chunkPosition()));
++		}
++
++		return v1;
++	}
++
+ 	protected void saveAllChunks(boolean v0) {
+@@ -433,3 +443,7 @@
  		} else {
+-			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
 +			this.chunkSaveCooldowns.clear();
- 			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
-@@ -747,2 +748,9 @@
++			// what the players are building first: a browser can be closed before all of it is written
++			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
++			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
++			eoAll.forEach(this::saveChunkIfNeeded);
+ 		}
+@@ -747,2 +761,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null);
