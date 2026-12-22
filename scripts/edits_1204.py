@@ -366,3 +366,25 @@ if s.count(old) != 1:
     sys.exit("PauseScreen")
 s = s.replace(old, "			v1.addChild(this.openScreenButton(Component.literal(\"Realms\"), () -> new eaglercraftonline.RealmHostScreen(this)));")
 (R / "net/minecraft/client/gui/screens/PauseScreen.java").write_text(s)
+
+# --- Java servers, through the player's Wisp region
+edit("net/minecraft/client/multiplayer/resolver/ServerNameResolver",
+     ("	public Optional<ResolvedServerAddress> resolveAddress(ServerAddress v0) {\n",
+      "	public Optional<ResolvedServerAddress> resolveAddress(ServerAddress v0) {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return " + HOSTED + "WispTcp.resolve(v0);\n		}\n\n"),
+     ("		ServerAddressResolver.SYSTEM, ServerRedirectHandler.createDnsSrvRedirectHandler(), AddressCheck.createFromService()\n",
+      "		ServerAddressResolver.SYSTEM, ServerRedirectHandler.EMPTY, " + HOSTED + "EaglerHosted.isActive() ? null : AddressCheck.createFromService()\n"))
+edit("net/minecraft/network/Connection",
+     ("	public static ChannelFuture connect(InetSocketAddress v0, boolean v1, final Connection v2) {\n",
+      "	public static ChannelFuture connect(InetSocketAddress v0, boolean v1, final Connection v2) {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n"
+      "			return " + HOSTED + "WispTcp.connect(v0, pipeline -> {\n				Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, v2.bandwidthDebugMonitor);\n"
+      "				v2.configurePacketHandler(pipeline);\n			});\n		}\n\n"))
+edit("net/minecraft/client/multiplayer/ServerStatusPinger",
+     ("	void pingLegacyServer(InetSocketAddress v0, final ServerAddress v1, final ServerData v2) {\n",
+      "	void pingLegacyServer(InetSocketAddress v0, final ServerAddress v1, final ServerData v2) {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return; // servers from before 1.7 can't be joined anyway\n		}\n\n"))
+edit("com/mojang/blaze3d/platform/NativeImage",
+     ("		GlStateManager._getTexImage(3553, v0, this.format.glFormat(), 5121, this.pixels);\n		if (v1 && this.format.hasAlpha()) {",
+      "		" + HOSTED + "EaglerHosted.textureWidth = this.getWidth();\n		GlStateManager._getTexImage(3553, v0, this.format.glFormat(), 5121, this.pixels);\n		if (v1 && this.format.hasAlpha()) {"))
+
+# --- world files: this memory is only ever used from Java, so it can be ordinary memory
+edit("net/minecraft/world/level/chunk/storage/RegionFile",
+     ("ByteBuffer.allocateDirect(1)", "ByteBuffer.allocate(1)"), ("ByteBuffer.allocateDirect(8192)", "ByteBuffer.allocate(8192)"))

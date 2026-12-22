@@ -66,6 +66,7 @@ dependencies {
 	api("org.jcraft:jorbis:0.0.17") // sound decoding for OggAudioStream
 	compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 	compileOnly("org.teavm:teavm-jso:0.13.0") // our menus talk to the page
+	compileOnly("org.teavm:teavm-jso-apis:0.13.1")
 	compileOnly("org.jetbrains:annotations:24.1.0")
 	compileOnly("ca.weblite:java-objc-bridge:1.1")
 }

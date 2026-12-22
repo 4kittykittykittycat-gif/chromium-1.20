@@ -8,7 +8,9 @@ import java.net.SocketAddress;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.network.Connection;
 
 /**
@@ -27,6 +29,8 @@ public final class WebLink extends EmbeddedChannel {
 	private boolean closeWhenRead;
 	private Consumer<Object> out;
 	private Runnable onClose;
+	private Supplier<byte[]> source;
+	private BooleanSupplier sourceEnded;
 
 	private WebLink(boolean memory) {
 		super(false, false);
@@ -91,6 +95,12 @@ public final class WebLink extends EmbeddedChannel {
 		return this.memory;
 	}
 
+	/** Where the bytes come from, asked once per frame. */
+	public void source(Supplier<byte[]> source, BooleanSupplier ended) {
+		this.source = source;
+		this.sourceEnded = ended;
+	}
+
 	/** Bytes from the page. Safe to call from a page event: nothing is handled before the next pump. */
 	public void arriveBytes(byte[] data) {
 		synchronized (this.arrived) {
@@ -153,6 +163,14 @@ public final class WebLink extends EmbeddedChannel {
 
 	/** Reads and runs timers, for example the 30 seconds without an answer. */
 	public void pump() {
+		if (this.source != null) {
+			boolean ended = this.sourceEnded.getAsBoolean(); // first, so nothing that came before the end is missed
+			byte[] data = this.source.get();
+			if (data != null) {
+				this.arriveBytes(data);
+			}
+			this.closeWhenRead |= ended;
+		}
 		this.read0();
 		if (this.isOpen()) {
 			this.runPendingTasks();
@@ -169,7 +187,9 @@ public final class WebLink extends EmbeddedChannel {
 			now = new ArrayList<>(pumped);
 		}
 		for (WebLink link : now) {
-			link.pump();
+			if (link.isRegistered()) {
+				link.pump();
+			}
 			if (!link.isOpen()) {
 				synchronized (pumped) {
 					pumped.remove(link);

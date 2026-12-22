@@ -37,6 +37,9 @@ public final class EaglerHosted {
 		return webAssetMapSupplier != null;
 	}
 
+	/** Width of the texture that NativeImage is about to read back. */
+	public static int textureWidth;
+
 	/** Joins a server that checks accounts, through our account server. Null while nobody is signed in. */
 	public static volatile JoinServer webJoinServer;
 

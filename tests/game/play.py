@@ -121,6 +121,11 @@ class Game:
         s = self.screen("TitleScreen", 400)
         return s
 
+    def name_in_log(self):
+        """The player's name, as the server saw it."""
+        import re
+        return re.findall(r"(\w+) joined the game", Path(os.environ["SERVER_DIR"], "logs/latest.log").read_text())[-1]
+
     def memory(self):
         return self.pg.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1")
 
@@ -249,7 +254,88 @@ def t_world(g):
     leave(g)
 
 
-TESTS = {"menu": t_menu, "world": t_world}
+def add_server(g, name, address):
+    g.click("Add Server")
+    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "AddServer")), 30)
+    s = g.state()
+    boxes = [w for w in s["widgets"] if "EditBox" in w["type"]]
+    for box, text in zip(boxes, (name, address)):
+        g.pg.mouse.click(*g.point(s, box["x"] + 20, box["y"] + 10))
+        g.pg.keyboard.press("Control+a")
+        g.pg.keyboard.type(text, delay=20)
+    g.shot("add")
+    g.click("Done")
+    g.screen("JoinMultiplayerScreen", 30)
+
+
+def server_log(text, wait=20):
+    end = time.time() + wait
+    while time.time() < end:
+        if text in Path(os.environ["SERVER_DIR"], "logs/latest.log").read_text():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def server_do(command):
+    with open(Path(os.environ["SERVER_DIR"], "in"), "w") as f:
+        f.write(command + "\n")
+
+
+def t_server(g):
+    """Joins Mojang's own 1.20.4 server through a Wisp server, both on this machine."""
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    g.shot("multiplayer")
+    add_server(g, "Test server", "play.example.com")
+    g.pg.wait_for_timeout(9000)
+    g.shot("list")
+    s = g.state()
+    row = next((w for w in s["widgets"] if "Test server" in w["text"]), None)
+    if not check("server is in the list", row, [w["text"] for w in s["widgets"]]):
+        return
+    for turn in range(2):
+        g.click("Test server", double=True)
+        enter(g, 180)
+        g.pg.wait_for_timeout(6000)
+        s = g.state()
+        g.shot(f"joined{turn}")
+        me = g.pg.evaluate("1") and s["world"]
+        check(f"joined a Java server ({turn + 1})", server_log("joined the game"), f"{me['chunks']} chunks, {s['fps']} fps")
+        if turn == 0:
+            name = g.name_in_log()
+            server_do(f"op {name}")
+            a = s["world"]
+            g.key("w", 1500)
+            b = g.state()["world"]
+            check("walking on the server", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 1, f"{a['x']:.1f},{a['z']:.1f} -> {b['x']:.1f},{b['z']:.1f}")
+            g.command("hello from the browser")
+            check("chat reaches the server", server_log("hello from the browser"))
+            server_do("say hello from the server")
+            check("chat comes back", g.until("chat", lambda s: any("hello from the server" in c for c in s["chat"]), 20))
+            g.command("/give @s diamond_block 5")
+            check("commands on the server", g.until("items", lambda s: any(i.startswith("diamond_block") for i in s["world"]["items"]), 20))
+            server_do(f"execute at {name} run summon pig ~2 ~ ~")
+            g.pg.wait_for_timeout(1500)
+            g.shot("pig")
+        g.key("Escape")
+        g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
+        g.click("Disconnect")
+        g.screen("JoinMultiplayerScreen", 60)
+        check(f"left the server ({turn + 1})", server_log("left the game"))
+    name = g.name_in_log()
+    g.click("Test server", double=True)
+    enter(g, 180)
+    server_do(f"kick {name} Test kick")
+    s = g.until("kicked", lambda s: "Disconnected" in s["screen"], 30)
+    g.shot("kicked")
+    check("a kick shows its reason", True, s["title"])
+
+
+TESTS = {"menu": t_menu, "world": t_world, "server": t_server}
 
 
 def watchdog():
@@ -281,7 +367,7 @@ def main():
                 outside.add(route.request.url.split("/")[2])
                 route.abort()
 
-            ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "data:", "blob:")), refuse)
+            ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "ws://127.0.0.1:", "data:", "blob:")), refuse)
             ctx.route_web_socket(lambda u: "127.0.0.1" not in u, lambda ws: (outside.add("ws " + ws.url.split("/")[2]), ws.close()))
             g = Game(ctx, name)
             try:

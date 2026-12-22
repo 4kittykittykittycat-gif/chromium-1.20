@@ -50,13 +50,17 @@ jobs:
       - name: Put the page together
         run: scripts/package.sh
       - name: Start it in Chrome
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
-          pip install -q playwright
-          TEST_SECONDS=1500 python3 tests/game/play.py web/dist test-out
+          pip install -q playwright websockets
+          python3 tests/game/wisp.py > wisp.log 2>&1 &
+          export SERVER_DIR=$PWD/cache/dl/server
+          tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
+          TEST_SECONDS=2400 python3 tests/game/play.py web/dist test-out
       - name: Console output
         if: always()
         run: |
+          tail -n 60 server.log wisp.log || true
           [ -f test-out/console.txt ] || exit 0
           python3 -I scripts/wasm_names.py web/dist/classes.wasm test-out/report.txt test-out/console.txt > test-out/readable.txt || true
           head -c 60000 test-out/readable.txt

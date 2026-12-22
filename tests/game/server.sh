@@ -1,0 +1,29 @@
+#!/bin/bash
+# Mojang's own 1.20.4 server on this machine, for the join tests. Commands go in through a pipe.
+# Usage: server.sh <folder>
+set -euo pipefail
+mkdir -p "$1"; cd "$1"
+[ -f server.jar ] || python3 -I - <<'P'
+import hashlib, json, urllib.request
+get = lambda u: urllib.request.urlopen(u, timeout=60).read()
+m = json.loads(get("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
+v = json.loads(get(next(x["url"] for x in m["versions"] if x["id"] == "1.20.4")))["downloads"]["server"]
+b = get(v["url"])
+assert hashlib.sha1(b).hexdigest() == v["sha1"]
+open("server.jar", "wb").write(b)
+P
+echo "eula=true" > eula.txt
+cat > server.properties <<P
+online-mode=false
+server-ip=127.0.0.1
+server-port=25565
+level-seed=eaglercraft
+spawn-protection=0
+view-distance=6
+simulation-distance=5
+motd=Test server
+enforce-secure-profile=false
+max-tick-time=-1
+P
+rm -f in; mkfifo in
+(sleep infinity > in &) ; exec java -Xmx2G -jar server.jar nogui < in

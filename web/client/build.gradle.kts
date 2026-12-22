@@ -32,6 +32,7 @@ configurations.configureEach {
 
 dependencies {
 	val patch = "wasm-toolchain/teavm-eagler-patch"
+	implementation(files(rootProject.file("$patch/chromium-classlib-fixes.jar")))
 	implementation(files(rootProject.file("$patch/uri-classlib-override.jar")))
 	implementation(files(rootProject.file("$patch/fiber-override.jar")))
 	implementation(files(rootProject.file("$patch/classlib-override.jar")))

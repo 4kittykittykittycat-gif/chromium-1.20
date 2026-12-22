@@ -194,7 +194,7 @@ public class GLCore {
 		gl().polygonOffset(factor, units);
 	}
 
-	/** Only used for selected text. Drawn as "invert what is behind", see glDrawElements. */
+	/** Only used for selected text, see glDrawElements. */
 	public static void glLogicOp(int op) {
 	}
 
@@ -448,11 +448,9 @@ public class GLCore {
 	/** The game always passes an image of exactly the texture's size, and keeps that size in the slice. */
 	public static void glGetTexImage(int target, int level, int format, int type, long pointer) {
 		int bytes = EaglerFakeHeap.resolveBase(pointer).capacity() - EaglerFakeHeap.offsetOf(pointer);
-		glGetTexImage(level, format, pointer, textureWidth, bytes / channels(format) / Math.max(1, textureWidth));
+		int w = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.textureWidth; // WebGL can't tell a texture's size
+		glGetTexImage(level, format, pointer, w, bytes / channels(format) / Math.max(1, w));
 	}
-
-	/** Set by NativeImage.downloadTexture right before glGetTexImage, since WebGL can't tell a texture's size. */
-	public static int textureWidth;
 
 	private static void glGetTexImage(int level, int format, long pointer, int w, int h) {
 		WebGLTexture t = boundTexture(gl());
@@ -667,9 +665,15 @@ public class GLCore {
 			gl().drawElements(mode, count, type, (int) offset);
 			return;
 		}
+		// Selected text is the only user: blue "or" the opposite of what is behind. That is 1-r, 1-g and full blue,
+		// drawn in white (the color input switched off) with blending: white * (1 - behind) + behind * (0, 0, 1).
 		gl().enable(3042);
-		gl.blendFuncSeparate(775, 0, 0, 1); // 1 - what is behind
+		gl.disableVertexAttribArray(1);
+		gl.vertexAttrib4f(1, 1.0F, 1.0F, 1.0F, 1.0F);
+		gl.blendColor(0.0F, 0.0F, 1.0F, 0.0F);
+		gl.blendFuncSeparate(775, 32769, 0, 1);
 		gl.drawElements(mode, count, type, (int) offset);
+		gl.enableVertexAttribArray(1);
 		gl.blendFuncSeparate(blendSrcRGB, blendDstRGB, blendSrcA, blendDstA);
 		if (!blendOn) {
 			gl.disable(3042);

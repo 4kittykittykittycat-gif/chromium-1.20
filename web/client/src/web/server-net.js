@@ -1,0 +1,119 @@
+/* Connections to Java servers, through the Wisp server the player picked in Regions. The game asks for a connection and
+   reads what has arrived once a frame. Nothing here goes anywhere else than to that Wisp server. */
+(function () {
+	"use strict";
+	function message(e) { return String(e && e.message || e || "unknown error"); }
+	function late(ms, what) { return new Promise(function (_, no) { setTimeout(function () { no(new Error(what)); }, ms); }); }
+	async function tcp(address) {
+		if (typeof window.__wispcraftTcp !== "function") throw new Error("The connection script didn't load. Reload the page.");
+		return window.__wispcraftTcp(address);
+	}
+
+	/* state: 0 connecting, 1 open, 2 closed */
+	window.__eoTcpOpen = function (address) {
+		var c = { state: 0, error: "", arrived: [], bytes: 0, writer: null, reader: null, behind: 0 };
+		function end(why) {
+			if (c.state === 2) return;
+			c.state = 2;
+			if (why && !c.error) c.error = why;
+			try { if (c.reader) c.reader.cancel().catch(function () { }); } catch (e) { }
+			try { if (c.writer) c.writer.close().catch(function () { }); } catch (e) { }
+		}
+		c.close = function () { end(""); };
+		c.send = function (data) {
+			if (c.state !== 1) return;
+			var u = new Uint8Array(data);
+			c.behind += u.length;
+			c.writer.write(u).then(function () { c.behind -= u.length; }, function (e) { end(message(e)); });
+		};
+		c.take = function () {
+			if (!c.arrived.length) return null;
+			if (c.arrived.length === 1) { c.bytes = 0; return c.arrived.pop(); }
+			var all = new Uint8Array(c.bytes), at = 0;
+			c.arrived.forEach(function (b) { all.set(b, at); at += b.length; });
+			c.arrived = []; c.bytes = 0;
+			return all;
+		};
+		(async function () {
+			try {
+				var conn = await Promise.race([tcp(address), late(30000, "The Wisp server didn't answer. Try the other region.")]);
+				if (c.state === 2) { try { conn.write.getWriter().close(); } catch (e) { } return; }
+				c.writer = conn.write.getWriter();
+				c.reader = conn.read.getReader();
+				c.state = 1;
+				for (;;) {
+					var r = await c.reader.read();
+					if (r.done) break;
+					var b = r.value instanceof Uint8Array ? r.value : new Uint8Array(r.value);
+					if (b.length) { c.arrived.push(b); c.bytes += b.length; }
+				}
+				end("");
+			} catch (e) { end(message(e)); }
+		})();
+		return c;
+	};
+
+	/* Many servers say with a DNS "SRV" record that they really are at another name or port. Asked over TCP through the
+	   same Wisp server. No answer within 3 seconds counts as no record. */
+	function question(name) {
+		var labels = name.split("."), size = 1;
+		labels.forEach(function (l) { size += l.length + 1; });
+		var b = new Uint8Array(2 + 12 + size + 4), at = 14;
+		b[0] = (b.length - 2) >> 8; b[1] = (b.length - 2) & 255;
+		b[2] = Math.random() * 256; b[3] = Math.random() * 256; b[4] = 1; b[7] = 1;
+		labels.forEach(function (l) { b[at++] = l.length; for (var i = 0; i < l.length; i++) b[at++] = l.charCodeAt(i); });
+		at++; b[at + 1] = 33; b[at + 3] = 1;
+		return b;
+	}
+	function readName(b, at) {
+		var out = [], next = -1;
+		for (var hops = 0; hops < 100; hops++) {
+			var n = b[at];
+			if (n === undefined) throw new Error("bad DNS answer");
+			if (n === 0) { if (next < 0) next = at + 1; break; }
+			if ((n & 0xC0) === 0xC0) { if (next < 0) next = at + 2; at = (n & 63) << 8 | b[at + 1]; continue; }
+			out.push(String.fromCharCode.apply(null, b.subarray(at + 1, at + 1 + n)));
+			at += n + 1;
+		}
+		return { name: out.join("."), next: next };
+	}
+	window.__eoReadSrv = function (b) {
+		var v = new DataView(b.buffer, b.byteOffset, b.length), at = 12, best = null;
+		for (var q = v.getUint16(4); q > 0; q--) at = readName(b, at).next + 4;
+		for (var a = v.getUint16(6); a > 0; a--) {
+			at = readName(b, at).next;
+			var type = v.getUint16(at), length = v.getUint16(at + 8), data = at + 10;
+			if (type === 33) {
+				var priority = v.getUint16(data);
+				if (!best || priority < best.priority) best = { priority: priority, port: v.getUint16(data + 4), name: readName(b, data + 6).name };
+			}
+			at = data + length;
+		}
+		return best && best.name ? best.name + ":" + best.port : "";
+	};
+	async function srv(host) {
+		var conn = await tcp("1.1.1.1:53"), w = conn.write.getWriter(), r = conn.read.getReader();
+		try {
+			await w.write(question("_minecraft._tcp." + host));
+			var all = new Uint8Array(0);
+			for (;;) {
+				var p = await r.read();
+				if (p.done) return "";
+				var add = p.value instanceof Uint8Array ? p.value : new Uint8Array(p.value), n = new Uint8Array(all.length + add.length);
+				n.set(all); n.set(add, all.length); all = n;
+				if (all.length >= 2 && all.length >= 2 + (all[0] << 8 | all[1])) return window.__eoReadSrv(all.slice(2, 2 + (all[0] << 8 | all[1])));
+			}
+		} finally { w.close().catch(function () { }); r.cancel().catch(function () { }); }
+	}
+	/* answer: null while waiting, "" for no record, or "name:port" */
+	window.__eoSrvStart = function (host) {
+		var a = { answer: null };
+		host = String(host).replace(/\.$/, "");
+		if (/^[\d.]+$/.test(host) || host.indexOf(":") >= 0 || host.indexOf(".") < 0 || !/^[a-z0-9._-]+$/i.test(host)) { a.answer = ""; return a; }
+		Promise.race([srv(host), late(3000, "no answer")]).then(function (x) { a.answer = x; }, function (e) {
+			console.warn("no SRV answer: " + message(e));
+			a.answer = "";
+		});
+		return a;
+	};
+})();

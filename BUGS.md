@@ -98,10 +98,34 @@ Real cause: the game waits for the server's progress without looking whether it 
 Fix, and commit: it looks for a crash while it waits, and the game's loop ends after a crash is shown.
 Tested again in build: link 19, a crash while starting shows the crash screen.
 
-## B-013 | open | crash
+## B-013 | fixed | crash
 What happens: "CompletableFuture observed before completion" while a new world is made.
 How to make it happen: Singleplayer, Create New World.
 Found in build: link 19
 Real cause: our stand-ins for Java's waiting classes refused to wait. The world's server waits for its chunk workers.
 Fix, and commit: they give the page's thread back and look again. Same mistake fixed in futures, tasks, latches, queues and semaphores. 8 checks in tests/java/WaitingCheck.java pass outside the browser.
+Tested again in build: link 21, the world is made and the player joins.
+
+## B-014 | open | data loss
+What happens: "Chunk header is truncated", chunks that were never saved are read as damaged.
+How to make it happen: make a new world.
+Found in build: link 21
+Real cause: TeaVM gives out direct memory without clearing it, Java promises zeros. A new region file's table of contents was full of rubbish.
+Fix, and commit: the memory is cleared (wasm-toolchain/teavm-eagler-patch/fixes), and region files use ordinary memory.
+Tested again in build:
+
+## B-015 | open | crash
+What happens: crash in ParticleEngine.tickParticle soon after joining a world.
+How to make it happen: open a world with particles.
+Found in build: link 21
+Real cause: a bug in TeaVM's ArrayDeque. Removing an item while going through the list skipped the next ones and then read empty places. The game uses that list in many places.
+Fix, and commit: corrected copy of the class. Compared with real Java in 20,000 random runs: 3,092 wrong before, 0 after.
+Tested again in build:
+
+## B-016 | open | performance
+What happens: making a world takes about 5 minutes on the test machine (4 slow cores without graphics card).
+How to make it happen: make a new world.
+Found in build: link 21
+Real cause: not measured yet. This test build is not optimized, and everything shares one thread.
+Fix, and commit:
 Tested again in build:

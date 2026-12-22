@@ -716,7 +716,7 @@ public class ClientMain {
 
 		StringBuilder str = new StringBuilder();
 		str.append("eaglercraft.version = \"").append(EaglercraftVersion.projectForkVersion).append("\"\n");
-		str.append("eaglercraft.minecraft = \"26.2\"\n");
+		str.append("eaglercraft.minecraft = \"1.20.4\"\n");
 		str.append("eaglercraft.brand = \"" + EaglercraftVersion.projectForkVendor + "\"\n");
 		String crashUser;
 		try {
