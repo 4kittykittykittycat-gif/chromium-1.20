@@ -171,45 +171,21 @@ public final class GLFW {
 				keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 0, escapeMods);
 			}
 		}
-		while (PlatformInput.keyboardNext()) {
-			boolean pressed = PlatformInput.keyboardGetEventKeyState();
-			int key = PlatformInput.keyboardGetEventHostKey();
-			int mods = PlatformInput.keyboardGetEventHostMods();
-			if (key == 256) {
-				continue; // see above
+		// In the order they happened. All keys first would let go of Shift before a click that was made with it.
+		boolean keys = true;
+		while (true) {
+			int key = keys ? PlatformInput.nextKeyOrder() : -1;
+			int mouse = PlatformInput.nextMouseOrder();
+			if (key < 0 && mouse < 0) {
+				break;
 			}
-			if (key > 0) {
-				held.set(key, pressed);
-			}
-			if (key != 0 && keyCallback != null) {
-				keyCallback.invoke(EAGLER_WINDOW_HANDLE, key, PlatformInput.keyboardGetEventHostScancode(),
-						pressed ? PlatformInput.keyboardIsRepeatEvent() ? 2 : 1 : 0, mods);
-			}
-			char typed = PlatformInput.keyboardGetEventCharacter();
-			if (pressed && typed != 0 && charModsCallback != null) {
-				charModsCallback.invoke(EAGLER_WINDOW_HANDLE, typed, mods);
-			}
-		}
-		while (PlatformInput.mouseNext()) {
-			// While either side has the mouse locked, the browser's absolute position means nothing.
-			// Passing it on would turn the camera on the next click or scroll.
-			boolean locked = cursorDisabled || PlatformInput.isMouseGrabbed();
-			int button = PlatformInput.mouseGetEventButton();
-			if (!locked) {
-				move(PlatformInput.mouseGetEventX(), PlatformInput.getWindowHeight() - PlatformInput.mouseGetEventY());
-			}
-			if (button >= 0) {
-				heldButtons.set(button, PlatformInput.mouseGetEventButtonState());
-				if (mouseButtonCallback != null) {
-					mouseButtonCallback.invoke(EAGLER_WINDOW_HANDLE, button, PlatformInput.mouseGetEventButtonState() ? 1 : 0,
-							PlatformInput.mouseGetEventHostMods());
+			if (mouse < 0 || key >= 0 && key < mouse) {
+				keys = PlatformInput.keyboardNext();
+				if (keys) {
+					keyEvent();
 				}
-			} else {
-				float y = PlatformInput.mouseGetEventDWheelF();
-				float x = PlatformInput.mouseGetEventHostScrollX();
-				if ((x != 0.0F || y != 0.0F) && scrollCallback != null) {
-					scrollCallback.invoke(EAGLER_WINDOW_HANDLE, x, y);
-				}
+			} else if (PlatformInput.mouseNext()) {
+				mouseEvent();
 			}
 		}
 		if (!PlatformInput.getWindowFocused()) {
@@ -225,6 +201,49 @@ public final class GLFW {
 		}
 		if (eaglerFrame != null) {
 			eaglerFrame.run();
+		}
+	}
+
+	private static void keyEvent() {
+		boolean pressed = PlatformInput.keyboardGetEventKeyState();
+		int key = PlatformInput.keyboardGetEventHostKey();
+		int mods = PlatformInput.keyboardGetEventHostMods();
+		if (key == 256) {
+			return; // see glfwPollEvents
+		}
+		if (key > 0) {
+			held.set(key, pressed);
+		}
+		if (key != 0 && keyCallback != null) {
+			keyCallback.invoke(EAGLER_WINDOW_HANDLE, key, PlatformInput.keyboardGetEventHostScancode(),
+					pressed ? PlatformInput.keyboardIsRepeatEvent() ? 2 : 1 : 0, mods);
+		}
+		char typed = PlatformInput.keyboardGetEventCharacter();
+		if (pressed && typed != 0 && charModsCallback != null) {
+			charModsCallback.invoke(EAGLER_WINDOW_HANDLE, typed, mods);
+		}
+	}
+
+	private static void mouseEvent() {
+		// While either side has the mouse locked, the browser's absolute position means nothing.
+		// Passing it on would turn the camera on the next click or scroll.
+		boolean locked = cursorDisabled || PlatformInput.isMouseGrabbed();
+		int button = PlatformInput.mouseGetEventButton();
+		if (!locked) {
+			move(PlatformInput.mouseGetEventX(), PlatformInput.getWindowHeight() - PlatformInput.mouseGetEventY());
+		}
+		if (button >= 0) {
+			heldButtons.set(button, PlatformInput.mouseGetEventButtonState());
+			if (mouseButtonCallback != null) {
+				mouseButtonCallback.invoke(EAGLER_WINDOW_HANDLE, button, PlatformInput.mouseGetEventButtonState() ? 1 : 0,
+						PlatformInput.mouseGetEventHostMods());
+			}
+		} else {
+			float y = PlatformInput.mouseGetEventDWheelF();
+			float x = PlatformInput.mouseGetEventHostScrollX();
+			if ((x != 0.0F || y != 0.0F) && scrollCallback != null) {
+				scrollCallback.invoke(EAGLER_WINDOW_HANDLE, x, y);
+			}
 		}
 	}
 
