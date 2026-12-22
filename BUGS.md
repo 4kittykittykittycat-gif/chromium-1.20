@@ -301,3 +301,27 @@ Found in build: link 36
 Real cause: not known yet. The tests now kill the page from outside, and report any page that doesn't answer for 4 minutes with what the test was doing.
 Fix, and commit:
 Tested again in build:
+
+## B-039 | open | online
+What happens: after "Disconnect" the player stays on the Java server until they join again or close the page. A closed realm keeps its connection to the hub too.
+How to make it happen: join a server through Wisp, leave, look at the server.
+Found in build: link 37
+Real cause: the Wisp library in wispcraft-login.js never sends the "close" message, its close() waits forever. Our other versions use the same library.
+Fix, and commit: server-net.js notes the number of every connection and sends "close" itself. Tried alone in Chrome against a Wisp server: the other side closes at once.
+Tested again in build:
+
+## B-040 | open | visual
+What happens: the Chromium logo in chat and the tab list is an empty box.
+How to make it happen: be in a realm with another Chromium player.
+Found in build: link 37
+Real cause: make_assets.py put our own files one folder too high in the page's files.
+Fix, and commit: right folder. Versions built on another one now also get its files.
+Tested again in build:
+
+## B-041 | open | online
+What happens: "Internal Exception: Protocol error" on servers that check accounts.
+How to make it happen: join a server with online-mode=true.
+Found in build: link 37
+Real cause: Minecraft asks for the character set "ISO_8859_1", which TeaVM only knows as "ISO-8859-1".
+Fix, and commit: edits_1204.py, Crypt.
+Tested again in build:

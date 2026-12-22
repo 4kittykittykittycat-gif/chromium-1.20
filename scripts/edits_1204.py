@@ -243,6 +243,9 @@ edit("net/minecraft/client/Options", ("new TypeToken<List<String>>() {}", HOSTED
 edit("net/minecraft/client/sounds/SoundManager",
      ("new TypeToken<Map<String, SoundEventRegistration>>() {}", HOSTED + "Types.of(Map.class, String.class, SoundEventRegistration.class)"))
 
+# --- servers that check accounts: browsers' Java doesn't know this old spelling
+edit("net/minecraft/util/Crypt", ('v0.getBytes("ISO_8859_1")', 'v0.getBytes("ISO-8859-1")'))
+
 # --- nothing is reported to Mojang
 f = R / "net/minecraft/client/Minecraft.java"
 s = f.read_text()

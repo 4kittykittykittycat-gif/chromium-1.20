@@ -149,7 +149,7 @@ class Game:
 
     def find(self, s, text, kind=None):
         for w in s["widgets"]:
-            if (text.lower() in w["text"].lower() if text else True) and (kind is None or kind in w["type"]):
+            if (text.lower() in w["text"].lower() if text else True) and (kind is None or kind in w["type"] or kind == "EditBox" and w["type"].startswith("ChatScreen$")):
                 return w
         raise LookupError(f"no {text!r} on {s['screen']}: " + ", ".join(w["text"] for w in s["widgets"] if w["text"]))
 
@@ -703,8 +703,8 @@ def t_keys(g):
 
     def run(before, ms=1500):
         g.command(home)
-        g.pg.wait_for_timeout(800)
-        a = g.state()["world"]["z"]
+        a = g.until("back at the start", lambda s: abs(s["world"]["z"] - z - 0.5) < 0.1 and s["screen"] == "", 30)["world"]["z"]
+        g.pg.wait_for_timeout(300)
         before()
         g.pg.wait_for_timeout(ms)
         g.pg.keyboard.up("w")
@@ -875,6 +875,8 @@ def t_account(g):
     g.until("profile", lambda s: "Profile" in s["screen"], 30)
     g.shot("profile")
     g.click("Sign in with Microsoft")
+    g.screen("AccountsScreen", 30)
+    g.click("Login with Java")
     s = g.until("code", lambda s: "code" in str(s).lower() and "Profile" not in s["screen"], 30)
     g.pg.wait_for_timeout(1500)
     g.shot("code")
