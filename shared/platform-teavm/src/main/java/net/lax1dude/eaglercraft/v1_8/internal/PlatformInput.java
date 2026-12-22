@@ -299,7 +299,9 @@ public class PlatformInput {
 	private static double virtualY = 0.0D;
 	private static HTMLElement virtualCursorEl = null;
 	private static HTMLElement relockHintEl = null;
-	private static long lastEscapeHandled = 0l;
+	/* One press can arrive as a key, as a lost mouse lock, or as both. Two quick presses are still two. */
+	private static long escapeByKey = 0l;
+	private static long escapeByLock = 0l;
 	private static long mouseGrabTimer = 0l;
 	private static int mouseUngrabTimeout = -1;
 	private static boolean pointerLockFlag = false;
@@ -585,8 +587,11 @@ public class PlatformInput {
 					// request and leaves the cursor visible over the game.
 					keyStates[physicalEag] = true;
 					long now = PlatformRuntime.steadyTimeMillis();
-					if(now - lastEscapeHandled < 250l) return; // already handled through the lock loss
-					lastEscapeHandled = now;
+					if(now - escapeByLock < 250l) {
+						escapeByLock = 0l;
+						return; // already handled through the lock loss
+					}
+					escapeByKey = now;
 					trustedEscapeHandler.handleEscape(glfwMods(evt.isShiftKey(), evt.isCtrlKey(),
 							evt.isAltKey(), evt.isMetaKey()));
 					return;
@@ -1929,8 +1934,8 @@ public class PlatformInput {
 				// In a window Chrome takes Escape for itself to release the lock, so the game
 				// never sees the key. Act on it like Java: close the screen (no pause menu).
 				long now = PlatformRuntime.steadyTimeMillis();
-				if(isWindowFocused && hasDocumentFocus() && trustedEscapeHandler != null && now - lastEscapeHandled >= 250l) {
-					lastEscapeHandled = now;
+				if(isWindowFocused && hasDocumentFocus() && trustedEscapeHandler != null && now - escapeByKey >= 250l) {
+					escapeByLock = now;
 					trustedEscapeHandler.handleEscape(0);
 				}
 			}
@@ -1946,7 +1951,7 @@ public class PlatformInput {
 				// behavior by exposing this edge to the game loop, which opens the
 				// pause screen instead of requiring a second Escape press.
 				unexpectedPointerLockLoss = true;
-				lastEscapeHandled = PlatformRuntime.steadyTimeMillis(); // some browsers also send the key
+				escapeByLock = PlatformRuntime.steadyTimeMillis(); // some browsers also send the key
 			}
 			pointerLockFlag = false;
 		}

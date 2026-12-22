@@ -715,7 +715,7 @@ def t_keys(g):
     x, y, z = (int(s["world"][k] // 1) for k in "xyz")
     g.command("/fill ~-15 ~-1 ~-2 ~15 ~-1 ~40 stone")
     g.command("/fill ~-15 ~ ~-2 ~15 ~5 ~40 air")
-    home = f"/tp @s {x}.5 {y} {z}.5 0 0"
+    home = f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0"
 
     def run(before, ms=1500):
         g.command(home)
@@ -923,8 +923,8 @@ def t_account(g):
         if turn:  # ask again
             g.pg.evaluate("1")
         join()
-        s = g.until("pack question or world", lambda s: s["screen"] == "ConfirmScreen" or ("world" in s and s["screen"] == ""), 120)
-        if s["screen"] == "ConfirmScreen":
+        s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        if "ConfirmScreen" in s["screen"]:
             g.shot("pack-question")
             g.click(button)
         enter(g, 180)
@@ -1024,6 +1024,7 @@ def t_realm(g):
     for _ in range(100):
         a.step(0.2, 0)
         g.pg.wait_for_timeout(20)
+    frames(lambda: a.moved_back > before, 20)
     g.pg.wait_for_timeout(1500)
     check("held in place without a flood", 0 < a.moved_back - before < 30, a.moved_back - before)
     a.command("register secret123 secret123")

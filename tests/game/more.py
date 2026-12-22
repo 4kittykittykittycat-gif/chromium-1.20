@@ -48,7 +48,7 @@ def t_rules(g):
     P.new_world(g, "Rules")
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g)
-    at = f"/tp @s {x}.5 {y} {z}.5"
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     a = says(g, "/effect give @s minecraft:speed 30 1")
     check("rules: /effect", "Speed" in a, a)
@@ -146,7 +146,7 @@ def t_rules(g):
     g.shot("shield")
     # chat would let go of the shield, so the arrow is started by a command block with a delay
     g.pg.mouse.up(button="right")
-    ask(g, f'/setblock {x} {y + 5} {z + 8} command_block{{Command:"summon arrow {x}.5 {y + 1}.4 {z + 5} {{Motion:[0.0,0.0,-1.5],damage:4.0d}}"}}', f"/setblock {x + 1} {y + 5} {z + 8} repeater[delay=4,facing=west]",
+    ask(g, f'/setblock {x} {y + 5} {z + 8} command_block{{Command:"summon arrow {x + 0.5} {y + 1}.4 {z + 5} {{Motion:[0.0,0.0,-1.5],damage:4.0d}}"}}', f"/setblock {x + 1} {y + 5} {z + 8} repeater[delay=4,facing=west]",
         f"/setblock {x + 1} {y + 4} {z + 8} stone", f"/setblock {x + 2} {y + 5} {z + 8} redstone_block", wait=60)
     g.pg.mouse.down(button="right")
     g.pg.wait_for_timeout(3000)
@@ -179,7 +179,7 @@ def t_looks(g):
     P.new_world(g, "Looks")
     g.pg.wait_for_timeout(4000)
     x, y, z = flat(g, 12)
-    at = f"/tp @s {x}.5 {y} {z}.5"
+    at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     skin = g.state()["name"]
     # things with a model of their own
     row = ["chest[facing=north]", "ender_chest[facing=north]", "shulker_box", "red_bed[facing=north,part=foot]", "white_banner", "player_head", "creeper_head", "oak_sign", "decorated_pot", "enchanting_table", "bell", "conduit", "lectern[facing=north]"]
@@ -545,8 +545,10 @@ def t_sound(g):
     g.pg.wait_for_timeout(500)
     set_to = next(w["text"] for w in g.state()["widgets"] if "Master" in w["text"])
     g.shot("sliders")
-    g.key("Escape")
-    g.key("Escape")
+    g.key("Escape", 30)
+    g.key("Escape", 30)  # two quick presses close two screens
+    g.pg.wait_for_timeout(1500)
+    check("keys: pressing Escape twice quickly closes two screens", g.state()["screen"] == "TitleScreen", g.state()["screen"])
     g.menu()
     g.reload()
     g.menu()

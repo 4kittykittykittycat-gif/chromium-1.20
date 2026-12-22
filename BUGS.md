@@ -193,12 +193,12 @@ Real cause: world files stay in memory while they are open, and Minecraft's auto
 Fix, and commit: every save writes them out, every 45 seconds instead of 5 minutes, and at once when the tab is hidden or the game is paused. A world can only be open in one tab. If the browser refuses to store it, the player is told.
 Tested again in build: link 36 and 37: two saves by itself, the block is there after the tab was closed without saving
 
-## B-025 | open | servers
+## B-025 | fixed | servers
 What happens: the name chosen in Edit Profile, a Microsoft account and the chosen skin were ignored in worlds and on servers until the next start (the skin always).
 How to make it happen: change the name, open a world.
 Real cause: 1.20.4 keeps the name from the start of the program.
 Fix, and commit: the game asks for the current name, id and skin each time.
-Tested again in build:
+Tested again in build: link 38: the game has the account's name
 
 ## B-026 | fixed | servers
 What happens: a server drops the player after about a minute with "Timed out".
@@ -302,29 +302,29 @@ Real cause: not known yet. The tests now kill the page from outside, and report 
 Fix, and commit:
 Tested again in build: link 37: no freeze any more. It was the test, not the game
 
-## B-039 | open | online
+## B-039 | fixed | online
 What happens: after "Disconnect" the player stays on the Java server until they join again or close the page. A closed realm keeps its connection to the hub too.
 How to make it happen: join a server through Wisp, leave, look at the server.
 Found in build: link 37
 Real cause: the Wisp library in wispcraft-login.js never sends the "close" message, its close() waits forever. Our other versions use the same library.
 Fix, and commit: server-net.js notes the number of every connection and sends "close" itself. Tried alone in Chrome against a Wisp server: the other side closes at once.
-Tested again in build:
+Tested again in build: link 38: the server sees the player leave, twice
 
-## B-040 | open | visual
+## B-040 | fixed | visual
 What happens: the Chromium logo in chat and the tab list is an empty box.
 How to make it happen: be in a realm with another Chromium player.
 Found in build: link 37
 Real cause: make_assets.py put our own files one folder too high in the page's files.
 Fix, and commit: right folder. Versions built on another one now also get its files.
-Tested again in build:
+Tested again in build: link 38: logo seen in chat, tab list and over a head
 
-## B-041 | open | online
+## B-041 | fixed | online
 What happens: "Internal Exception: Protocol error" on servers that check accounts.
 How to make it happen: join a server with online-mode=true.
 Found in build: link 37
 Real cause: Minecraft asks for the character set "ISO_8859_1", which TeaVM only knows as "ISO-8859-1".
 Fix, and commit: edits_1204.py, Crypt.
-Tested again in build:
+Tested again in build: link 38: signed in, the session is accepted
 
 ## B-042 | fixed | lost worlds
 What happens: "Export World" stops with "Error: -5" and the download is not complete.
@@ -348,4 +348,12 @@ How to make it happen: open a world on a slow computer, so that the ground arriv
 Found in build: link 38
 Real cause: the client says about every chunk that it is there, so the player falls through the ones that aren't. On a computer they arrive at once.
 Fix, and commit: the player only moves when the chunk is there, or when flying (edits_1204.py, LocalPlayer).
+Tested again in build:
+
+## B-045 | open | mouse
+What happens: pressing Escape twice quickly closes only one screen.
+How to make it happen: Options, Music & Sounds, Escape twice within a quarter of a second.
+Found in build: link 38
+Real cause: one Escape can arrive as a key and as a lost mouse lock, so everything within 250 ms counted as the same press.
+Fix, and commit: only a key after a lost lock (or the other way round) is the same press.
 Tested again in build:
