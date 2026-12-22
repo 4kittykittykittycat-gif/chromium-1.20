@@ -31,8 +31,11 @@ public final class STBImage {
 
 	private static String failureReason = null;
 
-	/** Images with at least this many pixels go to the browser's decoder (16x16 vanilla textures stay in Java). */
-	private static final int NATIVE_MIN_PIXELS = 64 * 64;
+	/**
+	 * Images with at least this many pixels go to the browser's decoder. Measured in 1.20.4: the Java decoder takes 20 ms
+	 * for a 1024x512 picture, while waiting for the browser's takes 200, so only really big ones are worth it.
+	 */
+	private static final int NATIVE_MIN_PIXELS = 2048 * 2048;
 	/** -1 unknown, 0 off (no support, switched off, or it failed in a way that will keep failing), 1 on. */
 	private static int nativeState = -1;
 
