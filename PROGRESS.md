@@ -25,7 +25,7 @@ and texts with a version number in our own files.
 
 # Progress on 1.20.2 and 1.20 (Chat E)
 
-Steps 1 to 3 are done for both. **Next: when 1.20.4 is marked finished above, merge `main`, run `regen.sh` for both, first full build of 1.20.2.**
+Steps 1 to 3 are done for both. 1.20.4's code is final since Dec 23, so the full builds of 1.20.2 have started. Runs are listed at the end of this part.
 1.20 starts full builds when 1.20.2 can save and reopen a world and 1.20.1 is finished.
 
 - 1.20.2 is between the two others: joining, skins screens and entity Display like 1.20.4, crashes, saving, downloads, Edit World and boats like 1.20.1.
@@ -35,6 +35,10 @@ Steps 1 to 3 are done for both. **Next: when 1.20.4 is marked finished above, me
   All 157 shaders compile and 89 programs link in Chrome for both (tests/shaders).
 - For Chat C, `shared:` commits: 9c43b35 (test player knows protocol 764), fdbce01 (B-201, affects 1.20.1).
 - Decided: 1.20.2 has its own login library class made from both others, because its library (authlib 5) is between them.
+
+Runs of 1.20.2:
+
+- run 1 (SIMPLE): menu world save | mouse server
 
 # Progress on 1.20.4
 
