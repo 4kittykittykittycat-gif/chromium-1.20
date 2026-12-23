@@ -226,6 +226,10 @@ def twenty(g):
     hold(g, "book")
     ask(g, "/gamemode survival")
     P.use(g)
+    try:  # the world answers a moment later
+        g.until("the book", lambda s: "_occupied=true" in s["world"]["state"], 15, picture=False)
+    except TimeoutError:
+        pass
     state = world(g)["state"]
     check("1.20: chiseled bookshelf", "_occupied=true" in state, state)
     g.shot("bookshelf")
