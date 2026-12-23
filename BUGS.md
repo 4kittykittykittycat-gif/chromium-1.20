@@ -603,10 +603,42 @@ Real cause: since 1.20.5 the game blurs what is behind every menu, in every fram
 Fix, and commit: the blur is off at first. Options, Accessibility Settings, Menu Background Blur turns it on.
 Tested again in build:
 
-## B-605 | open | visual | all versions
+## B-605 | fixed | visual | all versions
 What happens: "Click to keep playing" lies on top of the crash report.
 How to make it happen: a crash while playing with the mouse locked.
 Found in build: run 51351206727, seen on the picture. The test didn't notice.
 Real cause: the crash screen frees the mouse, and the page takes that for a lost lock.
 Fix, and commit: the crash screen hides it (index.html, a commit of its own starting with "shared:").
+Tested again in build: run 51356991883, the picture of the crash screen is clean.
+
+## B-606 | open | visual | all versions
+What happens: the Language screen is empty, no other language can be chosen.
+How to make it happen: Options, Language.
+Found in build: run 51356991883, seen on the picture. The test only looked whether the screen opens.
+Real cause: the list of languages is in Mojang's pack.mcmeta, and make_assets.py left that file out.
+Fix, and commit: it is packed, in the place where the game looks for it. New test "languages".
+Tested again in build:
+
+## B-607 | open | visual | 1.20.5 and later, the others look the same in the code
+What happens: "Minecraft 1.20.6 U1 by maz_35" and the copyright line are drawn over each other in a very small window.
+How to make it happen: main menu at 320x240.
+Found in build: run 51356991883, seen on the picture.
+Real cause: together they are wider than the window.
+Fix, and commit: the word "Minecraft" goes when there is no room (edits_1206.py).
+Tested again in build:
+
+## B-608 | open | lost worlds | all versions
+What happens: a world from an older Minecraft can't be converted, although Import World says it can.
+How to make it happen: import a world from an older version. Seen first as "Failed to load options" with a damaged settings file.
+Found in build: run 51356991883
+Real cause: Mojang's converter compares types with Guava's TypeToken, which reads generics, and TeaVM doesn't keep those.
+Fix, and commit: our own TypeToken with a fixed table (versions/1.20.4/overlay/com/google). In normal Java a 1.20.4 world with 2,025 chunks is converted exactly as with the original. New test "older" with a world from Mojang's own 1.20.4 server.
+Tested again in build:
+
+## B-609 | open | visual | 1.20.5 and later
+What happens: gray text on bright sky in menus over a world, hard to read.
+How to make it happen: pause menu, Realms, on a bright day.
+Found in build: run 51356991883, seen on the pictures.
+Real cause: these versions count on the blur (B-604) and hardly darken the world.
+Fix, and commit: without the blur the dark background of 1.20.4 is used.
 Tested again in build:
