@@ -3,6 +3,15 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-074 | open | visual | all versions
+What happens: the Chromium tag is missing in chat lines with other formats (ranks, arrows, a color per letter), always in singleplayer, and always without an account.
+How to make it happen: a server that writes "name ➜ hi" or "★ name [Lv. 50] hi". Any singleplayer world. A page without a signed-in account.
+Found in build: by maz_35
+Real cause: the sender was only searched before the first ":" or ">", there was no logo without a server address, and the page answered nothing without an account.
+Fix, and commit: ChromiumTag looks for the sender in the signature, then in what the parts of the line do (insertion, "/msg name", player hover), then for the first player of the tab list in the text without color codes.
+The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
+Tested again in build:
+
 ## B-209 | open | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
 How to make it happen: start the game and read the console.

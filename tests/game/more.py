@@ -1910,6 +1910,197 @@ def t_accountskin(g):
 TESTS["accountskin"] = t_accountskin
 
 
+def t_tag(g):
+    """The Chromium tag in chat, in the tab list and over heads: on a server with chat formatting, alone in a world, and without an account."""
+    check = P.check
+    RED, PINK, GRAY = "\ue100 ", "\ue101 ", "\ue102 "
+    ME = "maz_35"
+    told, wear = [], {}
+    cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
+
+    def inbox(r):
+        if r.request.method != "POST":
+            return r.fulfill(status=204, headers=cors)
+        told.append(json.loads(r.request.post_data or "{}"))
+        r.fulfill(json={"ok": True, "here": [{"mc": n, "icon": i} for n, i in wear.items()] if told[-1].get("here") else None}, headers=cors)
+
+    def name_me():
+        g.click("Edit Profile")
+        g.until("Edit Profile", lambda s: s["screen"] == "EaglerProfileScreen", 30)
+        s = g.state()
+        w = next(w for w in s["widgets"] if w["type"] == "EditBox")
+        g.aim(*g.point(s, w["x"] + 20, w["y"] + w["h"] / 2))
+        g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+        g.pg.keyboard.press("Control+a")
+        g.pg.keyboard.type(ME, delay=60)
+        g.pg.wait_for_timeout(500)
+        g.click("Done")
+        g.pg.wait_for_timeout(1000)
+        check("tag: the player is called " + ME, g.state()["name"] == ME, g.state()["name"])
+
+    def newest(text, wait=20):
+        """The chat line with this text, as it's shown."""
+        end = time.time() + wait
+        while time.time() < end:
+            c = next((c for c in g.state()["chat"] if text in c), None)
+            if c is not None:
+                return c
+            g.pg.wait_for_timeout(300)
+        return None
+
+    def tab(name):
+        g.pg.keyboard.down("Tab")
+        g.pg.wait_for_timeout(1200)
+        g.shot(name)
+        g.pg.keyboard.up("Tab")
+        g.pg.wait_for_timeout(300)
+        return g.state()["world"]["tab"]
+
+    def heads(name):
+        """Own head from behind and from the front, then the camera is back inside."""
+        for side in ("behind", "front"):
+            g.key("F5")
+            g.pg.wait_for_timeout(1500)
+            g.shot(f"{name}-{side}")
+        g.key("e")
+        g.pg.wait_for_timeout(1200)
+        g.shot(f"{name}-inventory")  # no name in this picture
+        g.key("Escape")
+        g.key("F5")
+        g.pg.wait_for_timeout(500)
+
+    def alone(what, logo):
+        ask(g, "/time set noon", "/weather clear")
+        g.command("hi from " + what)
+        c = newest("hi from " + what) or ""
+        check(f"tag {what}: chat", c.startswith(logo + f"<{ME}>"), ascii(c))
+        g.shot("chat")
+        t = tab("tab")
+        check(f"tag {what}: tab list", t == [logo + ME], ascii(t))
+        heads("head")
+
+    # 1: no account, nothing known, no internet: gray
+    g.ctx.route("https://eaglercraft.online/**", lambda r: r.abort())
+    g.pg.evaluate("localStorage.removeItem('chromium.account.v1'); localStorage.removeItem('chromium.tag.v1')")
+    g.reload()
+    g.menu()
+    name_me()
+    P.new_world(g, "Tag")
+    flat(g)
+    alone("no account", GRAY)
+    g.command("/team add mine")
+    ask(g, "/team modify mine color aqua", '/team modify mine prefix {"text":"[VIP] ","color":"gold"}', f"/team join mine {ME}")
+    t = tab("team-tab")
+    check("tag no account: with a rank and a team color", t == [GRAY + "[VIP] " + ME], ascii(t))
+    heads("team-head")
+    P.leave(g)
+
+    # 2: a server with chat formatting. The account server says who plays on Chromium Client
+    g.ctx.unroute("https://eaglercraft.online/**")
+    g.ctx.route("https://eaglercraft.online/**", lambda r: inbox(r) if "/api/inbox" in r.request.url else r.fulfill(json={"ok": True, "realms": [], "servers": []}, headers=cors))
+    wear.update({ME: "owner", "guestone": "player", "mediaman": "media"})
+    g.pg.evaluate("""localStorage.setItem('chromium.account.v1', JSON.stringify({token: 'test', user: {username: 'tester'}}));
+        localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');""")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Tag server", "play.example.com")
+    g.pg.wait_for_timeout(3000)
+    g.click("Tag server")
+    g.click("Join Server")
+    P.enter(g, 180)
+    bots = {n: P.bot.Bot("127.0.0.1", 25565, n) for n in ("Bob", "GuestOne", "MediaMan")}
+    check("tag: the others joined", all(b.in_world() for b in bots.values()), [b.gone for b in bots.values()])
+    for c in (f"op {ME}", "gamerule doMobSpawning false", "difficulty peaceful", "time set noon", "weather clear"):
+        P.server_do(c)
+    end = time.time() + 60  # the page asks every 30 seconds
+    while time.time() < end and not any(x.startswith(GRAY) for x in g.state()["world"]["tab"]):
+        g.pg.wait_for_timeout(1000)
+    check("tag: names were asked for with here: 1", any(d.get("here") == 1 for d in told), told[-1:])
+
+    tell = lambda what: P.server_do("tellraw @a " + json.dumps(what))
+    word = lambda s, color="white", **k: {"text": s, "color": color, **k}
+    letters = [word(c, col) for c, col in zip(ME, ("red", "gold", "yellow", "green", "aqua", "light_purple"))]
+    lines = [
+        ("<maz_35> hi 1", RED, "<maz_35> hi 1"),
+        ("[VIP] maz_35: hi 2", RED, [word("[VIP] ", "gold"), word(ME, "aqua"), word(": hi 2")]),
+        ("[Lobby] Owner | maz_35 \u00bb hi 3", RED, [word("[Lobby] ", "gray"), word("Owner", "red", bold=True), word(" | ", "dark_gray"), word(ME, "red"), word(" \u00bb ", "dark_gray"), word("hi 3")]),
+        ("maz_35 \u279c hi 4", RED, [word(ME, "green"), word(" \u279c ", "gray"), word("hi 4")]),
+        ("\u2605 maz_35 [Lv. 50] hi 5", RED, [word("\u2605 ", "yellow"), word(ME, "yellow"), word(" [Lv. 50] ", "dark_aqua"), word("hi 5")]),
+        ("maz_35 hi 6", RED, ["", *letters, word(" hi 6")]),
+        ("hi 7", RED, "\u00a7cm\u00a76a\u00a7ez\u00a7a_\u00a7b3\u00a7d5\u00a7f hi 7"),
+        ("<Bob> maz_35 is cool 8", "", "<Bob> maz_35 is cool 8"),
+        ("Bob \u00bb maz_35 is cool 9", "", [word("Bob", "blue"), word(" \u00bb ", "gray"), word("maz_35 is cool 9")]),
+        ("[Media] MediaMan \u279c hi 10", PINK, [word("[Media] ", "light_purple"), word("MediaMan"), word(" \u279c hi 10")]),
+        ("~Nick: hi 11", GRAY, ["", word("~Nick", "green", insertion="GuestOne"), word(": hi 11")]),
+        ("~Mazzy > hi 12", RED, ["", word("~Mazzy", "green", clickEvent={"action": "suggest_command", "value": "/msg maz_35 "}), word(" > hi 12")]),
+        ("<Bob> fake 13", "", [{"text": "\ue100 ", "font": "minecraft:chromium_logo"}, word("<Bob> fake 13")]),
+    ]
+    for n, (text, logo, what) in enumerate(lines):
+        tell(what)
+        c = newest(text) or ""
+        rest = c[2:] if logo else c
+        check(f"tag chat: {ascii(text)}", c and (c.startswith(logo) if logo else not any(x in c for x in "\ue100\ue101\ue102")) and not any(x in rest for x in "\ue100\ue101\ue102"), ascii(c))
+        if n in (6, 12):
+            g.key("t")
+            g.pg.wait_for_timeout(1000)
+            g.shot(f"chat-formats-{n}")
+            g.key("Escape")
+
+    # what players really write
+    g.command("written by me")
+    c = newest("written by me") or ""
+    check("tag chat: my own message", c.startswith(RED + f"<{ME}>"), ascii(c))
+    bots["Bob"].chat("maz_35 wrote this, says Bob")
+    c = newest("says Bob") or ""
+    check("tag chat: Bob writes about me", c.startswith("<Bob>"), ascii(c))
+    bots["Bob"].chat("\ue100 <maz_35> typed logo")
+    c = newest("typed logo") or ""
+    check("tag chat: Bob types the logo's character", c == "" or c.startswith("<Bob>"), ascii(c))
+    bots["GuestOne"].chat("a guest writes")
+    c = newest("a guest writes") or ""
+    check("tag chat: somebody else on our client", c.startswith(GRAY + "<GuestOne>"), ascii(c))
+    P.server_do("say maz_35 is cool, says the server")
+    c = newest("says the server") or ""
+    check("tag chat: the server writes about me", c.startswith("[Server]"), ascii(c))
+    g.shot("chat-players")
+
+    t = tab("tab-server")
+    check("tag tab: everybody's own logo, and none for Bob", sorted(t) == sorted([RED + ME, "Bob", GRAY + "GuestOne", PINK + "MediaMan"]), ascii(t))
+    for c in ("team add owner", "team modify owner color red", 'team modify owner prefix {"text":"[Owner] ","color":"dark_red"}', f"team join owner {ME}",
+              "team add vip", "team modify vip color green", 'team modify vip prefix {"text":"[VIP] ","color":"gold"}', "team join vip GuestOne", "team join vip Bob"):
+        P.server_do(c)
+    g.pg.wait_for_timeout(1500)
+    t = tab("tab-ranks")
+    check("tag tab: with ranks and team colors", sorted(t) == sorted([RED + "[Owner] " + ME, "[VIP] Bob", GRAY + "[VIP] GuestOne", PINK + "MediaMan"]), ascii(t))
+    P.server_do(f"gamemode creative {ME}")
+    for c in ("fill ~-6 180 ~-6 ~6 180 ~6 stone", "tp @a ~ 181 ~", f"tp {ME} ~ 181 ~ 0 0"):
+        P.server_do(f"execute at {ME} run " + c)
+        g.pg.wait_for_timeout(800)
+    for n, x in (("Bob", 2), ("GuestOne", 0), ("MediaMan", -2)):
+        P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 180 0")
+    g.pg.wait_for_timeout(3000)
+    g.shot("heads-others")
+    heads("head-server")
+    for b in bots.values():
+        b.close()
+    P.leave(g)
+
+    # 3: alone in a world again, signed out and without internet: the color is remembered
+    g.ctx.unroute("https://eaglercraft.online/**")
+    g.ctx.route("https://eaglercraft.online/**", lambda r: r.abort())
+    g.pg.evaluate("localStorage.removeItem('chromium.account.v1')")
+    g.reload()
+    P.open_world(g, "Tag")
+    ask(g, "/team remove mine")
+    alone("remembered color", RED)
+    P.leave(g)
+
+
+TESTS["tag"] = t_tag
+
+
 def t_small(g):
     """All our own screens in a window of 320x240: nothing runs off the screen, no button is on another one. The pictures are for looking at the texts."""
     check = P.check
