@@ -63,7 +63,7 @@ def trace(why):
     if g is None or threading.current_thread() is not threading.main_thread():
         return
     try:
-        s = g.pg.evaluate("({ now: Math.round(performance.now()), inputs: [...(window.__inputsBefore || []), ["---- the page was loaded again"], ...(window.__inputs || [])], state: window.__eoState || null })")
+        s = g.pg.evaluate("({ now: Math.round(performance.now()), inputs: [...(window.__inputsBefore || []), ['---- the page was loaded again'], ...(window.__inputs || [])], state: window.__eoState || null })")
         with open(OUT / "trace.txt", "a") as f:
             f.write(f"==== {why} [{time.time() - BEGAN:.0f} s] now {s['now']}\n{str(s['state'])[:3000]}\n")
             for i in s["inputs"]:
