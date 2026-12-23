@@ -136,7 +136,7 @@ class Game:
             self.pg.wait_for_timeout(30)
         raise Crashed(f"no answer from the game for {wait} s")
 
-    def until(self, what, test, wait=120):
+    def until(self, what, test, wait=120, picture=True):
         end = time.time() + wait
         s = None
         while time.time() < end:
@@ -144,7 +144,8 @@ class Game:
             if test(s):
                 return s
             self.pg.wait_for_timeout(150)
-        self.shot("stuck")
+        if picture:
+            self.shot("stuck")
         raise TimeoutError(f"waited {wait} s for {what}; screen is {s['screen']!r} {s['title']!r}")
 
     def screen(self, name, wait=120):
@@ -181,13 +182,22 @@ class Game:
 
     def command(self, text):
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
-            self.key("t")
             try:
-                self.screen("ChatScreen", 60)
+                for again in range(10):  # "Loading terrain" can come in between and close the chat
+                    self.key("t")
+                    try:
+                        self.until("ChatScreen", lambda s: s["screen"] == "ChatScreen", 6, picture=False)
+                        break
+                    except TimeoutError:
+                        if again == 9:
+                            raise
+                        if self.state()["screen"] == "ChatScreen":
+                            break
                 break
             except TimeoutError:
                 if last:
                     raise
+        self.pg.keyboard.press("Control+a")  # a second T may have been typed into it
         self.pg.keyboard.type(text, delay=15)
         self.key("Enter")
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
@@ -272,7 +282,7 @@ class WorldProfile:
         if "id" in m:
             self.answers[m["id"]] = m
 
-    def stop(self):
+    def stop(self, again=False):
         if not self.to:
             print("the world's thread was not measured")
             return
@@ -285,7 +295,76 @@ class WorldProfile:
             Profile.write(m["result"]["profile"], self.name, self.at)
         else:
             print("no profile of the world's thread:", str(m)[:200])
-        self.ask("Profiler.start", {})
+        if again:
+            self.ask("Profiler.start", {})
+
+
+class Heap(WorldProfile):
+    """Memory that is really in use, of the page and of the world's thread: garbage is thrown away before measuring.
+
+    record() notes what is made from then on, what_stayed() writes to memory.txt what of that is still there, by the code that made it."""
+
+    def __init__(self, g):
+        self.workers = []
+        super().__init__(g, "heap")
+        g.pg.wait_for_timeout(500)
+        sizes = {}
+        for self.to in list(self.workers):  # one of them only keeps the time
+            sizes[self.to] = self.world("Runtime.getHeapUsage", wait=20).get("usedSize", 0)
+        self.to = max(sizes, key=sizes.get) if sizes else None
+
+    def attached(self, e):
+        if e["targetInfo"]["type"] == "worker":
+            self.workers.append(e["sessionId"])
+
+    def world(self, method, params={}, wait=60):
+        if not self.to:
+            return {}
+        try:
+            n = self.ask(method, params)
+        except Exception as e:  # the world was closed
+            print("the world's thread is gone:", str(e)[:80])
+            self.to = None
+            return {}
+        end = time.time() + wait
+        while n not in self.answers and time.time() < end:
+            self.g.pg.wait_for_timeout(100)
+        return self.answers.pop(n, {}).get("result", {})
+
+    def used(self):
+        """MB of the page, MB of the world."""
+        self.cdp.send("HeapProfiler.collectGarbage")
+        self.world("HeapProfiler.collectGarbage")
+        return tuple(round(h.get("usedSize", -1048576) / 1048576) for h in (self.cdp.send("Runtime.getHeapUsage"), self.world("Runtime.getHeapUsage")))
+
+    def record(self):
+        how = {"samplingInterval": 131072}
+        self.cdp.send("HeapProfiler.startSampling", how)
+        self.world("HeapProfiler.startSampling", how)
+
+    def what_stayed(self, title):
+        for name, p in (("page", self.cdp.send("HeapProfiler.getSamplingProfile")), ("world", self.world("HeapProfiler.getSamplingProfile"))):
+            if "profile" not in p:
+                continue
+            itself, whole = {}, {}
+
+            def walk(n, above):
+                f = n["callFrame"]["functionName"] or "(js)"
+                size = n["selfSize"]
+                itself[f] = itself.get(f, 0) + size
+                above = above | {f}
+                for a in above:
+                    whole[a] = whole.get(a, 0) + size
+                for c in n.get("children", ()):
+                    walk(c, above)
+
+            sys.setrecursionlimit(20000)
+            walk(p["profile"]["head"], frozenset())
+            with open(OUT / "memory.txt", "a") as f:
+                for what, table, many in (("made by", itself, 40), ("made by, with everything it calls", whole, 120)):
+                    f.write(f"==== {title}, {name}: {what}\n")
+                    for n, b in sorted(table.items(), key=lambda x: -x[1])[:many]:
+                        f.write(f"{b / 1048576:8.1f} MB  {n[:170]}\n")
 
 
 def new_world(g, name, creative=True):
@@ -1479,8 +1558,9 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
-from long import t_long
+from long import t_leak, t_long
 TESTS["long"] = t_long
+TESTS["leak"] = t_leak
 import more
 TESTS.update(more.TESTS)
 
@@ -1522,7 +1602,7 @@ def main():
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or [t for t in TESTS if t != "long"]:
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),

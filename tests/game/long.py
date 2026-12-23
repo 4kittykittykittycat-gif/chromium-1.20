@@ -80,7 +80,10 @@ def play_world(g, survival=True):
     # dig and build
     ask(g, home + " 0 60")
     before = world(g)["hit"]
-    P.use(g, "left")
+    for _ in range(3):  # right after a screen closes, a click can come too early, as in Java
+        P.use(g, "left")
+        if world(g)["hit"] != before:
+            break
     check("long: dig", world(g)["hit"] != before, f"{before} -> {world(g)['hit']}")
     hold(g, "oak_planks 64")
     P.use(g)
@@ -268,18 +271,25 @@ def twenty(g):
     ask(g, "/clear", home)
 
 
+def fly(g):
+    """Creative flight, wherever the player stands."""
+    ask(g, "/gamemode creative", "/tp @s ~ ~ ~ 0 25")
+    for _ in range(6):  # with very few frames a double tap can be too slow for the game, as in Java
+        g.key(" ", 80)
+        g.key(" ", 80)
+        ask(g, "/tp @s ~ ~12 ~")
+        high = world(g)["y"]
+        g.pg.wait_for_timeout(2500)
+        if world(g)["y"] > high - 2:
+            return
+    P.check("long: a double tap on Space flies", False)
+
+
 def explore(g, seconds):
     """Flies over new land."""
     check = P.check
-    ask(g, "/gamemode creative", "/tp @s ~ 140 ~ 0 25")
-    for _ in range(5):  # with very few frames a double tap can be too slow for the game, as in Java
-        g.key(" ", 80)
-        g.key(" ", 80)
-        high = world(g)["y"]
-        g.pg.wait_for_timeout(1500)
-        if world(g)["y"] > high - 2:
-            break
-        ask(g, "/tp @s ~ 140 ~ 0 25")
+    fly(g)
+    ask(g, "/tp @s ~ 140 ~ 0 25")
     a = world(g)
     frames = []
     end = time.time() + seconds
@@ -371,7 +381,8 @@ def t_long(g):
     g.menu()
     P.new_world(g, "Long", creative=True)
     g.pg.wait_for_timeout(5000)
-    memory = [("start", g.memory())]
+    heap = P.Heap(g)
+    memory = [("start", heap.used())]
     rounds = 0
     minutes = float(P.os.environ.get("LONG_MINUTES", "30"))
     while rounds == 0 or time.time() - began < minutes * 60:
@@ -384,17 +395,20 @@ def t_long(g):
         g.pg.wait_for_timeout(3000)
         print(f"land after going away: {land(g):.0f} s", flush=True)
         ask(g, "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
-        memory.append((f"{(time.time() - began) / 60:.0f} min", g.memory()))
+        memory.append((f"{(time.time() - began) / 60:.0f} min", heap.used()))
+        if rounds == 1:
+            heap.record()  # what is made from now on and never goes away is written to memory.txt
         print("memory", memory[-1], flush=True)
     # standing still: memory that keeps growing now is a leak
+    heap.what_stayed(f"after {rounds} rounds, made since the first")
     ask(g, "/kill @e[type=!player]")
     still = []
     for _ in range(4):
         g.pg.wait_for_timeout(45000)
         g.state()
-        still.append(g.memory())
+        still.append(heap.used())
     memory.append(("standing still", still))
-    check("long: memory stays the same while standing still", still[-1] < still[0] * 1.25 + 60, still)
+    check("long: memory stays the same while standing still", all(b < a * 1.1 + 30 for a, b in zip(still[0], still[-1])), still)
     sys.modules["more"].settings_in_world(g)
     check("long: played long enough", time.time() - began >= minutes * 60, f"{(time.time() - began) / 60:.0f} minutes, {rounds} rounds")
 
@@ -409,6 +423,81 @@ def t_long(g):
     realm(g)
     P.leave(g)
     server(g)
-    memory.append(("end", g.memory()))
-    numbers = [m for _, m in memory if isinstance(m, (int, float)) and m > 0]
-    check("long: memory doesn't grow without end", not numbers or numbers[-1] < numbers[0] * 2.5 + 300, memory)
+    memory.append(("end", P.Heap(g).used()))
+    # the first round loads things that stay. After that every round is the same, only somewhere else
+    played = [m for name, m in memory if name.endswith(" min")]
+    check("long: memory doesn't grow without end (page MB, world MB)", all(b < a * 1.25 + 100 for a, b in zip(played[0], played[-1])), memory)
+
+
+def t_leak(g):
+    """Which kind of play leaves memory behind that is never given back."""
+    P.new_world(g, "Leak", creative=True)
+    g.pg.wait_for_timeout(5000)
+    ask(g, "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false")
+    heap = P.Heap(g)
+
+    def trips():
+        for _ in range(4):
+            for dim, where in (("the_nether", "0 100 0"), ("the_end", "3 101 3"), ("overworld", "0 200 0")):
+                ask(g, f"/execute in {dim} run tp @s {where}")
+                g.pg.wait_for_timeout(6000)
+
+    far = [0]
+
+    def new_land():
+        for _ in range(6):
+            far[0] += 600
+            ask(g, f"/tp @s {far[0]} 200 0")
+            g.pg.wait_for_timeout(3000)
+            land(g)
+            g.pg.wait_for_timeout(15000)
+
+    def old_land():
+        for n in range(6):
+            ask(g, f"/tp @s {(n % 2) * 600} 200 0")
+            g.pg.wait_for_timeout(15000)
+
+    def deaths():
+        for _ in range(5):
+            ask(g, "/kill @s")
+            g.screen("DeathScreen", 30)
+            g.pg.wait_for_timeout(2500)
+            g.click("Respawn")
+            g.until("alive again", lambda s: s["screen"] == "" and s["world"]["alive"], 60)
+
+    def screens():
+        for _ in range(15):
+            g.key("e")
+            g.pg.wait_for_timeout(700)
+            close(g)
+            g.key("Escape")
+            g.screen("PauseScreen", 20)
+            g.click("Back to Game")
+            g.screen("", 20)
+
+    def mobs():
+        for _ in range(8):
+            ask(g, *(f"/summon {m} ~ ~ ~3" for m in ("zombie", "cow", "villager", "sniffer", "creeper")))
+            ask(g, "/kill @e[type=!player]")
+
+    def blocks():
+        for n in range(30):
+            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'chest')[n % 3]}")
+
+    def nothing():
+        g.pg.wait_for_timeout(90000)
+
+    parts = {f.__name__: f for f in (nothing, screens, blocks, mobs, deaths, old_land, new_land, trips)}
+    fly(g)
+    trips()
+    new_land()
+    before = heap.used()
+    print("memory at the start (page, world)", before, flush=True)
+    heap.record()
+    for name, part in parts.items():
+        fly(g)
+        part()
+        now = heap.used()
+        print(f"memory after {name}: {now}, that is {now[0] - before[0]:+} and {now[1] - before[1]:+}", flush=True)
+        before = now
+    heap.what_stayed("after everything")
