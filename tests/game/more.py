@@ -1515,6 +1515,23 @@ def t_jumps(g):
     g.menu()
     P.new_world(g, "Jumps")
     x, y, z = flat(g)
+    # one very slow frame: text, Escape, and a click right after it have to arrive in that order
+    HANG = "setTimeout(() => { const t = performance.now(); while (performance.now() - t < 2500); }, 0)"
+    ask(g, f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign[rotation=8]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 -20", "/item replace entity @s weapon.mainhand with air")
+    P.use(g)
+    g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
+    g.pg.evaluate(HANG)
+    g.pg.wait_for_timeout(100)
+    g.pg.keyboard.type("Quick", delay=5)
+    g.key("Escape", 10)
+    g.pg.keyboard.press("5")
+    g.pg.wait_for_timeout(4000)
+    s = g.state()
+    check = P.check
+    check("jumps: a key after Escape goes to the game, not to the sign", s["screen"] == "" and s["world"]["slot"] == 4, f"{s['screen']} slot {s['world']['slot']}")
+    said = says(g, f"/data get block {x} {y + 2} {z + 2}")
+    check("jumps: text typed right before Escape is on the sign", "Quick" in said and "Quick5" not in said, said[:300])
+    ask(g, f"/fill {x} {y + 2} {z + 2} {x} {y + 3} {z + 2} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
     rnd = random.Random(5)
     bad = []
     for n in range(60):
