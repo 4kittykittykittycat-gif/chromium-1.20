@@ -12,13 +12,13 @@ Fix, and commit: ChromiumTag looks for the sender in the signature, then in what
 The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
 Tested again in build:
 
-## B-209 | open | small
+## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
 How to make it happen: start the game and read the console.
 Found in build: run 51417758517 (test older)
 Real cause: the game's window icons are not packed, a tab has its own. And 1.20 only knows the old exception for "no such file", TeaVM throws the newer one.
 Fix, and commit: no icon is loaded (edits_1201.py), both exceptions count as "no file yet" (edits_120.py).
-Tested again in build:
+Tested again in build: run 51433362058, 1.20 FULL (789 of 789), test older: nothing complains
 
 ## B-208 | fixed | visual
 What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
@@ -79,13 +79,13 @@ Real cause: the same as B-067. Minecraft 1.20.2 reads this file exactly like 1.2
 Fix, and commit: 1.20.2 takes the fix of 1.20.1 (edits_1202.py).
 Tested again in build: run 51350134799 (test rest): the damaged file is in the log, the world opened from the copy.
 
-## B-201 | open | lost data
+## B-201 | fixed | lost data
 What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
 How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
 Found in build: none
 Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
 Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
-Tested again in build:
+Tested again in build: run 51433362058, 1.20 FULL (789 of 789), test advancements: a done and a half done one are kept
 
 ## B-001 | fixed | small
 What happens: the browser test ran 14 minutes on a "file not found" page and looked like a frozen game.
