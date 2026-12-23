@@ -898,3 +898,7 @@ edit("net/minecraft/world/entity/Entity",
 edit("net/minecraft/server/level/ChunkMap",
      ("|| this.toDrop.size() > 2000)", "|| this.toDrop.size() > 400)"),
      ("this.unloadQueue.size() - 2000)", "this.unloadQueue.size() - 200)"))
+
+# --- a tab in the background: the world stands still, so the page has to as well, or the player walks and falls on without it
+edit("net/minecraft/client/Minecraft",
+     ("this.overlay != null && this.overlay.isPauseScreen())\n", "this.overlay != null && this.overlay.isPauseScreen()\n				|| eaglercraftonline.EaglercraftOnline.away())\n"))

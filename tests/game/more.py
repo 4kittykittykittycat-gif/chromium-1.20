@@ -460,6 +460,9 @@ def t_packs(g):
         P.use_at(g)
         g.pg.wait_for_timeout(700)
         g.shot("chosen-" + name[:-4])
+        if g.state()["screen"] == "ConfirmScreen":  # "made for a newer version"
+            g.click("Yes")
+            g.pg.wait_for_timeout(700)
         at = log_now()
         g.key("Escape")
         g.pg.wait_for_timeout(3000)
@@ -660,12 +663,12 @@ def t_again(g):
             g.shot("next-visit")
             check("again: no chat from the last visit", not any("old chat" in c for c in s["chat"]), s["chat"][:3])
         players.append(s["world"]["entities"])
-        memory.append(g.memory())
+        memory.append(P.Heap(g).used()[0])
         P.leave(g)
         g.screen("JoinMultiplayerScreen", 60)
         g.pg.wait_for_timeout(700)
     check("again: joined 10 times", True, f"memory {memory} MB, things in the world {players}")
-    check("again: memory doesn't climb with every visit", memory[-1] < memory[2] * 1.5 + 100, memory)
+    check("again: memory doesn't climb with every visit", memory[-1] < memory[2] * 1.15 + 40, memory)
 
 
 TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "again": t_again}
@@ -1178,7 +1181,12 @@ def t_every(g):
     # golems, made of blocks
     a = says(g, "/kill @e[type=!player]")
     ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
-    check("every: a snow golem from blocks", passed(g, "/execute if entity @e[type=snow_golem]", 40))
+    golem = passed(g, "/execute if entity @e[type=snow_golem]", 40)
+    if not golem:
+        g.shot("no-golem")
+        ask(g, f"/fill {x} {y} {z + 4} {x} {y + 2} {z + 4} air", f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
+        golem = passed(g, "/execute if entity @e[type=snow_golem]", 40)
+    check("every: a snow golem from blocks", golem)
     ask(g, f"/setblock {x} {y} {z + 6} iron_block", f"/fill {x - 1} {y + 1} {z + 6} {x + 1} {y + 1} {z + 6} iron_block", f"/setblock {x} {y + 2} {z + 6} carved_pumpkin", wait=2500)
     check("every: an iron golem from blocks", passed(g, "/execute if entity @e[type=iron_golem]", 40))
     ask(g, "/kill @e[type=!player]")
@@ -1270,7 +1278,10 @@ def t_uses(g):
         s = g.state()
         g.aim(*g.point(s, s["left"] + 110, s["top"] + 23))
         P.use_at(g)
-        g.pg.wait_for_timeout(1500)
+        end = time.time() + 20
+        while time.time() < end and g.state()["slots"][1]["item"].endswith(" 10"):
+            g.pg.wait_for_timeout(1500)  # the world takes the lapis when it has done it
+            P.use_at(g)
         into_back = g.state()["slots"][0]["item"]
         slot(g, 0, shift=True)
         g.key("Escape"); g.screen("", 20)

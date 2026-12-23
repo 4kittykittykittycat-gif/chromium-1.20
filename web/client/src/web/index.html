@@ -114,6 +114,8 @@ window.__log = [];
 	addEventListener("error", function (e) {
 		var err = e.error;
 		console.error("page error: " + (err && err.stack || e.message));
+		// the library for Wisp and sign-in is a program of its own: without it a connection is lost, not the game
+		if (/__wbg|wasm_bindgen/.test(String(err && err.stack))) { return; }
 		if (err instanceof WebAssembly.RuntimeError || err instanceof RangeError) { __stop("The game crashed", String(err.stack || err)); }
 	});
 	addEventListener("unhandledrejection", function (e) { console.error("page rejection: " + (e.reason && e.reason.stack || e.reason)); });

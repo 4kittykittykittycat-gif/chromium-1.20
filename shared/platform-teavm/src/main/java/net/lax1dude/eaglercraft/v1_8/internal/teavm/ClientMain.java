@@ -208,6 +208,14 @@ public class ClientMain {
 							String stack = TeaVMUtils.getStackSafe(error);
 							str.append(stack == null ? "No stack trace is available" : stack).append('\n');
 
+							// The library that talks to our Wisp regions and signs in is a program of its own. When it
+							// fails, a connection is lost, and the game says so itself. That is no reason to stop.
+							if((stack != null && (stack.contains("__wbg") || stack.contains("wasm_bindgen")))
+									|| (error.getMessage() != null && error.getMessage().contains("closure invoked"))) {
+								systemErr.println("ClientMain: [ERROR] network library: " + str);
+								return;
+							}
+
 							showCrashScreen(str.toString());
 						}
 					}

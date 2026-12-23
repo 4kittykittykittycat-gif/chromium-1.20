@@ -136,6 +136,11 @@ public final class EaglercraftOnline {
 	@JSBody(script = "try { navigator.storage.persist().catch(function() {}); } catch (e) {}")
 	private static native void keepStorage();
 
+	/** Is the tab in the background? */
+	public static boolean away() {
+		return Minecraft.getInstance().noRender;
+	}
+
 	@JSBody(script = "return document.visibilityState !== 'hidden';")
 	private static native boolean pageVisible();
 

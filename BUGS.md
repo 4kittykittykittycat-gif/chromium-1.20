@@ -519,6 +519,30 @@ Real cause: TeaVM doesn't look whether the thread still lives.
 Fix, and commit: it does now (TThread).
 Tested again in build: run 51232713369 (long test) and `tests/java/LeakCheck.java`, which ends now
 
+## B-066 | open | crash
+What happens: "The game crashed" on the server list when the Wisp region can't be reached. It happens now and then, not every time.
+How to make it happen: open Multiplayer while the region is down or the internet is gone, and refresh a few times (test servers).
+Found in build: run 51240908143 (test servers, 1 of 418 checks)
+Real cause: the library for Wisp (wispcraft-login.js) throws a socket away, and the browser still brings news about it a moment later. The library calls that a mistake ("closure invoked recursively or after being dropped"), and our page stopped the game for every mistake on the page.
+Fix, and commit: news about something that was thrown away is ignored in the library, and a mistake in that library never stops the game: only the connection is lost.
+Tested again in build:
+
+## B-067 | open | lost world
+What happens: 1.20.1 can't open a world whose level.dat is damaged ("Errors in currently selected data packs"), although there is a copy.
+How to make it happen: damage level.dat, then play the world (test rest).
+Found in build: run 51243400320 (1.20.1). 1.20.3 and 1.20.4 offer the copy by themselves.
+Real cause: Minecraft 1.20.1 stops at the first file it can't read. Java 1.20.1 has the same mistake.
+Fix, and commit: the damaged file is written down in the log and the copy (level.dat_old) is used.
+Tested again in build:
+
+## B-068 | open | small
+What happens: with the tab in the background the world stands still, but the page goes on: the time runs ahead and the player keeps falling, and jumps back when the tab is opened again.
+How to make it happen: hide the tab for 100 seconds in the own world (test keys, "the time stood still").
+Found in build: run 51243400320 (1.20.1)
+Real cause: only the world was told about the hidden tab.
+Fix, and commit: the page pauses with it.
+Tested again in build:
+
 ## B-601 | open | visual | 1.20.5 and later
 What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
 How to make it happen: use a resource pack with a "ttf" font.
