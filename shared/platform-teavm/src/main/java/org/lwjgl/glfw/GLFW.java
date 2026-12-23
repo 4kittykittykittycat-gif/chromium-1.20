@@ -194,6 +194,7 @@ public final class GLFW {
 		int dx = PlatformInput.mouseGetDX();
 		int dy = PlatformInput.mouseGetDY();
 		if (cursorDisabled && PlatformInput.isMouseGrabbed() && (dx != 0 || dy != 0)) {
+			PlatformInput.noteTurn(dx, dy);
 			move(cursorX + dx, cursorY - dy);
 		}
 		if (PlatformInput.consumeUnexpectedPointerLockLoss() && cursorDisabled && eaglerLockLost != null) {

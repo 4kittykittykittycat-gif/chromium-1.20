@@ -48,6 +48,7 @@ def check(name, ok, detail=""):
 
 # What the mouse and the keyboard did last, for a check that fails. Movement while the mouse is locked is added up.
 INPUTS = """(() => { const l = window.__inputs = []; const t = () => Math.round(performance.now());
+    try { window.__inputsBefore = JSON.parse(sessionStorage.getItem('__inputs') || '[]'); addEventListener('pagehide', () => sessionStorage.setItem('__inputs', JSON.stringify(l))); } catch (e) {}
     const put = (...a) => { l.push([t(), ...a]); if (l.length > 250) l.splice(0, 50); };
     addEventListener('mousemove', e => { const k = document.pointerLockElement ? 'locked' : 'free', m = l[l.length - 1];
         if (m && m[1] === k) { m[0] = t(); m[2] += e.movementX; m[3] += e.movementY; m[4] = e.clientX; m[5] = e.clientY; m[6]++; } else put(k, e.movementX, e.movementY, e.clientX, e.clientY, 1); }, true);
@@ -62,7 +63,7 @@ def trace(why):
     if g is None or threading.current_thread() is not threading.main_thread():
         return
     try:
-        s = g.pg.evaluate("({ now: Math.round(performance.now()), inputs: window.__inputs || [], state: window.__eoState || null })")
+        s = g.pg.evaluate("({ now: Math.round(performance.now()), inputs: [...(window.__inputsBefore || []), ["---- the page was loaded again"], ...(window.__inputs || [])], state: window.__eoState || null })")
         with open(OUT / "trace.txt", "a") as f:
             f.write(f"==== {why} [{time.time() - BEGAN:.0f} s] now {s['now']}\n{str(s['state'])[:3000]}\n")
             for i in s["inputs"]:
@@ -564,6 +565,7 @@ def t_world(g):
     g.key("Escape")
     s = g.screen("", 20)
     end = g.state()["world"]
+    check("the camera stood still in the inventory", abs(end["yaw"]) + abs(end["pitch"] - 50) < 1, f"{end['yaw']:.1f} {end['pitch']:.1f}")
     leave(g)
     check("save and quit", True)
     g.pg.wait_for_timeout(500)

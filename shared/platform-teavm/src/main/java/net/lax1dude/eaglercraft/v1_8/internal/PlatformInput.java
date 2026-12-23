@@ -1574,6 +1574,10 @@ public class PlatformInput {
 		}
 	}
 
+	/** For our tests, which keep a list of the last input: how far the camera was really turned. */
+	@JSBody(params = { "dx", "dy" }, script = "if (window.__inputs) window.__inputs.push([Math.round(performance.now()), 'turned', dx, dy]);")
+	public static native void noteTurn(int dx, int dy);
+
 	/** A place in the order of events for something that happens now and has no event of its own. */
 	public static int takeOrder() {
 		return ++eventOrder;
