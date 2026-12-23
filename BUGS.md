@@ -248,11 +248,12 @@ Fix, and commit: a new picture is only drawn when the browser asks for one.
 Tested again in build: link 34. 44 fps in a world on the same machine, and the mouse answers at once.
 
 ## B-032 | open | memory
-What happens: memory grows all the time while playing.
-How to make it happen: play for a long time.
-Found in build: none, found by reading after link 32's profile.
-Real cause: the game asks for the place of every texture setting at every draw. Our graphics layer kept each answer in a list and never let go of one.
-Fix, and commit: each place is asked for once per shader and given back with it. The other lists were checked, they reuse their entries.
+What happens: memory grows all the time while playing, about 1 GB per hour, in the page and in the world.
+How to make it happen: play for a long time over new land and in other dimensions (long test, "memory doesn't grow without end").
+Found in build: seen by reading after link 32's profile, measured in runs 51207103351 and 51215752564.
+Real cause: every background thread has its own copies of some caches (100 KB each, like the one for hidden block sides). The game starts thousands of short threads. TeaVM keeps those copies in a map that is tidied up through a reference queue, and that queue never gets anything in our page, so the copies stayed for ever.
+Also: places of texture settings were remembered for every draw (corrected earlier), and the world kept up to 2000 finished chunks per dimension only to unload them later.
+Fix, and commit: a thread's values are kept in the thread and go with it. Weak maps look for dead entries themselves before they grow. At most 200 to 400 chunks wait for unloading. `tests/java/LeakCheck.java`: 495 MB before, 20 MB after.
 Tested again in build:
 
 ## B-033 | fixed | online
@@ -509,3 +510,11 @@ Found in build: run 51180704995
 Real cause: Minecraft lets the player fly into land that isn't made yet. For every step into such a chunk the world stops everything else until the chunk is done (`handleMovePlayer`, `getChunkForCollisions`), 3 to 6 seconds each.
 Fix, and commit: in the own world the player waits at the edge until the land is there (LandAhead). The world never has to stop for them.
 Tested again in build: run 51188249791 (three flights over new land: the land is there right away, no waiting during the flight)
+
+## B-065 | open | freeze
+What happens: waiting for a thread that has already ended (`Thread.join`) waits for ever.
+How to make it happen: `tests/java/LeakCheck.java`. In the game it could stop the sound or the end of a world.
+Found in build: found with the small check for B-032, never seen in the game.
+Real cause: TeaVM doesn't look whether the thread still lives.
+Fix, and commit: it does now (TThread).
+Tested again in build:
