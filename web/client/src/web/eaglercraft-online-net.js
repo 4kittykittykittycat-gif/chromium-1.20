@@ -448,6 +448,24 @@
 	var EVERY = 30000, RETRY = 5000;
 	var S = { key: null, out: "", at: 0, wait: 0, busy: false, told: false };
 	function token() { try { var a = JSON.parse(localStorage.getItem("chromium.account.v1") || "null"); return a && a.token && a.user ? String(a.token) : ""; } catch (e) { return ""; } }
+	/* The player's own logo is always there (this is our client), so its color is kept on this device: the last one the server gave. */
+	var MINE = "chromium.tag.v1";
+	function user() { try { var u = JSON.parse(localStorage.getItem("chromium.account.v1") || "null").user; return String(u && u.username || u || "").toLowerCase(); } catch (e) { return ""; } }
+	function keepMine(here, name) {
+		name = String(name || "").toLowerCase();
+		for (var i = 0; i < here.length; i++) {
+			if (name && here[i].mc === name) { try { localStorage.setItem(MINE, JSON.stringify({ name: name, user: user(), icon: kind(here[i]) })); } catch (e) { } }
+		}
+	}
+	function kind(h) { return h.icon === "owner" || h.icon === "media" ? h.icon : "player"; }
+	/* arg: my name in the game. Returns my kind: owner, media or player. */
+	window.__eaglercraftOnlineTagMine = function (name) {
+		try {
+			var m = JSON.parse(localStorage.getItem(MINE) || "null"), u = user();
+			if (m && (m.name === String(name).toLowerCase() || u && m.user === u)) return kind(m);
+		} catch (e) { }
+		return "player";
+	};
 	function serverKey(addr) {
 		var a = String(addr || "").trim().toLowerCase();
 		if (!a || /^shared:/.test(a)) return "";
@@ -487,8 +505,9 @@
 			S.busy = false; S.told = true;
 			if (S.key !== key) return;
 			if (!d || !d.ok) { S.out = ""; return; }
-			S.out = (d.here || []).filter(function (h) { return h && /^[a-z0-9_]{3,16}$/.test(h.mc); })
-				.map(function (h) { return h.mc + ":" + (h.icon === "owner" || h.icon === "media" ? h.icon : "player"); }).join("\n");
+			var here = (d.here || []).filter(function (h) { return h && /^[a-z0-9_]{3,16}$/.test(h.mc); });
+			keepMine(here, name);
+			S.out = here.map(function (h) { return h.mc + ":" + kind(h); }).join("\n");
 		}, function () { S.busy = false; if (S.key === key) S.wait = RETRY; });
 		return S.out;
 	};

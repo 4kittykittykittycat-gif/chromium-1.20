@@ -13,4 +13,4 @@
  			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
 -			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
 +			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedChunks()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllChunks());
- 			b.append(",\"items\":[");
+ 			b.append(",\"tab\":[");

@@ -354,14 +354,23 @@ edit("net/minecraft/client/server/IntegratedServer",
 
 # --- the Chromium tag, and data for Players & Bans
 edit("net/minecraft/client/gui/components/PlayerTabOverlay",
-     ("	public Component getNameForDisplay(PlayerInfo v0) {\n", "	public Component getNameForDisplay(PlayerInfo v0) {\n		return eaglercraftonline.ChromiumTag.name(v0.getProfile().getName(), this.eoNameForDisplay(v0));\n	}\n\n	private Component eoNameForDisplay(PlayerInfo v0) {\n"))
+     ("	public Component getNameForDisplay(PlayerInfo v0) {\n", "	public Component getNameForDisplay(PlayerInfo v0) {\n		return eaglercraftonline.ChromiumTag.tab(v0, this.eoNameForDisplay(v0));\n	}\n\n	private Component eoNameForDisplay(PlayerInfo v0) {\n"))
 edit("net/minecraft/client/renderer/entity/EntityRenderer",
      ("			this.renderNameTag(v0, v0.getDisplayName(), v3, v4, v5);",
       "			Component name = v0.getDisplayName();\n			this.renderNameTag(v0, v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name, v3, v4, v5);"))
+# the tab list also when the player is alone in a world, their own logo is in it
+edit("net/minecraft/client/gui/Gui",
+     ("			if (!this.minecraft.options.keyPlayerList.isDown()\n				|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v27 == null) {\n",
+      "			if (!this.minecraft.options.keyPlayerList.isDown()) {\n"))
+# the player's own name, with the camera outside (F5), but not in the picture of the inventory
+edit("net/minecraft/client/renderer/entity/LivingEntityRenderer",
+     ("return Minecraft.renderNames() && v0 != v3.getCameraEntity() && v5", "return Minecraft.renderNames() && (v0 != v3.getCameraEntity() || eaglercraftonline.ChromiumTag.ownHead(v0)) && v5"))
+edit("net/minecraft/client/renderer/entity/EntityRenderDispatcher",
+     ("		this.shouldRenderShadow = v0;\n", "		this.shouldRenderShadow = v0;\n		eaglercraftonline.ChromiumTag.picture = !v0;\n"))
 f = R / "net/minecraft/client/multiplayer/chat/ChatListener.java"
 s = f.read_text()
-for a, b in (("addMessage(v3);", "addMessage(eaglercraftonline.ChromiumTag.chat(v3));"), ("addMessage(v2, v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v2), v8, v7);"),
-             ("addMessage(v0.decorate(v10), v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10)), v8, v7);"), ("addMessage(v0);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0));")):
+for a, b in (("addMessage(v3);", "addMessage(eaglercraftonline.ChromiumTag.chat(v3, v1.name()));"), ("addMessage(v2, v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v2, v3), v8, v7);"),
+             ("addMessage(v0.decorate(v10), v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10), v3), v8, v7);"), ("addMessage(v0);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0));")):
     if s.count(a) != 1:
         sys.exit("ChatListener: " + a)
     s = s.replace(a, b)

@@ -154,6 +154,14 @@ public final class TestView {
 			b.append(",\"sprinting\":").append(mc.player.isSprinting());
 			b.append(",\"sleeping\":").append(mc.player.isSleeping()).append(",\"alive\":").append(mc.player.isAlive());
 			b.append(",\"sections\":").append(mc.levelRenderer.countRenderedSections()).append(",\"drawn\":").append(mc.levelRenderer.hasRenderedAllSections());
+			b.append(",\"tab\":[");
+			String comma = "";
+			for (net.minecraft.client.multiplayer.PlayerInfo p : mc.player.connection.getListedOnlinePlayers()) {
+				b.append(comma);
+				comma = ",";
+				text(b, mc.gui.getTabList().getNameForDisplay(p).getString());
+			}
+			b.append("]");
 			b.append(",\"items\":[");
 			for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
 				b.append(i == 0 ? "" : ",");
