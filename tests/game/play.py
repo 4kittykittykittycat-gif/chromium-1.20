@@ -627,6 +627,9 @@ def walk(g, ms=1500):
         if best > 2:
             break
         g.move(g.mx + (150 if g.mx < W // 2 else -150), g.my, steps=5)
+        if turn == 1:
+            g.command("/tp @s ~ ~ ~ ~90 0")  # the mouse only goes back and forth, and a tree is wider than that
+            g.pg.wait_for_timeout(500)
     return best
 
 

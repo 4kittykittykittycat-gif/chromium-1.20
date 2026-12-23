@@ -1215,6 +1215,7 @@ def t_every(g):
         ask(g, f"/setblock {x} {y} {z + 2} air", wait=300)
     # golems, made of blocks
     a = says(g, "/kill @e[type=!player]")
+    ask(g, f"/fillbiome {x - 8} {y - 4} {z - 4} {x + 8} {y + 6} {z + 12} minecraft:plains", wait=1500)  # snow golems melt in deserts and savannas
     ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
     golem = passed(g, "/execute if entity @e[type=snow_golem]", 40)
     if not golem:
