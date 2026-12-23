@@ -1,6 +1,12 @@
 --- a/net/minecraft/world/level/storage/LevelStorageSource.java
 +++ b/net/minecraft/world/level/storage/LevelStorageSource.java
-@@ -566,2 +566,7 @@
+@@ -266,3 +266,4 @@
+ 			} catch (IOException var17) {
+-				throw new UncheckedIOException(var17);
++				LOGGER.error("Exception reading {}", v4, var17);
++				return null; // the copy is next
+ 			}
+@@ -566,2 +567,7 @@
  			String vw0 = LocalDateTime.now().format(LevelStorageSource.FORMATTER) + "_" + this.levelId;
 +			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +				return eaglercraftonline.WorldFiles.takeOut(this.levelDirectory.path(), this.levelId, vw0, vw00 -> {
