@@ -1,5 +1,13 @@
 # Bugs
 
+## B-203 | open | memory
+What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
+How to make it happen: join and leave a server a few times (test again, test staysserver).
+Found in build: none
+Real cause: the same as B-069. Minecraft 1.20.2 also makes the drawing buffers of its chunk builder anew for every world and never gives them back. Since 1.20.3 it uses the same ones again.
+Fix, and commit: 1.20.2 keeps the chunk builder like 1.20.1 (edits_1202.py, there it's called SectionRenderDispatcher).
+Tested again in build:
+
 ## B-202 | open | lost world
 What happens: not seen, found by reading after B-067. 1.20.2 can't open a world whose level.dat is damaged, although there is a copy.
 How to make it happen: damage level.dat, then play the world (test rest).

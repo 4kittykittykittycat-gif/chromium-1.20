@@ -72,6 +72,9 @@ like_1201("src = (ROOT", 'edit("net/minecraft/network/chat/Component"')  # JSON 
 like_1201("edit(MC,")  # crashes that are on the screen already
 like_1201('edit("net/minecraft/util/HttpUtil"')
 like_1201('edit("net/minecraft/world/level/storage/LevelStorageSource"')  # a damaged level.dat: use the copy (B-067, B-202)
+# the chunk builder's buffers are never given back here either (B-069, B-203). It only has another name.
+edit("net/minecraft/client/renderer/LevelRenderer",
+     *[tuple(t.replace("chunkRenderDispatcher", "sectionRenderDispatcher") for t in p) for p in pairs_1201('edit("net/minecraft/client/renderer/LevelRenderer"', 0)])
 like_1201('edit("net/minecraft/Util", ("		return Util.IdentityStrategy')  # decompiler: generics
 
 # --- our own files of 1.20.4 (versions/1.20.4/overlay), where they touch something that is different here
