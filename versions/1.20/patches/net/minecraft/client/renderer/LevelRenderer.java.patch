@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -681,6 +681,6 @@
+ 			if (this.chunkRenderDispatcher != null) {
+-				this.chunkRenderDispatcher.dispose();
++				this.chunkRenderDispatcher.blockUntilClear();
++				this.chunkRenderDispatcher.setLevel(null);
+ 			}
+ 
+-			this.chunkRenderDispatcher = null;
+ 			this.globalBlockEntities.clear();
