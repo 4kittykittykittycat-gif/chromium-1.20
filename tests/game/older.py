@@ -81,7 +81,9 @@ def t_older(g):
     row = next((t for t in texts if OLD in t), None)
     check("older: it is in the list with its version", row, texts[:12])
     P.open_world_row(g, row or "world")
-    g.shot("opened")
+    for turn in range(12):  # while a lot is being loaded: this was black before (B-208)
+        g.shot("opened")
+        g.pg.wait_for_timeout(250)
     yes = lambda c: more.passed(g, "/execute if " + c, 40)
 
     def everything(when):

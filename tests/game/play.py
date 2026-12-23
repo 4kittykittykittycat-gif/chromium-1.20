@@ -5,6 +5,7 @@ Every check prints PASS or FAIL. Nothing is marked passed without the game's own
 """
 import functools, http.server, json, os, subprocess, sys, threading, time, traceback
 from pathlib import Path
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -151,7 +152,11 @@ class Game:
 
     def shot(self, name):
         self.shots += 1
-        self.pg.screenshot(path=str(OUT / f"{self.name}-{self.shots:02}-{name}.png"))
+        file = OUT / f"{self.name}-{self.shots:02}-{name}.png"
+        self.pg.screenshot(path=str(file))
+        if Image.open(file).convert("L").getextrema()[1] < 8:  # not even a crosshair (B-208)
+            RESULTS.append((f"the picture {file.name} is not black", False, ""))
+            print(f"FAIL the picture {file.name} is black", flush=True)
 
     def state(self, wait=60):
         end = time.time() + wait

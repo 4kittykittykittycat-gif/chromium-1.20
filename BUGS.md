@@ -3,6 +3,15 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-208 | open | visual
+What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
+How to make it happen: open a world where a lot has to be loaded, like an older one (test older): the picture taken right then was black in 2 of 2 runs here.
+Found in build: runs 51408852872 and 51414260858, by searching all 740 pictures for black ones.
+Real cause: `Minecraft.runTick` wipes the screen, draws the next picture into its own target, and copies it to the screen at the end. When drawing has to wait for another
+thread in between, the page goes on and shows the wiped screen.
+Fix, and commit: the screen isn't wiped (edits_1204.py). The finished picture covers all of it. Every picture of every test is checked for black now, and older takes 12 of them at that moment.
+Tested again in build:
+
 ## B-207 | open | small
 What happens: U2 of 1.20.1, 1.20.3 and 1.20.4 says "U1" in the main menu.
 How to make it happen: look at the main menu of a build whose VERSION is 2.

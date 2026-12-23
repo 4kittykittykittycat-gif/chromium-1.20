@@ -489,6 +489,11 @@ f.write_text(s)
 edit("net/minecraft/server/level/ServerLevel",
      (".sorted(Comparator.comparing(Entry::getIntValue).reversed())", ".sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())"))
 
+# --- no black flashes: the game wipes the screen before it draws the next picture somewhere else. A page may show the screen in between,
+# whenever drawing has to wait for another thread. The finished picture covers all of it, so nothing has to be wiped.
+edit("net/minecraft/client/Minecraft",
+     ("		RenderSystem.clear(16640, ON_OSX);\n		this.mainRenderTarget.bindWrite(true);\n", "		if (!" + HOSTED + "EaglerHosted.isActive()) {\n			RenderSystem.clear(16640, ON_OSX);\n		}\n\n		this.mainRenderTarget.bindWrite(true);\n"))
+
 # --- animated textures: sending all of them every tick took 89% of the time, even in the menu
 edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
      ("	public float getU0() {\n", "	private int eoWorld;\n\n	/** Something in this world shows this texture, so its animation has to move. */\n	public void eoUse() {\n		this.eoWorld = " + HOSTED + "EaglerHosted.world;\n	}\n\n	public float getU0() {\n		this.eoUse();\n"),
