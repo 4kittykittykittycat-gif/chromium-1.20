@@ -305,7 +305,7 @@ class Heap(WorldProfile):
     record() notes what is made from then on, what_stayed() writes to memory.txt what of that is still there, by the code that made it."""
 
     def __init__(self, g):
-        self.workers = []
+        self.workers, self.file = [], None
         super().__init__(g, "heap")
         g.pg.wait_for_timeout(500)
         sizes = {}
@@ -316,6 +316,39 @@ class Heap(WorldProfile):
     def attached(self, e):
         if e["targetInfo"]["type"] == "worker":
             self.workers.append(e["sessionId"])
+
+    def received(self, e):
+        m = json.loads(e["message"])
+        if m.get("method") == "HeapProfiler.addHeapSnapshotChunk":
+            if self.file:
+                self.file.write(m["params"]["chunk"])
+        elif "id" in m:
+            self.answers[m["id"]] = m
+
+    def snapshot(self, path):
+        """Everything in the memory, to path-page and path-world, for heap.py."""
+        import heap
+        began = time.time()
+        BEAT[0] = began + 1500  # long, but not frozen
+        self.used()
+        heap.take(self.cdp, path + "-page")
+        with open(path + "-world", "w") as self.file:
+            self.world("HeapProfiler.takeHeapSnapshot", {"reportProgress": False, "captureNumericValue": False}, 600)
+        self.file = None
+        BEAT[0] = time.time()
+        print(f"snapshot {path[-1]}: {time.time() - began:.0f} s, MB:", *(os.path.getsize(path + x) >> 20 for x in ("-page", "-world")), flush=True)
+
+    def compare(self, a, b, title):
+        import heap
+        for x in ("-page", "-world"):
+            BEAT[0] = time.time() + 1500
+            with open(OUT / f"heap{x}.txt", "a") as f:
+                f.write(f"######## {title}\n")
+            try:
+                heap.compare(a + x, b + x, OUT / f"heap{x}.txt")
+            except Exception as e:
+                print("not compared:", repr(e)[:300], flush=True)
+        BEAT[0] = time.time()
 
     def world(self, method, params={}, wait=60):
         if not self.to:
@@ -1561,10 +1594,11 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
-from long import t_leak, t_long, t_stays
+from long import t_leak, t_long, t_stays, t_staysfar
 TESTS["long"] = t_long
 TESTS["leak"] = t_leak
 TESTS["stays"] = t_stays
+TESTS["staysfar"] = t_staysfar
 import more
 TESTS.update(more.TESTS)
 
@@ -1606,7 +1640,7 @@ def main():
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays")]:
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),

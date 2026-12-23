@@ -504,47 +504,63 @@ def t_leak(g):
         before = heap.used()
 
 
-def t_stays(g):
-    """Looks into the page's memory before and after a few minutes: what is new, and what holds on to it."""
-    import heap as H
-    P.new_world(g, "Stays", creative=True)
-    ask(g, "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false")
+def rounds_of(g, one, titles):
+    """Snapshots of the memory between rounds of the same play: what is new, and what holds on to it?"""
     heap = P.Heap(g)
-    fly(g)
-    ask(g, "/tp @s ~ 160 ~ 0 30")
-    g.pg.wait_for_timeout(90000)
-    files = [str(P.OUT.parent / f"heap-{n}.json") for n in "abc"]
+    names = []
+    for n, title in enumerate(titles):
+        one(n)
+        ask(g, "/kill @e[type=!player]")
+        g.pg.wait_for_timeout(5000)
+        print(f"memory after {title}:", heap.used(), flush=True)
+        names.append(str(P.OUT.parent / f"heap-{n}"))
+        heap.snapshot(names[-1])
+        if n:
+            heap.compare(names[-2], names[-1], f"{titles[n - 1]} -> {title}")
+            for x in ("-page", "-world"):
+                P.os.remove(names[-2] + x)
+    for x in ("-page", "-world"):
+        P.os.remove(names[-1] + x)
 
-    def take(n):
-        began = P.BEAT[0] = time.time() + 1500  # long, but not frozen
-        heap.used()
-        H.take(heap.cdp, files[n])
-        P.BEAT[0] = time.time()
-        print(f"snapshot {n}: {time.time() - began + 1500:.0f} s, {P.os.path.getsize(files[n]) >> 20} MB", flush=True)
 
-    take(0)
-    for _ in range(5):
-        a = g.state()
-        g.pg.wait_for_timeout(45000)
-        print("standing still:", heap.used(), g.state()["fps"], "fps", flush=True)
-    take(1)
-    for n in range(12):
-        ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'oak_leaves')[n % 3]}")
-        g.key("e")
-        g.pg.wait_for_timeout(700)
-        close(g)
-        g.key("Escape")
-        g.screen("PauseScreen", 20)
-        g.click("Back to Game")
-        g.screen("", 20)
-    print("after blocks and screens:", heap.used(), flush=True)
-    take(2)
-    for n in (0, 1):
-        P.BEAT[0] = time.time() + 1500
-        try:
-            H.compare(files[n], files[n + 1], P.OUT / "heap.txt")
-        except Exception as e:
-            print("not compared:", repr(e)[:300], flush=True)
-    P.BEAT[0] = time.time()
-    for f in files:
-        P.os.remove(f)
+def away(g):
+    ask(g, "/tp @s ~200 200 ~200")
+    g.pg.wait_for_timeout(3000)
+    land(g)
+    ask(g, "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
+
+
+def t_stays(g):
+    """Rounds like in the long test."""
+    P.new_world(g, "Stays", creative=True)
+
+    def one(n):
+        for _ in range(1 if n == 0 else 2):
+            play_world(g)
+            explore(g, 60)
+            away(g)
+
+    rounds_of(g, one, ["one round", "three rounds"])
+
+
+def t_staysfar(g):
+    """Only other dimensions, then only new land."""
+    P.new_world(g, "Far", creative=True)
+    far = [0]
+
+    def one(n):
+        if n != 2:
+            for _ in range(1 if n == 0 else 5):
+                for dim, where in (("the_nether", "0 100 0"), ("the_end", "3 101 3"), ("overworld", "0 200 0")):
+                    ask(g, f"/execute in {dim} run tp @s {where}")
+                    g.pg.wait_for_timeout(6000)
+        if n != 1:
+            for _ in range(2 if n == 0 else 6):
+                far[0] += 500
+                fly(g)
+                ask(g, f"/tp @s {far[0]} 200 0")
+                g.pg.wait_for_timeout(3000)
+                land(g)
+                g.pg.wait_for_timeout(15000)
+
+    rounds_of(g, one, ["the start", "5 times other dimensions", "6 times new land"])
