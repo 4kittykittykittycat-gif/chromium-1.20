@@ -481,13 +481,13 @@ def t_leak(g):
             ask(g, "/kill @e[type=!player]")
 
     def blocks():
-        for n in range(30):
-            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'chest')[n % 3]}")
+        for n in range(20):
+            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'oak_leaves')[n % 3]}")
 
     def nothing():
         g.pg.wait_for_timeout(90000)
 
-    parts = {f.__name__: f for f in (nothing, screens, blocks, mobs, deaths, old_land, new_land, trips)}
+    parts = {f.__name__: f for f in (trips, new_land, nothing, deaths, old_land, blocks, mobs, screens)}
     fly(g)
     trips()
     new_land()
@@ -499,5 +499,52 @@ def t_leak(g):
         part()
         now = heap.used()
         print(f"memory after {name}: {now}, that is {now[0] - before[0]:+} and {now[1] - before[1]:+}", flush=True)
-        before = now
-    heap.what_stayed("after everything")
+        heap.what_stayed(f"after {name}")
+        heap.record()
+        before = heap.used()
+
+
+def t_stays(g):
+    """Looks into the page's memory before and after a few minutes: what is new, and what holds on to it."""
+    import heap as H
+    P.new_world(g, "Stays", creative=True)
+    ask(g, "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false")
+    heap = P.Heap(g)
+    fly(g)
+    ask(g, "/tp @s ~ 160 ~ 0 30")
+    g.pg.wait_for_timeout(90000)
+    files = [str(P.OUT.parent / f"heap-{n}.json") for n in "abc"]
+
+    def take(n):
+        began = P.BEAT[0] = time.time() + 1500  # long, but not frozen
+        heap.used()
+        H.take(heap.cdp, files[n])
+        P.BEAT[0] = time.time()
+        print(f"snapshot {n}: {time.time() - began + 1500:.0f} s, {P.os.path.getsize(files[n]) >> 20} MB", flush=True)
+
+    take(0)
+    for _ in range(5):
+        a = g.state()
+        g.pg.wait_for_timeout(45000)
+        print("standing still:", heap.used(), g.state()["fps"], "fps", flush=True)
+    take(1)
+    for n in range(12):
+        ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'oak_leaves')[n % 3]}")
+        g.key("e")
+        g.pg.wait_for_timeout(700)
+        close(g)
+        g.key("Escape")
+        g.screen("PauseScreen", 20)
+        g.click("Back to Game")
+        g.screen("", 20)
+    print("after blocks and screens:", heap.used(), flush=True)
+    take(2)
+    for n in (0, 1):
+        P.BEAT[0] = time.time() + 1500
+        try:
+            H.compare(files[n], files[n + 1], P.OUT / "heap.txt")
+        except Exception as e:
+            print("not compared:", repr(e)[:300], flush=True)
+    P.BEAT[0] = time.time()
+    for f in files:
+        P.os.remove(f)
