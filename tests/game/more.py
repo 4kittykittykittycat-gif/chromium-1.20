@@ -1557,6 +1557,76 @@ def t_jumps(g):
 TESTS["jumps"] = t_jumps
 
 
+def t_turns(g):
+    """After every step the camera has to look where it was told to, also right after another dimension, when the world is busy."""
+    g.menu()
+    P.new_world(g, "Turns")
+    x, y, z = flat(g)
+    n = [0]
+
+    def step(what, yaw, pitch):
+        w = g.state()["world"]
+        off = abs((w["yaw"] - yaw + 180) % 360 - 180) + abs(w["pitch"] - pitch)
+        if off > 1:
+            P.check(f"turns: {what}", False, f"round {n[0]}: {w['yaw']:.1f} {w['pitch']:.1f} instead of {yaw} {pitch}, at {w['x']:.1f} {w['y']:.1f} {w['z']:.1f}")
+        return off <= 1
+
+    for n[0] in range(1, 26):
+        for dim, where in ((("the_nether", "0 100 0"), ("the_end", "3 101 3")) if n[0] % 3 == 1 else ()):
+            g.command(f"/execute in {dim} run tp @s {where}")
+            g.until(dim, lambda s: "world" in s and s["world"]["dim"] == dim and s["screen"] == "", 180)
+            g.pg.wait_for_timeout(3000)
+        g.command(f"/execute in overworld run tp @s {x + 0.5} {y} {z + 0.5} 0 30")
+        g.until("overworld", lambda s: "world" in s and s["world"]["dim"] == "overworld" and s["screen"] == "", 180)
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign[rotation=8]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 -20", "/item replace entity @s weapon.mainhand with air")
+        step("before the sign", 0, -20)
+        P.use(g)
+        try:
+            g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
+            g.pg.keyboard.type("Hello", delay=30)
+            g.shot("sign")
+            g.key("Escape")
+            g.screen("", 20)
+        except TimeoutError as e:
+            P.check("turns: the sign opens", False, f"round {n[0]}: {e}")
+        step("after the sign", 0, -20)
+        said = says(g, f"/data get block {x} {y + 2} {z + 2}")
+        g.pg.wait_for_timeout(1500)
+        if "Hello" not in said:
+            said = says(g, f"/data get block {x} {y + 2} {z + 2}")
+        if "Hello" not in said:
+            P.check("turns: the text is on the sign", False, f"round {n[0]}: {said[:260]}")
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/setblock {x} {y + 1} {z + 2} chiseled_bookshelf[facing=north]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0", "/item replace entity @s weapon.mainhand with book", "/gamemode survival")
+        step("before the shelf", 0, 0)
+        P.use(g)
+        g.pg.wait_for_timeout(1500)
+        if "_occupied=true" not in g.state()["world"]["state"] and not passed(g, f"/execute unless block {x} {y + 1} {z + 2} chiseled_bookshelf[slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false]", 15):
+            P.check("turns: the book is in the shelf", False, f"round {n[0]}: {g.state()['world']['state']} {says(g, '/data get entity @s Rotation')[:200]}")
+        step("after the shelf", 0, 0)
+        ask(g, "/gamemode creative", f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50", "/item replace entity @s weapon.mainhand with stone 64")
+        g.move(P.W // 2 + 100, P.H // 2 + 60, steps=12)
+        g.command(f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        g.pg.wait_for_timeout(1500)
+        step("before the inventory", 0, 50)
+        P.use(g); P.use(g, "left"); P.use(g)
+        g.key("e")
+        g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+        g.pg.wait_for_timeout(800)
+        g.key("Escape")
+        g.screen("", 20)
+        step("after the inventory", 0, 50)
+        g.move(P.W // 2, P.H // 2, steps=4)
+        g.pg.wait_for_timeout(500)
+        w = g.state()["world"]
+        if abs(w["yaw"]) > 17 or not 38 < w["pitch"] < 52:
+            P.check("turns: a small movement of the mouse", False, f"round {n[0]}: {w['yaw']:.1f} {w['pitch']:.1f}")
+    P.check("turns: all rounds", True, f"{n[0]}")
+    P.leave(g)
+
+
+TESTS["turns"] = t_turns
+
+
 def t_ends(g):
     """How long the world stands still when somebody comes to the End and the Nether, and what it does then."""
     g.menu()
