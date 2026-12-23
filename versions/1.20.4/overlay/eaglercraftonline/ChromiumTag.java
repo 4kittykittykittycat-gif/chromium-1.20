@@ -184,6 +184,10 @@ public final class ChromiumTag {
 
 	/** Who sent this line? Null when nobody did, or when it can't be told. */
 	private static String sender(Component c) {
+		if (c.getContents() instanceof TranslatableContents t && t.getKey().equals("chat.type.admin") && t.getArgs().length > 0) {
+			Object by = t.getArgs()[0]; // "[Server: Teleported maz_35 to ...]": only who did it
+			return sender(by instanceof Component n ? n : Component.literal(String.valueOf(by)));
+		}
 		Line line = new Line(c);
 		Map<String, String> tab = new HashMap<>();
 		Minecraft mc = Minecraft.getInstance();
@@ -216,7 +220,7 @@ public final class ChromiumTag {
 		// what a part of the line says about its player
 		for (int i = 0; i < line.styles.size() && line.starts.get(i) <= at; ++i) {
 			String n = player(line.styles.get(i), line.part(i), tab);
-			if (n != null) return closed(line.text, line.starts.get(i)) ? null : n;
+			if (n != null) return said(line.text, line.starts.get(i), line.starts.get(i) + line.part(i).length()) ? null : n; // "Bobby: @maz_35 is cool"
 		}
 		return byText;
 	}
