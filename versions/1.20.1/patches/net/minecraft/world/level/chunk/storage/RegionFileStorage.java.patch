@@ -3,5 +3,5 @@
 @@ -33,3 +33,3 @@
  		} else {
 -			if (this.regionCache.size() >= 256) {
-+			if (this.regionCache.size() >= 24) {
++			if (this.regionCache.size() >= 12) {
  				this.regionCache.removeLast().close();

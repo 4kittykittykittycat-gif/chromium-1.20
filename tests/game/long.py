@@ -78,7 +78,7 @@ def play_world(g, survival=True):
     home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     # dig and build
-    ask(g, home + " 0 60")
+    ask(g, "/clear", home + " 0 60")  # with a sword in the hand creative players can't break blocks
     before = world(g)["hit"]
     for _ in range(3):  # right after a screen closes, a click can come too early, as in Java
         P.use(g, "left")
@@ -277,7 +277,7 @@ def fly(g):
     for _ in range(6):  # with very few frames a double tap can be too slow for the game, as in Java
         g.key(" ", 80)
         g.key(" ", 80)
-        ask(g, "/tp @s ~ ~12 ~")
+        ask(g, "/tp @s ~ ~60 ~")
         high = world(g)["y"]
         g.pg.wait_for_timeout(2500)
         if world(g)["y"] > high - 2:
@@ -289,7 +289,7 @@ def explore(g, seconds):
     """Flies over new land."""
     check = P.check
     fly(g)
-    ask(g, "/tp @s ~ 140 ~ 0 25")
+    ask(g, "/tp @s ~ 270 ~ 0 25")  # above every mountain
     a = world(g)
     frames = []
     end = time.time() + seconds
