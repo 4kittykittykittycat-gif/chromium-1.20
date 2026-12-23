@@ -7,7 +7,7 @@ from pathlib import Path
 
 ID = "0123456789abcdef0123456789abcdef"
 NAME = "TestJava"
-JOINS, ASKED, POLLS = {}, [], [0]
+JOINS, ASKED, POLLS, SLOW = {}, [], [0], [0]
 
 
 def png(w, h, color):
@@ -55,7 +55,10 @@ def answer(url, body):
             return 403, {"error": "ForbiddenOperationException"}
         JOINS[j["serverId"]] = ID
         return 204, None
+    if "/session/minecraft/profile/" in url:
+        return 200, profile()
     if host == "textures.minecraft.net":
+        time.sleep(SLOW[0])  # the skin can come a few seconds after the sign-in
         return 200, SKIN
     return 404, {}
 
