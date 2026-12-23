@@ -1,5 +1,13 @@
 # Bugs
 
+## B-204 | open | visual
+What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line. All versions.
+How to make it happen: make the window 320x240 and look at the bottom of the main menu.
+Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
+Real cause: both lines together are wider than the window.
+Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. New test "small": all our own screens at 320x240.
+Tested again in build:
+
 ## B-203 | fixed | memory
 What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
 How to make it happen: join and leave a server a few times (test again, test staysserver).

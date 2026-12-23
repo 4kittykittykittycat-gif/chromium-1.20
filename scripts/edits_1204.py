@@ -181,7 +181,7 @@ edit("net/minecraft/client/gui/screens/TitleScreen",
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
      ("this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)", "new JoinMultiplayerScreen(this)"),
      ("			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7 = v7 + I18n.get(\"menu.modded\");\n			}\n",
-      "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))
+      "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			if (this.font.width(v7) + this.font.width(COPYRIGHT_TEXT) + 10 > this.width) { // a small window: both lines have to fit next to each other\n				v7 = v7.replace(\"Minecraft \", \"\");\n			}\n\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))
 
 # --- fullscreen belongs to the browser: the window is always as big as the page
 edit("com/mojang/blaze3d/platform/Window",
