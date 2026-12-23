@@ -46,7 +46,9 @@ Runs of 1.20.2:
 - run 3 (51385664611, FULL): world twice, every, advancements: **151 of 151**. But the pictures showed bugs no test looked for: B-204 to B-207, and B-605, B-606, B-608 of Chat D.
 - quick builds 51403266033 to 51414260858 (SIMPLE): the fixes, with the new tests small, older, languages. All passed in the end.
 - **Everything has to run once more on the changed code:** first 1.20, then 1.20.2. FULL, long twice + staysserver + structures | all other tests.
-- The finished versions on `main` need these `shared:` commits too, most of all B-606 (empty Language screen), B-608 and B-206 (older worlds).
+- 1.20: run 51417758517 (FULL) stopped after 421 passed checks, because of B-208 (black flashes, all versions). Quick build 51430608000: 68 of 69, the one was B-209, fixed after it.
+- 1.20: run 51433362058 (FULL, everything). After it the same for 1.20.2.
+- The finished versions on `main` need these `shared:` commits too, most of all B-606 (empty Language screen), B-608 and B-206 (older worlds), B-208 (black flashes).
 
 # Progress on 1.20.4
 

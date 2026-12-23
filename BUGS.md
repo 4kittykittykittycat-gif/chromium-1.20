@@ -11,14 +11,14 @@ Real cause: the game's window icons are not packed, a tab has its own. And 1.20 
 Fix, and commit: no icon is loaded (edits_1201.py), both exceptions count as "no file yet" (edits_120.py).
 Tested again in build:
 
-## B-208 | open | visual
+## B-208 | fixed | visual
 What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
 How to make it happen: open a world where a lot has to be loaded, like an older one (test older): the picture taken right then was black in 2 of 2 runs here.
 Found in build: runs 51408852872 and 51414260858, by searching all 740 pictures for black ones.
 Real cause: `Minecraft.runTick` wipes the screen, draws the next picture into its own target, and copies it to the screen at the end. When drawing has to wait for another
 thread in between, the page goes on and shows the wiped screen.
 Fix, and commit: the screen isn't wiped (edits_1204.py). The finished picture covers all of it. Every picture of every test is checked for black now, and older takes 12 of them at that moment.
-Tested again in build:
+Tested again in build: run 51430608000 (1.20). 12 of 12 pictures at that moment are fine, before 2 of 2 were black in the same kind of build.
 
 ## B-207 | open | small
 What happens: U2 of 1.20.1, 1.20.3 and 1.20.4 says "U1" in the main menu.
@@ -45,14 +45,14 @@ Compared with real Java in 200,000 random patterns: also wrong for (?:..){2}, ra
 Fix, and commit: the words are written twice instead of {2}. All 169 pairs are right.
 Tested again in build: run 51407618253, the note came, and the test now asks for it every time. All 169 word pairs checked outside the browser.
 
-## B-204 | open | visual
+## B-204 | fixed | visual
 What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
 the screen, and the title of Multiplayer starts under the Regions box. All versions.
 How to make it happen: make the window 320x240 and look at the bottom of the main menu.
 Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
 Real cause: both lines together are wider than the window.
 Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box, Players & Bans has a shorter hint. New test "small": all our own screens at 320x240.
-Tested again in build:
+Tested again in build: runs 51407618253 (1.20.2) and 51430608000 (1.20). Test small passed, all pictures at 320x240 looked at.
 
 ## B-203 | fixed | memory
 What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
