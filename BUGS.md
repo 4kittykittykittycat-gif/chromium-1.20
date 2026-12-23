@@ -1,7 +1,7 @@
 # Bugs
 
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
-Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Tested here with languages, older (a 1.19.4 world) and mousetwo.
+Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
 ## B-207 | open | small
 What happens: U2 of 1.20.1, 1.20.3 and 1.20.4 says "U1" in the main menu.
@@ -11,13 +11,13 @@ Real cause: the number was written in two places, `VERSION` and `EaglercraftOnli
 Fix, and commit: the build takes it from `VERSION` (apply_patches.py).
 Tested again in build:
 
-## B-206 | open | lost world
+## B-206 | fixed | lost world
 What happens: a world from 1.19.4 opens, but none of its chunks can be read ("Failed to read chunk"), and saving it never ends. All versions, also with the fix of B-608.
 How to make it happen: import a world from Mojang's 1.19.4 and open it (test older).
 Found in build: run 51408852872
 Real cause: "Cannot clone Cloneable type java.util.BitSet". Mojang's converter copies a BitSet through reflection (Commons Lang, ObjectUtils.clone), which TeaVM only allows for methods it was told about.
 Fix, and commit: the build allows BitSet.clone (ChromiumConfigReflectionSupplier). It's the only place in the converter that uses reflection.
-Tested again in build:
+Tested again in build: run 51414260858 (1.20.2). Chest, sign and wolf are there, also after saving, and saving ends. Mojang's own 1.20.2 server gives the same answers for the same world.
 
 ## B-205 | fixed | small
 What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.

@@ -43,7 +43,10 @@ Runs of 1.20.2:
 - run 1 (51340976520, SIMPLE): menu world save | mouse server. Linked at the first try, **81 of 81 passed**.
 - run 2 (51350134799, FULL): long twice, staysserver, structures: **299 of 299**. Every other test: **444 of 446**. The two are the tests' own:
   the new player stood in front of a tree (walking), and a snow golem melts in a hot biome (Java too, `SnowGolem.aiStep`). Both tests don't depend on the place any more.
-- run 3 (FULL): world and every again, and the new test advancements
+- run 3 (51385664611, FULL): world twice, every, advancements: **151 of 151**. But the pictures showed bugs no test looked for: B-204 to B-207, and B-605, B-606, B-608 of Chat D.
+- quick builds 51403266033 to 51414260858 (SIMPLE): the fixes, with the new tests small, older, languages. All passed in the end.
+- **Everything has to run once more on the changed code:** first 1.20, then 1.20.2. FULL, long twice + staysserver + structures | all other tests.
+- The finished versions on `main` need these `shared:` commits too, most of all B-606 (empty Language screen), B-608 and B-206 (older worlds).
 
 # Progress on 1.20.4
 
