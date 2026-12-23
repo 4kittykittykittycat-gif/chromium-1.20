@@ -1,20 +1,20 @@
 # Bugs
 
-## B-203 | open | memory
+## B-203 | fixed | memory
 What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
 How to make it happen: join and leave a server a few times (test again, test staysserver).
 Found in build: none
 Real cause: the same as B-069. Minecraft 1.20.2 also makes the drawing buffers of its chunk builder anew for every world and never gives them back. Since 1.20.3 it uses the same ones again.
 Fix, and commit: 1.20.2 keeps the chunk builder like 1.20.1 (edits_1202.py, there it's called SectionRenderDispatcher).
-Tested again in build:
+Tested again in build: run 51350134799. Staysserver: 543 MB after the first and the eighth visit. Again: 562 MB after ten.
 
-## B-202 | open | lost world
+## B-202 | fixed | lost world
 What happens: not seen, found by reading after B-067. 1.20.2 can't open a world whose level.dat is damaged, although there is a copy.
 How to make it happen: damage level.dat, then play the world (test rest).
 Found in build: none
 Real cause: the same as B-067. Minecraft 1.20.2 reads this file exactly like 1.20.1, only 1.20.3 and later use the copy.
 Fix, and commit: 1.20.2 takes the fix of 1.20.1 (edits_1202.py).
-Tested again in build:
+Tested again in build: run 51350134799 (test rest): the damaged file is in the log, the world opened from the copy.
 
 ## B-201 | open | lost data
 What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.

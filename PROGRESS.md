@@ -41,7 +41,9 @@ Steps 1 to 3 are done for both. 1.20.4's code is final since Dec 23, so the full
 Runs of 1.20.2:
 
 - run 1 (51340976520, SIMPLE): menu world save | mouse server. Linked at the first try, **81 of 81 passed**.
-- run 2 (FULL): long twice, staysserver (B-203), structures | every other test
+- run 2 (51350134799, FULL): long twice, staysserver, structures: **299 of 299**. Every other test: **444 of 446**. The two are the tests' own:
+  the new player stood in front of a tree (walking), and a snow golem melts in a hot biome (Java too, `SnowGolem.aiStep`). Both tests don't depend on the place any more.
+- run 3 (FULL): world and every again, and the new test advancements
 
 # Progress on 1.20.4
 
