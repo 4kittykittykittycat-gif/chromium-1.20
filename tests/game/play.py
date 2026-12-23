@@ -1564,6 +1564,16 @@ def t_servers(g):
     g.click("Mine")
     s = g.state()
     check("your own server can", g.find(s, "Edit")["active"] and g.find(s, "Delete")["active"])
+    # in the tests the region can't be reached: that may not stop the game, however often it is tried
+    for _ in range(12):
+        g.click("Refresh")
+        g.pg.wait_for_timeout(700)
+    g.pg.wait_for_timeout(3000)
+    check("a region that can't be reached doesn't stop the game", g.state()["screen"] == "JoinMultiplayerScreen")
+    g.pg.evaluate("""() => { const e = new Error("closure invoked recursively or after being dropped"); e.stack = "Error\\n at A.wbg.__wbg___wbindgen_throw_1 (x.js)";
+        window.dispatchEvent(new ErrorEvent("error", { error: e, message: e.message })); }""")
+    g.pg.wait_for_timeout(1000)
+    check("a mistake in the network library doesn't stop the game", g.state()["screen"] == "JoinMultiplayerScreen")
     g.click("Regions")
     s = g.screen("RegionsScreen", 30)
     g.shot("regions")

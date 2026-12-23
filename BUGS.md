@@ -518,3 +518,11 @@ Found in build: found with the small check for B-032, never seen in the game.
 Real cause: TeaVM doesn't look whether the thread still lives.
 Fix, and commit: it does now (TThread).
 Tested again in build: run 51232713369 (long test) and `tests/java/LeakCheck.java`, which ends now
+
+## B-066 | open | crash
+What happens: "The game crashed" on the server list when the Wisp region can't be reached. It happens now and then, not every time.
+How to make it happen: open Multiplayer while the region is down or the internet is gone, and refresh a few times (test servers).
+Found in build: run 51240908143 (test servers, 1 of 418 checks)
+Real cause: the library for Wisp (wispcraft-login.js) throws a socket away, and the browser still brings news about it a moment later. The library calls that a mistake ("closure invoked recursively or after being dropped"), and our page stopped the game for every mistake on the page.
+Fix, and commit: news about something that was thrown away is ignored in the library, and a mistake in that library never stops the game: only the connection is lost.
+Tested again in build:
