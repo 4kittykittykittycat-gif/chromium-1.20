@@ -1721,3 +1721,191 @@ def t_advancements(g):
 
 
 TESTS["advancements"] = t_advancements
+
+
+def green(g, name, box=None):
+    """How much of the picture is the pretend account's skin: all of it is one green, darker in the shade."""
+    from PIL import Image
+    g.shot(name)
+    im = Image.open(P.OUT / f"{g.name}-{g.shots:02}-{name}.png").convert("RGB")
+    if box:
+        im = im.crop(tuple(int(v) for v in box))
+    d = im.tobytes()
+    n = sum(1 for i in range(0, len(d), 3) if d[i + 1] > 40 and d[i] < d[i + 1] * 0.2 and 0.25 < d[i + 2] / d[i + 1] < 0.55)
+    return n / (len(d) / 3)
+
+
+def t_accountskin(g):
+    """The account's skin in Edit Profile and in the world, without loading the page again (U2)."""
+    import account
+    check = P.check
+    account.start()
+    g.pg.context.add_init_script(account.PAGE)
+    account.SLOW[0] = 6
+    g.reload()
+    g.menu()
+
+    def profile(open_it=True):
+        if open_it:
+            g.click("Edit Profile")
+        g.until("Edit Profile", lambda s: s["screen"] == "EaglerProfileScreen", 30)
+        g.pg.wait_for_timeout(1000)
+
+    def preview(name):
+        s = g.state()
+        w = next(w for w in s["widgets"] if w["type"] == "EaglerCapedSkinWidget")
+        return green(g, name, (*g.point(s, w["x"], w["y"]), *g.point(s, w["x"] + w["w"], w["y"] + w["h"])))
+
+    def texts():
+        return [w["text"] for w in g.state()["widgets"]]
+
+    def wears(name, wait=0):
+        end = time.time() + wait
+        while (n := preview(name)) < 0.1 and time.time() < end:
+            g.pg.wait_for_timeout(1000)
+        return n
+
+    def field():
+        return next(w["text"] for w in g.state()["widgets"] if w["type"] == "EditBox")
+
+    def close(until="TitleScreen"):
+        g.click("Done")
+        g.pg.wait_for_timeout(700)
+        for _ in range(3):  # "you use a default name" may come first
+            s = g.state()
+            if s["screen"] == until:
+                return
+            next((g.click(w["text"]) for w in s["widgets"] if w["type"] == "Button"), None)
+            g.pg.wait_for_timeout(700)
+
+    def pick(row):
+        """Picks a skin from the list like a person."""
+        s = g.state()
+        w = next(w for w in s["widgets"] if w["type"] == "EaglerDropdownWidget")
+        for x, y in ((130, 11), (40, 21 + row * 10 + 10)):
+            g.aim(*g.point(s, w["x"] + x, w["y"] + y))
+            g.pg.wait_for_timeout(150)
+            g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+            g.pg.wait_for_timeout(400)
+
+    # a skin and a name of our own first
+    profile()
+    pick(3)
+    mine = field()
+    before = wears("own-skin")
+    check("skin: before signing in it's the player's own", before < 0.01 and "Add Skin" in texts() and "Clear List" in texts(), f"{before:.3f}")
+    own = P.OUT / f"{g.name}-{g.shots:02}-own-skin.png"
+
+    # 1: sign in
+    g.click("Sign in with Microsoft")
+    g.screen("AccountsScreen", 30)
+    g.click("Login with Java")
+    g.until("signed in", lambda s: s["screen"] == "AccountsScreen" and any("Signed in" in w["text"] or account.NAME in w["text"] for w in s["widgets"]), 90)
+    g.shot("signed-in")
+    g.click("Done")
+    profile(False)
+    first = wears("after-signing-in")
+    n = wears("skin-arrived", 40)
+    check("skin 1: after signing in the account's skin shows without a reload", n > 0.1, f"{n:.3f} of the preview, {first:.3f} at first, when it was still on its way")
+    t = texts()
+    check("skin 1: Add Skin and Clear List are hidden", "Add Skin" not in t and "Clear List" not in t and "Uses your account's skin" in t, t)
+    check("skin 1: the account's name shows", field() == account.NAME, field())
+    account.SLOW[0] = 0
+
+    # 2: Done, and open it again. Also through the screens that save the profile
+    close()
+    profile()
+    n = wears("opened-again")
+    check("skin 2: still there after Done and opening it again", n > 0.1, f"{n:.3f}")
+    for link, screen in (("Capes", "EaglerCapeScreen"), ("Import/Export", "EaglerImportExportScreen")):
+        g.click(link)
+        g.screen(screen, 20)
+        g.pg.wait_for_timeout(500)
+        g.key("Escape")
+        profile(False)
+        n = wears("after-" + link[:5].lower())
+        check(f"skin 2: still there after {link}", n > 0.1, f"{n:.3f}")
+    close()
+
+    # 3: in a world, F5
+    def in_world(name):
+        flat(g)
+        ask(g, "/time set noon", "/weather clear")
+        g.key("F5")
+        g.pg.wait_for_timeout(2500)
+        g.shot(name)
+        w, h = P.W, P.H
+        a = green(g, name + "-back", (w * 0.35, h * 0.2, w * 0.65, h * 0.95))
+        g.key("F5")
+        g.pg.wait_for_timeout(1500)
+        b = green(g, name + "-front", (w * 0.35, h * 0.2, w * 0.65, h * 0.95))
+        g.key("F5")
+        return a, b
+
+    P.new_world(g, "Skin")
+    a, b = in_world("world")
+    check("skin 3: F5 in a world shows it from behind and from the front", a > 0.03 and b > 0.03, f"{a:.3f} {b:.3f}")
+    P.leave(g)
+
+    # 4: close the page and open it again
+    g.reload()
+    g.menu()
+    g.pg.wait_for_timeout(4000)
+    profile()
+    n = wears("page-opened-again", 15)
+    check("skin 4: still right after closing the page and opening it again", n > 0.1 and "Add Skin" not in texts(), f"{n:.3f}")
+    close()
+    P.open_world(g, "Skin")
+    a, b = in_world("world-again")
+    check("skin 4: in the world too", a > 0.03 and b > 0.03, f"{a:.3f} {b:.3f}")
+    P.leave(g)
+    g.menu()
+
+    # 5: back to the own profile
+    profile()
+    g.click("Sign in with Microsoft")
+    g.screen("AccountsScreen", 30)
+    g.click("Use my Eaglercraft Online profile")
+    g.pg.wait_for_timeout(1500)
+    g.click("Done")
+    profile(False)
+    g.pg.wait_for_timeout(1500)
+    n = wears("own-profile-again")
+    t = texts()
+    check("skin 5: Add Skin, Clear List and the list are back", "Add Skin" in t and "Clear List" in t and any(w["type"] == "EaglerDropdownWidget" for w in g.state()["widgets"]), t)
+    check("skin 5: the player's own skin and name are back", n < 0.01 and field() == mine, f"{n:.3f} {field()} {mine}")
+    from PIL import Image, ImageChops
+
+    def differs(x, y):
+        s = g.state()
+        w = next(w for w in s["widgets"] if w["type"] == "EaglerCapedSkinWidget")
+        box = tuple(int(v) for v in (*g.point(s, w["x"], w["y"]), *g.point(s, w["x"] + w["w"], w["y"] + w["h"])))
+        d = ImageChops.difference(Image.open(x).convert("RGB").crop(box), Image.open(y).convert("RGB").crop(box)).convert("L")
+        return sum(1 for v in d.tobytes() if v > 24) / (d.width * d.height)
+
+    here = lambda name: (g.shot(name), P.OUT / f"{g.name}-{g.shots:02}-{name}.png")[1]
+    back = here("own-skin-again")
+    check("skin 5: it's the same skin as before the account", differs(own, back) < 0.15, f"{differs(own, back):.3f}")
+    pick(6)
+    picked = here("picked-another")
+    check("skin 5: another skin can be picked", differs(back, picked) > 0.05, f"{differs(back, picked):.3f}")
+    close()
+    g.reload()
+    g.menu()
+    profile()
+    kept = here("picked-kept")
+    check("skin 5: and it's kept after a reload", differs(picked, kept) < 0.15 and wears("kept") < 0.01, f"{differs(picked, kept):.3f}")
+
+    # and to the account once more, with another skin picked in between
+    g.click("Sign in with Microsoft")
+    g.screen("AccountsScreen", 30)
+    g.click(account.NAME)
+    g.pg.wait_for_timeout(1500)
+    g.click("Done")
+    profile(False)
+    n = wears("account-again", 30)
+    check("skin 6: the account's skin comes back when it's used again", n > 0.1 and field() == account.NAME, f"{n:.3f} {field()}")
+    close()
+
+
+TESTS["accountskin"] = t_accountskin

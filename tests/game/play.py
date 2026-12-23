@@ -865,6 +865,12 @@ def t_server(g):
             server_do("gamerule fallDamage false")  # spawn is next to a cliff
             server_do("difficulty peaceful")
             far = walk(g)
+            for turn_away in range(3):  # the spawn can be right in front of a wall
+                if far > 2:
+                    break
+                server_do(f"execute as {name} at @s run tp @s ~ ~ ~ ~90 0")
+                g.pg.wait_for_timeout(1500)
+                far = walk(g)
             check("walking on the server", far > 2, f"{far:.1f} blocks in 1.5 s")
             g.command("hello from the browser")
             check("chat reaches the server", server_log("hello from the browser"))

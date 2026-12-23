@@ -571,13 +571,21 @@ Real cause: Escape was handled at the start of a frame, before the keys and clic
 Fix, and commit: Escape has its place in the order of events, like every key and click (GLFW).
 Tested again in build: run 51293883139 (test jumps: 2.5 seconds without a frame, then text, Escape and a key)
 
-## B-601 | open | visual | 1.20.5 and later
+## B-073 | open | account | all versions
+What happens: after signing in with Microsoft, Edit Profile shows a default skin instead of the account's, until the page is loaded again.
+How to make it happen: Edit Profile, Sign in with Microsoft, Login with Java, back to Edit Profile. Done and opening it again doesn't help (test accountskin).
+Found in build: U1 of 1.20.1, 1.20.3 and 1.20.4, by maz_35's main chat
+Real cause: EaglerProfileScreen read the worn skin only when it was made. After signing in the same screen comes back with the old choice, and Done, Capes and Import/Export wrote that choice over the account's skin. The name in the box had the same problem on the way back to the own profile, and an account that is used a second time didn't bring its skin again.
+Fix, and commit: the screen reads skin and name again whenever it opens or the account changes, also when the skin arrives later. It never writes a skin while the account's is worn, and Add Skin and Clear List are hidden then. The player's own skin is remembered and comes back with "Use my Eaglercraft Online profile" (EaglerProfileScreen, EaglercraftOnlineAccounts).
+Tested again in build:
+
+## B-601 | fixed | visual | 1.20.5 and later
 What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
 How to make it happen: use a resource pack with a "ttf" font.
 Found in build: none, found by reading.
 Real cause: the game draws them with FreeType since 1.20.5, a native library.
 Fix, and commit: our own TrueTypeGlyphProvider on the font reader of B-046, with FreeType's sizes. Compared with FreeType in 4 fonts and 3 sizes: 6,290 of 6,309 letters are exactly as wide. Not for .otf fonts.
-Tested again in build:
+Tested again in build: run 51403896399 (1.20.5), letters from a .ttf font are in the chat.
 
 ## B-602 | fixed | crash | 1.20.5 and later
 What happens: not seen, found by reading. Every entity would stop the game.
@@ -619,21 +627,21 @@ Real cause: the list of languages is in Mojang's pack.mcmeta, and make_assets.py
 Fix, and commit: it is packed, in the place where the game looks for it. New test "languages".
 Tested again in build: run 51369462390, the list is full and Pirate Speak could be chosen.
 
-## B-607 | open | visual | 1.20.5 and later, the others look the same in the code
+## B-607 | fixed | visual | 1.20.5 and later, the others look the same in the code
 What happens: "Minecraft 1.20.6 U1 by maz_35" and the copyright line are drawn over each other in a very small window.
 How to make it happen: main menu at 320x240.
 Found in build: run 51356991883, seen on the picture.
 Real cause: together they are wider than the window.
 Fix, and commit: the word "Minecraft" goes when there is no room (edits_1206.py).
-Tested again in build:
+Tested again in build: run 51403896399 (1.20.5), the picture at 320x240 has both lines next to each other.
 
-## B-608 | open | lost worlds | all versions
+## B-608 | fixed | lost worlds | all versions
 What happens: a world from an older Minecraft can't be converted, although Import World says it can.
 How to make it happen: import a world from an older version. Seen first as "Failed to load options" with a damaged settings file.
 Found in build: run 51356991883
 Real cause: Mojang's converter compares types with Guava's TypeToken, which reads generics, and TeaVM doesn't keep those.
 Fix, and commit: our own TypeToken with a fixed table (versions/1.20.4/overlay/com/google). In normal Java a 1.20.4 world with 2,025 chunks is converted exactly as with the original. New test "older" with a world from Mojang's own 1.20.4 server.
-Tested again in build:
+Tested again in build: run 51403896399 (1.20.5), a world from Mojang's 1.20.4 server opens, with its sword, potion, bread, sign and wolf.
 
 ## B-609 | fixed | visual | 1.20.5 and later
 What happens: gray text on bright sky in menus over a world, hard to read.
@@ -643,10 +651,18 @@ Real cause: these versions count on the blur (B-604) and hardly darken the world
 Fix, and commit: without the blur the dark background of 1.20.4 is used.
 Tested again in build: run 51369462390, seen on the pictures of the Realms screens.
 
-## B-610 | open | small | 1.20.5 and later
+## B-610 | fixed | small | 1.20.5 and later
 What happens: an imported resource pack isn't in the list, until the screen is closed and opened again.
 How to make it happen: Options, Resource Packs, Import Pack.
 Found in build: run 51369462390
 Real cause: a screen that is shown again is only arranged again in these versions, not built again.
 Fix, and commit: the import tells the list to look for new packs. The other screens of ours that go back to a Minecraft screen were checked.
+Tested again in build: run 51403896399 (1.20.5), imported packs are in the list at once.
+
+## B-611 | open | visual
+What happens: one picture of 513 was completely black, also without crosshair and hotbar. The next one was fine.
+How to make it happen: not known. It was seconds after opening a big old world, while the computer was busy.
+Found in build: run 51403896399, seen on the picture older-03-opened.
+Real cause: not known. The game draws into a picture of its own and copies it to the screen in one step, so it may be the screenshot.
+Fix, and commit: none yet. The new test "flicker" records what Chrome shows and counts black frames.
 Tested again in build:
