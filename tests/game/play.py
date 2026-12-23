@@ -272,7 +272,7 @@ class WorldProfile:
         if "id" in m:
             self.answers[m["id"]] = m
 
-    def stop(self):
+    def stop(self, again=False):
         if not self.to:
             print("the world's thread was not measured")
             return
@@ -285,7 +285,76 @@ class WorldProfile:
             Profile.write(m["result"]["profile"], self.name, self.at)
         else:
             print("no profile of the world's thread:", str(m)[:200])
-        self.ask("Profiler.start", {})
+        if again:
+            self.ask("Profiler.start", {})
+
+
+class Heap(WorldProfile):
+    """Memory that is really in use, of the page and of the world's thread: garbage is thrown away before measuring.
+
+    record() notes what is made from then on, what_stayed() writes to memory.txt what of that is still there, by the code that made it."""
+
+    def __init__(self, g):
+        self.workers = []
+        super().__init__(g, "heap")
+        g.pg.wait_for_timeout(500)
+        sizes = {}
+        for self.to in list(self.workers):  # one of them only keeps the time
+            sizes[self.to] = self.world("Runtime.getHeapUsage", wait=20).get("usedSize", 0)
+        self.to = max(sizes, key=sizes.get) if sizes else None
+
+    def attached(self, e):
+        if e["targetInfo"]["type"] == "worker":
+            self.workers.append(e["sessionId"])
+
+    def world(self, method, params={}, wait=60):
+        if not self.to:
+            return {}
+        try:
+            n = self.ask(method, params)
+        except Exception as e:  # the world was closed
+            print("the world's thread is gone:", str(e)[:80])
+            self.to = None
+            return {}
+        end = time.time() + wait
+        while n not in self.answers and time.time() < end:
+            self.g.pg.wait_for_timeout(100)
+        return self.answers.pop(n, {}).get("result", {})
+
+    def used(self):
+        """MB of the page, MB of the world."""
+        self.cdp.send("HeapProfiler.collectGarbage")
+        self.world("HeapProfiler.collectGarbage")
+        return tuple(round(h.get("usedSize", -1048576) / 1048576) for h in (self.cdp.send("Runtime.getHeapUsage"), self.world("Runtime.getHeapUsage")))
+
+    def record(self):
+        how = {"samplingInterval": 131072}
+        self.cdp.send("HeapProfiler.startSampling", how)
+        self.world("HeapProfiler.startSampling", how)
+
+    def what_stayed(self, title):
+        for name, p in (("page", self.cdp.send("HeapProfiler.getSamplingProfile")), ("world", self.world("HeapProfiler.getSamplingProfile"))):
+            if "profile" not in p:
+                continue
+            itself, whole = {}, {}
+
+            def walk(n, above):
+                f = n["callFrame"]["functionName"] or "(js)"
+                size = n["selfSize"]
+                itself[f] = itself.get(f, 0) + size
+                above = above | {f}
+                for a in above:
+                    whole[a] = whole.get(a, 0) + size
+                for c in n.get("children", ()):
+                    walk(c, above)
+
+            sys.setrecursionlimit(20000)
+            walk(p["profile"]["head"], frozenset())
+            with open(OUT / "memory.txt", "a") as f:
+                for what, table, many in (("made by", itself, 40), ("made by, with everything it calls", whole, 120)):
+                    f.write(f"==== {title}, {name}: {what}\n")
+                    for n, b in sorted(table.items(), key=lambda x: -x[1])[:many]:
+                        f.write(f"{b / 1048576:8.1f} MB  {n[:170]}\n")
 
 
 def new_world(g, name, creative=True):
