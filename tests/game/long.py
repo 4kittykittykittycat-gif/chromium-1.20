@@ -78,7 +78,7 @@ def play_world(g, survival=True):
     home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     # dig and build
-    ask(g, home + " 0 60")
+    ask(g, "/clear", home + " 0 60")  # with a sword in the hand creative players can't break blocks
     before = world(g)["hit"]
     for _ in range(3):  # right after a screen closes, a click can come too early, as in Java
         P.use(g, "left")
