@@ -519,13 +519,13 @@ Real cause: TeaVM doesn't look whether the thread still lives.
 Fix, and commit: it does now (TThread).
 Tested again in build: run 51232713369 (long test) and `tests/java/LeakCheck.java`, which ends now
 
-## B-066 | open | crash
+## B-066 | fixed | crash
 What happens: "The game crashed" on the server list when the Wisp region can't be reached. It happens now and then, not every time.
 How to make it happen: open Multiplayer while the region is down or the internet is gone, and refresh a few times (test servers).
 Found in build: run 51240908143 (test servers, 1 of 418 checks)
 Real cause: the library for Wisp (wispcraft-login.js) throws a socket away, and the browser still brings news about it a moment later. The library calls that a mistake ("closure invoked recursively or after being dropped"), and our page stopped the game for every mistake on the page.
 Fix, and commit: news about something that was thrown away is ignored in the library, and a mistake in that library never stops the game: only the connection is lost.
-Tested again in build:
+Tested again in build: run 51266814866: test servers with 12 refreshes while the region is down, and a mistake in the library on purpose
 
 ## B-067 | open | lost world
 What happens: 1.20.1 can't open a world whose level.dat is damaged ("Errors in currently selected data packs"), although there is a copy.
@@ -551,21 +551,17 @@ Real cause: Minecraft 1.20.1 makes the drawing buffers of its chunk builder anew
 Fix, and commit: the chunk builder is kept and used again.
 Tested again in build:
 
-## B-070 | open | crash
+## B-070 | fixed | crash
 What happens: with full storage the game stops when a command is typed (1.20.3 and 1.20.4).
 How to make it happen: fill the browser's storage, type a command (test storage).
 Found in build: run 51245419268 (1.20.3)
 Real cause: the game writes command_history.txt after every command and expects an IOException when that fails. Our storage threw something else, which nobody catches.
 Fix, and commit: every failed write, new folder, rename and delete tells the game in the way Java does (EaglerVirtualFilesystem).
-Tested again in build:
+Tested again in build: run 51279551238 (test storage)
 
-## B-071 | open | mouse
-What happens: once, the camera was turned after closing the inventory (about 30 degrees to the side, 18 up), so another block was in front of the player.
-How to make it happen: not known yet. Once in about 30 runs of test world, on a slow computer. Test jumps tries it 60 times.
-Found in build: run 51245419268 (1.20.3)
-Real cause: being looked for
-Fix, and commit:
-Tested again in build:
+## B-071 | not a bug | mouse
+What happened: after leaving a world and opening it again, the camera looked about 30 degrees higher than where the last block was placed.
+Real cause: the test itself moved the mouse back to the middle of the window before it opened the pause menu. The camera turned with it, by exactly as much (run 51303968138, every movement recorded). Test world now checks that.
 
 ## B-072 | open | keyboard
 What happens: on a slow computer, text typed on a sign right before Escape is lost, and the letters act as keys in the game.
