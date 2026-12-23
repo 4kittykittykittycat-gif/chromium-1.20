@@ -595,13 +595,13 @@ Real cause: Mojang's world upload for paid Realms has one more parameter in this
 Fix, and commit: added. My check for missing methods stopped looking too early and now finds this kind before a build.
 Tested again in build: run 51351206727, links without errors.
 
-## B-604 | open | performance | 1.20.5 and later
+## B-604 | fixed | performance | 1.20.5 and later
 What happens: every menu except the main menu is slow, 11 fps in the server list on the test machine (26 in the main menu).
 How to make it happen: open Multiplayer on a computer with a weak graphics card.
 Found in build: run 51351206727
 Real cause: since 1.20.5 the game blurs what is behind every menu, in every frame.
 Fix, and commit: the blur is off at first. Options, Accessibility Settings, Menu Background Blur turns it on.
-Tested again in build:
+Tested again in build: run 51369462390, 49 fps in the server list instead of 11.
 
 ## B-605 | fixed | visual | all versions
 What happens: "Click to keep playing" lies on top of the crash report.
