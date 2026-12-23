@@ -277,7 +277,7 @@ def fly(g):
     for _ in range(6):  # with very few frames a double tap can be too slow for the game, as in Java
         g.key(" ", 80)
         g.key(" ", 80)
-        ask(g, "/tp @s ~ ~12 ~")
+        ask(g, "/tp @s ~ ~60 ~")
         high = world(g)["y"]
         g.pg.wait_for_timeout(2500)
         if world(g)["y"] > high - 2:
