@@ -1282,8 +1282,11 @@ def t_realm(g):
     s = g.state()
     check("closing the realm keeps the host in the world", "world" in s and s["screen"] == "", s["screen"])
     x = s["world"]["x"], s["world"]["z"]
-    g.key("w", 1200)
-    s = g.state()["world"]
+    for k in "wdsa":  # one way may be blocked
+        g.key(k, 1200)
+        s = g.state()["world"]
+        if abs(s["x"] - x[0]) + abs(s["z"] - x[1]) > 0.5:
+            break
     check("and the world still runs", abs(s["x"] - x[0]) + abs(s["z"] - x[1]) > 0.5)
     leave(g)
 

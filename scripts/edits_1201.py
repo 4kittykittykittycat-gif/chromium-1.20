@@ -206,4 +206,8 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
      ("		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);\n", "		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND);\n"),
      ("		c.configurePacketHandler(pipeline);\n		c.setListenerForServerboundHandshake(", "		pipeline.addLast(\"packet_handler\", c);\n		c.setListener("))
 
+# --- a damaged level.dat: 1.20.1 has a copy (level.dat_old) but stops at the first file. Later versions use the copy, and so do we.
+edit("net/minecraft/world/level/storage/LevelStorageSource",
+     ("			} catch (IOException var17) {\n				throw new UncheckedIOException(var17);\n", "			} catch (IOException var17) {\n				LOGGER.error(\"Exception reading {}\", v4, var17);\n				return null; // the copy is next\n"))
+
 finish()
