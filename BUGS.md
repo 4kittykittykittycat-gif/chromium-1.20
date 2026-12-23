@@ -1,6 +1,82 @@
 # Bugs
 
+B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
+Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-209 | open | small
+What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
+How to make it happen: start the game and read the console.
+Found in build: run 51417758517 (test older)
+Real cause: the game's window icons are not packed, a tab has its own. And 1.20 only knows the old exception for "no such file", TeaVM throws the newer one.
+Fix, and commit: no icon is loaded (edits_1201.py), both exceptions count as "no file yet" (edits_120.py).
+Tested again in build:
+
+## B-208 | fixed | visual
+What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
+How to make it happen: open a world where a lot has to be loaded, like an older one (test older): the picture taken right then was black in 2 of 2 runs here.
+Found in build: runs 51408852872 and 51414260858, by searching all 740 pictures for black ones.
+Real cause: `Minecraft.runTick` wipes the screen, draws the next picture into its own target, and copies it to the screen at the end. When drawing has to wait for another
+thread in between, the page goes on and shows the wiped screen.
+Fix, and commit: the screen isn't wiped (edits_1204.py). The finished picture covers all of it. Every picture of every test is checked for black now, and older takes 12 of them at that moment.
+Tested again in build: run 51430608000 (1.20). 12 of 12 pictures at that moment are fine, before 2 of 2 were black in the same kind of build.
+
+## B-207 | open | small
+What happens: U2 of 1.20.1, 1.20.3 and 1.20.4 says "U1" in the main menu.
+How to make it happen: look at the main menu of a build whose VERSION is 2.
+Found in build: none, found by reading after main's U2.
+Real cause: the number was written in two places, `VERSION` and `EaglercraftOnlineBuild`.
+Fix, and commit: the build takes it from `VERSION` (apply_patches.py).
+Tested again in build:
+
+## B-206 | fixed | lost world
+What happens: a world from 1.19.4 opens, but none of its chunks can be read ("Failed to read chunk"), and saving it never ends. All versions, also with the fix of B-608.
+How to make it happen: import a world from Mojang's 1.19.4 and open it (test older).
+Found in build: run 51408852872
+Real cause: "Cannot clone Cloneable type java.util.BitSet". Mojang's converter copies a BitSet through reflection (Commons Lang, ObjectUtils.clone), which TeaVM only allows for methods it was told about.
+Fix, and commit: the build allows BitSet.clone (ChromiumConfigReflectionSupplier). It's the only place in the converter that uses reflection.
+Tested again in build: run 51414260858 (1.20.2). Chest, sign and wolf are there, also after saving, and saving ends. Mojang's own 1.20.2 server gives the same answers for the same world.
+
+## B-205 | fixed | small
+What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.
+How to make it happen: a new player whose automatic name is like "YeerYeeg1234", Edit Profile, Done.
+Found in build: run 51405156374, a picture was missing.
+Real cause: a mistake in TeaVM's text patterns. In a group with an exact count, like (yee|yeer){2}, it doesn't go back and try the other words. 39 of 169 word pairs failed.
+Compared with real Java in 200,000 random patterns: also wrong for (?:..){2}, rarely for x*? and (?:..)+ with a dot. The game itself and its libraries have no pattern of the first kind.
+Fix, and commit: the words are written twice instead of {2}. All 169 pairs are right.
+Tested again in build: run 51407618253, the note came, and the test now asks for it every time. All 169 word pairs checked outside the browser.
+
+## B-204 | fixed | visual
+What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
+the screen, and the title of Multiplayer starts under the Regions box. All versions.
+How to make it happen: make the window 320x240 and look at the bottom of the main menu.
+Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
+Real cause: both lines together are wider than the window.
+Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box, Players & Bans has a shorter hint. New test "small": all our own screens at 320x240.
+Tested again in build: runs 51407618253 (1.20.2) and 51430608000 (1.20). Test small passed, all pictures at 320x240 looked at.
+
+## B-203 | fixed | memory
+What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
+How to make it happen: join and leave a server a few times (test again, test staysserver).
+Found in build: none
+Real cause: the same as B-069. Minecraft 1.20.2 also makes the drawing buffers of its chunk builder anew for every world and never gives them back. Since 1.20.3 it uses the same ones again.
+Fix, and commit: 1.20.2 keeps the chunk builder like 1.20.1 (edits_1202.py, there it's called SectionRenderDispatcher).
+Tested again in build: run 51350134799. Staysserver: 543 MB after the first and the eighth visit. Again: 562 MB after ten.
+
+## B-202 | fixed | lost world
+What happens: not seen, found by reading after B-067. 1.20.2 can't open a world whose level.dat is damaged, although there is a copy.
+How to make it happen: damage level.dat, then play the world (test rest).
+Found in build: none
+Real cause: the same as B-067. Minecraft 1.20.2 reads this file exactly like 1.20.1, only 1.20.3 and later use the copy.
+Fix, and commit: 1.20.2 takes the fix of 1.20.1 (edits_1202.py).
+Tested again in build: run 51350134799 (test rest): the damaged file is in the log, the world opened from the copy.
+
+## B-201 | open | lost data
+What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
+How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
+Found in build: none
+Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
+Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
+Tested again in build:
 
 ## B-001 | fixed | small
 What happens: the browser test ran 14 minutes on a "file not found" page and looked like a frozen game.

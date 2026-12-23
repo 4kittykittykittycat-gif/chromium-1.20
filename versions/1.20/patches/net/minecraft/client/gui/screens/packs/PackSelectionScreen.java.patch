@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
++++ b/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
+@@ -65,3 +65,3 @@
+ 		this.packDir = v2;
+-		this.watcher = PackSelectionScreen.Watcher.create(v2);
++		this.watcher = null; // nothing else can put files there
+ 	}
+@@ -93,5 +93,4 @@
+ 		this.addRenderableWidget(
+-			Button.builder(Component.translatable("pack.openFolder"), v0 -> Util.getPlatform().openUri(this.packDir.toUri()))
++			Button.builder(Component.literal("Import Pack"), v0 -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir)))
+ 				.bounds(this.width / 2 - 154, this.height - 48, 150, 20)
+-				.tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP))
+ 				.build()
+@@ -165,3 +164,2 @@
+ 		v0.drawCenteredString(this.font, this.title, this.width / 2, 8, 16777215);
+-		v0.drawCenteredString(this.font, DRAG_AND_DROP, this.width / 2, 20, 16777215);
+ 		super.render(v0, v1, v2, v3);

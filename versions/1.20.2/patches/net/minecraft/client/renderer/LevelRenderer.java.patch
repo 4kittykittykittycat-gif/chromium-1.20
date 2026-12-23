@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -656,6 +656,6 @@
+ 			if (this.sectionRenderDispatcher != null) {
+-				this.sectionRenderDispatcher.dispose();
++				this.sectionRenderDispatcher.blockUntilClear();
++				this.sectionRenderDispatcher.setLevel(null);
+ 			}
+ 
+-			this.sectionRenderDispatcher = null;
+ 			this.globalBlockEntities.clear();

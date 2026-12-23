@@ -90,7 +90,8 @@ public class RealmPlayersScreen extends Screen {
 		super.render(g, mx, my, pt);
 		int cx = this.width / 2, x = cx - 158, y = 52, by = this.banY(), shown = this.banRows();
 		g.drawCenteredString(this.font, this.title, cx, 12, 0xFFFFFFFF);
-		g.drawCenteredString(this.font, "Reset login lets a guest who forgot their password /register again.", cx, 25, 0xFFA0A0A0);
+		String hint = "Reset login lets a guest who forgot their password /register again.";
+		g.drawCenteredString(this.font, this.font.width(hint) > this.width - 6 ? "Reset login: a guest can /register again." : hint, cx, 25, 0xFFA0A0A0);
 		g.drawString(this.font, "\u00a7lIn your realm", x, y - 12, 0xFFFFFFFF);
 		if (this.lastGuests.isEmpty()) g.drawString(this.font, "Nobody has joined yet.", x, y + 6, 0xFFA0A0A0);
 		for (int k = 0; k < this.rows(); k++) g.drawString(this.font, this.lastGuests.get(k), x, y + k * 22 + 6, 0xFFFFFFFF);

@@ -83,6 +83,8 @@ public class ChromiumConfigReflectionSupplier implements ReflectionSupplier {
 
     @Override
     public Collection<MethodDescriptor> getAccessibleMethods(ReflectionContext context, String className) {
+        // Mojang's converter for older worlds copies a BitSet with Commons Lang's ObjectUtils.clone, which calls clone() by reflection
+        if ("java.util.BitSet".equals(className)) return Collections.singletonList(new MethodDescriptor("clone", ValueType.object("java.lang.Object")));
         if (!looksLikeConfig(context, className)) return Collections.emptyList();
         ClassReader cls = context.getClassSource().get(className);
         if (cls == null) return Collections.emptyList();

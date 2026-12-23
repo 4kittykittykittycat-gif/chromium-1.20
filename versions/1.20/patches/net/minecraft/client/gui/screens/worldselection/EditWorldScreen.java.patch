@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
++++ b/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
+@@ -60,2 +60,14 @@
+ 		}).bounds(this.width / 2 - 100, this.height / 4 + 0 + 5, 200, 20).build());
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) { // no folders to open here, and a backup is a download
++			LevelStorageSource.LevelStorageAccess eo = this.levelAccess;
++			this.addRenderableWidget(Button.builder(Component.literal("Export World"), v0x -> this.minecraft.setScreen(new eaglercraftonline.WorkScreen("Exporting World",
++				v1x -> eaglercraftonline.WorldFiles.takeOut(eo.getLevelPath(LevelResource.ROOT), eo.getLevelId(), eo.getLevelId(), v1x), () -> this.minecraft.setScreen(this))))
++				.bounds(this.width / 2 - 100, this.height / 4 + 24 + 5, 200, 20).build());
++			this.addRenderableWidget(this.renameButton);
++			this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, v0x -> this.callback.accept(false)).bounds(this.width / 2 + 2, this.height / 4 + 144 + 5, 98, 20).build());
++			v2.active = this.levelAccess.getIconFile().filter(v0x -> Files.isRegularFile(v0x)).isPresent();
++			this.setInitialFocus(this.nameEdit);
++			return;
++		}
++
+ 		this.addRenderableWidget(

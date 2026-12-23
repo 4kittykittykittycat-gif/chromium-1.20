@@ -1,7 +1,7 @@
 package net.lax1dude.eaglercraft.v1_8.profile;
 
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -51,8 +51,10 @@ public class EaglerDefaultUsernameNoteScreen extends Screen {
 	}
 
 	private void addCenteredLine(Component text, int y) {
-		int w = this.font.width(text);
-		this.addRenderableWidget(new StringWidget(this.width / 2 - w / 2, y, w, 9, text, this.font));
+		// in a small window a long line becomes two, and grows upwards
+		MultiLineTextWidget line = new MultiLineTextWidget(text, this.font).setMaxWidth(this.width - 8).setCentered(true);
+		line.setPosition(this.width / 2 - line.getWidth() / 2, y + 9 - line.getHeight());
+		this.addRenderableWidget(line);
 	}
 
 	@Override

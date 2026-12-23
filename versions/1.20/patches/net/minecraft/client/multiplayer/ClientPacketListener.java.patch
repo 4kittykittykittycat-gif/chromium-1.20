@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -844,2 +844,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.minecraft);
++		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {
++			return; // data for Players & Bans
++		}
++
+ 		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());
+@@ -1517,3 +1521,3 @@
+ 			Map<TagKey<T>, List<Holder<T>>> v4 = new HashMap<>();
+-			TagNetworkSerialization.deserializeTagsFromNetwork(v0, v2, v1, v4::put);
++			TagNetworkSerialization.deserializeTagsFromNetwork((ResourceKey<? extends Registry<T>>)v0, v2, v1, v4::put);
+ 			v2.bindTags(v4);

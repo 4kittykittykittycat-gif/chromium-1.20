@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/gui/screens/OptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OptionsScreen.java
+@@ -70,3 +70,2 @@
+ 		v1.addChild(this.openScreenButton(ACCESSIBILITY, () -> new AccessibilityOptionsScreen(this, this.options)));
+-		v1.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));
+ 		v1.addChild(this.openScreenButton(CREDITS_AND_ATTRIBUTION, () -> new CreditsAndAttributionScreen(this)));

@@ -1,0 +1,26 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -272,3 +272,3 @@
+ 	public boolean isMemoryConnection() {
+-		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
++		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
+ 	}
+@@ -285,2 +285,10 @@
+ 		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.connect(v0, pipeline -> {
++				Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND);
++				pipeline.addLast("packet_handler", v2);
++			}).syncUninterruptibly();
++			return v2;
++		}
++
+ 		Class<? extends SocketChannel> v3;
+@@ -423,2 +431,7 @@
+ 	}
++
++	@Override
++	public boolean acceptInboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

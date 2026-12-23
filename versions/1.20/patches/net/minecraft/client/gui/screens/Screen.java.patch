@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -111,2 +111,6 @@
+ 	public void render(GuiGraphics v0, int v1, int v2, float v3) {
++		if (this instanceof eaglercraftonline.OwnScreen) {
++			this.renderBackground(v0);
++		}
++
+ 		for (Renderable v4 : this.renderables) {
