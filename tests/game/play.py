@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
-import bot
+import bot, words
 from bot import Bot
 
 DIST, OUT = sys.argv[1], Path(sys.argv[2])
@@ -210,6 +210,7 @@ class Game:
         self.pg.wait_for_timeout(150)
 
     def command(self, text, again_after=False):
+        text = words.now(text, bot.PROTOCOL)
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
             try:
                 for again in range(10):  # "Loading terrain" can come in between and close the chat
@@ -1676,6 +1677,8 @@ TESTS["staysfar"] = t_staysfar
 TESTS["staysserver"] = t_staysserver
 import more
 TESTS.update(more.TESTS)
+import fresh
+TESTS.update(fresh.TESTS)
 
 
 def watchdog():
