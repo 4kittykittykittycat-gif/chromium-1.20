@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
+@@ -60,3 +60,3 @@
+ 	@Override
+-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float a) {
++	public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float a) {
+ 		int x = this.getX();

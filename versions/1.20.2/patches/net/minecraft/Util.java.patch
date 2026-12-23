@@ -1,0 +1,34 @@
+--- a/net/minecraft/Util.java
++++ b/net/minecraft/Util.java
+@@ -101,3 +101,3 @@
+ 		.findFirst()
+-		.orElseThrow(() -> new IllegalStateException("No jar file system provider found"));
++		.orElse(null); // browsers have none
+ 	private static Consumer<String> thePauser = v0 -> {};
+@@ -133,2 +133,6 @@
+ 	private static ExecutorService makeExecutor(String v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(v0, 4);
++		}
++
+ 		int v1 = Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, getMaxThreads());
+@@ -206,2 +210,6 @@
+ 	private static ExecutorService makeIoExecutor() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor("IO-Worker-", 4);
++		}
++
+ 		return Executors.newCachedThreadPool(v0 -> {
+@@ -359,3 +367,3 @@
+ 	public static <K> Strategy<K> identityStrategy() {
+-		return Util.IdentityStrategy.INSTANCE;
++		return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+ 	}
+@@ -853,2 +861,7 @@
+ 		public void openUrl(URL vw0) {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {
++				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink.accept(vw0.toString());
++				return;
++			}
++
+ 			try {

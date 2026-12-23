@@ -181,7 +181,7 @@ edit("net/minecraft/client/gui/screens/TitleScreen",
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
      ("this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)", "new JoinMultiplayerScreen(this)"),
      ("			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7 = v7 + I18n.get(\"menu.modded\");\n			}\n",
-      "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))
+      "			v7 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();\n			if (this.font.width(v7) + this.font.width(COPYRIGHT_TEXT) + 10 > this.width) { // a small window: both lines have to fit next to each other\n				v7 = v7.replace(\"Minecraft \", \"\");\n			}\n\n			v0.drawCenteredString(this.font, \"Current Account: \" + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v6);\n"))
 
 # --- fullscreen belongs to the browser: the window is always as big as the page
 edit("com/mojang/blaze3d/platform/Window",
@@ -489,6 +489,11 @@ f.write_text(s)
 edit("net/minecraft/server/level/ServerLevel",
      (".sorted(Comparator.comparing(Entry::getIntValue).reversed())", ".sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())"))
 
+# --- no black flashes: the game wipes the screen before it draws the next picture somewhere else. A page may show the screen in between,
+# whenever drawing has to wait for another thread. The finished picture covers all of it, so nothing has to be wiped.
+edit("net/minecraft/client/Minecraft",
+     ("		RenderSystem.clear(16640, ON_OSX);\n		this.mainRenderTarget.bindWrite(true);\n", "		if (!" + HOSTED + "EaglerHosted.isActive()) {\n			RenderSystem.clear(16640, ON_OSX);\n		}\n\n		this.mainRenderTarget.bindWrite(true);\n"))
+
 # --- animated textures: sending all of them every tick took 89% of the time, even in the menu
 edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
      ("	public float getU0() {\n", "	private int eoWorld;\n\n	/** Something in this world shows this texture, so its animation has to move. */\n	public void eoUse() {\n		this.eoWorld = " + HOSTED + "EaglerHosted.world;\n	}\n\n	public float getU0() {\n		this.eoUse();\n"),
@@ -689,6 +694,7 @@ edit("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen",
       "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"),
      ("		this.pinger.tick();\n", "		this.serverSelectionList.eoTick();\n		this.pinger.tick();\n"),
      ("		v5.arrangeElements();\n", "		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));\n		v5.arrangeElements();\n"),
+     ("v0.drawCenteredString(this.font, this.title, this.width / 2, 20, 16777215);", "v0.drawCenteredString(this.font, this.title, Math.max(this.width / 2, 152 + this.font.width(this.title) / 2), 20, 16777215); // next to the Regions chip, not under it"),
      ("!(v0 instanceof ServerSelectionList.LANHeader)", "!(v0 instanceof ServerSelectionList.LANHeader) && !(v0 instanceof ServerSelectionList.EoHeader)"),
      ("			if (v0 instanceof ServerSelectionList.OnlineServerEntry) {\n				this.editButton.active", "			if (v0 instanceof ServerSelectionList.OnlineServerEntry v1 && !v1.pinned) {\n				this.editButton.active"))
 

@@ -5,7 +5,7 @@ public final class EaglercraftOnlineBuild {
 	private EaglercraftOnlineBuild() {
 	}
 
-	/** Goes up by one on every update. Keep it the same as versions/1.20.4/VERSION: scripts/check.py compares them. */
+	/** Goes up by one on every update. The build puts in the number from versions/<version>/VERSION, don't change it here. */
 	public static final String UPDATE = "1";
 
 	public static String versionLine() {

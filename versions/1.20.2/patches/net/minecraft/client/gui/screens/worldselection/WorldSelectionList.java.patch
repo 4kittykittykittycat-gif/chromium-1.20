@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -161,2 +161,4 @@
+ 
++	private static boolean eoAsked;
++
+ 	private CompletableFuture<List<LevelSummary>> loadLevels() {
+@@ -172,3 +174,9 @@
+ 		if (v0.isEmpty()) {
+-			CreateWorldScreen.openFresh(this.minecraft, null);
++			if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				CreateWorldScreen.openFresh(this.minecraft, null);
++			} else if (!eoAsked) { // Cancel goes to the list, where a world can be imported
++				eoAsked = true;
++				this.minecraft.execute(() -> CreateWorldScreen.openFresh(this.minecraft, this.screen));
++			}
++
+ 			return CompletableFuture.completedFuture(List.of());

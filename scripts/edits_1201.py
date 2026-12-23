@@ -109,6 +109,10 @@ edit("net/minecraft/server/PlayerAdvancements",
      ("new TypeToken<Map<ResourceLocation, AdvancementProgress>>() {}", HOSTED + "Types.of(Map.class, ResourceLocation.class, AdvancementProgress.class)"),
      ("GSON.toJsonTree(v0);", "GSON.toJsonTree(v0, TYPE_TOKEN.getType());"))
 
+# --- the icon belongs to the browser's tab, and the game's icon files are not packed
+edit("com/mojang/blaze3d/platform/Window",
+     ("		RenderSystem.assertInInitPhase();\n		if (Minecraft.ON_OSX) {\n			MacosUtil.loadIcon(", "		RenderSystem.assertInInitPhase();\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return;\n		}\n\n		if (Minecraft.ON_OSX) {\n			MacosUtil.loadIcon("))
+
 # --- since 1.20.2 the game draws the background of every screen by itself. Here ours have to ask for it.
 edit("net/minecraft/client/gui/screens/Screen",
      ("	public void render(GuiGraphics v0, int v1, int v2, float v3) {\n", "	public void render(GuiGraphics v0, int v1, int v2, float v3) {\n		if (this instanceof eaglercraftonline.OwnScreen) {\n			this.renderBackground(v0);\n		}\n\n"))

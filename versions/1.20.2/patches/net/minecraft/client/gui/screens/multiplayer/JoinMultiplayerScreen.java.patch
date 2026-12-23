@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
++++ b/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
+@@ -65,4 +65,6 @@
+ 			try {
+-				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);
+-				this.lanServerDetector.start();
++				if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);
++					this.lanServerDetector.start();
++				}
+ 			} catch (Exception var8) {
+@@ -122,2 +124,3 @@
+ 		v7.addChild(v4);
++		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));
+ 		v5.arrangeElements();
+@@ -135,2 +138,3 @@
+ 
++		this.serverSelectionList.eoTick();
+ 		this.pinger.tick();
+@@ -236,3 +240,3 @@
+ 		this.serverSelectionList.render(v0, v1, v2, v3);
+-		v0.drawCenteredString(this.font, this.title, this.width / 2, 20, 16777215);
++		v0.drawCenteredString(this.font, this.title, Math.max(this.width / 2, 152 + this.font.width(this.title) / 2), 20, 16777215); // next to the Regions chip, not under it
+ 		if (this.toolTip != null) {
+@@ -266,5 +270,5 @@
+ 		ServerSelectionList.Entry v0 = this.serverSelectionList.getSelected();
+-		if (v0 != null && !(v0 instanceof ServerSelectionList.LANHeader)) {
++		if (v0 != null && !(v0 instanceof ServerSelectionList.LANHeader) && !(v0 instanceof ServerSelectionList.EoHeader)) {
+ 			this.selectButton.active = true;
+-			if (v0 instanceof ServerSelectionList.OnlineServerEntry) {
++			if (v0 instanceof ServerSelectionList.OnlineServerEntry v1 && !v1.pinned) {
+ 				this.editButton.active = true;

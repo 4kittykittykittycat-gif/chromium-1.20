@@ -1223,6 +1223,7 @@ def t_every(g):
         ask(g, f"/setblock {x} {y} {z + 2} air", wait=300)
     # golems, made of blocks
     a = says(g, "/kill @e[type=!player]")
+    ask(g, f"/fillbiome {x - 8} {y - 4} {z - 4} {x + 8} {y + 6} {z + 12} minecraft:plains", wait=1500)  # snow golems melt in deserts and savannas
     ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
     golem = passed(g, "/execute if entity @e[type=snow_golem]", 40)
     if not golem:
@@ -1915,3 +1916,98 @@ def t_accountskin(g):
 
 
 TESTS["accountskin"] = t_accountskin
+
+
+def t_small(g):
+    """All our own screens in a window of 320x240: nothing runs off the screen, no button is on another one. The pictures are for looking at the texts."""
+    check = P.check
+    g.ctx.add_init_script(P.HUB)
+    g.ctx.route("https://eaglercraft.online/api/realms", lambda r: r.fulfill(json={"realms": [{"code": "foxmap", "version": "1.20.4", "mode": "survival", "players": 3, "max": 8, "secure": True}, {"code": "skyoak", "version": "1.8.8", "mode": "creative", "players": 1, "max": 8}]}, headers={"Access-Control-Allow-Origin": "*"}))
+    g.reload()
+    g.menu()
+    g.pg.evaluate("window.__eaglercraftOnlineTopList = () => 'Test top\\ntop.example.com';")
+    small = lambda: (g.pg.set_viewport_size({"width": 320, "height": 240}), g.pg.wait_for_timeout(1500))
+    big = lambda: (g.pg.set_viewport_size({"width": P.W, "height": P.H}), g.pg.wait_for_timeout(1500))
+
+    def fits(name):
+        g.pg.wait_for_timeout(700)
+        s = g.state()
+        g.shot(name.replace(" ", "-"))
+        size = (320 / s["scale"], 240 / s["scale"])
+        things = [w for w in s["widgets"] if w["w"] > 0 and any(k in w["type"] for k in ("Button", "EditBox", "Card", "Chip", "Slider", "Dropdown"))]
+        off = [w["text"] or w["type"] for w in things if w["x"] < 0 or w["y"] < 0 or w["x"] + w["w"] > size[0] + 1 or w["y"] + w["h"] > size[1] + 1]
+        over = [(a["text"] or a["type"], b["text"] or b["type"]) for i, a in enumerate(things) for b in things[i + 1:]
+                if a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]]
+        check(f"320x240: {name} fits", not off and not over, f"{s['screen']}, {len(things)} buttons and boxes, off the screen: {off}, on each other: {over}")
+
+    def visit(name, *path, back=1):
+        try:
+            for button in path:
+                g.click(button)
+                g.pg.wait_for_timeout(900)
+            fits(name)
+        except (LookupError, TimeoutError) as e:
+            check(f"320x240: {name} fits", False, e)
+        for _ in range(8):  # Escape goes back to the menu from everywhere
+            s = g.state()
+            if s["screen"] in ("TitleScreen", "PauseScreen"):
+                break
+            if "DefaultUsername" in s["screen"]:
+                fits("the note about the name")
+                g.click("Do not show again")
+            else:
+                g.key("Escape")
+            g.pg.wait_for_timeout(500)
+
+    small()
+    fits("the main menu")
+    visit("Edit Profile", "Edit Profile")
+    check("320x240: the note about the automatic name came", any(n == "320x240: the note about the name fits" for n, *_ in P.RESULTS), g.state()["name"])
+    visit("Capes", "Edit Profile", "Capes")
+    visit("Java Skin", "Edit Profile", "Java Skin")
+    visit("Import and Export", "Edit Profile", "Import/Export")
+    visit("Accounts", "Edit Profile", "Sign in with Microsoft")
+    visit("Login with Offline", "Edit Profile", "Sign in with Microsoft", "Login with Offline")
+    visit("Multiplayer", "Multiplayer")
+    visit("Regions", "Multiplayer", "Regions")
+    visit("Custom Wisp", "Multiplayer", "Regions", "Custom Wisp")
+    visit("Realms", "Realms")
+    visit("Join with Code", "Realms", "Join with Code")
+    visit("Options", "Options")
+    visit("Resource Packs", "Options", "Resource Packs")
+    visit("Import Pack", "Options", "Resource Packs", "Import Pack")
+    big()
+    P.new_world(g, "A small window")
+    g.pg.wait_for_timeout(3000)
+    g.key("Escape")
+    g.screen("PauseScreen", 30)
+    small()
+    fits("the pause menu")
+    visit("Open a realm", "Realms")
+    g.click("Realms")
+    g.click("Private")
+    g.until("the realm", lambda s: any(w["text"] == "Close Realm" for w in s["widgets"]), 60)
+    fits("Realm is open")
+    g.click("Players & Bans")
+    fits("Players and Bans")
+    g.key("Escape")
+    g.click("Close Realm")
+    g.pg.wait_for_timeout(1000)
+    big()
+    for _ in range(4):
+        if g.state()["screen"] == "":
+            break
+        g.key("Escape")
+    P.leave(g)
+    g.menu()
+    small()
+    visit("World list", "Singleplayer")
+    visit("Edit World", "Singleplayer", "A small window", "Edit")
+    big()
+
+
+TESTS["small"] = t_small
+
+
+import older
+TESTS.update(older.TESTS)

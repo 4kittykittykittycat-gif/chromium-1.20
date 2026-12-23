@@ -1,0 +1,12 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -58,3 +58,3 @@
+ 	public static Path icon() {
+-		return Minecraft.getInstance().getLevelSource().getLevelPath(level).resolve("icon.png");
++		return Minecraft.getInstance().getLevelSource().getBaseDir().resolve(level).resolve("icon.png");
+ 	}
+@@ -238,3 +238,3 @@
+ 				org.slf4j.LoggerFactory.getLogger("WorldClient").warn("Your world is NOT being saved: the browser has no space left");
+-				SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
++				SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastIds.WORLD_ACCESS_FAILURE,
+ 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));

@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/resources/SkinManager.java
++++ b/net/minecraft/client/resources/SkinManager.java
+@@ -59,3 +59,11 @@
+ 
++	private static boolean eoIsMe(GameProfile v0) {
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && net.minecraft.client.Minecraft.getInstance().isLocalPlayer(v0.getId());
++	}
++
+ 	public Supplier<PlayerSkin> lookupInsecure(GameProfile v0) {
++		if (eoIsMe(v0)) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile::getPlayerSkin;
++		}
++
+ 		CompletableFuture<PlayerSkin> v1 = this.getOrLoad(v0);
+@@ -66,2 +74,6 @@
+ 	public PlayerSkin getInsecureSkin(GameProfile v0) {
++		if (eoIsMe(v0)) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin();
++		}
++
+ 		PlayerSkin v1 = this.getOrLoad(v0).getNow(null);

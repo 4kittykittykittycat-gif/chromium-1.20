@@ -26,6 +26,31 @@
 Check by hand for every version: the table in `net/minecraft/network/syncher/EntityDataLayout.java` (`scripts/dev/entity_layout.py <id>` makes it),
 and texts with a version number in our own files.
 
+# Progress on 1.20.2 and 1.20 (Chat E)
+
+Steps 1 to 3 are done for both. 1.20.4's code is final since Dec 23, so the full builds of 1.20.2 have started. Runs are listed at the end of this part.
+1.20 starts full builds when 1.20.2 can save and reopen a world and 1.20.1 is finished.
+
+- 1.20.2 is between the two others: joining, skins screens and entity Display like 1.20.4, crashes, saving, downloads, Edit World and boats like 1.20.1.
+  `edits_1202.py` takes those edits out of `edits_1201.py` by their first words (`like_1201`). If one is renamed there, it stops and says which.
+- 1.20 differs from 1.20.1 in 11 files. Only connecting (`Connection`) needed its own edit, and widgets draw in a public method.
+- Compared with 1.20.4, both use no new graphics calls and one other shader (`rendertype_translucent_no_crumbling`).
+  All 157 shaders compile and 89 programs link in Chrome for both (tests/shaders).
+- For Chat C, `shared:` commits: 9c43b35 (test player knows protocol 764), fdbce01 (B-201, affects 1.20.1).
+- Decided: 1.20.2 has its own login library class made from both others, because its library (authlib 5) is between them.
+
+Runs of 1.20.2:
+
+- run 1 (51340976520, SIMPLE): menu world save | mouse server. Linked at the first try, **81 of 81 passed**.
+- run 2 (51350134799, FULL): long twice, staysserver, structures: **299 of 299**. Every other test: **444 of 446**. The two are the tests' own:
+  the new player stood in front of a tree (walking), and a snow golem melts in a hot biome (Java too, `SnowGolem.aiStep`). Both tests don't depend on the place any more.
+- run 3 (51385664611, FULL): world twice, every, advancements: **151 of 151**. But the pictures showed bugs no test looked for: B-204 to B-207, and B-605, B-606, B-608 of Chat D.
+- quick builds 51403266033 to 51414260858 (SIMPLE): the fixes, with the new tests small, older, languages. All passed in the end.
+- **Everything has to run once more on the changed code:** first 1.20, then 1.20.2. FULL, long twice + staysserver + structures | all other tests.
+- 1.20: run 51417758517 (FULL) stopped after 421 passed checks, because of B-208 (black flashes, all versions). Quick build 51430608000: 68 of 69, the one was B-209, fixed after it.
+- 1.20: run 51433362058 (FULL, everything). After it the same for 1.20.2.
+- The finished versions on `main` need these `shared:` commits too, most of all B-606 (empty Language screen), B-608 and B-206 (older worlds), B-208 (black flashes).
+
 # Progress on 1.20.4
 
 To carry on: read this file and `BUGS.md`, check the running builds, continue with the first open step.

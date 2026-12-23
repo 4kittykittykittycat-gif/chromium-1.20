@@ -11,7 +11,14 @@
  		GL.createCapabilities();
 -		Locale.setDefault(Category.FORMAT, v10);
  		this.setMode();
-@@ -294,2 +290,7 @@
+@@ -135,2 +131,6 @@
+ 		RenderSystem.assertInInitPhase();
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return;
++		}
++
+ 		if (Minecraft.ON_OSX) {
+@@ -294,2 +294,7 @@
  		RenderSystem.assertInInitPhase();
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			this.fullscreen = this.actuallyFullscreen = false;
@@ -19,12 +26,12 @@
 +		}
 +
  		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;
-@@ -329,3 +330,3 @@
+@@ -329,3 +334,3 @@
  	public void toggleFullScreen() {
 -		this.fullscreen = !this.fullscreen;
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen.run();
  	}
-@@ -385,3 +386,3 @@
+@@ -385,3 +390,3 @@
  	public boolean isFullscreen() {
 -		return this.fullscreen;
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen.getAsBoolean();

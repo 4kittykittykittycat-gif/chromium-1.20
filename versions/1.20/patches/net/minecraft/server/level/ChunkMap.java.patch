@@ -1,0 +1,54 @@
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -419,2 +419,12 @@
+ 
++	private int eoFromPlayers(ChunkHolder v0) {
++		int v1 = Integer.MAX_VALUE;
++
++		for (ServerPlayer v2 : this.level.players()) {
++			v1 = Math.min(v1, v0.getPos().getChessboardDistance(v2.chunkPosition()));
++		}
++
++		return v1;
++	}
++
+ 	protected void saveAllChunks(boolean v0) {
+@@ -445,3 +455,7 @@
+ 		} else {
+-			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
++			this.chunkSaveCooldowns.clear();
++			// what the players are building first: a browser can be closed before all of it is written
++			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
++			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
++			eoAll.forEach(this::saveChunkIfNeeded);
+ 		}
+@@ -475,3 +489,3 @@
+ 
+-		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 2000); v1.remove()) {
++		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 400); v1.remove()) {
+ 			long v3 = v1.nextLong();
+@@ -486,3 +500,3 @@
+ 
+-		int v5 = Math.max(0, this.unloadQueue.size() - 2000);
++		int v5 = Math.max(0, this.unloadQueue.size() - 200);
+ 
+@@ -576,3 +590,3 @@
+ 			return v2;
+-		})).thenApplyAsync(v1 -> {
++		})).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {
+ 			this.level.getProfiler().incrementCounter("chunkLoad");
+@@ -712,3 +726,3 @@
+ 		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v1 = this.getChunkRangeFuture(v0, 1, v0x -> ChunkStatus.FULL);
+-		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either>thenApplyAsync(
++		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
+ 				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
+@@ -746,2 +760,9 @@
+ 			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
++			if (v1 == null) {
++				v1 = v0.getFullChunk();
++				if (v1 == null || v1.isUnsaved()) {
++					net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1 != null);
++				}
++			}
++
+ 			if (!(v1 instanceof ImposterProtoChunk) && !(v1 instanceof LevelChunk)) {

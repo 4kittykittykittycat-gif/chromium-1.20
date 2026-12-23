@@ -47,6 +47,11 @@ for name, old, new in (("IndexedDBFilesystem", "PlatformFilesystem_1_20_4_", "Pl
     t = (storage / (name + ".java")).read_text()
     assert old in t, name
     (storage / (name + ".java")).write_text(t.replace(old, new))
+# the update number in the main menu is the one in the file's name
+build = dst / "eaglercraftonline/EaglercraftOnlineBuild.java"
+t = build.read_text()
+assert 'UPDATE = "1"' in t
+build.write_text(t.replace('UPDATE = "1"', 'UPDATE = "' + "".join(c for c in (vdir / "VERSION").read_text() if c.isdigit()) + '"'))
 libs = game / "libs"
 libs.mkdir(exist_ok=True)
 kept = dropped = 0
