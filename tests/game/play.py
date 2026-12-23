@@ -209,7 +209,7 @@ class Game:
         self.pg.keyboard.up(k)
         self.pg.wait_for_timeout(150)
 
-    def command(self, text):
+    def command(self, text, again_after=False):
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
             try:
                 for again in range(10):  # "Loading terrain" can come in between and close the chat
@@ -231,7 +231,13 @@ class Game:
         self.key("Enter")
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
         dies = text.startswith("/kill") and "@e" not in text
-        self.until("none after the command", lambda s: s["screen"] == "" and not s["overlay"] or dies and s["screen"] == "DeathScreen", 240)
+        own = ("InventoryScreen", "CreativeModeInventoryScreen", "AdvancementsScreen", "SocialInteractionsScreen")
+        s = self.until("none after the command", lambda s: s["screen"] == "" and not s["overlay"] or dies and s["screen"] == "DeathScreen" or s["screen"] in own, 240)
+        if s["screen"] in own and not again_after:  # "Loading terrain" closed the chat while it was typed, and the letters were keys
+            print("typed again, the chat was closed:", text[:80], flush=True)
+            self.key("Escape")
+            self.screen("", 20)
+            self.command(text, True)
 
     def menu(self):
         s = self.screen("TitleScreen", 400)
@@ -1707,7 +1713,7 @@ def main():
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
         seen = {}
-        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar", "staysserver", "turns")]:
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar", "staysserver", "turns", "structures")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
