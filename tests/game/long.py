@@ -73,8 +73,9 @@ def play_world(g, survival=True):
     check = P.check
     w = world(g)
     x, y, z = int(w["x"] // 1), int(w["y"] // 1), int(w["z"] // 1)
-    # a flat place of our own, so results don't depend on the seed
-    ask(g, "/gamemode creative", f"/fill ~-9 ~-1 ~-9 ~9 ~-1 ~9 stone", "/fill ~-9 ~ ~-9 ~9 ~5 ~9 air", "/time set day", "/weather clear", "/gamerule doMobSpawning false")
+    # a flat place of our own, high up, so results don't depend on the seed (once it was the bottom of the sea)
+    y = max(y, 120)
+    ask(g, "/gamemode creative", f"/fill {x - 9} {y - 1} {z - 9} {x + 9} {y - 1} {z + 9} stone", f"/fill {x - 9} {y} {z - 9} {x + 9} {y + 5} {z + 9} air", f"/tp @s {x + 0.5} {y} {z + 0.5}", "/time set day", "/weather clear", "/gamerule doMobSpawning false")
     home = f"/tp @s {x + 0.5} {y} {z + 0.5}"
 
     # dig and build
