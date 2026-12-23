@@ -527,13 +527,13 @@ Real cause: the library for Wisp (wispcraft-login.js) throws a socket away, and 
 Fix, and commit: news about something that was thrown away is ignored in the library, and a mistake in that library never stops the game: only the connection is lost.
 Tested again in build: run 51266814866: test servers with 12 refreshes while the region is down, and a mistake in the library on purpose
 
-## B-067 | open | lost world
+## B-067 | fixed | lost world
 What happens: 1.20.1 can't open a world whose level.dat is damaged ("Errors in currently selected data packs"), although there is a copy.
 How to make it happen: damage level.dat, then play the world (test rest).
 Found in build: run 51243400320 (1.20.1). 1.20.3 and 1.20.4 offer the copy by themselves.
 Real cause: Minecraft 1.20.1 stops at the first file it can't read. Java 1.20.1 has the same mistake.
 Fix, and commit: the damaged file is written down in the log and the copy (level.dat_old) is used.
-Tested again in build:
+Tested again in build: run 51269502181 (1.20.1, test rest: the world opens again)
 
 ## B-068 | fixed | small
 What happens: with the tab in the background the world stands still, but the page goes on: the time runs ahead and the player keeps falling, and jumps back when the tab is opened again.
