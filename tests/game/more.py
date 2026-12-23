@@ -1503,7 +1503,7 @@ def t_ends(g):
     w = P.WorldProfile(g, "WORLD THREAD, before leaving the overworld")
     P.new_world(g, "Ends")
     g.pg.wait_for_timeout(20000)
-    w.stop()
+    w.stop(again=True)
 
     def answers(name, seconds):
         w.name, w.at = "WORLD THREAD, " + name, time.time()
@@ -1512,7 +1512,7 @@ def t_ends(g):
             t = time.time()
             waits.append((round(time.time() - end + seconds), passed(g, "/execute if entity @s", 180), round(time.time() - t, 1)))
             g.pg.wait_for_timeout(1500)
-        w.stop()
+        w.stop(again=True)
         print(name, "answers after (second, yes, seconds):", waits, flush=True)
         P.check("ends: " + name + ": the world answers again", waits[-1][1], f"longest wait {max(x[2] for x in waits)} s")
 
@@ -1523,7 +1523,7 @@ def t_ends(g):
     g.reload()
     w = P.WorldProfile(g, "WORLD THREAD, opening")
     P.open_world(g, "Ends")
-    w.stop()
+    w.stop(again=True)
     answers("opened far away", 30)
     P.leave(g)
 

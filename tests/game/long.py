@@ -371,7 +371,8 @@ def t_long(g):
     g.menu()
     P.new_world(g, "Long", creative=True)
     g.pg.wait_for_timeout(5000)
-    memory = [("start", g.memory())]
+    heap = P.Heap(g)
+    memory = [("start", heap.used())]
     rounds = 0
     minutes = float(P.os.environ.get("LONG_MINUTES", "30"))
     while rounds == 0 or time.time() - began < minutes * 60:
@@ -384,17 +385,20 @@ def t_long(g):
         g.pg.wait_for_timeout(3000)
         print(f"land after going away: {land(g):.0f} s", flush=True)
         ask(g, "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
-        memory.append((f"{(time.time() - began) / 60:.0f} min", g.memory()))
+        memory.append((f"{(time.time() - began) / 60:.0f} min", heap.used()))
+        if rounds == 1:
+            heap.record()  # what is made from now on and never goes away is written to memory.txt
         print("memory", memory[-1], flush=True)
     # standing still: memory that keeps growing now is a leak
+    heap.what_stayed(f"after {rounds} rounds, made since the first")
     ask(g, "/kill @e[type=!player]")
     still = []
     for _ in range(4):
         g.pg.wait_for_timeout(45000)
         g.state()
-        still.append(g.memory())
+        still.append(heap.used())
     memory.append(("standing still", still))
-    check("long: memory stays the same while standing still", still[-1] < still[0] * 1.25 + 60, still)
+    check("long: memory stays the same while standing still", all(b < a * 1.1 + 30 for a, b in zip(still[0], still[-1])), still)
     sys.modules["more"].settings_in_world(g)
     check("long: played long enough", time.time() - began >= minutes * 60, f"{(time.time() - began) / 60:.0f} minutes, {rounds} rounds")
 
@@ -409,6 +413,7 @@ def t_long(g):
     realm(g)
     P.leave(g)
     server(g)
-    memory.append(("end", g.memory()))
-    numbers = [m for _, m in memory if isinstance(m, (int, float)) and m > 0]
-    check("long: memory doesn't grow without end", not numbers or numbers[-1] < numbers[0] * 2.5 + 300, memory)
+    memory.append(("end", P.Heap(g).used()))
+    # the first round loads things that stay. After that every round is the same, only somewhere else
+    played = [m for name, m in memory if name.endswith(" min")]
+    check("long: memory doesn't grow without end (page MB, world MB)", all(b < a * 1.25 + 100 for a, b in zip(played[0], played[-1])), memory)
