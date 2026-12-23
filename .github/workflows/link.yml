@@ -82,7 +82,7 @@ jobs:
           # "tests: menu world" in the commit message runs only those
           only=$(sed -n 's/.*tests:\([a-z |]*\).*/\1/p' <<< "$MESSAGE" | head -1 | cut -d'|' -f${{ matrix.part }})
           # "tests: long long file" is the long test twice in a row, on the one file that players get
-          [[ $only == *long* ]] && t=12600 || t=5000
+          [[ $only == *long* ]] && t=12600 || t=7500
           TEST_SECONDS=$t python3 tests/game/play.py web/dist test-out $only
       - name: Console output
         if: always()
