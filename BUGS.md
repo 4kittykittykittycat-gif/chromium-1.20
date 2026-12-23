@@ -1,11 +1,12 @@
 # Bugs
 
 ## B-204 | open | visual
-What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line. All versions.
+What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
+the screen, and the title of Multiplayer starts under the Regions box. All versions.
 How to make it happen: make the window 320x240 and look at the bottom of the main menu.
 Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
 Real cause: both lines together are wider than the window.
-Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. New test "small": all our own screens at 320x240.
+Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box. New test "small": all our own screens at 320x240.
 Tested again in build:
 
 ## B-203 | fixed | memory

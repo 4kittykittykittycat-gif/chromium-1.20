@@ -1726,9 +1726,10 @@ def t_small(g):
     """All our own screens in a window of 320x240: nothing runs off the screen, no button is on another one. The pictures are for looking at the texts."""
     check = P.check
     g.pg.add_init_script(P.HUB)
-    g.pg.evaluate("window.__eaglercraftOnlineTopList = () => 'Test top\\ntop.example.com';")
     g.ctx.route("https://eaglercraft.online/api/realms", lambda r: r.fulfill(json={"realms": [{"code": "foxmap", "version": "1.20.4", "mode": "survival", "players": 3, "max": 8, "secure": True}, {"code": "skyoak", "version": "1.8.8", "mode": "creative", "players": 1, "max": 8}]}, headers={"Access-Control-Allow-Origin": "*"}))
+    g.reload()
     g.menu()
+    g.pg.evaluate("window.__eaglercraftOnlineTopList = () => 'Test top\\ntop.example.com';")
     small = lambda: (g.pg.set_viewport_size({"width": 320, "height": 240}), g.pg.wait_for_timeout(1500))
     big = lambda: (g.pg.set_viewport_size({"width": P.W, "height": P.H}), g.pg.wait_for_timeout(1500))
 

@@ -689,6 +689,7 @@ edit("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen",
       "				if (!" + HOSTED + "EaglerHosted.isActive()) {\n					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);\n					this.lanServerDetector.start();\n				}\n"),
      ("		this.pinger.tick();\n", "		this.serverSelectionList.eoTick();\n		this.pinger.tick();\n"),
      ("		v5.arrangeElements();\n", "		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));\n		v5.arrangeElements();\n"),
+     ("v0.drawCenteredString(this.font, this.title, this.width / 2, 20, 16777215);", "v0.drawCenteredString(this.font, this.title, Math.max(this.width / 2, 152 + this.font.width(this.title) / 2), 20, 16777215); // next to the Regions chip, not under it"),
      ("!(v0 instanceof ServerSelectionList.LANHeader)", "!(v0 instanceof ServerSelectionList.LANHeader) && !(v0 instanceof ServerSelectionList.EoHeader)"),
      ("			if (v0 instanceof ServerSelectionList.OnlineServerEntry) {\n				this.editButton.active", "			if (v0 instanceof ServerSelectionList.OnlineServerEntry v1 && !v1.pinned) {\n				this.editButton.active"))
 

@@ -17,6 +17,11 @@
  
 +		this.serverSelectionList.eoTick();
  		this.pinger.tick();
+@@ -237,3 +241,3 @@
+ 		this.serverSelectionList.render(v0, v1, v2, v3);
+-		v0.drawCenteredString(this.font, this.title, this.width / 2, 20, 16777215);
++		v0.drawCenteredString(this.font, this.title, Math.max(this.width / 2, 152 + this.font.width(this.title) / 2), 20, 16777215); // next to the Regions chip, not under it
+ 		super.render(v0, v1, v2, v3);
 @@ -268,5 +272,5 @@
  		ServerSelectionList.Entry v0 = this.serverSelectionList.getSelected();
 -		if (v0 != null && !(v0 instanceof ServerSelectionList.LANHeader)) {
