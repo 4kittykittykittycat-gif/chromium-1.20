@@ -338,7 +338,10 @@ class Heap(WorldProfile):
         return tuple(round(h.get("usedSize", -1048576) / 1048576) for h in (self.cdp.send("Runtime.getHeapUsage"), self.world("Runtime.getHeapUsage")))
 
     def record(self):
-        how = {"samplingInterval": 131072}
+        how = {"samplingInterval": 65536}
+        self.cdp.send("HeapProfiler.stopSampling") if self.name == "recording" else None
+        self.world("HeapProfiler.stopSampling") if self.name == "recording" else None
+        self.name = "recording"
         self.cdp.send("HeapProfiler.startSampling", how)
         self.world("HeapProfiler.startSampling", how)
 
@@ -361,7 +364,7 @@ class Heap(WorldProfile):
             sys.setrecursionlimit(20000)
             walk(p["profile"]["head"], frozenset())
             with open(OUT / "memory.txt", "a") as f:
-                for what, table, many in (("made by", itself, 40), ("made by, with everything it calls", whole, 120)):
+                for what, table, many in (("made by", itself, 25), ("made by, with everything it calls", whole, 90)):
                     f.write(f"==== {title}, {name}: {what}\n")
                     for n, b in sorted(table.items(), key=lambda x: -x[1])[:many]:
                         f.write(f"{b / 1048576:8.1f} MB  {n[:170]}\n")

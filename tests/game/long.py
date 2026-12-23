@@ -481,13 +481,13 @@ def t_leak(g):
             ask(g, "/kill @e[type=!player]")
 
     def blocks():
-        for n in range(30):
-            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'chest')[n % 3]}")
+        for n in range(20):
+            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'oak_leaves')[n % 3]}")
 
     def nothing():
         g.pg.wait_for_timeout(90000)
 
-    parts = {f.__name__: f for f in (nothing, screens, blocks, mobs, deaths, old_land, new_land, trips)}
+    parts = {f.__name__: f for f in (trips, new_land, nothing, deaths, old_land, blocks, mobs, screens)}
     fly(g)
     trips()
     new_land()
@@ -499,5 +499,6 @@ def t_leak(g):
         part()
         now = heap.used()
         print(f"memory after {name}: {now}, that is {now[0] - before[0]:+} and {now[1] - before[1]:+}", flush=True)
-        before = now
-    heap.what_stayed("after everything")
+        heap.what_stayed(f"after {name}")
+        heap.record()
+        before = heap.used()
