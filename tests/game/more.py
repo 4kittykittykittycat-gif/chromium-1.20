@@ -1326,8 +1326,9 @@ def t_uses(g):
         return out and back, f"line out {out}, back {back}"
 
     def flying():
-        ask(g, "/item replace entity @s armor.chest with elytra", "/give @s firework_rocket 8", f"/tp @s {x + 0.5} {y + 60} {z + 0.5} 0 0", wait=300)
-        ask(g, "/gamemode survival", wait=200)
+        ask(g, "/item replace entity @s armor.chest with elytra", "/give @s firework_rocket 8", "/gamemode survival", wait=300)
+        g.command(f"/tp @s {x + 0.5} {y + 165} {z + 0.5} 0 0")
+        g.pg.wait_for_timeout(300)
         for _ in range(8):
             g.key(" ", 60)
             g.pg.wait_for_timeout(120)
