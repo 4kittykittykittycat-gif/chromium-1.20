@@ -2,9 +2,9 @@
 
 | Version | State | Who |
 |---|---|---|
-| 1.20.4 | every test passed at least once in the optimized build. The long test must still pass twice: **not finished** | Chat C |
-| 1.20.1 | nearly every test passed in the optimized build, long test still to come: **not finished** | Chat C |
-| 1.20.3 | nearly every test passed in the optimized build, long test still to come: **not finished** | Chat C |
+| 1.20.4 | **the game's code is final.** Long test passed twice in a row (run 51309243129, 232 of 232), every other test passed except the last 20 structures, which are being repeated because the test itself stopped. Chats D and E can start | Chat C |
+| 1.20.1 | long test passed twice in a row on the final code (run 51312229148, 232 of 232), the other tests are running | Chat C |
+| 1.20.3 | final build is being tested (run 51315844788) | Chat C |
 | 1.20.6 | compiles with 0 errors, no full build yet (waits for 1.20.4) | Chat D, branch `port-1.20.6` |
 | 1.20.5 | compiles with 0 errors, no full build yet (waits for 1.20.4) | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
