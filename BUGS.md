@@ -542,3 +542,27 @@ Found in build: run 51243400320 (1.20.1)
 Real cause: only the world was told about the hidden tab.
 Fix, and commit: the page pauses with it.
 Tested again in build:
+
+## B-069 | open | memory
+What happens: 1.20.1 needs 108 MB more after every visit to a server or a world, until the browser stops it.
+How to make it happen: join and leave a server a few times (test again, test staysserver).
+Found in build: run 51243400320, measured in run 51275869111 (552 MB after the first visit, 1294 MB after the eighth)
+Real cause: Minecraft 1.20.1 makes the drawing buffers of its chunk builder anew for every world and never gives them back. Java has the same mistake. Later versions give them back.
+Fix, and commit: the chunk builder is kept and used again.
+Tested again in build:
+
+## B-070 | open | crash
+What happens: with full storage the game stops when a command is typed (1.20.3 and 1.20.4).
+How to make it happen: fill the browser's storage, type a command (test storage).
+Found in build: run 51245419268 (1.20.3)
+Real cause: the game writes command_history.txt after every command and expects an IOException when that fails. Our storage threw something else, which nobody catches.
+Fix, and commit: every failed write, new folder, rename and delete tells the game in the way Java does (EaglerVirtualFilesystem).
+Tested again in build:
+
+## B-071 | open | mouse
+What happens: once, the camera was turned after closing the inventory (about 30 degrees to the side, 18 up), so another block was in front of the player.
+How to make it happen: not known yet. Once in about 30 runs of test world, on a slow computer. Test jumps tries it 60 times.
+Found in build: run 51245419268 (1.20.3)
+Real cause: being looked for
+Fix, and commit:
+Tested again in build:

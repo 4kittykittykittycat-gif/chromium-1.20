@@ -1509,6 +1509,54 @@ def t_uses(g):
 TESTS["uses"] = t_uses
 
 
+def t_jumps(g):
+    """Closing a screen must not turn the camera, whatever the mouse did in it. And quick building must stay built."""
+    import random
+    g.menu()
+    P.new_world(g, "Jumps")
+    x, y, z = flat(g)
+    rnd = random.Random(5)
+    bad = []
+    for n in range(60):
+        if n % 10 == 0:
+            ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        a = g.state()["world"]
+        g.key(("e", "t", "Escape")[n % 3], rnd.choice((20, 60, 150)))
+        g.until("a screen", lambda s: s["screen"] != "", 20)
+        for _ in range(rnd.randrange(4)):
+            g.move(rnd.randrange(5, P.W - 5), rnd.randrange(5, P.H - 5), steps=rnd.choice((1, 3, 8)))
+            g.pg.wait_for_timeout(rnd.choice((0, 30, 200)))
+        g.key("Escape", rnd.choice((20, 60)))
+        g.until("no screen", lambda s: s["screen"] == "", 20)
+        g.pg.wait_for_timeout(rnd.choice((300, 1300)))
+        b = g.state()["world"]
+        turned = round(b["yaw"] - a["yaw"], 1), round(b["pitch"] - a["pitch"], 1)
+        if abs(turned[0]) + abs(turned[1]) > 1:
+            bad.append((n, ("inventory", "chat", "pause")[n % 3], turned))
+    P.check("jumps: the camera stands still when a screen closes", not bad, bad)
+    bad = []
+    ask(g, "/gamemode creative", "/item replace entity @s weapon.mainhand with stone 64", f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 4} dirt")
+    for n in range(40):
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 1} {z + 4} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        if n % 4 == 0:
+            g.command(f"/fill {x - 16} {y + 20} {z - 16} {x + 16} {y + 40} {z + 16} {('glass', 'air')[n // 4 % 2]}")  # keeps the world busy
+        before = g.state()["world"]["hit"]
+        P.use(g)
+        first = g.state()["world"]["hit"]
+        P.use(g, "left")
+        P.use(g)
+        now = g.state()["world"]
+        g.pg.wait_for_timeout(4000)
+        later = g.state()["world"]
+        if not later["hit"].startswith("stone") or not passed(g, f"/execute if block {x} {y} {z + 1} stone", 12):
+            bad.append((n, before, first, now["hit"], later["hit"], round(now["yaw"]), round(now["pitch"]), round(later["yaw"]), round(later["pitch"])))
+    P.check("jumps: a block placed, broken and placed again stays", not bad, bad)
+    P.leave(g)
+
+
+TESTS["jumps"] = t_jumps
+
+
 def t_ends(g):
     """How long the world stands still when somebody comes to the End and the Nether, and what it does then."""
     g.menu()
