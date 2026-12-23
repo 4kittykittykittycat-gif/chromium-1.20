@@ -2,9 +2,9 @@
 
 | Version | State | Who |
 |---|---|---|
-| 1.20.4 | **finished** (Dec 23, 8:28 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.1 | **finished** (Dec 23, 8:51 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.1.md`). Speed is for maz_35 to test | Chat C |
-| 1.20.3 | **finished** (Dec 23, 9:13 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.3.md`). Speed is for maz_35 to test | Chat C |
+| 1.20.4 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.1 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.1.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.3 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.3.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6 | every test has run once (runs 51351206727, 51356991883, 51369462390), what failed is fixed and gets tested again, the optimized build and the long test still to come: **not finished** | Chat D, branch `port-1.20.6` |
 | 1.20.5 | first half of the tests passed on the optimized build (run 51403896399, 201 of 202, the last one was the test), second half is running: **not finished** | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |

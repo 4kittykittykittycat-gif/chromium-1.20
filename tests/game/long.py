@@ -110,7 +110,8 @@ def play_world(g, survival=True):
     ask(g, "/clear")
 
     # smelt
-    ask(g, home + " 0 45")
+    # in slow frames one click is long enough for a second plank on top of the first. The furnace would stand on it and hide the chest
+    ask(g, f"/fill {x} {y} {z + 1} {x} {y + 2} {z + 3} air", home + " 0 45")
     hold(g, "furnace")
     P.use(g)
     g.pg.wait_for_timeout(600)
