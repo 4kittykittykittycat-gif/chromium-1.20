@@ -1102,6 +1102,41 @@ def bad_lines(since):
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
+def build_structures(g, structures):
+    """Every structure of the game, far from each other."""
+    check = P.check
+    picky = ("desert_pyramid", "swamp_hut", "igloo", "end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
+    for i, n in enumerate(structures):
+        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
+        cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
+        since = log_now()
+        ask(g, f"/execute in minecraft:{where} run tp @s {cx} 160 {cz} 0 50", "/gamemode spectator", wait=500)
+        g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)
+        said = ""
+        for _ in range(35):
+            said = says(g, f"/place structure minecraft:{n} {cx} {90 if where != 'the_nether' else 60} {cz}").split(" / ")[0]
+            if "enerated" in said or "ailed" in said:
+                break
+            g.pg.wait_for_timeout(5000)
+        g.pg.wait_for_timeout(3000)
+        s = g.state()
+        g.shot("structure-" + n)
+        bad = bad_lines(since)
+        check(f"every: structure {n}", "world" in s and ("Generated structure" in said or n in picky and "Failed to place" in said) and not bad, f"{said[:120]} {bad[:3]}")
+
+
+def t_structures(g):
+    """Only the last part of "every"."""
+    g.menu()
+    P.new_world(g, "Structures")
+    flat(g)
+    ask(g, "/effect give @s resistance 1000000 5")
+    build_structures(g, every_pack(P.bot.VERSION)[2])
+    ask(g, "/gamemode creative")
+    g.until("playing", lambda s: "world" in s, 60)
+    P.leave(g)
+
+
 def t_every(g):
     """Every mob, block, item, effect, particle, structure and container once, and a dragon and a wither to fight."""
     check = P.check
@@ -1199,31 +1234,14 @@ def t_every(g):
     for phase in range(1, 11):
         one(f"dragon phase {phase}", f"/data merge entity @e[type=ender_dragon,limit=1] {{DragonPhase:{phase}}}", wait=3500, shot=False)
     ask(g, "/kill @e[type=!player]", at + " 0 10")
-    # structures, far from each other
-    picky = ("desert_pyramid", "swamp_hut", "igloo", "end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
-    for i, n in enumerate(structures):
-        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n == "end_city" else "overworld"
-        cx, cz = 3000 + (i % 6) * 400, 3000 + (i // 6) * 400
-        since = log_now()
-        ask(g, f"/execute in minecraft:{where} run tp @s {cx} 160 {cz} 0 50", "/gamemode spectator", wait=500)
-        g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)
-        said = ""
-        for _ in range(35):
-            said = says(g, f"/place structure minecraft:{n} {cx} {90 if where != 'the_nether' else 60} {cz}").split(" / ")[0]
-            if "enerated" in said or "ailed" in said:
-                break
-            g.pg.wait_for_timeout(5000)
-        g.pg.wait_for_timeout(3000)
-        s = g.state()
-        g.shot("structure-" + n)
-        bad = bad_lines(since)
-        check(f"every: structure {n}", "world" in s and ("Generated structure" in said or n in picky and "Failed to place" in said) and not bad, f"{said[:120]} {bad[:3]}")
+    build_structures(g, structures)
     ask(g, "/gamemode creative")
     g.until("playing", lambda s: "world" in s, 60)
     P.leave(g)
 
 
 TESTS["every"] = t_every
+TESTS["structures"] = t_structures
 
 
 def t_uses(g):
