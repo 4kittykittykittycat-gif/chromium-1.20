@@ -34,7 +34,7 @@ def passed(g, condition, answer=8):
     g.command(f"/{condition.lstrip('/')} run say {word}")
     end = time.time() + answer
     while time.time() < end:
-        if any(word in c for c in g.state()["chat"]):
+        if any(word in c and "<--[HERE]" not in c for c in g.state()["chat"]):  # not the command itself in an error
             return True
         g.pg.wait_for_timeout(200)
     return False
@@ -1697,3 +1697,25 @@ def t_ends(g):
 
 
 TESTS["ends"] = t_ends
+
+
+def t_advancements(g):
+    """Advancements and half finished ones are still there after a reload (B-201)."""
+    check = P.check
+    P.new_world(g, "Advancements")
+    g.pg.wait_for_timeout(4000)
+    has = lambda what, wait=60: passed(g, "/execute if entity @s[advancements={" + what + "}]", wait)
+    done, half, never = "minecraft:story/mine_stone=true", "minecraft:husbandry/balanced_diet={apple=true}", "minecraft:story/shiny_gear=true"
+    check("advancements: a new player has none", not has(done, 8) and not has(half, 8))
+    ask(g, "/advancement grant @s only minecraft:story/mine_stone", "/advancement grant @s only minecraft:husbandry/balanced_diet apple", wait=1500)
+    check("advancements: can be earned", has(done) and has(half))
+    P.leave(g)
+    g.reload()
+    P.open_world(g, "Advancements")
+    check("advancements: one that is done is kept", has(done))
+    check("advancements: one that is half done is kept", has(half) and not has("minecraft:husbandry/balanced_diet=true", 8))
+    check("advancements: none came from nowhere", not has(never, 8))
+    check("advancements: no error about them in the log", not log_has("Couldn't parse player advancements") and not log_has("Couldn't save player advancements"))
+
+
+TESTS["advancements"] = t_advancements
