@@ -206,6 +206,7 @@ ours("eaglercraftonline/RealmGuard",
 for name in ("EaglerProfileScreen", "EaglerImportExportScreen", "EaglerCapeScreen"):
     ours("net/lax1dude/eaglercraft/v1_8/profile/" + name, ("this.renderDirtBackground(graphics);", "super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("pose.mulPoseMatrix(", "pose.mulPose("))
+ours("com/mojang/realmsclient/client/FileUpload", ("User user, String version, UploadStatus status", "User user, String version, String worldVersion, UploadStatus status"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.20.4", "1.20.6"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20.4"', '"made_in_1.20.6"'))

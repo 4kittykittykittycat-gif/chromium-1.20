@@ -586,3 +586,11 @@ Found in build: none
 Real cause: our fixed table (B-005) gives out the numbers of synced values. This version also asks how many a class has, and that question went to the game's own list, which stays empty.
 Fix, and commit: EntityDataLayout.count answers it. The table is made again for 1.20.6 (207 values, 6 classes different).
 Tested again in build:
+
+## B-603 | open | crash | 1.20.5 and later
+What happens: the game can't be built, "Method FileUpload.<init> was not found".
+How to make it happen: build 1.20.6.
+Found in build: run 51339842555, the first one. It was the only error.
+Real cause: Mojang's world upload for paid Realms has one more parameter in this version, and our empty stand-in didn't.
+Fix, and commit: added. My check for missing methods stopped looking too early and now finds this kind before a build.
+Tested again in build:

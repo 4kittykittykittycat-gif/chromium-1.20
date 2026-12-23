@@ -1,0 +1,7 @@
+--- a/com/mojang/realmsclient/client/FileUpload.java
++++ b/com/mojang/realmsclient/client/FileUpload.java
+@@ -10,3 +10,3 @@
+ public class FileUpload {
+-	public FileUpload(File file, long world, int slot, UploadInfo info, User user, String version, UploadStatus status) {
++	public FileUpload(File file, long world, int slot, UploadInfo info, User user, String version, String worldVersion, UploadStatus status) {
+ 	}
