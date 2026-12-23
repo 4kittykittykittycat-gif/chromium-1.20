@@ -16,7 +16,7 @@ echo "eula=true" > eula.txt
 cat > server.properties <<P
 online-mode=false
 server-ip=127.0.0.1
-server-port=25565
+server-port=${SERVER_PORT:-25565}
 level-seed=eaglercraft
 spawn-protection=0
 view-distance=6

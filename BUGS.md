@@ -1,5 +1,8 @@
 # Bugs
 
+B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
+Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Tested here with languages, older (a 1.19.4 world) and mousetwo.
+
 ## B-205 | open | small
 What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.
 How to make it happen: a new player whose automatic name is like "YeerYeeg1234", Edit Profile, Done.

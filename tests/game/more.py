@@ -1811,3 +1811,7 @@ def t_small(g):
 
 
 TESTS["small"] = t_small
+
+
+import older
+TESTS.update(older.TESTS)

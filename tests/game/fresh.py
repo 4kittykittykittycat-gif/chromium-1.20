@@ -1,5 +1,6 @@
 """What is new in 1.20.5 and 1.20.6: wolves, wolf armor, armadillos, items with components."""
-import sys
+import gzip, os, signal, subprocess, sys, tempfile, time, zipfile
+from pathlib import Path
 
 import more
 from long import ask, slot
@@ -53,11 +54,13 @@ def t_fresh(g):
     g.pg.wait_for_timeout(2500)
     got = passed(g, "/execute if entity @e[type=item,nbt={Item:{id:'minecraft:armadillo_scute'}}]", 10) or passed(g, "/execute if data entity @s Inventory[{id:'minecraft:armadillo_scute'}]", 10)
     check("fresh: a brush gets a scute from an armadillo", got)
-    ask(g, "/kill @e[type=!player]", f"/summon armadillo {x + 0.5} {y} {z + 3.5} {{Tags:[arma]}}", wait=1200)
+    # in a glass box, so it stays in the picture
+    ask(g, "/kill @e[type=!player]", f"/fill {x - 1} {y} {z + 2} {x + 1} {y + 1} {z + 4} glass", f"/fill {x} {y} {z + 3} {x} {y + 1} {z + 3} air", f"/summon armadillo {x + 0.5} {y} {z + 3.5} {{Tags:[arma]}}", wait=1200)
     ask(g, "/damage @e[tag=arma,limit=1] 1 minecraft:mob_attack by @s", wait=1200)
-    rolled = passed(g, '/execute unless data entity @e[tag=arma,limit=1] {state:"idle"}', 20)
     g.shot("armadillo-rolled")
-    check("fresh: an armadillo rolls up when it's hit", rolled, says(g, "/data get entity @e[tag=arma,limit=1] state"))
+    state = says(g, "/data get entity @e[tag=arma,limit=1] state")
+    check("fresh: an armadillo rolls up when it's hit", any(w in state for w in ("rolling", "scared")), state)
+    ask(g, f"/fill {x - 1} {y} {z + 2} {x + 1} {y + 1} {z + 4} air")
     check("fresh: armadillos without errors", not more.bad_lines(since), more.bad_lines(since)[:3])
     ask(g, "/kill @e[type=!player]", "/clear")
 
@@ -73,4 +76,108 @@ def t_fresh(g):
     P.leave(g)
 
 
-TESTS = {"fresh": t_fresh} if P.bot.PROTOCOL >= 766 else {}
+def t_languages(g):
+    """The list of languages is there, and another one can be chosen."""
+    g.menu()
+    g.click("Options...")
+    g.screen("OptionsScreen", 30)
+    g.click("Language...")
+    s = g.screen("LanguageSelectScreen", 30) or g.state()
+    g.pg.wait_for_timeout(1500)
+    s = g.state()
+    known = ("Done", "Font Settings", "translations", "Language")
+    rows = [w for w in s["widgets"] if w["text"] and not any(k in w["text"] for k in known)]
+    g.shot("list")
+    P.check("languages: the list is filled", len(rows) > 4, [r["text"] for r in rows][:8])
+    other = next((r for r in rows if "English" not in r["text"] and r["y"] < s["h"] - 70), None) if "h" in s else next((r for r in rows if "English" not in r["text"]), None)
+    if other is None:
+        return P.check("languages: another one can be chosen", False, "none on the screen")
+    x, y = g.point(s, other["x"] + other["w"] / 2, other["y"] + other["h"] / 2)
+    g.aim(x, y)
+    g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up()
+    g.pg.wait_for_timeout(500)
+    g.click("Done")
+    g.pg.wait_for_timeout(12000)
+    texts = [w["text"] for w in g.state()["widgets"]]
+    g.shot("chosen")
+    P.check("languages: another one can be chosen", texts and "Done" not in texts, f"{other['text']}: {texts[:6]}")
+
+
+def t_older(g):
+    """A world made by Mojang's own 1.20.4 comes in as a .zip, is converted, and everything in it is still there."""
+    home = Path(tempfile.mkdtemp())
+    log = open(home / "log", "w")
+    env = {**os.environ, "GAME_VERSION": "1.20.4", "SERVER_PORT": "25599"}
+    p = subprocess.Popen(["bash", str(Path(__file__).with_name("server.sh")), str(home / "s")], stdout=log, stderr=log, env=env, start_new_session=True)
+    said = lambda: (home / "log").read_text(errors="replace")
+
+    def until(text, seconds):
+        end = time.time() + seconds
+        while time.time() < end and text not in said():
+            time.sleep(1)
+        return text in said()
+
+    ready = until("Done (", 400)
+    P.check("older: Mojang's 1.20.4 server made a world", ready, said()[-200:])
+    if not ready:
+        os.killpg(p.pid, signal.SIGKILL)
+        return
+    with open(home / "s" / "in", "w") as f:
+        for c in ("gamerule doMobSpawning false", "setworldspawn 0 150 0", "gamerule spawnRadius 0", "forceload add -16 -16 31 31"):
+            f.write(c + "\n")
+        f.flush()
+        time.sleep(20)
+        for c in ("fill -5 149 -5 5 149 5 stone", "setblock 0 150 2 chest{Items:[{Slot:0b,id:\"minecraft:diamond_sword\",Count:1b,tag:{Damage:7,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s}],display:{Name:'\"Old\"'}}},"
+                  "{Slot:1b,id:\"minecraft:potion\",Count:1b,tag:{Potion:\"minecraft:swiftness\"}},{Slot:2b,id:\"minecraft:bread\",Count:9b}]}",
+                  "setblock 2 150 2 oak_sign{front_text:{messages:['\"from\"','\"1.20.4\"','\"\"','\"\"']}}", "summon wolf 3 150 3 {NoAI:1b,Tags:[old],PersistenceRequired:1b}", "save-all flush"):
+            f.write(c + "\n")
+            f.flush()
+            time.sleep(2)
+        until("Saved the game", 120)
+        f.write("stop\n")
+        f.flush()
+        until("All dimensions are saved", 120)
+    time.sleep(8)
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    file = home / "Older.zip"
+    with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as z:
+        for q in sorted((home / "s" / "world").rglob("*")):
+            if q.is_file() and q.name != "session.lock":
+                if q.name == "level.dat":  # commands on, the test asks with them
+                    raw = gzip.decompress(q.read_bytes())
+                    assert raw.count(b"\x01\x00\x0dallowCommands\x00") == 1
+                    z.writestr("Older/level.dat", gzip.compress(raw.replace(b"\x01\x00\x0dallowCommands\x00", b"\x01\x00\x0dallowCommands\x01")))
+                    continue
+                z.write(q, "Older/" + str(q.relative_to(home / "s" / "world")))
+    since = more.log_now()
+    g.menu()
+    g.click("Singleplayer")
+    g.pg.wait_for_timeout(3000)
+    if g.state()["screen"] == "CreateWorldScreen":
+        g.click("Cancel")
+    g.screen("SelectWorldScreen", 60)
+    with g.pg.expect_file_chooser() as c:
+        g.click("Import World")
+    c.value.set_files(file)
+    g.screen("SelectWorldScreen", 300)
+    g.pg.wait_for_timeout(2500)
+    g.shot("imported")
+    rows = [w["text"] for w in g.state()["widgets"] if "world" in w["text"].lower() and "1.20.4" in w["text"]]
+    P.check("older: it is in the list with its version", bool(rows), [w["text"] for w in g.state()["widgets"]][:12])
+    row = next((w for w in g.state()["widgets"] if "1.20.4" in w["text"]), None)
+    s = P.open_world_row(g, row["text"] if row else "world")
+    g.shot("opened")
+    yes = lambda c: more.passed(g, "/execute if " + c, 40)
+    P.check("older: a sword keeps its enchantment, damage and name", yes("data block 0 150 2 Items[{id:'minecraft:diamond_sword'}].components.\"minecraft:enchantments\".levels.\"minecraft:sharpness\"")
+            and yes("data block 0 150 2 {Items:[{id:'minecraft:diamond_sword',components:{\"minecraft:damage\":7}}]}") and yes("data block 0 150 2 Items[0].components.\"minecraft:custom_name\""), more.says(g, "/data get block 0 150 2 Items"))
+    P.check("older: a potion and bread", yes("data block 0 150 2 {Items:[{id:'minecraft:potion',components:{\"minecraft:potion_contents\":{potion:'minecraft:swiftness'}}}]}") and yes("data block 0 150 2 {Items:[{id:'minecraft:bread',count:9}]}"))
+    P.check("older: the sign", "1.20.4" in more.says(g, "/data get block 2 150 2 front_text.messages"))
+    P.check("older: the wolf", yes("entity @e[type=wolf,tag=old]"))
+    P.check("older: nothing complains", not more.bad_lines(since), more.bad_lines(since)[:5])
+    P.leave(g)
+
+
+TESTS = {"languages": t_languages, **({"fresh": t_fresh, "older": t_older} if P.bot.PROTOCOL >= 766 else {})}
