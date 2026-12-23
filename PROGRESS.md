@@ -5,8 +5,8 @@
 | 1.20.4 | **finished** (Dec 23, 8:28 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.1 | **finished** (Dec 23, 8:51 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.1.md`). Speed is for maz_35 to test | Chat C |
 | 1.20.3 | final build is being tested (run 51315844788) | Chat C |
-| 1.20.6 | compiles, its server part works in normal Java, first full build is waiting for a machine: **not finished** | Chat D, branch `port-1.20.6` |
-| 1.20.5 | compiles, waits until 1.20.6 can save a world: **not finished** | Chat D, branch `port-1.20.6` |
+| 1.20.6 | menu, worlds, saving and Java servers work (run 51351206727, 72 of 72), the other tests are running: **not finished** | Chat D, branch `port-1.20.6` |
+| 1.20.5 | compiles, first full build comes after the next one of 1.20.6: **not finished** | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
 
 ## A new version on top of a finished one

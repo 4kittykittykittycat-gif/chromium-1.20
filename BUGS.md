@@ -579,18 +579,34 @@ Real cause: the game draws them with FreeType since 1.20.5, a native library.
 Fix, and commit: our own TrueTypeGlyphProvider on the font reader of B-046, with FreeType's sizes. Compared with FreeType in 4 fonts and 3 sizes: 6,290 of 6,309 letters are exactly as wide. Not for .otf fonts.
 Tested again in build:
 
-## B-602 | open | crash | 1.20.5 and later
+## B-602 | fixed | crash | 1.20.5 and later
 What happens: not seen, found by reading. Every entity would stop the game.
 How to make it happen: open a world.
 Found in build: none
 Real cause: our fixed table (B-005) gives out the numbers of synced values. This version also asks how many a class has, and that question went to the game's own list, which stays empty.
 Fix, and commit: EntityDataLayout.count answers it. The table is made again for 1.20.6 (207 values, 6 classes different).
-Tested again in build:
+Tested again in build: run 51351206727. Wolves, armadillos, pigs and players work, and all 380 numbers are the same as in the original.
 
-## B-603 | open | crash | 1.20.5 and later
+## B-603 | fixed | crash | 1.20.5 and later
 What happens: the game can't be built, "Method FileUpload.<init> was not found".
 How to make it happen: build 1.20.6.
 Found in build: run 51339842555, the first one. It was the only error.
 Real cause: Mojang's world upload for paid Realms has one more parameter in this version, and our empty stand-in didn't.
 Fix, and commit: added. My check for missing methods stopped looking too early and now finds this kind before a build.
+Tested again in build: run 51351206727, links without errors.
+
+## B-604 | open | performance | 1.20.5 and later
+What happens: every menu except the main menu is slow, 11 fps in the server list on the test machine (26 in the main menu).
+How to make it happen: open Multiplayer on a computer with a weak graphics card.
+Found in build: run 51351206727
+Real cause: since 1.20.5 the game blurs what is behind every menu, in every frame.
+Fix, and commit: the blur is off at first. Options, Accessibility Settings, Menu Background Blur turns it on.
+Tested again in build:
+
+## B-605 | open | visual | all versions
+What happens: "Click to keep playing" lies on top of the crash report.
+How to make it happen: a crash while playing with the mouse locked.
+Found in build: run 51351206727, seen on the picture. The test didn't notice.
+Real cause: the crash screen frees the mouse, and the page takes that for a lost lock.
+Fix, and commit: the crash screen hides it (index.html, a commit of its own starting with "shared:").
 Tested again in build:

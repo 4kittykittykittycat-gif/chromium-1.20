@@ -20,6 +20,11 @@
 -		GraphicsStatus.FANCY,
 +		GraphicsStatus.FAST,
  		v0x -> {}
+@@ -232,3 +232,3 @@
+ 		OptionInstance.UnitDouble.INSTANCE,
+-		0.5,
++		0.0,
+ 		v0x -> {}
 @@ -682,3 +682,3 @@
  	);
 -	public boolean onboardAccessibility = true;

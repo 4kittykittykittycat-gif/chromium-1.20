@@ -89,6 +89,9 @@ edit("net/minecraft/network/syncher/SynchedEntityData",
 again('f = R / "net/minecraft/client/Options.java"', "f.write_text(s)\n",
       ("			v2 ? 12 : 8,\\n			v0x -> Minecraft", "			12,\\n			v0x -> Minecraft"), ("			v2 ? 12 : 8,\\n			v0x -> {}", "			12,\\n			v0x -> {}"))
 
+# the blur behind every menu is new since 1.20.5. It is heavy for a weak laptop: off at first, under Accessibility it can be turned on
+edit("net/minecraft/client/Options", ("		OptionInstance.UnitDouble.INSTANCE,\n		0.5,\n		v0x -> {}\n	);\n	private final OptionInstance<Double> textBackgroundOpacity", "		OptionInstance.UnitDouble.INSTANCE,\n		0.0,\n		v0x -> {}\n	);\n	private final OptionInstance<Double> textBackgroundOpacity"))
+
 # --- our Realms: Secure Mode. Chat and commands arrive in other methods, and commands with a signature in one of their own.
 again('f = R / "net/minecraft/server/network/ServerGamePacketListenerImpl.java"', "f.write_text(s)\n",
       ('''        ("			if (v1.isPresent()) {\\n				this.server.submit(() -> {\\n					PlayerChatMessage v2;\\n", None),

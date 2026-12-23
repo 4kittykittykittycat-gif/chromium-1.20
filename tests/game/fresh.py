@@ -53,11 +53,13 @@ def t_fresh(g):
     g.pg.wait_for_timeout(2500)
     got = passed(g, "/execute if entity @e[type=item,nbt={Item:{id:'minecraft:armadillo_scute'}}]", 10) or passed(g, "/execute if data entity @s Inventory[{id:'minecraft:armadillo_scute'}]", 10)
     check("fresh: a brush gets a scute from an armadillo", got)
-    ask(g, "/kill @e[type=!player]", f"/summon armadillo {x + 0.5} {y} {z + 3.5} {{Tags:[arma]}}", wait=1200)
+    # in a glass box, so it stays in the picture
+    ask(g, "/kill @e[type=!player]", f"/fill {x - 1} {y} {z + 2} {x + 1} {y + 1} {z + 4} glass", f"/fill {x} {y} {z + 3} {x} {y + 1} {z + 3} air", f"/summon armadillo {x + 0.5} {y} {z + 3.5} {{Tags:[arma]}}", wait=1200)
     ask(g, "/damage @e[tag=arma,limit=1] 1 minecraft:mob_attack by @s", wait=1200)
-    rolled = passed(g, '/execute unless data entity @e[tag=arma,limit=1] {state:"idle"}', 20)
     g.shot("armadillo-rolled")
-    check("fresh: an armadillo rolls up when it's hit", rolled, says(g, "/data get entity @e[tag=arma,limit=1] state"))
+    state = says(g, "/data get entity @e[tag=arma,limit=1] state")
+    check("fresh: an armadillo rolls up when it's hit", any(w in state for w in ("rolling", "scared")), state)
+    ask(g, f"/fill {x - 1} {y} {z + 2} {x + 1} {y + 1} {z + 4} air")
     check("fresh: armadillos without errors", not more.bad_lines(since), more.bad_lines(since)[:3])
     ask(g, "/kill @e[type=!player]", "/clear")
 
