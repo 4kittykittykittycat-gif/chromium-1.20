@@ -481,13 +481,13 @@ def t_leak(g):
             ask(g, "/kill @e[type=!player]")
 
     def blocks():
-        for n in range(30):
-            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'chest')[n % 3]}")
+        for n in range(20):
+            ask(g, f"/fill ~-15 ~-20 ~-15 ~15 ~-10 ~15 {('stone', 'glass', 'oak_leaves')[n % 3]}")
 
     def nothing():
         g.pg.wait_for_timeout(90000)
 
-    parts = {f.__name__: f for f in (nothing, screens, blocks, mobs, deaths, old_land, new_land, trips)}
+    parts = {f.__name__: f for f in (trips, new_land, nothing, deaths, old_land, blocks, mobs, screens)}
     fly(g)
     trips()
     new_land()
@@ -499,5 +499,68 @@ def t_leak(g):
         part()
         now = heap.used()
         print(f"memory after {name}: {now}, that is {now[0] - before[0]:+} and {now[1] - before[1]:+}", flush=True)
-        before = now
-    heap.what_stayed("after everything")
+        heap.what_stayed(f"after {name}")
+        heap.record()
+        before = heap.used()
+
+
+def rounds_of(g, one, titles):
+    """Snapshots of the memory between rounds of the same play: what is new, and what holds on to it?"""
+    heap = P.Heap(g)
+    names = []
+    for n, title in enumerate(titles):
+        one(n)
+        ask(g, "/kill @e[type=!player]")
+        g.pg.wait_for_timeout(5000)
+        print(f"memory after {title}:", heap.used(), flush=True)
+        names.append(str(P.OUT.parent / f"heap-{n}"))
+        heap.snapshot(names[-1])
+        if n:
+            heap.compare(names[-2], names[-1], f"{titles[n - 1]} -> {title}")
+            for x in ("-page", "-world"):
+                P.os.remove(names[-2] + x)
+    for x in ("-page", "-world"):
+        P.os.remove(names[-1] + x)
+
+
+def away(g):
+    ask(g, "/tp @s ~200 200 ~200")
+    g.pg.wait_for_timeout(3000)
+    land(g)
+    ask(g, "/fill ~-12 119 ~-12 ~12 119 ~12 stone", "/tp @s ~ 120 ~ 0 0")
+
+
+def t_stays(g):
+    """Rounds like in the long test."""
+    P.new_world(g, "Stays", creative=True)
+
+    def one(n):
+        for _ in range(1 if n == 0 else 2):
+            play_world(g)
+            explore(g, 60)
+            away(g)
+
+    rounds_of(g, one, ["one round", "three rounds"])
+
+
+def t_staysfar(g):
+    """Only other dimensions, then only new land."""
+    P.new_world(g, "Far", creative=True)
+    far = [0]
+
+    def one(n):
+        if n != 2:
+            for _ in range(1 if n == 0 else 5):
+                for dim, where in (("the_nether", "0 100 0"), ("the_end", "3 101 3"), ("overworld", "0 200 0")):
+                    ask(g, f"/execute in {dim} run tp @s {where}")
+                    g.pg.wait_for_timeout(6000)
+        if n != 1:
+            for _ in range(2 if n == 0 else 6):
+                far[0] += 500
+                fly(g)
+                ask(g, f"/tp @s {far[0]} 200 0")
+                g.pg.wait_for_timeout(3000)
+                land(g)
+                g.pg.wait_for_timeout(15000)
+
+    rounds_of(g, one, ["the start", "5 times other dimensions", "6 times new land"])

@@ -74,7 +74,7 @@ jobs:
         env: { MESSAGE: "${{ github.event.head_commit.message || format('tests: {0}', inputs.tests) }}" }
         timeout-minutes: 220
         run: |
-          pip install -q playwright websockets pillow
+          pip install -q playwright websockets pillow numpy
           python3 tests/game/wisp.py > wisp.log 2>&1 &
           python3 tests/game/hub.py 8127 25570 > hub.log 2>&1 &
           export SERVER_DIR=$PWD/cache/dl/server

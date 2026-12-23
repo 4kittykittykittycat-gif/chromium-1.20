@@ -22,6 +22,16 @@
 +			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
 +			eoAll.forEach(this::saveChunkIfNeeded);
  		}
+@@ -463,3 +477,3 @@
+ 
+-		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 2000); v1.remove()) {
++		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 400); v1.remove()) {
+ 			long v3 = v1.nextLong();
+@@ -474,3 +488,3 @@
+ 
+-		int v5 = Math.max(0, this.unloadQueue.size() - 2000);
++		int v5 = Math.max(0, this.unloadQueue.size() - 200);
+ 
 @@ -747,2 +761,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {

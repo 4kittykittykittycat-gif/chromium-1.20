@@ -892,3 +892,8 @@ edit(CG + "storage/IOWorker",
 # for every chunk they enter (B-064). Now they wait at the edge until it is there, and the world goes on.
 edit("net/minecraft/world/entity/Entity",
      ("	public void move(MoverType v0, Vec3 v1) {\n", "	public void move(MoverType v0, Vec3 v1) {\n		if (this.level().isClientSide && this.isControlledByLocalInstance() && !eaglercraftonline.LandAhead.isThere(this, v1)) {\n			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0));\n			return;\n		}\n\n"))
+
+# --- without spare time the world keeps up to 2000 finished chunks per dimension only to unload them later. That is hundreds of MB.
+edit("net/minecraft/server/level/ChunkMap",
+     ("|| this.toDrop.size() > 2000)", "|| this.toDrop.size() > 400)"),
+     ("this.unloadQueue.size() - 2000)", "this.unloadQueue.size() - 200)"))
