@@ -223,4 +223,13 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
     ours(name, ("1.20.4", "1.20.6"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20.4"', '"made_in_1.20.6"'))
 
+# B-612: an open hopper stops the world, only in a FULL build. Says what was missing, then crashes as before
+edit("net/minecraft/world/level/block/entity/HopperBlockEntity", ("() -> suckInItems(v0, v3));", """() -> {
+				try {
+					return suckInItems(v0, v3);
+				} catch (NullPointerException e) {
+					throw HopperReport.tell(e, v0, v3);
+				}
+			});"""))
+
 finish()

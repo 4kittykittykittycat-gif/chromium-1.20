@@ -666,3 +666,19 @@ Found in build: run 51403896399, seen on the picture older-03-opened.
 Real cause: not known. The game draws into a picture of its own and copies it to the screen in one step, so it may be the screenshot.
 Fix, and commit: none yet. The new test "flicker" records what Chrome shows and counts black frames.
 Tested again in build:
+
+## B-612 | open | crash | 1.20.5 (1.20.6 FULL not tested yet)
+What happens: an open hopper (only air above it) stops the world: "Ticking block entity", NullPointerException in suckInItems. A hopper under a chest works.
+How to make it happen: /setblock ~ ~ ~3 hopper in a FULL build. In a SIMPLE build (1.20.6) it works.
+Found in build: run 51403896399 (test "every", blocks2)
+Real cause: not known yet. Not Mojang's: our same classes run it fine in plain Java. The method alone, linked with the same compiler (SIMPLE and FULL, with and without pauses in it), is right too.
+Fix, and commit: none yet; the next build says what was missing (HopperReport).
+Tested again in build:
+
+## B-613 | open | performance | 1.20.5
+What happens: on the way from the End to the Nether the world answers nothing for 196 seconds on the test machine.
+How to make it happen: test "ends", FULL.
+Found in build: run 51403896399. 1.20.6 (SIMPLE, run 51369462390) needed 14.6 s.
+Real cause: not known yet.
+Fix, and commit:
+Tested again in build:
