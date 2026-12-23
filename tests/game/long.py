@@ -289,7 +289,7 @@ def explore(g, seconds):
     """Flies over new land."""
     check = P.check
     fly(g)
-    ask(g, "/tp @s ~ 140 ~ 0 25")
+    ask(g, "/tp @s ~ 270 ~ 0 25")  # above every mountain
     a = world(g)
     frames = []
     end = time.time() + seconds

@@ -253,7 +253,7 @@ How to make it happen: play for a long time over new land and in other dimension
 Found in build: seen by reading after link 32's profile, measured in runs 51207103351 and 51215752564.
 Real cause: every background thread has its own copies of some caches (100 KB each, like the one for hidden block sides). The game starts thousands of short threads. TeaVM keeps those copies in a map that is tidied up through a reference queue, and that queue never gets anything in our page, so the copies stayed for ever.
 Also: places of texture settings were remembered for every draw (corrected earlier), and the world kept up to 2000 finished chunks per dimension only to unload them later.
-Fix, and commit: a thread's values are kept in the thread and go with it. Weak maps look for dead entries themselves before they grow. At most 200 to 400 chunks wait for unloading. `tests/java/LeakCheck.java`: 495 MB before, 20 MB after.
+Fix, and commit: a thread's values are kept in the thread and go with it. Weak maps look for dead entries themselves before they grow. At most 200 to 400 chunks wait for unloading, and at most 12 region files per kind and dimension stay open (they are in the memory as a whole). `tests/java/LeakCheck.java`: 495 MB before, 20 MB after.
 Tested again in build:
 
 ## B-033 | fixed | online

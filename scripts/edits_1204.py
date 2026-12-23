@@ -897,3 +897,8 @@ edit("net/minecraft/world/entity/Entity",
 edit("net/minecraft/server/level/ChunkMap",
      ("|| this.toDrop.size() > 2000)", "|| this.toDrop.size() > 400)"),
      ("this.unloadQueue.size() - 2000)", "this.unloadQueue.size() - 200)"))
+
+# --- an open region file is in the memory as a whole (up to 10 MB). Minecraft keeps 256 of them open per kind and dimension.
+edit("net/minecraft/world/level/chunk/storage/RegionFileStorage",
+     ("	private static final int MAX_CACHE_SIZE = 256;\n", "	private static final int MAX_CACHE_SIZE = 12;\n"),
+     (">= 256)", ">= 12)"))
