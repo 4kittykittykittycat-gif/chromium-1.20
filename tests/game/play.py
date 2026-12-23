@@ -542,7 +542,7 @@ def t_world(g):
     g.move(g.mx + 100, g.my + 60, steps=12)
     c = g.state()["world"]
     check("mouse turns the camera", abs(c["yaw"] - b["yaw"]) + abs(c["pitch"] - b["pitch"]) > 1, f"{b['yaw']:.0f}/{b['pitch']:.0f} -> {c['yaw']:.0f}/{c['pitch']:.0f}")
-    g.command("/fill ~-1 ~ ~1 ~1 ~2 ~4 air")  # it may have walked against a hill
+    g.command("/fill ~-1 ~ ~-1 ~1 ~2 ~4 air")  # it may have walked against a hill, or stand in tall grass
     g.command("/fill ~-1 ~-1 ~1 ~1 ~-1 ~4 dirt")
     g.command("/tp @s ~ ~ ~ 0 50")
     g.command("/give @s stone 64")
