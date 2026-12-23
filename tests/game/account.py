@@ -112,7 +112,13 @@ PAGE = """(() => { let real; const mine = /^https?:\\/\\/([a-z.]*live\\.com|[a-z
   Object.defineProperty(window, '__wispcraftFetch', { get: () => real ? f : undefined, set: v => { real = v; }, configurable: true }); })()"""
 
 
+STARTED = []
+
+
 def start():
+    if STARTED:  # another test on this machine did it
+        return
+    STARTED.append(1)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8130), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 
