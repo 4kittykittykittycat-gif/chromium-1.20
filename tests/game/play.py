@@ -136,7 +136,7 @@ class Game:
             self.pg.wait_for_timeout(30)
         raise Crashed(f"no answer from the game for {wait} s")
 
-    def until(self, what, test, wait=120):
+    def until(self, what, test, wait=120, picture=True):
         end = time.time() + wait
         s = None
         while time.time() < end:
@@ -144,7 +144,8 @@ class Game:
             if test(s):
                 return s
             self.pg.wait_for_timeout(150)
-        self.shot("stuck")
+        if picture:
+            self.shot("stuck")
         raise TimeoutError(f"waited {wait} s for {what}; screen is {s['screen']!r} {s['title']!r}")
 
     def screen(self, name, wait=120):
@@ -181,13 +182,22 @@ class Game:
 
     def command(self, text):
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
-            self.key("t")
             try:
-                self.screen("ChatScreen", 60)
+                for again in range(10):  # "Loading terrain" can come in between and close the chat
+                    self.key("t")
+                    try:
+                        self.until("ChatScreen", lambda s: s["screen"] == "ChatScreen", 6, picture=False)
+                        break
+                    except TimeoutError:
+                        if again == 9:
+                            raise
+                        if self.state()["screen"] == "ChatScreen":
+                            break
                 break
             except TimeoutError:
                 if last:
                     raise
+        self.pg.keyboard.press("Control+a")  # a second T may have been typed into it
         self.pg.keyboard.type(text, delay=15)
         self.key("Enter")
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
@@ -1548,8 +1558,9 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
-from long import t_long
+from long import t_leak, t_long
 TESTS["long"] = t_long
+TESTS["leak"] = t_leak
 import more
 TESTS.update(more.TESTS)
 
@@ -1591,7 +1602,7 @@ def main():
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or [t for t in TESTS if t != "long"]:
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
