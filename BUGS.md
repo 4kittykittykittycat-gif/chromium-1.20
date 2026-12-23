@@ -1,5 +1,13 @@
 # Bugs
 
+## B-202 | open | lost world
+What happens: not seen, found by reading after B-067. 1.20.2 can't open a world whose level.dat is damaged, although there is a copy.
+How to make it happen: damage level.dat, then play the world (test rest).
+Found in build: none
+Real cause: the same as B-067. Minecraft 1.20.2 reads this file exactly like 1.20.1, only 1.20.3 and later use the copy.
+Fix, and commit: 1.20.2 takes the fix of 1.20.1 (edits_1202.py).
+Tested again in build:
+
 ## B-201 | open | lost data
 What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
 How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.

@@ -71,6 +71,7 @@ base("1.20.4")
 like_1201("src = (ROOT", 'edit("net/minecraft/network/chat/Component"')  # JSON in commands
 like_1201("edit(MC,")  # crashes that are on the screen already
 like_1201('edit("net/minecraft/util/HttpUtil"')
+like_1201('edit("net/minecraft/world/level/storage/LevelStorageSource"')  # a damaged level.dat: use the copy (B-067, B-202)
 like_1201('edit("net/minecraft/Util", ("		return Util.IdentityStrategy')  # decompiler: generics
 
 # --- our own files of 1.20.4 (versions/1.20.4/overlay), where they touch something that is different here
