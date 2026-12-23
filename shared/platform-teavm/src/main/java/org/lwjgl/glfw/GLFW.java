@@ -136,14 +136,13 @@ public final class GLFW {
 	/** Keys and buttons as the game has been told so far. Asking the page instead gave the state after the whole frame. */
 	private static final java.util.BitSet held = new java.util.BitSet(512);
 	private static final java.util.BitSet heldButtons = new java.util.BitSet(8);
-	private static int escapes;
-	private static int escapeMods;
+	/** Escapes that wait: their place in the order of events, and the keys held with them. */
+	private static final java.util.ArrayDeque<int[]> escapes = new java.util.ArrayDeque<>();
 
 	static {
 		// Escape arrives apart from the other keys: Chrome often takes it for itself to free the mouse.
 		PlatformInput.setTrustedEscapeHandler(mods -> {
-			escapes++;
-			escapeMods = mods;
+			escapes.addLast(new int[] { PlatformInput.takeOrder(), mods });
 		});
 	}
 
@@ -164,22 +163,23 @@ public final class GLFW {
 	}
 
 	public static void glfwPollEvents() {
-		while (escapes > 0) {
-			escapes--;
-			if (keyCallback != null) {
-				keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 1, escapeMods);
-				keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 0, escapeMods);
-			}
-		}
-		// In the order they happened. All keys first would let go of Shift before a click that was made with it.
+		// In the order they happened. All keys first would let go of Shift before a click that was made with it,
+		// and Escape first would close a sign before the text that was typed on it.
 		boolean keys = true;
 		while (true) {
 			int key = keys ? PlatformInput.nextKeyOrder() : -1;
 			int mouse = PlatformInput.nextMouseOrder();
-			if (key < 0 && mouse < 0) {
+			int escape = escapes.isEmpty() ? -1 : escapes.peekFirst()[0];
+			if (key < 0 && mouse < 0 && escape < 0) {
 				break;
 			}
-			if (mouse < 0 || key >= 0 && key < mouse) {
+			if (escape >= 0 && (key < 0 || escape < key) && (mouse < 0 || escape < mouse)) {
+				int mods = escapes.pollFirst()[1];
+				if (keyCallback != null) {
+					keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 1, mods);
+					keyCallback.invoke(EAGLER_WINDOW_HANDLE, 256, 0, 0, mods);
+				}
+			} else if (mouse < 0 || key >= 0 && key < mouse) {
 				keys = PlatformInput.keyboardNext();
 				if (keys) {
 					keyEvent();

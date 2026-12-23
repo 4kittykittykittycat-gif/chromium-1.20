@@ -566,3 +566,11 @@ Found in build: run 51245419268 (1.20.3)
 Real cause: being looked for
 Fix, and commit:
 Tested again in build:
+
+## B-072 | open | keyboard
+What happens: on a slow computer, text typed on a sign right before Escape is lost, and the letters act as keys in the game.
+How to make it happen: type and press Escape within one slow frame (test jumps, long test: "hanging sign", "chiseled bookshelf").
+Found in build: run 51266814866 (1.20.4)
+Real cause: Escape was handled at the start of a frame, before the keys and clicks that came earlier.
+Fix, and commit: Escape has its place in the order of events, like every key and click (GLFW).
+Tested again in build:

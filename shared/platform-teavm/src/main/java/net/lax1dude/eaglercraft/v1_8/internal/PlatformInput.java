@@ -1574,6 +1574,11 @@ public class PlatformInput {
 		}
 	}
 
+	/** A place in the order of events for something that happens now and has no event of its own. */
+	public static int takeOrder() {
+		return ++eventOrder;
+	}
+
 	/** The place of the next key in the order of events, -1 when there is none. */
 	public static int nextKeyOrder() {
 		synchronized(keyEvents) {
