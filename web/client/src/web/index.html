@@ -74,6 +74,9 @@ window.__log = [];
 			document.getElementById("stop_text").value = report;
 			document.getElementById("stop_build").textContent = window.__build;
 			document.getElementById("stop").style.display = "flex";
+			var hints = document.createElement("style"); // "Click to keep playing" would lie on the report
+			hints.textContent = "#chromium_relock_hint, #chromium_virtual_cursor { display: none !important; }";
+			document.head.appendChild(hints);
 			document.getElementById("stop_copy").onclick = function () {
 				var b = this, box = document.getElementById("stop_text");
 				box.select();
