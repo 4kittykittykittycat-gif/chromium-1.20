@@ -41,7 +41,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), str(detail)))
     print("PASS" if ok else "FAIL", name, str(detail)[:300], f"[{time.time() - BEGAN:.0f} s]", flush=True)
+    if not ok:
+        trace(name)
     return ok
+
+
+# What the mouse and the keyboard did last, for a check that fails. Movement while the mouse is locked is added up.
+INPUTS = """(() => { const l = window.__inputs = []; const t = () => Math.round(performance.now());
+    const put = (...a) => { l.push([t(), ...a]); if (l.length > 250) l.splice(0, 50); };
+    addEventListener('mousemove', e => { const k = document.pointerLockElement ? 'locked' : 'free', m = l[l.length - 1];
+        if (m && m[1] === k) { m[0] = t(); m[2] += e.movementX; m[3] += e.movementY; m[4] = e.clientX; m[5] = e.clientY; m[6]++; } else put(k, e.movementX, e.movementY, e.clientX, e.clientY, 1); }, true);
+    for (const n of ['keydown', 'keyup']) addEventListener(n, e => put(n, e.key.length > 1 ? e.key : '.', e.repeat ? 1 : 0), true);
+    for (const n of ['mousedown', 'mouseup', 'wheel']) addEventListener(n, e => put(n, e.button), true);
+    for (const n of ['pointerlockchange', 'pointerlockerror']) document.addEventListener(n, () => put(n, document.pointerLockElement ? 1 : 0), true);
+    addEventListener('blur', () => put('blur'), true); addEventListener('focus', () => put('focus'), true); })()"""
+
+
+def trace(why):
+    g = globals().get("NOW")
+    if g is None or threading.current_thread() is not threading.main_thread():
+        return
+    try:
+        s = g.pg.evaluate("({ now: Math.round(performance.now()), inputs: window.__inputs || [], state: window.__eoState || null })")
+        with open(OUT / "trace.txt", "a") as f:
+            f.write(f"==== {why} [{time.time() - BEGAN:.0f} s] now {s['now']}\n{str(s['state'])[:3000]}\n")
+            for i in s["inputs"]:
+                f.write(" ".join(map(str, i)) + "\n")
+        g.shot("check-failed")
+    except Exception as e:
+        print("no trace:", str(e)[:100])
 
 
 class Crashed(Exception):
@@ -1607,11 +1635,12 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
-from long import t_leak, t_long, t_stays, t_staysfar
+from long import t_leak, t_long, t_stays, t_staysfar, t_staysserver
 TESTS["long"] = t_long
 TESTS["leak"] = t_leak
 TESTS["stays"] = t_stays
 TESTS["staysfar"] = t_staysfar
+TESTS["staysserver"] = t_staysserver
 import more
 TESTS.update(more.TESTS)
 
@@ -1653,7 +1682,8 @@ def main():
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar")]:
+        seen = {}
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar", "staysserver", "turns")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
@@ -1669,7 +1699,9 @@ def main():
             ctx.route(lambda u: not u.startswith(("http://127.0.0.1:", "ws://127.0.0.1:", "data:", "blob:", "file:")), refuse)
             ctx.expose_function("__outside", lambda host: outside.add("ws " + host))
             ctx.add_init_script(SOCKETS)
-            g = Game(ctx, name)
+            ctx.add_init_script(INPUTS)
+            seen[name] = seen.get(name, 0) + 1
+            g = Game(ctx, name + (str(seen[name]) if seen[name] > 1 else ""))
             globals()["NOW"] = g
             BEAT[:] = time.time(), "start of " + name
             try:
