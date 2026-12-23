@@ -2,8 +2,8 @@
 
 | Version | State | Who |
 |---|---|---|
-| 1.20.4 | **the game's code is final.** Long test passed twice in a row (run 51309243129, 232 of 232), every other test passed except the last 20 structures, which are being repeated because the test itself stopped. Chats D and E can start | Chat C |
-| 1.20.1 | long test passed twice in a row on the final code (run 51312229148, 232 of 232), the other tests are running | Chat C |
+| 1.20.4 | **finished** (Dec 23, 8:28 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.1 | **finished** (Dec 23, 8:51 AM): long test twice in a row without a failure, every line of Common-Bugs passed (`tests/RESULTS-1.20.1.md`). Speed is for maz_35 to test | Chat C |
 | 1.20.3 | final build is being tested (run 51315844788) | Chat C |
 | 1.20.6, 1.20.5 | compile, wait for 1.20.4 | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
@@ -72,7 +72,7 @@ Browser tests run inside the Actions runner; only logs and screenshots are kept.
 - [x] 4. Mouse lock and input tests, M1 to M13 (run 51180704995)
 - [x] 5. Servers through our Wisp (run 51180704995, own test servers)
 - [x] 6. Realms, logins, tag (run 51180704995, own test hub and test account server)
-- [ ] 7. Bug list, long test twice
+- [x] 7. Bug list, long test twice (run 51309243129)
 
 ## Builds
 

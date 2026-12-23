@@ -565,13 +565,13 @@ Real cause: only the world was told about the hidden tab.
 Fix, and commit: the page pauses with it.
 Tested again in build: run 51266814866 (27 ticks in 100 seconds, was 2032)
 
-## B-069 | open | memory
+## B-069 | fixed | memory
 What happens: 1.20.1 needs 108 MB more after every visit to a server or a world, until the browser stops it.
 How to make it happen: join and leave a server a few times (test again, test staysserver).
 Found in build: run 51243400320, measured in run 51275869111 (552 MB after the first visit, 1294 MB after the eighth)
 Real cause: Minecraft 1.20.1 makes the drawing buffers of its chunk builder anew for every world and never gives them back. Java has the same mistake. Later versions give them back.
 Fix, and commit: the chunk builder is kept and used again.
-Tested again in build:
+Tested again in build: run 51312229148 (test again: 557 MB after the second visit and after the tenth)
 
 ## B-070 | fixed | crash
 What happens: with full storage the game stops when a command is typed (1.20.3 and 1.20.4).
