@@ -611,13 +611,13 @@ Real cause: the crash screen frees the mouse, and the page takes that for a lost
 Fix, and commit: the crash screen hides it (index.html, a commit of its own starting with "shared:").
 Tested again in build: run 51356991883, the picture of the crash screen is clean.
 
-## B-606 | open | visual | all versions
+## B-606 | fixed | visual | all versions
 What happens: the Language screen is empty, no other language can be chosen.
 How to make it happen: Options, Language.
 Found in build: run 51356991883, seen on the picture. The test only looked whether the screen opens.
 Real cause: the list of languages is in Mojang's pack.mcmeta, and make_assets.py left that file out.
 Fix, and commit: it is packed, in the place where the game looks for it. New test "languages".
-Tested again in build:
+Tested again in build: run 51369462390, the list is full and Pirate Speak could be chosen.
 
 ## B-607 | open | visual | 1.20.5 and later, the others look the same in the code
 What happens: "Minecraft 1.20.6 U1 by maz_35" and the copyright line are drawn over each other in a very small window.
@@ -635,10 +635,18 @@ Real cause: Mojang's converter compares types with Guava's TypeToken, which read
 Fix, and commit: our own TypeToken with a fixed table (versions/1.20.4/overlay/com/google). In normal Java a 1.20.4 world with 2,025 chunks is converted exactly as with the original. New test "older" with a world from Mojang's own 1.20.4 server.
 Tested again in build:
 
-## B-609 | open | visual | 1.20.5 and later
+## B-609 | fixed | visual | 1.20.5 and later
 What happens: gray text on bright sky in menus over a world, hard to read.
 How to make it happen: pause menu, Realms, on a bright day.
 Found in build: run 51356991883, seen on the pictures.
 Real cause: these versions count on the blur (B-604) and hardly darken the world.
 Fix, and commit: without the blur the dark background of 1.20.4 is used.
+Tested again in build: run 51369462390, seen on the pictures of the Realms screens.
+
+## B-610 | open | small | 1.20.5 and later
+What happens: an imported resource pack isn't in the list, until the screen is closed and opened again.
+How to make it happen: Options, Resource Packs, Import Pack.
+Found in build: run 51369462390
+Real cause: a screen that is shown again is only arranged again in these versions, not built again.
+Fix, and commit: the import tells the list to look for new packs. The other screens of ours that go back to a Minecraft screen were checked.
 Tested again in build:

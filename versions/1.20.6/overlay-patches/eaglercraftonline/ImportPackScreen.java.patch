@@ -1,6 +1,12 @@
 --- a/eaglercraftonline/ImportPackScreen.java
 +++ b/eaglercraftonline/ImportPackScreen.java
-@@ -69,3 +69,3 @@
+@@ -63,2 +63,5 @@
+ 		this.minecraft.setScreen(this.packs);
++		if (this.packs instanceof net.minecraft.client.gui.screens.packs.PackSelectionScreen list) {
++			list.reload();
++		}
+ 	}
+@@ -69,3 +72,3 @@
  		g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
 -		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.20.4.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
 +		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.20.6.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);

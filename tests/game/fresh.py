@@ -1,5 +1,5 @@
 """What is new in 1.20.5 and 1.20.6: wolves, wolf armor, armadillos, items with components."""
-import os, signal, subprocess, sys, tempfile, time, zipfile
+import gzip, os, signal, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 import more
@@ -146,6 +146,11 @@ def t_older(g):
     with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as z:
         for q in sorted((home / "s" / "world").rglob("*")):
             if q.is_file() and q.name != "session.lock":
+                if q.name == "level.dat":  # commands on, the test asks with them
+                    raw = gzip.decompress(q.read_bytes())
+                    assert raw.count(b"\x01\x00\x0dallowCommands\x00") == 1
+                    z.writestr("Older/level.dat", gzip.compress(raw.replace(b"\x01\x00\x0dallowCommands\x00", b"\x01\x00\x0dallowCommands\x01")))
+                    continue
                 z.write(q, "Older/" + str(q.relative_to(home / "s" / "world")))
     since = more.log_now()
     g.menu()

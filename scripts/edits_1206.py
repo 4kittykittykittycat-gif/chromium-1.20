@@ -215,6 +215,9 @@ ours("eaglercraftonline/RealmGuard",
 for name in ("EaglerProfileScreen", "EaglerImportExportScreen", "EaglerCapeScreen"):
     ours("net/lax1dude/eaglercraft/v1_8/profile/" + name, ("this.renderDirtBackground(graphics);", "super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("pose.mulPoseMatrix(", "pose.mulPose("))
+# coming back to a screen no longer builds it again, so new packs have to be looked for
+edit(SCREENS + "packs/PackSelectionScreen", ("	private void reload() {\n", "	public void reload() {\n"))
+ours("eaglercraftonline/ImportPackScreen", ("		this.minecraft.setScreen(this.packs);\n", "		this.minecraft.setScreen(this.packs);\n		if (this.packs instanceof net.minecraft.client.gui.screens.packs.PackSelectionScreen list) {\n			list.reload();\n		}\n"))
 ours("com/mojang/realmsclient/client/FileUpload", ("User user, String version, UploadStatus status", "User user, String version, String worldVersion, UploadStatus status"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.20.4", "1.20.6"))

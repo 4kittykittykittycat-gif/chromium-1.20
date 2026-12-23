@@ -14,3 +14,8 @@
 -			Button.builder(OPEN_PACK_FOLDER_TITLE, v0x -> Util.getPlatform().openUri(this.packDir.toUri())).tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP)).build()
 +			Button.builder(Component.literal("Import Pack"), v0x -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir))).build()
  		);
+@@ -176,3 +175,3 @@
+ 
+-	private void reload() {
++	public void reload() {
+ 		this.model.findNewPacks();
