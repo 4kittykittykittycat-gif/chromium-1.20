@@ -78,6 +78,9 @@ skip('f = R / "net/minecraft/network/syncher/SynchedEntityData.java"',
      'f = R / "net/minecraft/client/Options.java"',
      'for name in ("net/minecraft/server/MinecraftServer", "net/minecraft/server/level/ServerLevel")')  # the game rule spawnChunkRadius does this now, and is 2
 
+other("net/minecraft/client/gui/Gui", "			if (!this.minecraft.options.keyPlayerList.isDown()\n",  # the tag's tab list for one player, in a method of its own now
+      lambda o, n: ("		if (!this.minecraft.options.keyPlayerList.isDown()\n			|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v3 == null) {\n",
+                    "		if (!this.minecraft.options.keyPlayerList.isDown()) {\n"))
 base("1.20.4")
 
 # --- entity values: the same fixed table, but now the game also asks how many there are
