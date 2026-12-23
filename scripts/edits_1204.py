@@ -525,8 +525,9 @@ edit("net/minecraft/world/level/chunk/storage/IOWorker",
      ("		if (this.shutdownRequested.compareAndSet(false, true)) {\n", "		if (this.shutdownRequested.compareAndSet(false, true)) {\n			OPEN.remove(this);\n"),
      ("				LOGGER.warn(\"Failed to synchronize chunks\", (Throwable)var2x);\n", "				LOGGER.warn(\"Failed to synchronize chunks\", (Throwable)var2x);\n				" + HOSTED + "WorldHost.notSaved(var2x);\n"),
      ("				LOGGER.error(\"Failed to close storage\", (Throwable)var2);\n", "				LOGGER.error(\"Failed to close storage\", (Throwable)var2);\n				" + HOSTED + "WorldHost.notSaved(var2);\n"))
+# an open region file is in the memory as a whole, up to 10 MB
 edit("net/minecraft/world/level/chunk/storage/RegionFileStorage",
-     ("this.regionCache.size() >= 256", "this.regionCache.size() >= 24"))
+     ("this.regionCache.size() >= 256", "this.regionCache.size() >= 12"))
 edit("net/minecraft/server/MinecraftServer",
      ("			var4 = this.saveAllChunks(v0, v1, v2);\n", "			var4 = this.saveAllChunks(v0, v1, v2);\n			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();\n"),
      ("	private int ticksUntilAutosave = 6000;", "	private int ticksUntilAutosave = 900;"),
@@ -897,8 +898,3 @@ edit("net/minecraft/world/entity/Entity",
 edit("net/minecraft/server/level/ChunkMap",
      ("|| this.toDrop.size() > 2000)", "|| this.toDrop.size() > 400)"),
      ("this.unloadQueue.size() - 2000)", "this.unloadQueue.size() - 200)"))
-
-# --- an open region file is in the memory as a whole (up to 10 MB). Minecraft keeps 256 of them open per kind and dimension.
-edit("net/minecraft/world/level/chunk/storage/RegionFileStorage",
-     ("	private static final int MAX_CACHE_SIZE = 256;\n", "	private static final int MAX_CACHE_SIZE = 12;\n"),
-     (">= 256)", ">= 12)"))
