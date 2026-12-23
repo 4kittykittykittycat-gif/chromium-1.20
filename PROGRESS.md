@@ -38,7 +38,8 @@ Steps 1 to 3 are done for both. 1.20.4's code is final since Dec 23, so the full
 
 Runs of 1.20.2:
 
-- run 1 (SIMPLE): menu world save | mouse server
+- run 1 (51340976520, SIMPLE): menu world save | mouse server. Linked at the first try, **81 of 81 passed**.
+- run 2 (FULL): long twice, staysserver (B-203), structures | every other test
 
 # Progress on 1.20.4
 
