@@ -11,6 +11,7 @@
 package net.lax1dude.eaglercraft.v1_8.internal.teavm;
 
 import java.io.IOException;
+import net.lax1dude.eaglercraft.v1_8.internal.vfs2.EaglerFileSystemException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -301,7 +302,11 @@ class EaglerVirtualFile implements VirtualFile {
 		if (vfs.fs.eaglerExists(k)) {
 			return false;
 		}
-		vfs.writeAll(k, new byte[0], 0);
+		try {
+			vfs.writeAll(k, new byte[0], 0);
+		} catch (EaglerFileSystemException e) {
+			throw new IOException(e.getMessage(), e);
+		}
 		return true;
 	}
 
@@ -311,12 +316,24 @@ class EaglerVirtualFile implements VirtualFile {
 		if (vfs.fs.eaglerExists(k)) {
 			return false; // exists as a file
 		}
-		vfs.writeAll(k + "/" + EaglerVirtualFilesystem.DIR_MARKER, new byte[0], 0);
+		try {
+			vfs.writeAll(k + "/" + EaglerVirtualFilesystem.DIR_MARKER, new byte[0], 0);
+		} catch (EaglerFileSystemException e) {
+			return false;
+		}
 		return true;
 	}
 
 	@Override
 	public boolean delete() {
+		try {
+			return deleteNow();
+		} catch (EaglerFileSystemException e) {
+			return false;
+		}
+	}
+
+	private boolean deleteNow() {
 		if (isFile()) {
 			return vfs.fs.eaglerDelete(storeKey);
 		}
@@ -333,6 +350,14 @@ class EaglerVirtualFile implements VirtualFile {
 
 	@Override
 	public boolean adopt(final VirtualFile file, final String fileName) {
+		try {
+			return adoptNow(file, fileName);
+		} catch (EaglerFileSystemException e) {
+			return false;
+		}
+	}
+
+	private boolean adoptNow(final VirtualFile file, final String fileName) {
 		// rename `file` to be this directory's child named fileName
 		if (!(file instanceof EaglerVirtualFile)) {
 			return false;
@@ -491,7 +516,12 @@ class EaglerVirtualFileAccessor implements VirtualFileAccessor {
 	@Override
 	public void flush() throws IOException {
 		if (dirty && !closed) {
-			vfs.writeAll(storeKey, data, size);
+			try {
+				vfs.writeAll(storeKey, data, size);
+			} catch (EaglerFileSystemException e) {
+				// Storage full, for example. The game knows what to do with an IOException, anything else stops it.
+				throw new IOException(e.getMessage(), e);
+			}
 			dirty = false;
 		}
 	}
@@ -499,8 +529,11 @@ class EaglerVirtualFileAccessor implements VirtualFileAccessor {
 	@Override
 	public void close() throws IOException {
 		if (!closed) {
-			flush();
-			closed = true;
+			try {
+				flush();
+			} finally {
+				closed = true;
+			}
 		}
 	}
 }

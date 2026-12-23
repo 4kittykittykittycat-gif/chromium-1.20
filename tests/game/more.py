@@ -1509,6 +1509,124 @@ def t_uses(g):
 TESTS["uses"] = t_uses
 
 
+def t_jumps(g):
+    """Closing a screen must not turn the camera, whatever the mouse did in it. And quick building must stay built."""
+    import random
+    g.menu()
+    P.new_world(g, "Jumps")
+    x, y, z = flat(g)
+    rnd = random.Random(5)
+    bad = []
+    for n in range(60):
+        if n % 10 == 0:
+            ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        a = g.state()["world"]
+        g.key(("e", "t", "Escape")[n % 3], rnd.choice((20, 60, 150)))
+        g.until("a screen", lambda s: s["screen"] != "", 20)
+        for _ in range(rnd.randrange(4)):
+            g.move(rnd.randrange(5, P.W - 5), rnd.randrange(5, P.H - 5), steps=rnd.choice((1, 3, 8)))
+            g.pg.wait_for_timeout(rnd.choice((0, 30, 200)))
+        g.key("Escape", rnd.choice((20, 60)))
+        g.until("no screen", lambda s: s["screen"] == "", 20)
+        g.pg.wait_for_timeout(rnd.choice((300, 1300)))
+        b = g.state()["world"]
+        turned = round(b["yaw"] - a["yaw"], 1), round(b["pitch"] - a["pitch"], 1)
+        if abs(turned[0]) + abs(turned[1]) > 1:
+            bad.append((n, ("inventory", "chat", "pause")[n % 3], turned))
+    P.check("jumps: the camera stands still when a screen closes", not bad, bad)
+    bad = []
+    ask(g, "/gamemode creative", "/item replace entity @s weapon.mainhand with stone 64", f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 4} dirt")
+    for n in range(40):
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 1} {z + 4} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        if n % 4 == 0:
+            g.command(f"/fill {x - 16} {y + 20} {z - 16} {x + 16} {y + 40} {z + 16} {('glass', 'air')[n // 4 % 2]}")  # keeps the world busy
+        before = g.state()["world"]["hit"]
+        P.use(g)
+        first = g.state()["world"]["hit"]
+        P.use(g, "left")
+        P.use(g)
+        now = g.state()["world"]
+        g.pg.wait_for_timeout(4000)
+        later = g.state()["world"]
+        if not later["hit"].startswith("stone") or not passed(g, f"/execute if block {x} {y} {z + 1} stone", 12):
+            bad.append((n, before, first, now["hit"], later["hit"], round(now["yaw"]), round(now["pitch"]), round(later["yaw"]), round(later["pitch"])))
+    P.check("jumps: a block placed, broken and placed again stays", not bad, bad)
+    P.leave(g)
+
+
+TESTS["jumps"] = t_jumps
+
+
+def t_turns(g):
+    """After every step the camera has to look where it was told to, also right after another dimension, when the world is busy."""
+    g.menu()
+    P.new_world(g, "Turns")
+    x, y, z = flat(g)
+    n = [0]
+
+    def step(what, yaw, pitch):
+        w = g.state()["world"]
+        off = abs((w["yaw"] - yaw + 180) % 360 - 180) + abs(w["pitch"] - pitch)
+        if off > 1:
+            P.check(f"turns: {what}", False, f"round {n[0]}: {w['yaw']:.1f} {w['pitch']:.1f} instead of {yaw} {pitch}, at {w['x']:.1f} {w['y']:.1f} {w['z']:.1f}")
+        return off <= 1
+
+    for n[0] in range(1, 26):
+        for dim, where in ((("the_nether", "0 100 0"), ("the_end", "3 101 3")) if n[0] % 3 == 1 else ()):
+            g.command(f"/execute in {dim} run tp @s {where}")
+            g.until(dim, lambda s: "world" in s and s["world"]["dim"] == dim and s["screen"] == "", 180)
+            g.pg.wait_for_timeout(3000)
+        g.command(f"/execute in overworld run tp @s {x + 0.5} {y} {z + 0.5} 0 30")
+        g.until("overworld", lambda s: "world" in s and s["world"]["dim"] == "overworld" and s["screen"] == "", 180)
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/setblock {x} {y + 3} {z + 2} stone", f"/setblock {x} {y + 2} {z + 2} cherry_hanging_sign[rotation=8]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 -20", "/item replace entity @s weapon.mainhand with air")
+        step("before the sign", 0, -20)
+        P.use(g)
+        try:
+            g.until("sign editor", lambda s: "HangingSign" in s["screen"], 20)
+            g.pg.keyboard.type("Hello", delay=30)
+            g.shot("sign")
+            g.key("Escape")
+            g.screen("", 20)
+        except TimeoutError as e:
+            P.check("turns: the sign opens", False, f"round {n[0]}: {e}")
+        step("after the sign", 0, -20)
+        said = says(g, f"/data get block {x} {y + 2} {z + 2}")
+        g.pg.wait_for_timeout(1500)
+        if "Hello" not in said:
+            said = says(g, f"/data get block {x} {y + 2} {z + 2}")
+        if "Hello" not in said:
+            P.check("turns: the text is on the sign", False, f"round {n[0]}: {said[:260]}")
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/setblock {x} {y + 1} {z + 2} chiseled_bookshelf[facing=north]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0", "/item replace entity @s weapon.mainhand with book", "/gamemode survival")
+        step("before the shelf", 0, 0)
+        P.use(g)
+        g.pg.wait_for_timeout(1500)
+        if "_occupied=true" not in g.state()["world"]["state"] and not passed(g, f"/execute unless block {x} {y + 1} {z + 2} chiseled_bookshelf[slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false]", 15):
+            P.check("turns: the book is in the shelf", False, f"round {n[0]}: {g.state()['world']['state']} {says(g, '/data get entity @s Rotation')[:200]}")
+        step("after the shelf", 0, 0)
+        ask(g, "/gamemode creative", f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50", "/item replace entity @s weapon.mainhand with stone 64")
+        g.move(P.W // 2 + 100, P.H // 2 + 60, steps=12)
+        g.command(f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        g.pg.wait_for_timeout(1500)
+        step("before the inventory", 0, 50)
+        P.use(g); P.use(g, "left"); P.use(g)
+        g.key("e")
+        g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+        g.pg.wait_for_timeout(800)
+        g.key("Escape")
+        g.screen("", 20)
+        step("after the inventory", 0, 50)
+        g.move(P.W // 2, P.H // 2, steps=4)
+        g.pg.wait_for_timeout(500)
+        w = g.state()["world"]
+        if abs(w["yaw"]) > 17 or not 38 < w["pitch"] < 52:
+            P.check("turns: a small movement of the mouse", False, f"round {n[0]}: {w['yaw']:.1f} {w['pitch']:.1f}")
+    P.check("turns: all rounds", True, f"{n[0]}")
+    P.leave(g)
+
+
+TESTS["turns"] = t_turns
+
+
 def t_ends(g):
     """How long the world stands still when somebody comes to the End and the Nether, and what it does then."""
     g.menu()

@@ -210,4 +210,9 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
 edit("net/minecraft/world/level/storage/LevelStorageSource",
      ("			} catch (IOException var17) {\n				throw new UncheckedIOException(var17);\n", "			} catch (IOException var17) {\n				LOGGER.error(\"Exception reading {}\", v4, var17);\n				return null; // the copy is next\n"))
 
+# --- the drawing buffers of the chunk builder are never given back in 1.20.1 (100 MB for every world or server that is left).
+# So the builder stays, as it does when the dimension changes.
+edit("net/minecraft/client/renderer/LevelRenderer",
+     ("				this.chunkRenderDispatcher.dispose();\n			}\n\n			this.chunkRenderDispatcher = null;\n", "				this.chunkRenderDispatcher.blockUntilClear();\n				this.chunkRenderDispatcher.setLevel(null);\n			}\n\n"))
+
 finish()
