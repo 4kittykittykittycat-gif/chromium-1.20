@@ -5,12 +5,12 @@
 -public class EaglerProfileScreen extends Screen {
 +public class EaglerProfileScreen extends Screen implements eaglercraftonline.OwnScreen {
  
-@@ -321,3 +321,3 @@
+@@ -350,3 +350,3 @@
  	@Override
 -	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
 +	public void renderBackground(GuiGraphics graphics) {
  		// upstream edit profile screen uses the classic tiled dirt background
-@@ -345,7 +345,7 @@
+@@ -374,7 +374,7 @@
  	@Override
 -	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 +	public boolean mouseScrolled(double x, double y, double scrollY) {

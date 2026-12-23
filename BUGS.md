@@ -613,3 +613,11 @@ Found in build: run 51266814866 (1.20.4)
 Real cause: Escape was handled at the start of a frame, before the keys and clicks that came earlier.
 Fix, and commit: Escape has its place in the order of events, like every key and click (GLFW).
 Tested again in build: run 51293883139 (test jumps: 2.5 seconds without a frame, then text, Escape and a key)
+
+## B-073 | open | account | all versions
+What happens: after signing in with Microsoft, Edit Profile shows a default skin instead of the account's, until the page is loaded again.
+How to make it happen: Edit Profile, Sign in with Microsoft, Login with Java, back to Edit Profile. Done and opening it again doesn't help (test accountskin).
+Found in build: U1 of 1.20.1, 1.20.3 and 1.20.4, by maz_35's main chat
+Real cause: EaglerProfileScreen read the worn skin only when it was made. After signing in the same screen comes back with the old choice, and Done, Capes and Import/Export wrote that choice over the account's skin. The name in the box had the same problem on the way back to the own profile, and an account that is used a second time didn't bring its skin again.
+Fix, and commit: the screen reads skin and name again whenever it opens or the account changes, also when the skin arrives later. It never writes a skin while the account's is worn, and Add Skin and Clear List are hidden then. The player's own skin is remembered and comes back with "Use my Eaglercraft Online profile" (EaglerProfileScreen, EaglercraftOnlineAccounts).
+Tested again in build:

@@ -161,6 +161,8 @@ public final class EaglercraftOnlineAccounts {
 		String sk = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctSkin", "");
 		if (sk == null || sk.isEmpty()) {
 			lockedSkin = false;
+			lastSkin = ""; // signing in again puts it on again
+			if (!"java".equals(active()[0])) wearOwnSkin(); // a Java account's skin is still on its way
 			return;
 		}
 		lockedSkin = true;
@@ -171,6 +173,50 @@ public final class EaglercraftOnlineAccounts {
 	}
 
 	private static final String SKIN_NAME = "Account skin";
+
+	/** Another profile was imported: the account's skin goes on top of it again. */
+	public static void profileReplaced() {
+		lastSkin = "";
+		skinWait = 400;
+	}
+
+	/** Remembers the skin picked in Edit Profile while an account's skin is worn, like the name. */
+	private static void keepOwnSkin() {
+		String keep = EaglercraftOnlineNet.call("__eaglercraftOnlineGetKV", "profileSkin");
+		if (keep != null && !keep.isEmpty()) return;
+		int custom = EaglerProfile.customSkinId;
+		if (EaglerProfile.presetSkinId != -1) {
+			keep = "preset " + EaglerProfile.presetSkinId;
+		} else if (custom >= 0 && custom < EaglerProfile.customSkins.size() && !SKIN_NAME.equals(EaglerProfile.customSkins.get(custom).name)) {
+			keep = "custom " + EaglerProfile.customSkins.get(custom).name;
+		} else {
+			return;
+		}
+		EaglercraftOnlineNet.call("__eaglercraftOnlineSetKV", "profileSkin\t" + keep);
+	}
+
+	/** Back to the Eaglercraft Online profile: the skin from before the account. */
+	private static void wearOwnSkin() {
+		String keep = EaglercraftOnlineNet.call("__eaglercraftOnlineGetKV", "profileSkin");
+		if (keep == null || keep.isEmpty()) return;
+		EaglercraftOnlineNet.call("__eaglercraftOnlineSetKV", "profileSkin\t");
+		int preset = 0, custom = -1;
+		try {
+			if (keep.startsWith("preset ")) preset = Integer.parseInt(keep.substring(7));
+		} catch (NumberFormatException e) {
+			LOGGER.warn("Not a skin: {}", keep);
+		}
+		for (int i = 0; keep.startsWith("custom ") && i < EaglerProfile.customSkins.size(); ++i) {
+			if (keep.substring(7).equals(EaglerProfile.customSkins.get(i).name)) custom = i;
+		}
+		EaglerProfile.customSkinId = custom;
+		EaglerProfile.presetSkinId = custom == -1 ? preset : -1;
+		try {
+			EaglerProfile.save();
+		} catch (RuntimeException e) {
+			LOGGER.error("Could not save the profile", e);
+		}
+	}
 
 	private static void applySkin(String sk) {
 		try {
@@ -184,6 +230,7 @@ public final class EaglercraftOnlineAccounts {
 				img = n;
 			}
 			if (img.width != 64 || img.height != 64) return;
+			keepOwnSkin();
 			byte[] raw = new byte[16384];
 			for (int i = 0; i < 4096; ++i) {
 				int j = i << 2, k = img.pixels[i];
