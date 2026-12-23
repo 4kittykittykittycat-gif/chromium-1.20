@@ -1561,9 +1561,10 @@ def t_servers(g):
 TESTS = {"screens": t_screens, "servers": t_servers, "trouble": t_trouble, "account": t_account, "keys": t_keys, "menu": t_menu, "server": t_server, "world": t_world, "save": t_save, "realm": t_realm, "mouse": t_mouse}
 
 
-from long import t_leak, t_long
+from long import t_leak, t_long, t_stays
 TESTS["long"] = t_long
 TESTS["leak"] = t_leak
+TESTS["stays"] = t_stays
 import more
 TESTS.update(more.TESTS)
 
@@ -1605,7 +1606,7 @@ def main():
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
     with sync_playwright() as p:
-        for name in WANT or [t for t in TESTS if t not in ("long", "leak")]:
+        for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays")]:
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
