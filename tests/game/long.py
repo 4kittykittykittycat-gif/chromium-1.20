@@ -112,6 +112,9 @@ def play_world(g, survival=True):
     ask(g, home + " 0 45")
     hold(g, "furnace")
     P.use(g)
+    g.pg.wait_for_timeout(600)
+    if g.state()["screen"] != "":  # in slow frames the button is held long enough to place it and to open it, as in Java
+        close(g)
     ask(g, "/clear", "/give @s raw_iron 1", "/give @s coal 1")
     P.use(g)
     s = g.until("furnace", lambda s: s["screen"] == "FurnaceScreen", 20)
@@ -272,12 +275,13 @@ def twenty(g):
 
 
 def fly(g):
-    """Creative flight, wherever the player stands."""
-    ask(g, "/gamemode creative", "/tp @s ~ ~ ~ 0 25")
-    for _ in range(6):  # with very few frames a double tap can be too slow for the game, as in Java
-        g.key(" ", 80)
-        g.key(" ", 80)
-        ask(g, "/tp @s ~ ~60 ~")
+    """Creative flight, wherever the player stands. High up and looking at the sky, because a double tap needs a few frames, as in Java."""
+    ask(g, "/gamemode creative")
+    for _ in range(6):
+        g.command("/tp @s ~ 310 ~ 0 -90")
+        g.pg.wait_for_timeout(700)
+        g.key(" ", 90)
+        g.key(" ", 90)
         high = world(g)["y"]
         g.pg.wait_for_timeout(2500)
         if world(g)["y"] > high - 2:
