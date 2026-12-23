@@ -566,7 +566,22 @@ def t_world(g):
     s = g.screen("", 20)
     end = g.state()["world"]
     check("the camera stood still in the inventory", abs(end["yaw"]) + abs(end["pitch"] - 50) < 1, f"{end['yaw']:.1f} {end['pitch']:.1f}")
-    leave(g)
+    def turned(when):
+        w = g.state().get("world")
+        if w:
+            print(f"camera {when}: {w['yaw']:.1f} {w['pitch']:.1f}", flush=True)
+        return not w or abs(w["yaw"]) <= 15.2 and 40.8 <= w["pitch"] <= 50.2
+
+    ok = [turned("after the inventory")]
+    g.move(W // 2, H // 2, steps=4)
+    ok.append(turned("after the mouse moved 100 to the left and 60 up"))
+    g.key("Escape")
+    g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 20)
+    ok.append(turned("in the pause menu"))
+    trace("nothing wrong, the input before leaving")
+    check("the camera only turns as far as the mouse moves", all(ok), ok)
+    g.click("Save and Quit")
+    g.menu()
     check("save and quit", True)
     g.pg.wait_for_timeout(500)
     check("the browser's own mouse is back in the main menu", not g.pg.evaluate("!!document.pointerLockElement"))
