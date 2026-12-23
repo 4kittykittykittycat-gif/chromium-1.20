@@ -572,3 +572,30 @@ def t_staysfar(g):
                 g.pg.wait_for_timeout(15000)
 
     rounds_of(g, one, ["the start", "5 times other dimensions", "6 times new land"])
+
+
+def t_staysserver(g):
+    """Joins and leaves a server again and again: what stays in the memory?"""
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Test server", "play.example.com")
+    g.pg.wait_for_timeout(4000)
+    heap = P.Heap(g)
+    names = []
+    for turn in range(8):
+        g.click("Test server")
+        g.click("Join Server")
+        P.enter(g, 180)
+        g.pg.wait_for_timeout(5000)
+        P.leave(g)
+        g.screen("JoinMultiplayerScreen", 60)
+        g.pg.wait_for_timeout(2000)
+        print(f"memory after visit {turn + 1}:", heap.used(), flush=True)
+        if turn in (2, 7):
+            names.append(str(P.OUT.parent / f"visit-{turn}"))
+            heap.snapshot(names[-1])
+    heap.compare(names[0], names[1], "third visit -> eighth visit")
+
