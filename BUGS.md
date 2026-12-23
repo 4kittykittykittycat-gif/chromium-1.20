@@ -519,29 +519,29 @@ Real cause: TeaVM doesn't look whether the thread still lives.
 Fix, and commit: it does now (TThread).
 Tested again in build: run 51232713369 (long test) and `tests/java/LeakCheck.java`, which ends now
 
-## B-066 | open | crash
+## B-066 | fixed | crash
 What happens: "The game crashed" on the server list when the Wisp region can't be reached. It happens now and then, not every time.
 How to make it happen: open Multiplayer while the region is down or the internet is gone, and refresh a few times (test servers).
 Found in build: run 51240908143 (test servers, 1 of 418 checks)
 Real cause: the library for Wisp (wispcraft-login.js) throws a socket away, and the browser still brings news about it a moment later. The library calls that a mistake ("closure invoked recursively or after being dropped"), and our page stopped the game for every mistake on the page.
 Fix, and commit: news about something that was thrown away is ignored in the library, and a mistake in that library never stops the game: only the connection is lost.
-Tested again in build:
+Tested again in build: run 51266814866: test servers with 12 refreshes while the region is down, and a mistake in the library on purpose
 
-## B-067 | open | lost world
+## B-067 | fixed | lost world
 What happens: 1.20.1 can't open a world whose level.dat is damaged ("Errors in currently selected data packs"), although there is a copy.
 How to make it happen: damage level.dat, then play the world (test rest).
 Found in build: run 51243400320 (1.20.1). 1.20.3 and 1.20.4 offer the copy by themselves.
 Real cause: Minecraft 1.20.1 stops at the first file it can't read. Java 1.20.1 has the same mistake.
 Fix, and commit: the damaged file is written down in the log and the copy (level.dat_old) is used.
-Tested again in build:
+Tested again in build: run 51269502181 (1.20.1, test rest: the world opens again)
 
-## B-068 | open | small
+## B-068 | fixed | small
 What happens: with the tab in the background the world stands still, but the page goes on: the time runs ahead and the player keeps falling, and jumps back when the tab is opened again.
 How to make it happen: hide the tab for 100 seconds in the own world (test keys, "the time stood still").
 Found in build: run 51243400320 (1.20.1)
 Real cause: only the world was told about the hidden tab.
 Fix, and commit: the page pauses with it.
-Tested again in build:
+Tested again in build: run 51266814866 (27 ticks in 100 seconds, was 2032)
 
 ## B-069 | open | memory
 What happens: 1.20.1 needs 108 MB more after every visit to a server or a world, until the browser stops it.
@@ -551,29 +551,25 @@ Real cause: Minecraft 1.20.1 makes the drawing buffers of its chunk builder anew
 Fix, and commit: the chunk builder is kept and used again.
 Tested again in build:
 
-## B-070 | open | crash
+## B-070 | fixed | crash
 What happens: with full storage the game stops when a command is typed (1.20.3 and 1.20.4).
 How to make it happen: fill the browser's storage, type a command (test storage).
 Found in build: run 51245419268 (1.20.3)
 Real cause: the game writes command_history.txt after every command and expects an IOException when that fails. Our storage threw something else, which nobody catches.
 Fix, and commit: every failed write, new folder, rename and delete tells the game in the way Java does (EaglerVirtualFilesystem).
-Tested again in build:
+Tested again in build: run 51279551238 (test storage)
 
-## B-071 | open | mouse
-What happens: once, the camera was turned after closing the inventory (about 30 degrees to the side, 18 up), so another block was in front of the player.
-How to make it happen: not known yet. Once in about 30 runs of test world, on a slow computer. Test jumps tries it 60 times.
-Found in build: run 51245419268 (1.20.3)
-Real cause: being looked for
-Fix, and commit:
-Tested again in build:
+## B-071 | not a bug | mouse
+What happened: after leaving a world and opening it again, the camera looked about 30 degrees higher than where the last block was placed.
+Real cause: the test itself moved the mouse back to the middle of the window before it opened the pause menu. The camera turned with it, by exactly as much (run 51303968138, every movement recorded). Test world now checks that.
 
-## B-072 | open | keyboard
+## B-072 | fixed | keyboard
 What happens: on a slow computer, text typed on a sign right before Escape is lost, and the letters act as keys in the game.
 How to make it happen: type and press Escape within one slow frame (test jumps, long test: "hanging sign", "chiseled bookshelf").
 Found in build: run 51266814866 (1.20.4)
 Real cause: Escape was handled at the start of a frame, before the keys and clicks that came earlier.
 Fix, and commit: Escape has its place in the order of events, like every key and click (GLFW).
-Tested again in build:
+Tested again in build: run 51293883139 (test jumps: 2.5 seconds without a frame, then text, Escape and a key)
 
 ## B-601 | open | visual | 1.20.5 and later
 What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
