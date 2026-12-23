@@ -1725,7 +1725,7 @@ TESTS["advancements"] = t_advancements
 def t_small(g):
     """All our own screens in a window of 320x240: nothing runs off the screen, no button is on another one. The pictures are for looking at the texts."""
     check = P.check
-    g.pg.add_init_script(P.HUB)
+    g.ctx.add_init_script(P.HUB)
     g.ctx.route("https://eaglercraft.online/api/realms", lambda r: r.fulfill(json={"realms": [{"code": "foxmap", "version": "1.20.4", "mode": "survival", "players": 3, "max": 8, "secure": True}, {"code": "skyoak", "version": "1.8.8", "mode": "creative", "players": 1, "max": 8}]}, headers={"Access-Control-Allow-Origin": "*"}))
     g.reload()
     g.menu()
@@ -1766,6 +1766,7 @@ def t_small(g):
     small()
     fits("the main menu")
     visit("Edit Profile", "Edit Profile")
+    check("320x240: the note about the automatic name came", any(n == "320x240: the note about the name fits" for n, *_ in P.RESULTS), g.state()["name"])
     visit("Capes", "Edit Profile", "Capes")
     visit("Java Skin", "Edit Profile", "Java Skin")
     visit("Import and Export", "Edit Profile", "Import/Export")

@@ -1,5 +1,14 @@
 # Bugs
 
+## B-205 | open | small
+What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.
+How to make it happen: a new player whose automatic name is like "YeerYeeg1234", Edit Profile, Done.
+Found in build: run 51405156374, a picture was missing.
+Real cause: a mistake in TeaVM's text patterns. In a group with an exact count, like (yee|yeer){2}, it doesn't go back and try the other words. 39 of 169 word pairs failed.
+Compared with real Java in 200,000 random patterns: also wrong for (?:..){2}, rarely for x*? and (?:..)+ with a dot. The game itself and its libraries have no pattern of the first kind.
+Fix, and commit: the words are written twice instead of {2}. All 169 pairs are right.
+Tested again in build:
+
 ## B-204 | open | visual
 What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
 the screen, and the title of Multiplayer starts under the Regions box. All versions.

@@ -409,7 +409,9 @@ public class EaglerProfile {
 	}
 
 	public static boolean isDefaultUsername(String str) {
-		return str.toLowerCase().matches("^(yeeish|yee|yeer|yeeler|eagler|eagl|darver|darvler|vool|vigg|deev|yigg|yeeg){2}\\d{2,4}$");
+		// not (..){2}: TeaVM's patterns don't try the other words again there, "yeeryeeg" didn't match
+		String word = "(yeeish|yee|yeer|yeeler|eagler|eagl|darver|darvler|vool|vigg|deev|yigg|yeeg)";
+		return str.toLowerCase().matches("^" + word + word + "\\d{2,4}$");
 	}
 
 }
