@@ -757,3 +757,11 @@ Found in build: run 51403896399
 Real cause: the world kept ticking and saving all the time. "Loading terrain" closed the chat while the test typed its question, so the question was never sent, and the test waited three minutes for the answer.
 Fix, and commit: the test asks again after 40 seconds of silence (tests/game/more.py, passed).
 Tested again in build:
+
+## B-614 | not a bug | performance | all versions
+What happens: "Saving world" takes more than 400 seconds on the test machine.
+How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp, spectator), then leave at once (test "flicker").
+Found in build: run 51437545143
+Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
+Fix, and commit: the test waits for the world after every jump.
+Tested again in build:

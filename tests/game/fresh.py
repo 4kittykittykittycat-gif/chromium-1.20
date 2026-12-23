@@ -205,7 +205,8 @@ def t_flicker(g):
     cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 40, "maxWidth": 320, "maxHeight": 200, "everyNthFrame": 1})
     for n in range(12):  # new land every few seconds, high up in the daylight
         g.command(f"/tp @s {x + (n + 1) * 700} 160 {z} {n * 30} 30")
-        g.pg.wait_for_timeout(5000)
+        more.passed(g, "/execute if entity @s", 90)  # faster than the world can make land, and leaving takes many minutes
+        g.pg.wait_for_timeout(3000)
     cdp.send("Page.stopScreencast")
     g.pg.wait_for_timeout(500)
     g.shot("end")
