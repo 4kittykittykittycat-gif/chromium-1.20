@@ -675,10 +675,9 @@ Real cause: not known yet. Not Mojang's: our same classes run it fine in plain J
 Fix, and commit: none yet; the next build says what was missing (HopperReport).
 Tested again in build:
 
-## B-613 | open | performance | 1.20.5
-What happens: on the way from the End to the Nether the world answers nothing for 196 seconds on the test machine.
-How to make it happen: test "ends", FULL.
-Found in build: run 51403896399. 1.20.6 (SIMPLE, run 51369462390) needed 14.6 s.
-Real cause: not known yet.
-Fix, and commit:
+## B-613 | not a bug | test | all versions
+What happens: test "ends" said the world answers nothing for 196 seconds on the way to the Nether.
+Found in build: run 51403896399
+Real cause: the world kept ticking and saving all the time. "Loading terrain" closed the chat while the test typed its question, so the question was never sent, and the test waited three minutes for the answer.
+Fix, and commit: the test asks again after 40 seconds of silence (tests/game/more.py, passed).
 Tested again in build:
