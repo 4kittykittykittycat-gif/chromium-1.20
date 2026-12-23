@@ -22,7 +22,7 @@ store = cache / "dl" / "objects"
 
 
 def wanted(name):
-    if name.startswith(("minecraft/sounds/music/", "minecraft/sounds/records/", "icons/")) or name == "pack.mcmeta":
+    if name.startswith(("minecraft/sounds/music/", "minecraft/sounds/records/", "icons/")):
         return False
     return not name.startswith(("realms/textures/", "minecraft/resourcepacks/"))
 
@@ -56,7 +56,8 @@ def get(item):
             sys.exit("checksum mismatch: " + name)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(b)
-    t = out / ("sounds" if name.endswith(".ogg") else "assets") / "assets" / name
+    # pack.mcmeta is the list of languages. The game looks for it next to "assets", not in it.
+    t = out / "assets" / name if name == "pack.mcmeta" else out / ("sounds" if name.endswith(".ogg") else "assets") / "assets" / name
     t.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(smaller(f) if name.endswith(".ogg") else f, t)
     return o["size"]
