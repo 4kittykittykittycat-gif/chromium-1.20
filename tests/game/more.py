@@ -1328,6 +1328,9 @@ def t_uses(g):
         g.pg.wait_for_timeout(700)
         P.use(g)
         out = passed(g, "/execute if entity @e[type=fishing_bobber]")
+        if not out:  # in slow frames the button is held long enough to throw the line and to pull it in again, as in Java
+            P.use(g, ms=30)
+            out = passed(g, "/execute if entity @e[type=fishing_bobber]")
         g.shot("fishing-line")
         g.pg.wait_for_timeout(8000)
         P.use(g)
