@@ -535,13 +535,13 @@ Real cause: Minecraft 1.20.1 stops at the first file it can't read. Java 1.20.1 
 Fix, and commit: the damaged file is written down in the log and the copy (level.dat_old) is used.
 Tested again in build:
 
-## B-068 | open | small
+## B-068 | fixed | small
 What happens: with the tab in the background the world stands still, but the page goes on: the time runs ahead and the player keeps falling, and jumps back when the tab is opened again.
 How to make it happen: hide the tab for 100 seconds in the own world (test keys, "the time stood still").
 Found in build: run 51243400320 (1.20.1)
 Real cause: only the world was told about the hidden tab.
 Fix, and commit: the page pauses with it.
-Tested again in build:
+Tested again in build: run 51266814866 (27 ticks in 100 seconds, was 2032)
 
 ## B-069 | open | memory
 What happens: 1.20.1 needs 108 MB more after every visit to a server or a world, until the browser stops it.
@@ -563,10 +563,10 @@ Tested again in build: run 51279551238 (test storage)
 What happened: after leaving a world and opening it again, the camera looked about 30 degrees higher than where the last block was placed.
 Real cause: the test itself moved the mouse back to the middle of the window before it opened the pause menu. The camera turned with it, by exactly as much (run 51303968138, every movement recorded). Test world now checks that.
 
-## B-072 | open | keyboard
+## B-072 | fixed | keyboard
 What happens: on a slow computer, text typed on a sign right before Escape is lost, and the letters act as keys in the game.
 How to make it happen: type and press Escape within one slow frame (test jumps, long test: "hanging sign", "chiseled bookshelf").
 Found in build: run 51266814866 (1.20.4)
 Real cause: Escape was handled at the start of a frame, before the keys and clicks that came earlier.
 Fix, and commit: Escape has its place in the order of events, like every key and click (GLFW).
-Tested again in build:
+Tested again in build: run 51293883139 (test jumps: 2.5 seconds without a frame, then text, Escape and a key)
