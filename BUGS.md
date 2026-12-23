@@ -3,14 +3,14 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Tested here with languages, older (a 1.19.4 world) and mousetwo.
 
-## B-205 | open | small
+## B-205 | fixed | small
 What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.
 How to make it happen: a new player whose automatic name is like "YeerYeeg1234", Edit Profile, Done.
 Found in build: run 51405156374, a picture was missing.
 Real cause: a mistake in TeaVM's text patterns. In a group with an exact count, like (yee|yeer){2}, it doesn't go back and try the other words. 39 of 169 word pairs failed.
 Compared with real Java in 200,000 random patterns: also wrong for (?:..){2}, rarely for x*? and (?:..)+ with a dot. The game itself and its libraries have no pattern of the first kind.
 Fix, and commit: the words are written twice instead of {2}. All 169 pairs are right.
-Tested again in build:
+Tested again in build: run 51407618253, the note came, and the test now asks for it every time. All 169 word pairs checked outside the browser.
 
 ## B-204 | open | visual
 What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
@@ -18,7 +18,7 @@ the screen, and the title of Multiplayer starts under the Regions box. All versi
 How to make it happen: make the window 320x240 and look at the bottom of the main menu.
 Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
 Real cause: both lines together are wider than the window.
-Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box. New test "small": all our own screens at 320x240.
+Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box, Players & Bans has a shorter hint. New test "small": all our own screens at 320x240.
 Tested again in build:
 
 ## B-203 | fixed | memory
