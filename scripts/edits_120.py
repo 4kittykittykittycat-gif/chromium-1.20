@@ -27,6 +27,10 @@ other("net/minecraft/network/Connection", "	public static ChannelFuture connect(
 
 base("1.20.1")
 
+# --- no file yet is no error. 1.20.1 says it like this too, but TeaVM's File throws the newer exception.
+edit("com/mojang/realmsclient/util/RealmsPersistence",
+     ("		} catch (FileNotFoundException var3) {\n", "		} catch (FileNotFoundException | java.nio.file.NoSuchFileException var3) {\n"))
+
 # --- widgets draw in a public method here
 for f in OURS.rglob("*.java"):
     s = f.read_text()

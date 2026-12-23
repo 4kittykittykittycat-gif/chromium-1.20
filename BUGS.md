@@ -3,6 +3,14 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-209 | open | small
+What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
+How to make it happen: start the game and read the console.
+Found in build: run 51417758517 (test older)
+Real cause: the game's window icons are not packed, a tab has its own. And 1.20 only knows the old exception for "no such file", TeaVM throws the newer one.
+Fix, and commit: no icon is loaded (edits_1201.py), both exceptions count as "no file yet" (edits_120.py).
+Tested again in build:
+
 ## B-208 | open | visual
 What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
 How to make it happen: open a world where a lot has to be loaded, like an older one (test older): the picture taken right then was black in 2 of 2 runs here.
