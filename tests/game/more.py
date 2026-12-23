@@ -30,14 +30,20 @@ def says(g, command, wait=1200):
 
 def passed(g, condition, answer=8):
     """Whether "/execute <condition>" is true. The world says a new word when it is: the order of lines in chat can't confuse that."""
-    word = f"yes{int(time.time() * 1000) % 1000000}"
-    g.command(f"/{condition.lstrip('/')} run say {word}")
-    end = time.time() + answer
-    while time.time() < end:
-        if any(word in c and "<--[HERE]" not in c for c in g.state()["chat"]):  # not the command itself in an error
+    end, words, asked = time.time() + answer, [], 0
+    while True:
+        if time.time() - asked > 40:  # again after a long silence: "Loading terrain" can close the chat while the question is typed
+            words.append(f"yes{int(time.time() * 1000) % 1000000}")
+            g.command(f"/{condition.lstrip('/')} run say {words[-1]}")
+            asked = time.time()
+            end = end if len(words) > 1 else asked + answer
+        if any(w in c and "<--[HERE]" not in c for c in g.state()["chat"] for w in words):  # not the command itself in an error
+            if len(words) > 1:
+                print("asked", len(words), "times:", condition, flush=True)
             return True
+        if time.time() > end:
+            return False
         g.pg.wait_for_timeout(200)
-    return False
 
 
 def is_block(g, x, y, z, block, wait=15):
