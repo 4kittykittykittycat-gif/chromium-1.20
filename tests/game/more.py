@@ -1918,6 +1918,22 @@ def t_accountskin(g):
 TESTS["accountskin"] = t_accountskin
 
 
+def t_memorynote(g):
+    """The note about full memory, in a small window. It's only there for some seconds, so there are many pictures."""
+    g.menu()
+    P.new_world(g, "Memory")
+    n = g.state()["saves"]
+    g.pg.evaluate("window.__eoMemoryLimit = 1")
+    for i in range(12):
+        g.pg.wait_for_timeout(1000)
+        g.shot(f"note-{i}")
+    P.check("memorynote: the world is saved right away", g.until("a save", lambda s: s["saves"] > n, 60) is not None)
+    P.leave(g)
+
+
+TESTS["memorynote"] = t_memorynote
+
+
 def t_hopper(g):
     """The first hopper of this page, put down with only air above it. In a FULL build it could stop the world (B-612)."""
     g.menu()
