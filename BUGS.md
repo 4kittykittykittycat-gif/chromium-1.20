@@ -769,13 +769,13 @@ Real cause: the world kept ticking and saving all the time. "Loading terrain" cl
 Fix, and commit: the test asks again after 40 seconds of silence (tests/game/more.py, passed).
 Tested again in build:
 
-## B-614 | not a bug | performance | all versions
-What happens: "Saving world" takes more than 400 seconds on the test machine.
-How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp, spectator), then leave at once (test "flicker").
-Found in build: run 51437545143
-Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
-Fix, and commit: the test waits for the world after every jump.
-Tested again in build: run 51469925481: leaving after the 12 jumps works.
+## B-614 | open | performance | seen in 1.20.6 and 1.20.5
+What happens: "Saving world" takes more than 400 seconds on the test machine after 12 jumps of 700 blocks over new land (test "flicker").
+Found in build: runs 51437545143 (1.20.6) and 51524902144 (1.20.5). In 1.20.6 it passed when the test waited for the world after every jump, in 1.20.5 it didn't.
+Real cause: most likely only the amount of work: before a world closes, Minecraft finishes all land that was started (4 minutes here), then it saves every chunk. The log shows steady progress, but the test
+gave up before the end, so nobody has seen yet that it ends.
+Fix, and commit: the test now waits 25 minutes, says how long it took and opens the world again.
+Tested again in build:
 
 ## B-615 | fixed | crash | 1.20.5 and later
 What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
