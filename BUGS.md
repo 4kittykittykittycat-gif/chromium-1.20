@@ -12,13 +12,13 @@ Fix, and commit: ChromiumTag looks for the sender in the signature, then in what
 The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
 Tested again in build: tests tag and tagtab in U3 of 1.20.1 (runs 51464534055, 51504269735) and 1.20.3 (runs 51467910068, 51504257478), pictures looked at. 1.20.4: test tag in run 51464519127. U3 of 1.20.4 (runs 51496114069, 51509233503), pictures looked at.
 
-## B-210 | open | small
+## B-210 | fixed | small
 What happens: the note "Memory is almost full" is wider than a small window (854x480), its first letter is cut off. All versions.
 How to make it happen: a small window, memory almost full (test rest, picture memory-message).
 Found in build: run 51501574811 (1.20)
 Real cause: the note is one long line, `EaglercraftOnline.java` in the shared overlay.
 Fix, and commit: the note breaks into lines (`SystemToast.multiline`), a `shared:` commit on port-1.20.2.
-Tested again in build:
+Tested again in build: run 51561068557 (1.20.5): the whole note can be read at 854x480.
 
 ## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
@@ -768,7 +768,7 @@ Real cause: a mistake in TeaVM. FULL leaves out "set up the interface Hopper fir
 interface's constant (the box in which it looks for items) was still null at its first use. The same call a moment later was right.
 Seven interfaces of the game have such a constant (SignalGetter, NeighborUpdater, Toast, ...), so older versions can be hit in other places.
 Fix, and commit: our copy of TeaVM's ClassInitElimination doesn't count interfaces. A program of 20 lines broke before and is right now, with the same compiler.
-Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Not yet in 1.20.5.
+Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Run 51524902144 (1.20.5 FULL): 275 of 275.
 The finished U3 files of 1.20.4, 1.20.3 and 1.20.1 (without the fix) don't have the hopper crash: test hopper on each file, the first hopper of a new world with only air above it, passed. They get the fix in U4, because the same mistake can hit other places.
 
 ## B-613 | not a bug | test | all versions
@@ -779,12 +779,12 @@ Fix, and commit: the test asks again after 40 seconds of silence (tests/game/mor
 Tested again in build:
 
 ## B-614 | not a bug | performance | all versions
-What happens: "Saving world" takes more than 400 seconds on the test machine.
-How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp, spectator), then leave at once (test "flicker").
-Found in build: run 51437545143
-Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
-Fix, and commit: the test waits for the world after every jump.
-Tested again in build: run 51469925481: leaving after the 12 jumps works.
+What happens: "Saving world" takes more than 400 seconds on the test machine after 12 jumps of 700 blocks over new land (test "flicker").
+Found in build: runs 51437545143 (1.20.6) and 51524902144 (1.20.5). In 1.20.6 it passed when the test waited for the world after every jump, in 1.20.5 it didn't.
+Real cause: the amount of work: before a world closes, Minecraft finishes all land that was started (4 minutes here), then it saves every chunk. The test
+gave up before the end.
+Fix, and commit: the test now waits 25 minutes, says how long it took and opens the world again.
+Tested again in build: run 51561068557 (1.20.5 FULL): the world closes after 359 s and opens again.
 
 ## B-615 | fixed | crash | 1.20.5 and later
 What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
@@ -792,4 +792,4 @@ How to make it happen: fill the storage, go far away (test "storage"). It depend
 Found in build: run 51437545143
 Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
-Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Not yet in 1.20.5.
+Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Run 51524902144 (1.20.5 FULL): the same.
