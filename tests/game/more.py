@@ -1644,7 +1644,7 @@ def t_turns(g):
         step("after the shelf", 0, 0)
         ask(g, "/gamemode creative", f"/fill {x} {y} {z + 1} {x} {y + 4} {z + 3} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50", "/item replace entity @s weapon.mainhand with stone 64")
         g.move(P.W // 2 + 100, P.H // 2 + 60, steps=12)
-        g.command(f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
+        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")  # waits until a slow world has done it
         g.pg.wait_for_timeout(1500)
         step("before the inventory", 0, 50)
         P.use(g); P.use(g, "left"); P.use(g)
@@ -1908,6 +1908,46 @@ def t_accountskin(g):
 
 
 TESTS["accountskin"] = t_accountskin
+
+
+def t_pausesave(g):
+    """Places a block where the land is still being made, pauses, and the browser dies. The block has to be there again."""
+    g.menu()
+    P.new_world(g, "Pause")
+    ask(g, "/gamerule doMobSpawning false", "/gamerule spawnRadius 0")
+    there = lambda x: passed(g, f"/execute if block {x} 150 1 diamond_block")
+    lost = refused = 0
+    for n in range(1, 11):
+        x = n * 700
+        g.command(f"/tp @s {x + 0.5} 150 0.5 0 50")
+        g.pg.wait_for_timeout(6000)
+        ask(g, f"/fill {x - 1} 149 -1 {x + 1} 149 2 stone", f"/tp @s {x + 0.5} 150 0.5 0 50")
+        hit = P.put_block(g, "diamond_block", 0)
+        if not there(x):
+            refused += 1
+            print(f"     round {n}: the world never had the block: {hit}", flush=True)
+            continue
+        g.move(P.W // 2, P.H // 2, steps=4)
+        n0 = g.state()["saves"]
+        g.key("Escape")
+        g.until("the save when pausing", lambda s: s["saves"] > n0, 180)
+        g.pg.wait_for_timeout(20000)
+        P.subprocess.run(["pkill", "-9", "-f", "type=renderer"])
+        time.sleep(1)
+        try:
+            g.pg.close()
+        except Exception:
+            pass
+        g.open()
+        P.open_world(g, "Pause")
+        ok = there(x)
+        lost += not ok
+        P.check(f"pausesave: round {n}", ok, hit)
+    P.check("pausesave: nothing lost", not lost and refused < 6, f"{lost} lost, {refused} refused by the world")
+    P.leave(g)
+
+
+TESTS["pausesave"] = t_pausesave
 
 
 def t_tag(g):
