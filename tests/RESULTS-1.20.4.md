@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.4
 
-From the final build U1, commit cda89a0 (runs 51309243129 and 51334388180, the second only for the structures). Made by `tests/game/report.py`.
+From runs 51496114069, 51464519127 and 51509233503 (U3). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -67,7 +67,7 @@ From the final build U1, commit cda89a0 (runs 51309243129 and 51334388180, the s
 | Test | Result |
 |---|---|
 | Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (7) |
-| Every GUI scale and 320x240 | passed (10) |
+| Every GUI scale and 320x240 | passed (11) |
 
 ## Sound
 
@@ -83,7 +83,7 @@ From the final build U1, commit cda89a0 (runs 51309243129 and 51334388180, the s
 | Test | Result |
 |---|---|
 | Commands and Tab | passed (4) |
-| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (10) |
+| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (17) |
 | Water, crops, mobs | passed (3) |
 | 20 ticks a second | passed (1) |
 
@@ -105,4 +105,6 @@ From the final build U1, commit cda89a0 (runs 51309243129 and 51334388180, the s
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-427 of 428 checks passed.
+532 of 533 checks passed.
+
+In run 51464519127 the test "turns" failed once: it looked at the camera before the slow world had done its /tp. The test waits for that now, and the whole half was repeated in run 51496114069: passed.
