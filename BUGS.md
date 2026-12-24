@@ -17,7 +17,7 @@ What happens: the note "Memory is almost full" is wider than a small window (854
 How to make it happen: a small window, memory almost full (test rest, picture memory-message).
 Found in build: run 51501574811 (1.20)
 Real cause: the note is one long line, `EaglercraftOnline.java` in the shared overlay.
-Fix, and commit: not yet. Break the line (`SystemToast.multiline`) in the next update, so that no version has to be tested again just for this.
+Fix, and commit: the note breaks into lines (`SystemToast.multiline`), a `shared:` commit on port-1.20.2.
 Tested again in build:
 
 ## B-209 | fixed | small
