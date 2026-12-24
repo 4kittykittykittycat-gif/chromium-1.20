@@ -22,6 +22,8 @@
 #   8. BaseWasmGenerationVisitor.divide, WasmGCGenerationVisitor (new arrays), WasmGCDependencies, WasmGCSupport in fixes/:
 #      dividing by zero and arrays of a negative size throw exceptions that Java code can catch, instead of stopping the page.
 #   9. DependencyGraphBuilder: every catch block can get the errors that no line of code throws.
+#  10. ClassInitElimination (only used by FULL): calling a method of an interface no longer counts as "the interface is
+#      initialized". Its constants were null when the first use of one came after such a call in the same method (B-612).
 #   4. SuperClassFilter.tryExtract                         -- intersect fully known
 #      cached types before domain scans; preserve unknown/no-reduction fallbacks.
 #      SuperArrayFilter keeps its previous item-class fallback because its input
@@ -92,7 +94,8 @@ javac --release 11 -nowarn -cp "$CP" -d "$HERE/classes" \
   "$HERE/src/OptimizingVisitor.java" \
   "$HERE/src/GlobalValueNumbering.java" \
   "$HERE/src/WasmGCDependencies.java" \
-  "$HERE/src/DependencyGraphBuilder.java"
+  "$HERE/src/DependencyGraphBuilder.java" \
+  "$HERE/src/ClassInitElimination.java"
 
 echo "[patch] compiled classes:"
 find "$HERE/classes" -name '*.class' | sed "s#$HERE/classes/##" | sort
