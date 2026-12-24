@@ -648,8 +648,8 @@ def use_at(g, button="left"):
     g.pg.mouse.down(button=button); g.pg.wait_for_timeout(70); g.pg.mouse.up(button=button)
 
 
-def put_block(g, block):
-    """Places a block in front of the player and says what is there now."""
+def put_block(g, block, again=2):
+    """Places a block in front of the player and says what is there when the world has answered."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
     g.command("/tp @s ~ ~ ~ 0 50")
     g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
@@ -662,7 +662,13 @@ def put_block(g, block):
         g.shot("nothing-placed")
     g.command("/time query day")
     g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
-    return hit
+    g.pg.wait_for_timeout(500)
+    now = g.state()["world"]["hit"]
+    if now != hit:  # like in Java: a click before a slow world has moved the player is refused, and the block goes away again
+        print(f"     the world took the block back: {hit} -> {now}", flush=True)
+        if again:
+            return put_block(g, block, again - 1)
+    return now
 
 
 def open_world(g, name):
