@@ -12,6 +12,14 @@ Fix, and commit: ChromiumTag looks for the sender in the signature, then in what
 The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
 Tested again in build:
 
+## B-210 | open | small
+What happens: the note "Memory is almost full" is wider than a small window (854x480), its first letter is cut off. All versions.
+How to make it happen: a small window, memory almost full (test rest, picture memory-message).
+Found in build: run 51501574811 (1.20)
+Real cause: the note is one long line, `EaglercraftOnline.java` in the shared overlay.
+Fix, and commit: not yet. Break the line (`SystemToast.multiline`) in the next update, so that no version has to be tested again just for this.
+Tested again in build:
+
 ## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
 How to make it happen: start the game and read the console.
