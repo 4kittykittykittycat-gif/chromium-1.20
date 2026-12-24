@@ -1970,10 +1970,13 @@ def t_tag(g):
             g.key("F5")
             g.pg.wait_for_timeout(1500)
             g.shot(f"{name}-{side}")
+        g.command("/gamemode survival")  # the creative menu opens without a picture of the player
         g.key("e")
+        g.until("the inventory", lambda s: s["screen"] == "InventoryScreen", 20)
         g.pg.wait_for_timeout(1200)
         g.shot(f"{name}-inventory")  # no name in this picture
         g.key("Escape")
+        g.command("/gamemode creative")
         g.key("F5")
         g.pg.wait_for_timeout(500)
 

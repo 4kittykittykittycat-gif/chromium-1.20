@@ -744,13 +744,13 @@ Real cause: a screen that is shown again is only arranged again in these version
 Fix, and commit: the import tells the list to look for new packs. The other screens of ours that go back to a Minecraft screen were checked.
 Tested again in build: run 51403896399 (1.20.5), imported packs are in the list at once.
 
-## B-611 | open | visual
+## B-611 | fixed | visual
 What happens: one picture of 513 was completely black, also without crosshair and hotbar. The next one was fine.
 How to make it happen: not known. It was seconds after opening a big old world, while the computer was busy.
 Found in build: run 51403896399, seen on the picture older-03-opened.
 Real cause: the same as B-208: the game wiped the screen before drawing, and when drawing had to wait, the page showed the wiped screen.
 Fix, and commit: the one of B-208, from main (edits_1204.py). The new test "flicker" also records what Chrome shows and counts black frames.
-Tested again in build:
+Tested again in build: run 51469925481 (1.20.6 FULL): no black frame in 14,347, and none in 102 pictures, also at the moment that was black twice before.
 
 ## B-612 | open | crash | all versions (FULL only), seen in 1.20.5 and 1.20.6
 What happens: an open hopper (only air above it) stops the world: "Ticking block entity", NullPointerException in suckInItems. A hopper under a chest works.
