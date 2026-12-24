@@ -6,7 +6,7 @@
 | 1.20.1 | U3 finished, U4 (compiler fix B-612, memory note B-210) is being tested with every test. U3, run 51464534055, `tests/RESULTS-1.20.1.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.3 | U3 finished, U4 (compiler fix B-612, memory note B-210) is being tested with every test. U3, run 51467910068, `tests/RESULTS-1.20.3.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6 | **finished** (Dec 24, 1:15 AM), U1, run 51516442458 (locked file), long test twice in a row in run 51494577756 with the same game code, `tests/RESULTS-1.20.6.md`. Speed is for maz_35 to test | Chat D, branch `port-1.20.6` |
-| 1.20.5 | all tests are running again on a FULL build with every fix of 1.20.6 | Chat D, branch `port-1.20.6` |
+| 1.20.5 | all tests pass in a FULL build (run 51524902144, 591 of 592; the one is B-614, slow leaving after a lot of new land), the last build with the long test twice in a row is running | Chat D, branch `port-1.20.6` |
 | 1.20.2 | U1 finished (run 51474984839), U2 with the hopper fix (B-612) is next | Chat E, branch `port-1.20.2` |
 | 1.20 | U1 passed everything (runs 51501574811 and 51536159343), not given out because of B-612. U2: final test runs | Chat E, branch `port-1.20.2` |
 
