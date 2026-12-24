@@ -97,13 +97,14 @@ jobs:
         if: always()
         with: { name: "test-pictures${{ matrix.part == 2 && '-2' || '' }}", path: test-out, retention-days: 7, if-no-files-found: ignore }
       # On a public repo anybody can download what a run keeps, and the finished file has Mojang's game in it. So it is locked
-      # with the public half of a key (.github/keys/builds.pem). The other half is not on GitHub.
+      # with the public half of a key (.github/keys/builds.pem, or the one named like the branch). The other half is not on GitHub.
       - name: Lock the finished file
         if: inputs.keep == 'yes' && matrix.part == 1
         run: |
+          key=$PWD/.github/keys/$(basename "$GITHUB_REF_NAME").pem; [ -f "$key" ] || key=$PWD/.github/keys/builds.pem
           mkdir locked && cd web/dist
           sha256sum Eaglercraft-Online-*.html | tee ../../locked/sha256.txt
-          for f in Eaglercraft-Online-*.html; do gzip -9 -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "../../locked/$f.gz.locked" ../../.github/keys/builds.pem; done
+          for f in Eaglercraft-Online-*.html; do gzip -9 -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "../../locked/$f.gz.locked" "$key"; done
           ls -la ../../locked
       - uses: actions/upload-artifact@v4
         if: inputs.keep == 'yes' && matrix.part == 1
