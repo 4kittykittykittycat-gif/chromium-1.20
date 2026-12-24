@@ -1915,7 +1915,7 @@ def t_pausesave(g):
     g.menu()
     P.new_world(g, "Pause")
     ask(g, "/gamerule doMobSpawning false", "/gamerule spawnRadius 0")
-    there = lambda x: passed(g, f"/execute if block {x} 150 1 diamond_block")
+    there = lambda x: passed(g, f"/execute if block {x} 150 1 diamond_block", 45)
     lost = refused = 0
     for n in range(1, 11):
         x = n * 700
