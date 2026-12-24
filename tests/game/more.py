@@ -1939,7 +1939,7 @@ def t_hopper(g):
     g.menu()
     P.new_world(g, "Hopper")
     flat(g)
-    ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/fill -3 160 -3 3 170 3 air", "/tp @s 0.5 160 0.5 0 50")  # air: some worlds have a mountain here;  # the second time because the player fell until the floor was there
+    ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/fill -3 160 -3 3 170 3 air", "/tp @s 0.5 160 0.5 0 50")  # air: some worlds have a mountain here. The second time because the player fell until the floor was there
     g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)
     hit = P.put_block(g, "hopper")
     P.check("hopper: it's there", hit.startswith("hopper "), hit)
