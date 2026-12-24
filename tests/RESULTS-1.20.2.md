@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.2
 
-From run 51474984839. Made by `tests/game/report.py`.
+From run 51578337461, and test hopper again in run 51615380328 (its first world had a mountain where the test stands). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -105,4 +105,4 @@ From run 51474984839. Made by `tests/game/report.py`.
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-531 of 531 checks passed.
+547 of 547 checks passed.
