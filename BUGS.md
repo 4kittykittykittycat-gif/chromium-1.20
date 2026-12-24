@@ -12,13 +12,13 @@ Fix, and commit: ChromiumTag looks for the sender in the signature, then in what
 The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
 Tested again in build: tests tag and tagtab in U3 of 1.20.1 (runs 51464534055, 51504269735) and 1.20.3 (runs 51467910068, 51504257478), pictures looked at. 1.20.4: test tag in run 51464519127. U3 of 1.20.4 (runs 51496114069, 51509233503), pictures looked at.
 
-## B-210 | open | small
+## B-210 | fixed | small
 What happens: the note "Memory is almost full" is wider than a small window (854x480), its first letter is cut off. All versions.
 How to make it happen: a small window, memory almost full (test rest, picture memory-message).
 Found in build: run 51501574811 (1.20)
 Real cause: the note is one long line, `EaglercraftOnline.java` in the shared overlay.
 Fix, and commit: the note breaks into lines (`SystemToast.multiline`), a `shared:` commit on port-1.20.2.
-Tested again in build:
+Tested again in build: run 51561068557 (1.20.5): the whole note can be read at 854x480.
 
 ## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
@@ -778,13 +778,13 @@ Real cause: the world kept ticking and saving all the time. "Loading terrain" cl
 Fix, and commit: the test asks again after 40 seconds of silence (tests/game/more.py, passed).
 Tested again in build:
 
-## B-614 | open | performance | seen in 1.20.6 and 1.20.5
+## B-614 | not a bug | performance | all versions
 What happens: "Saving world" takes more than 400 seconds on the test machine after 12 jumps of 700 blocks over new land (test "flicker").
 Found in build: runs 51437545143 (1.20.6) and 51524902144 (1.20.5). In 1.20.6 it passed when the test waited for the world after every jump, in 1.20.5 it didn't.
-Real cause: most likely only the amount of work: before a world closes, Minecraft finishes all land that was started (4 minutes here), then it saves every chunk. The log shows steady progress, but the test
-gave up before the end, so nobody has seen yet that it ends.
+Real cause: the amount of work: before a world closes, Minecraft finishes all land that was started (4 minutes here), then it saves every chunk. The test
+gave up before the end.
 Fix, and commit: the test now waits 25 minutes, says how long it took and opens the world again.
-Tested again in build:
+Tested again in build: run 51561068557 (1.20.5 FULL): the world closes after 359 s and opens again.
 
 ## B-615 | fixed | crash | 1.20.5 and later
 What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
