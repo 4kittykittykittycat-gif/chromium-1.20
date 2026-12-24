@@ -769,6 +769,7 @@ interface's constant (the box in which it looks for items) was still null at its
 Seven interfaces of the game have such a constant (SignalGetter, NeighborUpdater, Toast, ...), so older versions can be hit in other places.
 Fix, and commit: our copy of TeaVM's ClassInitElimination doesn't count interfaces. A program of 20 lines broke before and is right now, with the same compiler.
 Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Not yet in 1.20.5.
+The finished U3 files of 1.20.4, 1.20.3 and 1.20.1 (without the fix) don't have the hopper crash: test hopper on each file, the first hopper of a new world with only air above it, passed. They get the fix in U4, because the same mistake can hit other places.
 
 ## B-613 | not a bug | test | all versions
 What happens: test "ends" said the world answers nothing for 196 seconds on the way to the Nether.
