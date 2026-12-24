@@ -1978,14 +1978,16 @@ def t_tag(g):
         g.pg.wait_for_timeout(500)
 
     def alone(what, logo):
-        ask(g, "/time set noon", "/weather clear")
+        ask(g, "/time set noon", "/weather clear", "/tp @s ~ ~ ~ 0 0")
         g.command("hi from " + what)
         c = newest("hi from " + what) or ""
         check(f"tag {what}: chat", c.startswith(logo + f"<{ME}>"), ascii(c))
         g.shot("chat")
         t = tab("tab")
         check(f"tag {what}: tab list", t == [logo + ME], ascii(t))
+        ask(g, "/gamemode survival")  # there the inventory has a picture of the player
         heads("head")
+        ask(g, "/gamemode creative")
 
     # 1: no account, nothing known, no internet: gray
     g.ctx.route("https://eaglercraft.online/**", lambda r: r.abort())
@@ -2043,7 +2045,7 @@ def t_tag(g):
         ("[Media] MediaMan \u279c hi 10", PINK, [word("[Media] ", "light_purple"), word("MediaMan"), word(" \u279c hi 10")]),
         ("~Nick: hi 11", GRAY, ["", word("~Nick", "green", insertion="GuestOne"), word(": hi 11")]),
         ("~Mazzy > hi 12", RED, ["", word("~Mazzy", "green", clickEvent={"action": "suggest_command", "value": "/msg maz_35 "}), word(" > hi 12")]),
-        ("<Bob> fake 13", "", [{"text": "\ue100 ", "font": "minecraft:chromium_logo"}, word("<Bob> fake 13")]),
+        ("<Bob> fake 13", "", ["", {"text": "\ue100 ", "font": "minecraft:chromium_logo"}, word("<Bob> fake 13")]),
     ]
     for n, (text, logo, what) in enumerate(lines):
         tell(what)
@@ -2087,9 +2089,11 @@ def t_tag(g):
         P.server_do(f"execute at {ME} run " + c)
         g.pg.wait_for_timeout(800)
     for n, x in (("Bob", 2), ("GuestOne", 0), ("MediaMan", -2)):
-        P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 180 0")
+        P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~6 180 0")
     g.pg.wait_for_timeout(3000)
     g.shot("heads-others")
+    c = [c for c in g.state()["chat"] if "Teleported" in c]
+    check("tag chat: the server's own reports have no logo", len(c) > 2 and all(x.startswith("[Server: ") for x in c), ascii(c))
     heads("head-server")
     for b in bots.values():
         b.close()
