@@ -8,6 +8,8 @@
 | 1.20.6, 1.20.5 | compile, wait for 1.20.4 | Chat D, branch `port-1.20.6` |
 | 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
 
+**For Chats D and E:** `main` has a new Chromium tag (B-074: every chat format, singleplayer, no account, own name in F5). Merge `main`, run `scripts/dev/regen.sh` for your versions (tried on Dec 23: 0 errors in 1.20, 1.20.2, 1.20.5 and 1.20.6), and run the new test `tag` on the finished file. Look at its pictures.
+
 **Next for Chat C:** when Chat D or E marks a version as finished on its branch, merge that branch into `main` (only `PROGRESS.md` and `BUGS.md` can conflict), start one build of 1.20.4 to be sure nothing of the shared code changed for it, and send maz_35 the file (`keep: yes` in the workflow).
 
 ## A new version on top of a finished one
