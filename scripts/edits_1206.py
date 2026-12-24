@@ -226,13 +226,22 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
     ours(name, ("1.20.4", "1.20.6"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20.4"', '"made_in_1.20.6"'))
 
-# B-612: an open hopper stops the world, only in a FULL build. Says what was missing, then crashes as before
-edit("net/minecraft/world/level/block/entity/HopperBlockEntity", ("() -> suckInItems(v0, v3));", """() -> {
-				try {
-					return suckInItems(v0, v3);
-				} catch (NullPointerException e) {
-					throw HopperReport.tell(e, v0, v3);
-				}
-			});"""))
+# B-615: a chunk that can't be read or written, or a full disk: new notes on the screen since 1.20.5. The world has no screen, the page shows them
+edit("net/minecraft/client/server/IntegratedServer",
+     ("			SystemToast.onLowDiskSpace(this.minecraft);", '			net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("lowspace", ChunkPos.ZERO);'),
+     ("		SystemToast.onChunkLoadFailure(this.minecraft, v0);", '		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("unread", v0);'),
+     ("		SystemToast.onChunkSaveFailure(this.minecraft, v0);", '		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("unwritten", v0);'))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("	public static void crashed(CrashReport report) {", """	/** A note for the player: "lowspace", "unread" or "unwritten". */
+	public static void note(String kind, ChunkPos p) {
+		say(kind + "\t" + p.x + "\t" + p.z);
+	}
+
+	public static void crashed(CrashReport report) {"""))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient",
+     ("			case \"kept\" -> saves++;", """			case "kept" -> saves++;
+			case "lowspace" -> SystemToast.onLowDiskSpace(Minecraft.getInstance());
+			case "unread" -> SystemToast.onChunkLoadFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
+			case "unwritten" -> SystemToast.onChunkSaveFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));"""))
 
 finish()

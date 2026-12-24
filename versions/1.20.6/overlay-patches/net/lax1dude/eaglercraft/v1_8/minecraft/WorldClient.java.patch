@@ -10,3 +10,9 @@
 -			case "progress" -> progress = new StoringChunkProgressListener(Integer.parseInt(a[1]));
 +			case "progress" -> progress = StoringChunkProgressListener.createFromGameruleRadius(Integer.parseInt(a[1]));
  			case "begin" -> progress.start();
+@@ -236,2 +236,5 @@
+ 			case "kept" -> saves++;
++			case "lowspace" -> SystemToast.onLowDiskSpace(Minecraft.getInstance());
++			case "unread" -> SystemToast.onChunkLoadFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
++			case "unwritten" -> SystemToast.onChunkSaveFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
+ 			case "unsaved" -> {

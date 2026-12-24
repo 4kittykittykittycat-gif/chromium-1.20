@@ -70,3 +70,18 @@
 -		return this.minecraft.options.syncWrites;
 +		return false;
  	}
+@@ -294,3 +297,3 @@
+ 		if (this.storageSource.checkForLowDiskSpace()) {
+-			SystemToast.onLowDiskSpace(this.minecraft);
++			net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("lowspace", ChunkPos.ZERO);
+ 		}
+@@ -301,3 +304,3 @@
+ 		this.warnOnLowDiskSpace();
+-		SystemToast.onChunkLoadFailure(this.minecraft, v0);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("unread", v0);
+ 	}
+@@ -307,3 +310,3 @@
+ 		this.warnOnLowDiskSpace();
+-		SystemToast.onChunkSaveFailure(this.minecraft, v0);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.note("unwritten", v0);
+ 	}

@@ -10,7 +10,15 @@
 -	private static final String MADE_HERE = "made_in_1.20.4";
 +	private static final String MADE_HERE = "made_in_1.20.6";
  	private static boolean madeHere;
-@@ -303,3 +303,3 @@
+@@ -155,2 +155,7 @@
+ 
++	/** A note for the player: "lowspace", "unread" or "unwritten". */
++	public static void note(String kind, ChunkPos p) {
++		say(kind + "	" + p.x + "	" + p.z);
++	}
++
+ 	public static void crashed(CrashReport report) {
+@@ -303,3 +308,3 @@
  		ChannelPipeline pipeline = player.pipeline();
 -		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, null);
 +		Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
