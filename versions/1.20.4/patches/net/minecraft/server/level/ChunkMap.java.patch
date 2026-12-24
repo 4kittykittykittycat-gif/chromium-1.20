@@ -13,7 +13,7 @@
 +	}
 +
  	protected void saveAllChunks(boolean v0) {
-@@ -439,3 +449,7 @@
+@@ -439,3 +449,18 @@
  		} else {
 -			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
 +			this.chunkSaveCooldowns.clear();
@@ -21,28 +21,39 @@
 +			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
 +			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
 +			eoAll.forEach(this::saveChunkIfNeeded);
++			int eoLeft = 0;
++			for (ChunkHolder eoH : eoAll) {
++				LevelChunk eoC = eoH.getFullChunk();
++				if (eoC != null && eoC.isUnsaved()) {
++					ChunkAccess eoS = eoH.getChunkToSave().getNow(null);
++					if (eoLeft++ < 5) {
++						LOGGER.warn("PROBE left out {} accessible {} toSave {} distance {}", eoC.getPos(), eoH.wasAccessibleSinceLastSave(), eoS == null ? "none" : eoS.getClass().getSimpleName(), this.eoFromPlayers(eoH));
++					}
++				}
++			}
++			LOGGER.info("PROBE save of {} left out {} of {}", this.level.dimension().location(), eoLeft, eoAll.size());
  		}
-@@ -469,3 +483,3 @@
+@@ -469,3 +494,3 @@
  
 -		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 2000); v1.remove()) {
 +		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 400); v1.remove()) {
  			long v3 = v1.nextLong();
-@@ -480,3 +494,3 @@
+@@ -480,3 +505,3 @@
  
 -		int v5 = Math.max(0, this.unloadQueue.size() - 2000);
 +		int v5 = Math.max(0, this.unloadQueue.size() - 200);
  
-@@ -570,3 +584,3 @@
+@@ -570,3 +595,3 @@
  			return v2;
 -		})).thenApplyAsync(v1 -> {
 +		})).<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(v1 -> {
  			this.level.getProfiler().incrementCounter("chunkLoad");
-@@ -706,3 +720,3 @@
+@@ -706,3 +731,3 @@
  		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v1 = this.getChunkRangeFuture(v0, 1, v0x -> ChunkStatus.FULL);
 -		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either>thenApplyAsync(
 +		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v2 = v1.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
  				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
-@@ -752,2 +766,9 @@
+@@ -752,2 +777,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunk();
