@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/RealmGuard.java
++++ b/eaglercraftonline/RealmGuard.java
+@@ -71,3 +71,3 @@
+ 
+-		static Accounts load(CompoundTag tag) {
++		static Accounts load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+ 			Accounts a = new Accounts();
+@@ -81,3 +81,3 @@
+ 		@Override
+-		public CompoundTag save(CompoundTag tag) {
++		public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+ 			CompoundTag accounts = new CompoundTag();

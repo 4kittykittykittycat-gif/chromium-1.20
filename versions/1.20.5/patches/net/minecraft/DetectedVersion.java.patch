@@ -1,0 +1,7 @@
+--- a/net/minecraft/DetectedVersion.java
++++ b/net/minecraft/DetectedVersion.java
+@@ -54,3 +54,3 @@
+ 			DetectedVersion var2;
+-			try (InputStream v0 = DetectedVersion.class.getResourceAsStream("/version.json")) {
++			try (InputStream v0 = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.openAsset("/version.json")) {
+ 				if (v0 == null) {

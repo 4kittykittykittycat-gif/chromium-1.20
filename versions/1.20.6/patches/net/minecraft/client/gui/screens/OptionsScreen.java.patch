@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/gui/screens/OptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OptionsScreen.java
+@@ -80,8 +80,2 @@
+ 		v3.addChild(this.openScreenButton(ACCESSIBILITY, () -> new AccessibilityOptionsScreen(this, this.options)));
+-		Button v4 = v3.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));
+-		if (!this.minecraft.allowsTelemetry()) {
+-			v4.active = false;
+-			v4.setTooltip(TELEMETRY_DISABLED_TOOLTIP);
+-		}
+-
+ 		v3.addChild(this.openScreenButton(CREDITS_AND_ATTRIBUTION, () -> new CreditsAndAttributionScreen(this)));

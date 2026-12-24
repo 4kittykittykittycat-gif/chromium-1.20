@@ -1,0 +1,38 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -8,3 +8,3 @@
+  * child, and the game counts on that to number the values. TeaVM may not, so numbers are worked out from this
+- * table instead. They are part of protocol 765: a wrong one breaks every entity.
++ * table instead. They are part of protocol 766: a wrong one breaks every entity.
+  * Made by scripts from the 1.20.4 classes, don't edit by hand.
+@@ -18,2 +18,11 @@
+ 
++	/** How many values an entity of this class has, with those of its parents. */
++	static int count(Class<?> type) {
++		int all = 0;
++		for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
++			all += COUNTS.getOrDefault(c.getName(), 0);
++		}
++		return all;
++	}
++
+ 	static synchronized int next(Class<?> type) {
+@@ -33,4 +42,6 @@
+ 	static {
++		COUNTS.put("net.minecraft.world.entity.OminousItemSpawner", 1);
++		COUNTS.put("net.minecraft.world.entity.monster.Bogged", 1);
+ 		COUNTS.put("net.minecraft.world.entity.AgeableMob", 1);
+-		COUNTS.put("net.minecraft.world.entity.AreaEffectCloud", 4);
++		COUNTS.put("net.minecraft.world.entity.AreaEffectCloud", 3);
+ 		COUNTS.put("net.minecraft.world.entity.Display", 15);
+@@ -64,3 +75,4 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.Turtle", 6);
+-		COUNTS.put("net.minecraft.world.entity.animal.Wolf", 3);
++		COUNTS.put("net.minecraft.world.entity.animal.Wolf", 4);
++		COUNTS.put("net.minecraft.world.entity.animal.armadillo.Armadillo", 1);
+ 		COUNTS.put("net.minecraft.world.entity.animal.allay.Allay", 2);
+@@ -73,3 +85,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.Horse", 1);
+-		COUNTS.put("net.minecraft.world.entity.animal.horse.Llama", 3);
++		COUNTS.put("net.minecraft.world.entity.animal.horse.Llama", 2);
+ 		COUNTS.put("net.minecraft.world.entity.animal.sniffer.Sniffer", 2);

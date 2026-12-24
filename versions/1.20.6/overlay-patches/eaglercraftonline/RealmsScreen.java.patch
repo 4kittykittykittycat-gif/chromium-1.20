@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -87,3 +87,3 @@
+ 		ServerData data = new ServerData("Realm " + code.toLowerCase(), addr, ServerData.Type.OTHER);
+-		ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(addr), data, false);
++		ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(addr), data, false, null);
+ 	}

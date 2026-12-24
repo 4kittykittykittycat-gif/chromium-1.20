@@ -1,0 +1,107 @@
+--- a/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
++++ b/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
+@@ -40,3 +40,3 @@
+ 	private final Map<Structure, List<StructurePlacement>> placementsForStructure = new Object2ObjectOpenHashMap<>();
+-	private final Map<ConcentricRingsStructurePlacement, CompletableFuture<List<ChunkPos>>> ringPositions = new Object2ObjectArrayMap<>();
++	private final Map<ConcentricRingsStructurePlacement, List<ChunkGeneratorStructureState.EoRing>> ringPositions = new Object2ObjectArrayMap<>();
+ 	private boolean hasGeneratedPositions;
+@@ -96,10 +96,66 @@
+ 
+-	private CompletableFuture<List<ChunkPos>> generateRingPositions(Holder<StructureSet> v0, ConcentricRingsStructurePlacement v1) {
++	/** One stronghold: about where it is, and the exact place once somebody needed it. */
++	public static final class EoRing {
++		final int x;
++		final int z;
++		private java.util.function.Supplier<ChunkPos> search;
++		private ChunkPos exact;
++
++		EoRing(int x, int z, java.util.function.Supplier<ChunkPos> search) {
++			this.x = x;
++			this.z = z;
++			this.search = search;
++		}
++
++		synchronized ChunkPos exact() {
++			if (this.exact == null) {
++				this.exact = this.search.get();
++				this.search = null;
++			}
++
++			return this.exact;
++		}
++	}
++
++	/** Is there one exactly in this chunk? */
++	public boolean eoIsRing(ConcentricRingsStructurePlacement v0, int x, int z) {
++		this.ensureStructuresGenerated();
++		for (ChunkGeneratorStructureState.EoRing ring : this.ringPositions.getOrDefault(v0, List.of())) {
++			if (Math.abs(ring.x - x) <= 9 && Math.abs(ring.z - z) <= 9) {
++				ChunkPos exact = ring.exact();
++				if (exact.x == x && exact.z == z) {
++					return true;
++				}
++			}
++		}
++
++		return false;
++	}
++
++	/** Every one that can be the nearest. */
++	public List<ChunkPos> eoNearest(ConcentricRingsStructurePlacement v0, BlockPos from) {
++		this.ensureStructuresGenerated();
++		List<ChunkGeneratorStructureState.EoRing> rings = this.ringPositions.getOrDefault(v0, List.of());
++		double x = from.getX() / 16.0, z = from.getZ() / 16.0, nearest = Double.MAX_VALUE;
++		for (ChunkGeneratorStructureState.EoRing ring : rings) {
++			nearest = Math.min(nearest, Math.hypot(ring.x - x, ring.z - z));
++		}
++
++		List<ChunkPos> out = new ArrayList<>();
++		for (ChunkGeneratorStructureState.EoRing ring : rings) {
++			if (Math.hypot(ring.x - x, ring.z - z) <= nearest + 26.0) { // each can be 9 chunks further along x and z
++				out.add(ring.exact());
++			}
++		}
++
++		return out;
++	}
++
++	private List<ChunkGeneratorStructureState.EoRing> generateRingPositions(Holder<StructureSet> v0, ConcentricRingsStructurePlacement v1) {
+ 		if (v1.count() == 0) {
+-			return CompletableFuture.completedFuture(List.of());
++			return List.of();
+ 		} else {
+-			Stopwatch v2 = Stopwatch.createStarted(Util.TICKER);
+ 			int v3 = v1.distance();
+ 			int v4 = v1.count();
+-			List<CompletableFuture<ChunkPos>> v5 = new ArrayList<>(v4);
++			List<ChunkGeneratorStructureState.EoRing> v5 = new ArrayList<>(v4);
+ 			int v6 = v1.spread();
+@@ -118,3 +174,5 @@
+ 				v5.add(
+-					CompletableFuture.supplyAsync(
++					new ChunkGeneratorStructureState.EoRing(
++						v14,
++						v15,
+ 						() -> {
+@@ -130,4 +188,3 @@
+ 							}
+-						},
+-						Util.backgroundExecutor()
++						}
+ 					)
+@@ -144,7 +201,3 @@
+ 
+-			return Util.sequence(v5).thenApply(v2x -> {
+-				double v3x = v2.stop().elapsed(TimeUnit.MILLISECONDS) / 1000.0;
+-				LOGGER.debug("Calculation for {} took {}s", v0, v3x);
+-				return v2x;
+-			});
++			return v5;
+ 		}
+@@ -162,4 +215,4 @@
+ 		this.ensureStructuresGenerated();
+-		CompletableFuture<List<ChunkPos>> v1 = this.ringPositions.get(v0);
+-		return v1 != null ? v1.join() : null;
++		List<ChunkGeneratorStructureState.EoRing> v1 = this.ringPositions.get(v0);
++		return v1 != null ? v1.stream().map(ChunkGeneratorStructureState.EoRing::exact).toList() : null;
+ 	}

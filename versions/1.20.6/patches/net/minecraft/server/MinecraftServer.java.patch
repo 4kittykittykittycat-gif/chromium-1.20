@@ -1,0 +1,57 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -16,3 +16,2 @@
+ import it.unimi.dsi.fastutil.objects.ObjectArraySet;
+-import java.awt.image.BufferedImage;
+ import java.io.ByteArrayOutputStream;
+@@ -49,3 +48,2 @@
+ import javax.annotation.Nullable;
+-import javax.imageio.ImageIO;
+ import net.minecraft.CrashReport;
+@@ -212,3 +210,3 @@
+ 	private int tickCount;
+-	private int ticksUntilAutosave = 6000;
++	private int ticksUntilAutosave = 900;
+ 	protected final Proxy proxy;
+@@ -536,2 +534,3 @@
+ 			var4 = this.saveAllChunks(v0, v1, v2);
++			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
+ 		} finally {
+@@ -803,3 +802,3 @@
+ 
+-	protected void doRunTask(TickTask v0) {
++	public void doRunTask(TickTask v0) {
+ 		this.getProfiler().incrementCounter("runTask");
+@@ -809,18 +808,3 @@
+ 	private Optional<ServerStatus.Favicon> loadStatusIcon() {
+-		Optional<Path> v0 = Optional.of(this.getFile("server-icon.png").toPath())
+-			.filter(v0x -> Files.isRegularFile(v0x))
+-			.or(() -> this.storageSource.getIconFile().filter(v0x -> Files.isRegularFile(v0x)));
+-		return v0.flatMap(v0x -> {
+-			try {
+-				BufferedImage v1 = ImageIO.read(v0x.toFile());
+-				Preconditions.checkState(v1.getWidth() == 64, "Must be 64 pixels wide");
+-				Preconditions.checkState(v1.getHeight() == 64, "Must be 64 pixels high");
+-				ByteArrayOutputStream v2 = new ByteArrayOutputStream();
+-				ImageIO.write(v1, "PNG", v2);
+-				return Optional.of(new ServerStatus.Favicon(v2.toByteArray()));
+-			} catch (Exception var3) {
+-				LOGGER.error("Couldn't load server icon", (Throwable)var3);
+-				return Optional.empty();
+-			}
+-		});
++		return Optional.empty();
+ 	}
+@@ -891,4 +875,3 @@
+ 
+-		int v3 = 300;
+-		return Math.max(100, (int)(v1 * 300.0F));
++		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment
+ 	}
+@@ -1123,2 +1106,6 @@
+ 	protected void initializeKeyPair() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return;
++		}
++
+ 		LOGGER.info("Generating keypair");

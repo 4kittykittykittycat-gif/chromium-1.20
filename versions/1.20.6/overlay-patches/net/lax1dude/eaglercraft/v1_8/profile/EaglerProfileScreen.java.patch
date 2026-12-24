@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
+@@ -352,3 +352,3 @@
+ 		// upstream edit profile screen uses the classic tiled dirt background
+-		this.renderDirtBackground(graphics);
++		super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens
+ 	}

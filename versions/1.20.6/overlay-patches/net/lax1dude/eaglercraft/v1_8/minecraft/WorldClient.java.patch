@@ -1,0 +1,18 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -140,3 +140,3 @@
+ 		ChannelPipeline pipeline = link.pipeline();
+-		Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, null);
++		Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, false, null);
+ 		c.configurePacketHandler(pipeline);
+@@ -225,3 +225,3 @@
+ 		switch (a[0]) {
+-			case "progress" -> progress = new StoringChunkProgressListener(Integer.parseInt(a[1]));
++			case "progress" -> progress = StoringChunkProgressListener.createFromGameruleRadius(Integer.parseInt(a[1]));
+ 			case "begin" -> progress.start();
+@@ -236,2 +236,5 @@
+ 			case "kept" -> saves++;
++			case "lowspace" -> SystemToast.onLowDiskSpace(Minecraft.getInstance());
++			case "unread" -> SystemToast.onChunkLoadFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
++			case "unwritten" -> SystemToast.onChunkSaveFailure(Minecraft.getInstance(), new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
+ 			case "unsaved" -> {

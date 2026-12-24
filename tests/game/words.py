@@ -16,7 +16,7 @@ RULES = (
     (r"\.tag\.Enchantments", '.components."minecraft:enchantments"'),
     (r"\{tag:\{Potion:(['\"][a-z_:]+['\"])\}\}", r'{components:{"minecraft:potion_contents":{potion:\1}}}'),
     (r"\bCount:(\d+)b", r"count:\1"),
-    (r" Leash$", " leash"),
+    (r" Leash\b", " leash"),
 )
 
 

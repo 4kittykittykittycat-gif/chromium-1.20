@@ -1,0 +1,7 @@
+{
+  "id": "1.20.5",
+  "protocol": 766,
+  "base": "1.20.6",
+  "manifest": "https://piston-meta.mojang.com/v1/packages/c97aaef69318304215368fb33bc997d1c699df8c/1.20.5.json",
+  "manifestSha1": "c97aaef69318304215368fb33bc997d1c699df8c"
+}
