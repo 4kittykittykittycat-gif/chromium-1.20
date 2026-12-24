@@ -1,0 +1,14 @@
+--- a/net/minecraft/server/packs/VanillaPackResourcesBuilder.java
++++ b/net/minecraft/server/packs/VanillaPackResourcesBuilder.java
+@@ -32,3 +32,3 @@
+ 	public static Consumer<VanillaPackResourcesBuilder> developmentConfig = v0 -> {};
+-	private static final Map<PackType, Path> ROOT_DIR_BY_TYPE = Util.make(() -> {
++	private static final Map<PackType, Path> ROOT_DIR_BY_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? Map.of() : Util.make(() -> {
+ 		synchronized (VanillaPackResources.class) {
+@@ -175,2 +175,6 @@
+ 		}
++
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new AssetMapPack(v0, this.metadata, Set.copyOf(this.namespaces), net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier.get(), "");
++		}
+ 

@@ -30,14 +30,20 @@ def says(g, command, wait=1200):
 
 def passed(g, condition, answer=8):
     """Whether "/execute <condition>" is true. The world says a new word when it is: the order of lines in chat can't confuse that."""
-    word = f"yes{int(time.time() * 1000) % 1000000}"
-    g.command(f"/{condition.lstrip('/')} run say {word}")
-    end = time.time() + answer
-    while time.time() < end:
-        if any(word in c and "<--[HERE]" not in c for c in g.state()["chat"]):  # not the command itself in an error
+    end, words, asked = time.time() + answer, [], 0
+    while True:
+        if time.time() - asked > 40:  # again after a long silence: "Loading terrain" can close the chat while the question is typed
+            words.append(f"yes{int(time.time() * 1000) % 1000000}")
+            g.command(f"/{condition.lstrip('/')} run say {words[-1]}")
+            asked = time.time()
+            end = end if len(words) > 1 else asked + answer
+        if any(w in c and "<--[HERE]" not in c for c in g.state()["chat"] for w in words):  # not the command itself in an error
+            if len(words) > 1:
+                print("asked", len(words), "times:", condition, flush=True)
             return True
+        if time.time() > end:
+            return False
         g.pg.wait_for_timeout(200)
-    return False
 
 
 def is_block(g, x, y, z, block, wait=15):
@@ -1071,7 +1077,7 @@ def every_pack(version):
     import os
     jar = zipfile.ZipFile(P.Path(os.environ["SERVER_DIR"]).parent / "client.jar")
     names = json.loads(jar.read("assets/minecraft/lang/en_us.json"))
-    later = re.compile(r"chiseled_copper|copper_(grate|bulb|door|trapdoor)|^crafter|tuff_(slab|stairs|wall|brick)|polished_tuff|chiseled_tuff|^trial_|breeze|wind_charge|gust")  # only with the 1.21 experiment
+    later = re.compile(r"chiseled_copper|copper_(grate|bulb|door|trapdoor)|^crafter|tuff_(slab|stairs|wall|brick)|polished_tuff|chiseled_tuff|^trial_|breeze|wind_charge|gust|heavy_core|^vault|bogged|^ominous|^infested|^oozing|^weaving|wind_charged|^mace$|^flow_|^guster_|^raid_omen$")  # only with the 1.21 experiment
     of = lambda kind: sorted(k.split(".")[2] for k in names if k.startswith(kind + ".minecraft.") and k.count(".") == 2 and not later.search(k.split(".")[2]))
     files = lambda folder: sorted(n[len(folder):-5] for n in jar.namelist() if n.startswith(folder) and n.endswith(".json") and not later.search(n[len(folder):-5]))
     out = {}
@@ -1082,11 +1088,11 @@ def every_pack(version):
     side = 24
     for i in range(0, len(blocks), side * 8):
         out[f"blocks{i // (side * 8)}"] = [f"setblock ~{k % side - 12} ~ ~{(k // side) * 2 + 4} minecraft:{b}" for k, b in enumerate(blocks[i:i + side * 8])]
-    items = [i for i in files("assets/minecraft/models/item/") if i in {*of("item"), *of("block")}]
+    items = [i for i in files("assets/minecraft/models/item/") if i != "air" and i in {*of("item"), *of("block")}]
     for i in range(0, len(items), 240):
         out[f"items{i // 240}"] = [f'summon item ~{(k % 24) * 0.8 - 9.5} ~0.2 ~{(k // 24) * 0.9 + 3} {{Item:{{id:"minecraft:{t}",Count:1b}},NoGravity:1b,Age:-32768,PickupDelay:32767}}' for k, t in enumerate(items[i:i + 240])]
     out["effects"] = [f"effect give @s minecraft:{e} 4 1" for e in of("effect") if e not in ("instant_damage", "wither", "poison", "levitation")]
-    out["particles"] = [f"particle minecraft:{n} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration")]
+    out["particles"] = [f"particle minecraft:{n}{'{color:[1.0,0.2,0.2,1.0]}' if n == 'entity_effect' and P.bot.PROTOCOL >= 766 else ''} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
     structures = files("data/minecraft/worldgen/structure/")
     pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
@@ -1167,7 +1173,9 @@ def t_every(g):
     g.screen("SelectWorldScreen", 300)
     g.pg.wait_for_timeout(2500)
     file.unlink()
+    before = log_now()
     P.open_world_row(g, "Every (1)")
+    check("every: all lists are loaded", not log_has("Failed to load function", before))  # a list with one wrong word in it does nothing at all
     x, y, z = flat(g, 22)
     at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     clear = (f"/fill {x - 14} {y} {z - 4} {x + 14} {y + 3} {z + 20} air", "/kill @e[type=!player]")
@@ -2003,10 +2011,13 @@ def t_tag(g):
             g.key("F5")
             g.pg.wait_for_timeout(1500)
             g.shot(f"{name}-{side}")
+        g.command("/gamemode survival")  # the creative menu opens without a picture of the player
         g.key("e")
+        g.until("the inventory", lambda s: s["screen"] == "InventoryScreen", 20)
         g.pg.wait_for_timeout(1200)
         g.shot(f"{name}-inventory")  # no name in this picture
         g.key("Escape")
+        g.command("/gamemode creative")
         g.key("F5")
         g.pg.wait_for_timeout(500)
 

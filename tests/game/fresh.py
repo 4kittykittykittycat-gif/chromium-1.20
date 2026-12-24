@@ -1,5 +1,5 @@
 """What is new in 1.20.5 and 1.20.6: wolves, wolf armor, armadillos, items with components."""
-import gzip, os, signal, subprocess, sys, tempfile, time, zipfile
+import base64, gzip, io, os, signal, subprocess, sys, tempfile, time, zipfile
 from pathlib import Path
 
 import more
@@ -180,4 +180,39 @@ def t_older(g):
     P.leave(g)
 
 
-TESTS = {"languages": t_languages, **({"fresh": t_fresh, "older": t_older} if P.bot.PROTOCOL >= 766 else {})}
+def t_flicker(g):
+    """Records what Chrome really shows while the world is busy, and counts black frames."""
+    from PIL import Image
+    g.menu()
+    P.new_world(g, "Flicker")
+    g.pg.wait_for_timeout(4000)
+    x, y, z = more.flat(g, 6)
+    ask(g, "/gamemode spectator")
+    frames, black = [0], []
+    cdp = g.pg.context.new_cdp_session(g.pg)
+
+    def frame(e):
+        frames[0] += 1
+        data = base64.b64decode(e["data"])
+        small = Image.open(io.BytesIO(data)).convert("L").resize((40, 24))
+        if small.getextrema()[1] < 8:
+            black.append(frames[0])
+            if len(black) < 4:
+                (P.OUT / f"flicker-black-{len(black)}.jpg").write_bytes(data)
+        cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
+
+    cdp.on("Page.screencastFrame", frame)
+    cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 40, "maxWidth": 320, "maxHeight": 200, "everyNthFrame": 1})
+    for n in range(12):  # new land every few seconds, high up in the daylight
+        g.command(f"/tp @s {x + (n + 1) * 700} 160 {z} {n * 30} 30")
+        more.passed(g, "/execute if entity @s", 90)  # faster than the world can make land, and leaving takes many minutes
+        g.pg.wait_for_timeout(3000)
+    cdp.send("Page.stopScreencast")
+    g.pg.wait_for_timeout(500)
+    g.shot("end")
+    P.check("flicker: Chrome was recorded", frames[0] > 100, f"{frames[0]} frames")
+    P.check("flicker: no black frame", not black, f"{len(black)} of {frames[0]}: {black[:20]}")
+    P.leave(g)
+
+
+TESTS = {"languages": t_languages, "flicker": t_flicker, **({"fresh": t_fresh, "older": t_older} if P.bot.PROTOCOL >= 766 else {})}

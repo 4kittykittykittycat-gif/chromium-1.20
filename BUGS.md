@@ -663,3 +663,124 @@ Found in build: U1 of 1.20.1, 1.20.3 and 1.20.4, by maz_35's main chat
 Real cause: EaglerProfileScreen read the worn skin only when it was made. After signing in the same screen comes back with the old choice, and Done, Capes and Import/Export wrote that choice over the account's skin. The name in the box had the same problem on the way back to the own profile, and an account that is used a second time didn't bring its skin again.
 Fix, and commit: the screen reads skin and name again whenever it opens or the account changes, also when the skin arrives later. It never writes a skin while the account's is worn, and Add Skin and Clear List are hidden then. The player's own skin is remembered and comes back with "Use my Eaglercraft Online profile" (EaglerProfileScreen, EaglercraftOnlineAccounts).
 Tested again in build: U2 of 1.20.4 (run 51410843697), 1.20.1 (51413306620) and 1.20.3 (51415803514), test accountskin on the finished file, all passed. On the old code 10 of its checks fail (run 51413300534).
+
+## B-601 | fixed | visual | 1.20.5 and later
+What happens: fonts in .ttf files, which some resource packs and servers use, show as the normal font.
+How to make it happen: use a resource pack with a "ttf" font.
+Found in build: none, found by reading.
+Real cause: the game draws them with FreeType since 1.20.5, a native library.
+Fix, and commit: our own TrueTypeGlyphProvider on the font reader of B-046, with FreeType's sizes. Compared with FreeType in 4 fonts and 3 sizes: 6,290 of 6,309 letters are exactly as wide. Not for .otf fonts.
+Tested again in build: run 51403896399 (1.20.5), letters from a .ttf font are in the chat.
+
+## B-602 | fixed | crash | 1.20.5 and later
+What happens: not seen, found by reading. Every entity would stop the game.
+How to make it happen: open a world.
+Found in build: none
+Real cause: our fixed table (B-005) gives out the numbers of synced values. This version also asks how many a class has, and that question went to the game's own list, which stays empty.
+Fix, and commit: EntityDataLayout.count answers it. The table is made again for 1.20.6 (207 values, 6 classes different).
+Tested again in build: run 51351206727. Wolves, armadillos, pigs and players work, and all 380 numbers are the same as in the original.
+
+## B-603 | fixed | crash | 1.20.5 and later
+What happens: the game can't be built, "Method FileUpload.<init> was not found".
+How to make it happen: build 1.20.6.
+Found in build: run 51339842555, the first one. It was the only error.
+Real cause: Mojang's world upload for paid Realms has one more parameter in this version, and our empty stand-in didn't.
+Fix, and commit: added. My check for missing methods stopped looking too early and now finds this kind before a build.
+Tested again in build: run 51351206727, links without errors.
+
+## B-604 | fixed | performance | 1.20.5 and later
+What happens: every menu except the main menu is slow, 11 fps in the server list on the test machine (26 in the main menu).
+How to make it happen: open Multiplayer on a computer with a weak graphics card.
+Found in build: run 51351206727
+Real cause: since 1.20.5 the game blurs what is behind every menu, in every frame.
+Fix, and commit: the blur is off at first. Options, Accessibility Settings, Menu Background Blur turns it on.
+Tested again in build: run 51369462390, 49 fps in the server list instead of 11.
+
+## B-605 | fixed | visual | all versions
+What happens: "Click to keep playing" lies on top of the crash report.
+How to make it happen: a crash while playing with the mouse locked.
+Found in build: run 51351206727, seen on the picture. The test didn't notice.
+Real cause: the crash screen frees the mouse, and the page takes that for a lost lock.
+Fix, and commit: the crash screen hides it (index.html, a commit of its own starting with "shared:").
+Tested again in build: run 51356991883, the picture of the crash screen is clean.
+
+## B-606 | fixed | visual | all versions
+What happens: the Language screen is empty, no other language can be chosen.
+How to make it happen: Options, Language.
+Found in build: run 51356991883, seen on the picture. The test only looked whether the screen opens.
+Real cause: the list of languages is in Mojang's pack.mcmeta, and make_assets.py left that file out.
+Fix, and commit: it is packed, in the place where the game looks for it. New test "languages".
+Tested again in build: run 51369462390, the list is full and Pirate Speak could be chosen.
+
+## B-607 | fixed | visual | 1.20.5 and later, the others look the same in the code
+What happens: "Minecraft 1.20.6 U1 by maz_35" and the copyright line are drawn over each other in a very small window.
+How to make it happen: main menu at 320x240.
+Found in build: run 51356991883, seen on the picture.
+Real cause: together they are wider than the window.
+Fix, and commit: the word "Minecraft" goes when there is no room (edits_1206.py).
+Tested again in build: run 51403896399 (1.20.5), the picture at 320x240 has both lines next to each other.
+
+## B-608 | fixed | lost worlds | all versions
+What happens: a world from an older Minecraft can't be converted, although Import World says it can.
+How to make it happen: import a world from an older version. Seen first as "Failed to load options" with a damaged settings file.
+Found in build: run 51356991883
+Real cause: Mojang's converter compares types with Guava's TypeToken, which reads generics, and TeaVM doesn't keep those.
+Fix, and commit: our own TypeToken with a fixed table (versions/1.20.4/overlay/com/google). In normal Java a 1.20.4 world with 2,025 chunks is converted exactly as with the original. New test "older" with a world from Mojang's own 1.20.4 server.
+Tested again in build: run 51403896399 (1.20.5), a world from Mojang's 1.20.4 server opens, with its sword, potion, bread, sign and wolf.
+
+## B-609 | fixed | visual | 1.20.5 and later
+What happens: gray text on bright sky in menus over a world, hard to read.
+How to make it happen: pause menu, Realms, on a bright day.
+Found in build: run 51356991883, seen on the pictures.
+Real cause: these versions count on the blur (B-604) and hardly darken the world.
+Fix, and commit: without the blur the dark background of 1.20.4 is used.
+Tested again in build: run 51369462390, seen on the pictures of the Realms screens.
+
+## B-610 | fixed | small | 1.20.5 and later
+What happens: an imported resource pack isn't in the list, until the screen is closed and opened again.
+How to make it happen: Options, Resource Packs, Import Pack.
+Found in build: run 51369462390
+Real cause: a screen that is shown again is only arranged again in these versions, not built again.
+Fix, and commit: the import tells the list to look for new packs. The other screens of ours that go back to a Minecraft screen were checked.
+Tested again in build: run 51403896399 (1.20.5), imported packs are in the list at once.
+
+## B-611 | fixed | visual
+What happens: one picture of 513 was completely black, also without crosshair and hotbar. The next one was fine.
+How to make it happen: not known. It was seconds after opening a big old world, while the computer was busy.
+Found in build: run 51403896399, seen on the picture older-03-opened.
+Real cause: the same as B-208: the game wiped the screen before drawing, and when drawing had to wait, the page showed the wiped screen.
+Fix, and commit: the one of B-208, from main (edits_1204.py). The new test "flicker" also records what Chrome shows and counts black frames.
+Tested again in build: run 51469925481 (1.20.6 FULL): no black frame in 14,347, and none in 102 pictures, also at the moment that was black twice before.
+
+## B-612 | fixed | crash | all versions (FULL only), seen in 1.20.5 and 1.20.6
+What happens: an open hopper (only air above it) stops the world: "Ticking block entity", NullPointerException in suckInItems. A hopper under a chest works.
+How to make it happen: the first open hopper in a world, in a FULL build. In a SIMPLE build it works.
+Found in build: runs 51403896399 (1.20.5) and 51437545143 (1.20.6), test "every", blocks2
+Real cause: a mistake in TeaVM. FULL leaves out "set up the interface Hopper first" when a method of Hopper was called before in the same piece of code. In Java that is only right for classes. So the
+interface's constant (the box in which it looks for items) was still null at its first use. The same call a moment later was right.
+Seven interfaces of the game have such a constant (SignalGetter, NeighborUpdater, Toast, ...), so older versions can be hit in other places.
+Fix, and commit: our copy of TeaVM's ClassInitElimination doesn't count interfaces. A program of 20 lines broke before and is right now, with the same compiler.
+Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Not yet in 1.20.5.
+
+## B-613 | not a bug | test | all versions
+What happens: test "ends" said the world answers nothing for 196 seconds on the way to the Nether.
+Found in build: run 51403896399
+Real cause: the world kept ticking and saving all the time. "Loading terrain" closed the chat while the test typed its question, so the question was never sent, and the test waited three minutes for the answer.
+Fix, and commit: the test asks again after 40 seconds of silence (tests/game/more.py, passed).
+Tested again in build:
+
+## B-614 | not a bug | performance | all versions
+What happens: "Saving world" takes more than 400 seconds on the test machine.
+How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp, spectator), then leave at once (test "flicker").
+Found in build: run 51437545143
+Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
+Fix, and commit: the test waits for the world after every jump.
+Tested again in build: run 51469925481: leaving after the 12 jumps works.
+
+## B-615 | fixed | crash | 1.20.5 and later
+What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
+How to make it happen: fill the storage, go far away (test "storage"). It depends on which chunk is read first: 1.20.5 passed once.
+Found in build: run 51437545143
+Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
+Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
+Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Not yet in 1.20.5.
