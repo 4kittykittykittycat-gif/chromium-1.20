@@ -72,8 +72,8 @@ public final class EaglercraftOnline {
 		if (mc.level != null && ++memoryTicks % 200 == 0 && memoryFull() && System.currentTimeMillis() - memoryTold > 300000L) {
 			memoryTold = System.currentTimeMillis();
 			WorldClient.order("save");
-			SystemToast.add(mc.getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
-				Component.literal("Memory is almost full"), Component.literal("Save and quit, then reload the page. Fewer tabs and a lower render distance help."));
+			mc.getToasts().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
+				Component.literal("Memory is almost full"), Component.literal("Save and quit, then reload the page. Fewer tabs and a lower render distance help.")));
 		}
 		if (mc.level == null && mc.screen != null && !(mc.screen instanceof RegionsScreen)
 				&& "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTakeWantRegions", ""))) {
