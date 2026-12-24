@@ -3,8 +3,8 @@
 | Version | State | Who |
 |---|---|---|
 | 1.20.4 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.1 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.1.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.3 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.3.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.1 | **finished**, U3, run 51464534055, `tests/RESULTS-1.20.1.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.3 | **finished**, U3, run 51467910068, `tests/RESULTS-1.20.3.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6, 1.20.5 | compile, wait for 1.20.4 | Chat D, branch `port-1.20.6` |
 | 1.20.2 | **finished**, U1, run 51474984839 | Chat E, branch `port-1.20.2` |
 | 1.20 | final test runs (51501574811) | Chat E, branch `port-1.20.2` |
