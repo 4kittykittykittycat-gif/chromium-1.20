@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.3
 
-From the final build U1, commit d117b15 (run 51315844788). Made by `tests/game/report.py`.
+From runs 51467910068 and 51504257478 (U3). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -67,7 +67,7 @@ From the final build U1, commit d117b15 (run 51315844788). Made by `tests/game/r
 | Test | Result |
 |---|---|
 | Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (7) |
-| Every GUI scale and 320x240 | passed (10) |
+| Every GUI scale and 320x240 | passed (11) |
 
 ## Sound
 
@@ -83,7 +83,7 @@ From the final build U1, commit d117b15 (run 51315844788). Made by `tests/game/r
 | Test | Result |
 |---|---|
 | Commands and Tab | passed (4) |
-| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (10) |
+| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (17) |
 | Water, crops, mobs | passed (3) |
 | 20 ticks a second | passed (1) |
 
@@ -105,4 +105,6 @@ From the final build U1, commit d117b15 (run 51315844788). Made by `tests/game/r
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-426 of 426 checks passed.
+532 of 532 checks passed.
+
+In run 51467910068 "ban" failed once: the ban worked, but the connection of the test player was cut before it had read the message. Repeated three times in run 51504257478: passed.

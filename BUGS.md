@@ -3,22 +3,22 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
-## B-074 | open | visual | all versions
+## B-074 | fixed | visual | all versions
 What happens: the Chromium tag is missing in chat lines with other formats (ranks, arrows, a color per letter), always in singleplayer, and always without an account.
 How to make it happen: a server that writes "name ➜ hi" or "★ name [Lv. 50] hi". Any singleplayer world. A page without a signed-in account.
 Found in build: by maz_35
 Real cause: the sender was only searched before the first ":" or ">", there was no logo without a server address, and the page answered nothing without an account.
 Fix, and commit: ChromiumTag looks for the sender in the signature, then in what the parts of the line do (insertion, "/msg name", player hover), then for the first player of the tab list in the text without color codes.
 The own name always has a logo, the page remembers its color (chromium.tag.v1). It's over the own head in F5, and the tab list also comes when alone in a world: the game shows neither. A logo that somebody else puts into a text is taken out. New test "tag".
-Tested again in build:
+Tested again in build: tests tag and tagtab in U3 of 1.20.1 (runs 51464534055, 51504269735) and 1.20.3 (runs 51467910068, 51504257478), pictures looked at. 1.20.4: test tag in run 51464519127.
 
-## B-209 | open | small
+## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
 How to make it happen: start the game and read the console.
 Found in build: run 51417758517 (test older)
 Real cause: the game's window icons are not packed, a tab has its own. And 1.20 only knows the old exception for "no such file", TeaVM throws the newer one.
 Fix, and commit: no icon is loaded (edits_1201.py), both exceptions count as "no file yet" (edits_120.py).
-Tested again in build:
+Tested again in build: run 51433362058, 1.20 FULL (789 of 789), test older: nothing complains U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
 ## B-208 | fixed | visual
 What happens: the whole screen is black for a moment, also crosshair and hotbar. All versions. This is probably B-611 of Chat D.
@@ -27,15 +27,15 @@ Found in build: runs 51408852872 and 51414260858, by searching all 740 pictures 
 Real cause: `Minecraft.runTick` wipes the screen, draws the next picture into its own target, and copies it to the screen at the end. When drawing has to wait for another
 thread in between, the page goes on and shows the wiped screen.
 Fix, and commit: the screen isn't wiped (edits_1204.py). The finished picture covers all of it. Every picture of every test is checked for black now, and older takes 12 of them at that moment.
-Tested again in build: run 51430608000 (1.20). 12 of 12 pictures at that moment are fine, before 2 of 2 were black in the same kind of build.
+Tested again in build: run 51430608000 (1.20). 12 of 12 pictures at that moment are fine, before 2 of 2 were black in the same kind of build. U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
-## B-207 | open | small
+## B-207 | fixed | small
 What happens: U2 of 1.20.1, 1.20.3 and 1.20.4 says "U1" in the main menu.
 How to make it happen: look at the main menu of a build whose VERSION is 2.
 Found in build: none, found by reading after main's U2.
 Real cause: the number was written in two places, `VERSION` and `EaglercraftOnlineBuild`.
 Fix, and commit: the build takes it from `VERSION` (apply_patches.py).
-Tested again in build:
+Tested again in build: U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
 ## B-206 | fixed | lost world
 What happens: a world from 1.19.4 opens, but none of its chunks can be read ("Failed to read chunk"), and saving it never ends. All versions, also with the fix of B-608.
@@ -43,7 +43,7 @@ How to make it happen: import a world from Mojang's 1.19.4 and open it (test old
 Found in build: run 51408852872
 Real cause: "Cannot clone Cloneable type java.util.BitSet". Mojang's converter copies a BitSet through reflection (Commons Lang, ObjectUtils.clone), which TeaVM only allows for methods it was told about.
 Fix, and commit: the build allows BitSet.clone (ChromiumConfigReflectionSupplier). It's the only place in the converter that uses reflection.
-Tested again in build: run 51414260858 (1.20.2). Chest, sign and wolf are there, also after saving, and saving ends. Mojang's own 1.20.2 server gives the same answers for the same world.
+Tested again in build: run 51414260858 (1.20.2). Chest, sign and wolf are there, also after saving, and saving ends. Mojang's own 1.20.2 server gives the same answers for the same world. U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
 ## B-205 | fixed | small
 What happens: the note about an automatic name ("Default Username Detected") doesn't come for some names. All versions.
@@ -52,7 +52,7 @@ Found in build: run 51405156374, a picture was missing.
 Real cause: a mistake in TeaVM's text patterns. In a group with an exact count, like (yee|yeer){2}, it doesn't go back and try the other words. 39 of 169 word pairs failed.
 Compared with real Java in 200,000 random patterns: also wrong for (?:..){2}, rarely for x*? and (?:..)+ with a dot. The game itself and its libraries have no pattern of the first kind.
 Fix, and commit: the words are written twice instead of {2}. All 169 pairs are right.
-Tested again in build: run 51407618253, the note came, and the test now asks for it every time. All 169 word pairs checked outside the browser.
+Tested again in build: run 51407618253, the note came, and the test now asks for it every time. All 169 word pairs checked outside the browser. U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
 ## B-204 | fixed | visual
 What happens: in a window of 320x240 the version line of the main menu is drawn over the copyright line, the note about an automatic name runs off
@@ -61,7 +61,7 @@ How to make it happen: make the window 320x240 and look at the bottom of the mai
 Found in build: run 51350134799, on a picture. The tests only looked at buttons, and only at two screens in this size.
 Real cause: both lines together are wider than the window.
 Fix, and commit: when they don't fit next to each other, the word "Minecraft" is left out. The note gets two lines, the title moves next to the box, Players & Bans has a shorter hint. New test "small": all our own screens at 320x240.
-Tested again in build: runs 51407618253 (1.20.2) and 51430608000 (1.20). Test small passed, all pictures at 320x240 looked at.
+Tested again in build: runs 51407618253 (1.20.2) and 51430608000 (1.20). Test small passed, all pictures at 320x240 looked at. U3 of 1.20.1 (run 51464534055) and 1.20.3 (run 51467910068), pictures looked at.
 
 ## B-203 | fixed | memory
 What happens: not seen, found by reading after B-069. 1.20.2 needs about 100 MB more after every visit to a server or a world, until the browser stops it.
@@ -79,13 +79,13 @@ Real cause: the same as B-067. Minecraft 1.20.2 reads this file exactly like 1.2
 Fix, and commit: 1.20.2 takes the fix of 1.20.1 (edits_1202.py).
 Tested again in build: run 51350134799 (test rest): the damaged file is in the log, the world opened from the copy.
 
-## B-201 | open | lost data
+## B-201 | fixed | lost data
 What happens: not seen, found by reading. In 1.20.1 and 1.20 a player's advancements could not be read back, or stop the save.
 How to make it happen: 1.20.1 or 1.20, get an advancement, save, open the world again.
 Found in build: none
 Real cause: `PlayerAdvancements` tells Gson its types through Java generics, which TeaVM doesn't keep. Since 1.20.2 the game does it another way.
 Fix, and commit: the types are named (`Types.of`), in edits_1201.py, commit fdbce01. Outside the browser, 50 advancements give the same file as real Java.
-Tested again in build:
+Tested again in build: run 51433362058, 1.20 FULL (789 of 789), test advancements: a done and a half done one are kept
 
 ## B-001 | fixed | small
 What happens: the browser test ran 14 minutes on a "file not found" page and looked like a frozen game.

@@ -3,11 +3,12 @@
 | Version | State | Who |
 |---|---|---|
 | 1.20.4 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.4.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.1 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.1.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.3 | U3 is being tested: it has the shared fixes B-204 to B-209, B-605, B-606 and B-608 of Chats D and E, and every test runs again: **not finished**. U1 passed (`tests/RESULTS-1.20.3.md`). Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.1 | **finished**, U3, run 51464534055, `tests/RESULTS-1.20.1.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.3 | **finished**, U3, run 51467910068, `tests/RESULTS-1.20.3.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6 | all tests pass in a FULL build (run 51469925481, 302 of 302), the long test twice in a row is running | Chat D, branch `port-1.20.6` |
 | 1.20.5 | playable, FULL build tested once (run 51403896399); its two failures are fixed in 1.20.6 and have to be tested here | Chat D, branch `port-1.20.6` |
-| 1.20.2, 1.20 | compile, wait for 1.20.4 | Chat E, branch `port-1.20.2` |
+| 1.20.2 | **finished**, U1, run 51474984839 | Chat E, branch `port-1.20.2` |
+| 1.20 | final test runs (51501574811) | Chat E, branch `port-1.20.2` |
 
 **For Chats D and E:** `main` has a new Chromium tag (B-074: every chat format, singleplayer, no account, own name in F5). Merge `main`, run `scripts/dev/regen.sh` for your versions (tried on Dec 23: 0 errors in 1.20, 1.20.2, 1.20.5 and 1.20.6), and run the new test `tag` on the finished file. Look at its pictures.
 
@@ -51,6 +52,10 @@ Runs of 1.20.2:
 - **Everything has to run once more on the changed code:** first 1.20, then 1.20.2. FULL, long twice + staysserver + structures | all other tests.
 - 1.20: run 51417758517 (FULL) stopped after 421 passed checks, because of B-208 (black flashes, all versions). Quick build 51430608000: 68 of 69, the one was B-209, fixed after it.
 - 1.20: run 51433362058 (FULL, everything). After it the same for 1.20.2.
+- 1.20: run 51433362058 (FULL, everything): 789 of 789, then the tag (B-074) changed the code. Quick FULL builds with the tag: 83 of 83 for each version.
+- **1.20.2 final: run 51474984839 (FULL, long twice, everything, tag, tagtab): 854 of 854**, all 614 pictures looked at. `tests/RESULTS-1.20.2.md`.
+- 1.20 final: run 51501574811, running. Test pausesave is new and also has to run on 1.20.2 once.
+- New `shared:` commits for Chat C: 2f22513 (test tagtab: tab lists that the server made up), 897ed59 (a branch can have its own key for the locked file).
 - The finished versions on `main` need these `shared:` commits too, most of all B-606 (empty Language screen), B-608 and B-206 (older worlds), B-208 (black flashes).
 
 # Progress on 1.20.4
