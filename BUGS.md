@@ -752,7 +752,7 @@ Real cause: the same as B-208: the game wiped the screen before drawing, and whe
 Fix, and commit: the one of B-208, from main (edits_1204.py). The new test "flicker" also records what Chrome shows and counts black frames.
 Tested again in build: run 51469925481 (1.20.6 FULL): no black frame in 14,347, and none in 102 pictures, also at the moment that was black twice before.
 
-## B-612 | open | crash | all versions (FULL only), seen in 1.20.5 and 1.20.6
+## B-612 | fixed | crash | all versions (FULL only), seen in 1.20.5 and 1.20.6
 What happens: an open hopper (only air above it) stops the world: "Ticking block entity", NullPointerException in suckInItems. A hopper under a chest works.
 How to make it happen: the first open hopper in a world, in a FULL build. In a SIMPLE build it works.
 Found in build: runs 51403896399 (1.20.5) and 51437545143 (1.20.6), test "every", blocks2
@@ -760,7 +760,7 @@ Real cause: a mistake in TeaVM. FULL leaves out "set up the interface Hopper fir
 interface's constant (the box in which it looks for items) was still null at its first use. The same call a moment later was right.
 Seven interfaces of the game have such a constant (SignalGetter, NeighborUpdater, Toast, ...), so older versions can be hit in other places.
 Fix, and commit: our copy of TeaVM's ClassInitElimination doesn't count interfaces. A program of 20 lines broke before and is right now, with the same compiler.
-Tested again in build:
+Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Not yet in 1.20.5.
 
 ## B-613 | not a bug | test | all versions
 What happens: test "ends" said the world answers nothing for 196 seconds on the way to the Nether.
@@ -775,12 +775,12 @@ How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp
 Found in build: run 51437545143
 Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
 Fix, and commit: the test waits for the world after every jump.
-Tested again in build:
+Tested again in build: run 51469925481: leaving after the 12 jumps works.
 
-## B-615 | open | crash | 1.20.5 and later
+## B-615 | fixed | crash | 1.20.5 and later
 What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
 How to make it happen: fill the storage, go far away (test "storage"). It depends on which chunk is read first: 1.20.5 passed once.
 Found in build: run 51437545143
 Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
-Tested again in build:
+Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Not yet in 1.20.5.
