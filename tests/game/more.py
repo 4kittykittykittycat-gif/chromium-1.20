@@ -2105,6 +2105,102 @@ def t_tag(g):
 TESTS["tag"] = t_tag
 
 
+def fake_tab_entries(port, shown):
+    """A way to the test server that puts entries into the tab list the way some servers do: made-up players, the text is what's shown."""
+    import socket, struct, threading, uuid
+    from bot import PROTOCOL, IDS, string, varint
+    ours = socket.create_server(("127.0.0.1", port))
+    now = threading.Event()
+
+    def entry(n, text):
+        t = string(json.dumps(text)) if PROTOCOL < 765 else b"\x08" + struct.pack(">H", len(text.encode())) + text.encode()
+        name = f"!tab-{n}"
+        return uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes + string(name) + varint(0) + b"\1" + b"\1" + t  # new, no skin, listed, shown as
+
+    packet = varint(IDS["pos"] - 2) + bytes([1 | 8 | 32]) + varint(len(shown)) + b"".join(entry(n, t) for n, t in enumerate(shown))
+    packet = b"\0" + packet  # not compressed
+    packet = varint(len(packet)) + packet
+
+    def to_server(a, b):
+        try:
+            while d := a.recv(65536):
+                b.sendall(d)
+        except OSError:
+            pass
+        b.close()
+
+    def to_game(a, b):
+        """Whole packets only, so that ours comes between two of them, once the test says so."""
+        buf, put = b"", False
+        try:
+            while d := a.recv(65536):
+                buf += d
+                while True:
+                    n = shift = i = 0
+                    while i < len(buf) and i < 5:
+                        n |= (buf[i] & 127) << shift
+                        shift += 7
+                        i += 1
+                        if buf[i - 1] < 128:
+                            break
+                    if not i or buf[i - 1] > 127 or len(buf) < i + n:
+                        break
+                    b.sendall(buf[:i + n])
+                    buf = buf[i + n:]
+                    if not put and now.is_set():
+                        put = True
+                        b.sendall(packet)
+        except OSError:
+            pass
+        b.close()
+
+    def run():
+        while True:
+            game, _ = ours.accept()
+            server = socket.create_connection(("127.0.0.1", 25565))
+            threading.Thread(target=to_server, args=(game, server), daemon=True).start()
+            threading.Thread(target=to_game, args=(server, game), daemon=True).start()
+
+    threading.Thread(target=run, daemon=True).start()
+    return now
+
+
+def t_tagtab(g):
+    """The Chromium tag in a tab list that the server made up itself."""
+    RED, GRAY = "\ue100 ", "\ue102 "
+    cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
+    me = g.state()["name"]
+    here = [{"mc": me.lower(), "icon": "owner"}, {"mc": "guestone", "icon": "player"}]
+    g.ctx.route("https://eaglercraft.online/**", lambda r: r.fulfill(json={"ok": True, "realms": [], "servers": [], "here": here}, headers=cors))
+    g.pg.evaluate("""localStorage.setItem('chromium.account.v1', JSON.stringify({token: 'test', user: {username: 'tester'}}));
+        localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');""")
+    g.reload()
+    g.menu()
+    rows = [f"[Owner] {me} 20ms", "VIP | GuestOne", "[VIP] Bob", "Players online: 4"]
+    now = fake_tab_entries(25571, rows)
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Own tab list", "play.example.com:25571")
+    g.pg.wait_for_timeout(3000)
+    g.click("Own tab list")
+    g.click("Join Server")
+    P.enter(g, 180)
+    now.set()
+    end = time.time() + 90  # the page asks every 30 seconds
+    while time.time() < end and not any(x.endswith(rows[1]) and x != rows[1] for x in g.state()["world"]["tab"]):
+        g.pg.wait_for_timeout(1000)
+    g.pg.keyboard.down("Tab")
+    g.pg.wait_for_timeout(1200)
+    g.shot("made-up-entries")
+    g.pg.keyboard.up("Tab")
+    t = g.state()["world"]["tab"]
+    P.check("tag tab: entries the server made up have the logo of the player in their text", sorted(t) == sorted([RED + me, RED + rows[0], GRAY + rows[1], rows[2], rows[3]]), ascii(t))
+    P.leave(g)
+
+
+TESTS["tagtab"] = t_tagtab
+
+
 def t_small(g):
     """All our own screens in a window of 320x240: nothing runs off the screen, no button is on another one. The pictures are for looking at the texts."""
     check = P.check
