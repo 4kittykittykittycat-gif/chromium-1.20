@@ -2,13 +2,13 @@
 
 | Version | State | Who |
 |---|---|---|
-| 1.20.4 | U3 finished, U4 (compiler fix B-612, memory note B-210) is being tested with every test. U3, runs 51496114069 and 51464519127, `tests/RESULTS-1.20.4.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.1 | U3 finished, U4 (compiler fix B-612, memory note B-210) is being tested with every test. U3, run 51464534055, `tests/RESULTS-1.20.1.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.3 | U3 finished, U4 (compiler fix B-612, memory note B-210) is being tested with every test. U3, run 51467910068, `tests/RESULTS-1.20.3.md`. The shared fixes B-605 (crash report), B-606 (Language screen) and B-608 (older worlds) seen working in it too. Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.4 | **finished**, U4 with the compiler fix (B-612) and the memory note (B-210), run 51549349213 (835 of 835, long test twice), `tests/RESULTS-1.20.4.md`. Speed next to 1.14.4 is for maz_35 to test | Chat C |
+| 1.20.1 | U3 finished. U4 (compiler fix B-612, memory note B-210): run 51549363522, 834 of 835, the sign (B-075) is being repeated in run 51584576701 | Chat C |
+| 1.20.3 | **finished**, U4 with the compiler fix (B-612) and the memory note (B-210), run 51551080772 (835 of 835, long test twice), `tests/RESULTS-1.20.3.md`. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6 | **finished** (Dec 24, 1:15 AM), U1, run 51516442458 (locked file), long test twice in a row in run 51494577756 with the same game code, `tests/RESULTS-1.20.6.md`. Speed is for maz_35 to test | Chat D, branch `port-1.20.6` |
 | 1.20.5 | **finished** (Dec 24, 6:51 AM), U1, run 51561068557 (locked file), long test twice in a row in the same run, `tests/RESULTS-1.20.5.md`. Speed is for maz_35 to test | Chat D, branch `port-1.20.6` |
-| 1.20.2 | U1 finished (run 51474984839), U2 with the hopper fix (B-612) is next | Chat E, branch `port-1.20.2` |
-| 1.20 | U1 passed everything (runs 51501574811 and 51536159343), not given out because of B-612. U2: final test runs | Chat E, branch `port-1.20.2` |
+| 1.20.2 | U1 finished (run 51474984839), U2 with the compiler fix (B-612): final test runs (51578337461) | Chat E, branch `port-1.20.2` |
+| 1.20 | **finished**, U2, run 51548727010 (861 of 861, long twice), `tests/RESULTS-1.20.md` | Chat E, branch `port-1.20.2` |
 
 **For Chats D and E:** `main` has a new Chromium tag (B-074: every chat format, singleplayer, no account, own name in F5). Merge `main`, run `scripts/dev/regen.sh` for your versions (tried on Dec 23: 0 errors in 1.20, 1.20.2, 1.20.5 and 1.20.6), and run the new test `tag` on the finished file. Look at its pictures.
 
