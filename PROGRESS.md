@@ -3,7 +3,7 @@
 | Version | State | Who |
 |---|---|---|
 | 1.20.4 | **finished**, U4 with the compiler fix (B-612) and the memory note (B-210), run 51549349213 (835 of 835, long test twice), `tests/RESULTS-1.20.4.md`. Speed next to 1.14.4 is for maz_35 to test | Chat C |
-| 1.20.1 | U3 finished. U4 (compiler fix B-612, memory note B-210): run 51549363522, 834 of 835, the sign (B-075) is being repeated in run 51584576701 | Chat C |
+| 1.20.1 | **finished**, U4 with the compiler fix (B-612) and the memory note (B-210), run 51549363522 (834 of 835, long test twice), the one failure (sign text, B-075, open) passed twice in run 51584576701, `tests/RESULTS-1.20.1.md`. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.3 | **finished**, U4 with the compiler fix (B-612) and the memory note (B-210), run 51551080772 (835 of 835, long test twice), `tests/RESULTS-1.20.3.md`. Speed next to 1.14.4 is for maz_35 to test | Chat C |
 | 1.20.6 | **finished** (Dec 24, 1:15 AM), U1, run 51516442458 (locked file), long test twice in a row in run 51494577756 with the same game code, `tests/RESULTS-1.20.6.md`. Speed is for maz_35 to test | Chat D, branch `port-1.20.6` |
 | 1.20.5 | **finished** (Dec 24, 6:51 AM), U1, run 51561068557 (locked file), long test twice in a row in the same run, `tests/RESULTS-1.20.5.md`. Speed is for maz_35 to test | Chat D, branch `port-1.20.6` |

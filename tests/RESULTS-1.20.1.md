@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.1
 
-From runs 51464534055 and 51504269735 (U3). Made by `tests/game/report.py`.
+From runs 51549363522 and 51584576701 (U4). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -105,4 +105,6 @@ From runs 51464534055 and 51504269735 (U3). Made by `tests/game/report.py`.
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-532 of 532 checks passed.
+537 of 537 checks passed.
+
+In run 51549363522 the sign in test "uses" failed once: its text was lost (B-075, still open, very rare on a slow page). The test was repeated twice in run 51584576701: passed.
