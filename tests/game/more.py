@@ -1922,6 +1922,7 @@ def t_pausesave(g):
         g.command(f"/tp @s {x + 0.5} 150 0.5 0 50")
         g.pg.wait_for_timeout(6000)
         ask(g, f"/fill {x - 1} 149 -1 {x + 1} 149 2 stone", f"/tp @s {x + 0.5} 150 0.5 0 50")
+        g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)  # the page gets new land later than the world has it
         hit = P.put_block(g, "diamond_block", 0)
         if not there(x):
             refused += 1
