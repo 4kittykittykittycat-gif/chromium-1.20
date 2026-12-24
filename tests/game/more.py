@@ -1918,6 +1918,33 @@ def t_accountskin(g):
 TESTS["accountskin"] = t_accountskin
 
 
+def t_hopper(g):
+    """The first hopper of this page, put down with only air above it. In a FULL build it could stop the world (B-612)."""
+    g.menu()
+    P.new_world(g, "Hopper")
+    flat(g)
+    ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/tp @s 0.5 160 0.5 0 50")  # the second time because the player fell until the floor was there
+    g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)
+    hit = P.put_block(g, "hopper")
+    P.check("hopper: it's there", hit.startswith("hopper "), hit)
+    g.shot("open-hopper")
+    g.pg.wait_for_timeout(15000)
+    s = g.state()
+    alive = s["screen"] in (None, "", "none") and bool(s.get("world"))
+    g.shot("15-seconds-later")
+    P.check("hopper: the world goes on", alive, f"screen {s['screen']}")
+    if not alive:
+        return
+    x, y, z = hit.split(" ", 1)[1].replace(",", "").split()[:3]
+    ask(g, f'/summon item {x}.5 {int(y) + 2} {z}.5 {{Item:{{id:"minecraft:diamond",Count:3b,count:3}}}}')
+    g.pg.wait_for_timeout(5000)
+    P.check("hopper: takes what falls on it", passed(g, f'/execute if data block {x} {y} {z} Items[{{id:"minecraft:diamond"}}]', 45))
+    P.leave(g)
+
+
+TESTS["hopper"] = t_hopper
+
+
 def t_pausesave(g):
     """Places a block where the land is still being made, pauses, and the browser dies. The block has to be there again."""
     g.menu()
