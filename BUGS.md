@@ -3,6 +3,14 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-075 | open | small | all versions, seen in 1.20.1
+What happens: very rarely the text of a new sign is lost. The player sees it until the world is opened again, but the world has an empty sign: "tried to change non-editable sign".
+How to make it happen: put down a sign on a very slow page. One click is then long enough to place the sign and to use it.
+Found in build: run 51549363522 (1.20.1 U4), test uses. Seen 3 times in all runs so far.
+Real cause: the world opens the sign's editor twice. The second screen replaces the first, and closing the first sends an empty text. After one text the world takes no more. Minecraft Java has the same weakness with a slow connection.
+Fix, and commit: not yet. Idea: when the editor of the same sign is open already, don't open it again.
+Tested again in build:
+
 ## B-074 | fixed | visual | all versions
 What happens: the Chromium tag is missing in chat lines with other formats (ranks, arrows, a color per letter), always in singleplayer, and always without an account.
 How to make it happen: a server that writes "name ➜ hi" or "★ name [Lv. 50] hi". Any singleplayer world. A page without a signed-in account.
@@ -18,7 +26,7 @@ How to make it happen: a small window, memory almost full (test rest, picture me
 Found in build: run 51501574811 (1.20)
 Real cause: the note is one long line, `EaglercraftOnline.java` in the shared overlay.
 Fix, and commit: the note breaks into lines (`SystemToast.multiline`), a `shared:` commit on port-1.20.2.
-Tested again in build: run 51548727010 (1.20 FULL), picture memory-message: the whole note is there
+Tested again in build: run 51561068557 (1.20.5): the whole note can be read at 854x480. run 51548727010 (1.20 FULL), picture memory-message: the whole note is there. U4 of 1.20.4 and 1.20.1 (test memorynote on the finished files) and 1.20.3 (run 51551080772): the whole note can be read.
 
 ## B-209 | fixed | small
 What happens: two wrong error messages at every start: "Couldn't set icon" (1.20 and 1.20.1) and "Failed to read Realms storage" (1.20). Nothing is broken, but they hide real errors.
@@ -768,8 +776,9 @@ Real cause: a mistake in TeaVM. FULL leaves out "set up the interface Hopper fir
 interface's constant (the box in which it looks for items) was still null at its first use. The same call a moment later was right.
 Seven interfaces of the game have such a constant (SignalGetter, NeighborUpdater, Toast, ...), so older versions can be hit in other places.
 Fix, and commit: our copy of TeaVM's ClassInitElimination doesn't count interfaces. A program of 20 lines broke before and is right now, with the same compiler.
-Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Not yet in 1.20.5.
+Tested again in build: run 51469925481 (1.20.6 FULL): all block lists, 178 of 178 checks. Run 51524902144 (1.20.5 FULL): 275 of 275.
 The finished U3 files of 1.20.4, 1.20.3 and 1.20.1 (without the fix) don't have the hopper crash: test hopper on each file, the first hopper of a new world with only air above it, passed. They get the fix in U4, because the same mistake can hit other places.
+U4 with the fix: test hopper and all block lists passed in 1.20.4 (run 51549349213), 1.20.1 (51549363522) and 1.20.3 (51551080772).
 
 ## B-613 | not a bug | test | all versions
 What happens: test "ends" said the world answers nothing for 196 seconds on the way to the Nether.
@@ -779,12 +788,12 @@ Fix, and commit: the test asks again after 40 seconds of silence (tests/game/mor
 Tested again in build:
 
 ## B-614 | not a bug | performance | all versions
-What happens: "Saving world" takes more than 400 seconds on the test machine.
-How to make it happen: 12 jumps of 700 blocks over new land within a minute (/tp, spectator), then leave at once (test "flicker").
-Found in build: run 51437545143
-Real cause: Mojang's own rule: before a world closes, all land that was started is finished, also when water flows into more new land. The test asked for land faster than two processor cores can make it.
-Fix, and commit: the test waits for the world after every jump.
-Tested again in build: run 51469925481: leaving after the 12 jumps works.
+What happens: "Saving world" takes more than 400 seconds on the test machine after 12 jumps of 700 blocks over new land (test "flicker").
+Found in build: runs 51437545143 (1.20.6) and 51524902144 (1.20.5). In 1.20.6 it passed when the test waited for the world after every jump, in 1.20.5 it didn't.
+Real cause: the amount of work: before a world closes, Minecraft finishes all land that was started (4 minutes here), then it saves every chunk. The test
+gave up before the end.
+Fix, and commit: the test now waits 25 minutes, says how long it took and opens the world again.
+Tested again in build: run 51561068557 (1.20.5 FULL): the world closes after 359 s and opens again.
 
 ## B-615 | fixed | crash | 1.20.5 and later
 What happens: when the browser's storage is full and the player walks into new land, the world stops: "Exception in server tick loop", NullPointerException.
@@ -792,4 +801,4 @@ How to make it happen: fill the storage, go far away (test "storage"). It depend
 Found in build: run 51437545143
 Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
-Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Not yet in 1.20.5.
+Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Run 51524902144 (1.20.5 FULL): the same.

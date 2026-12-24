@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.4
 
-From runs 51496114069, 51464519127 and 51509233503 (U3). Made by `tests/game/report.py`.
+From run 51549349213 (U4). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -105,6 +105,4 @@ From runs 51496114069, 51464519127 and 51509233503 (U3). Made by `tests/game/rep
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-532 of 533 checks passed.
-
-In run 51464519127 the test "turns" failed once: it looked at the camera before the slow world had done its /tp. The test waits for that now, and the whole half was repeated in run 51496114069: passed.
+537 of 537 checks passed.

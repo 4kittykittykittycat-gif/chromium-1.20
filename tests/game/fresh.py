@@ -212,6 +212,16 @@ def t_flicker(g):
     g.shot("end")
     P.check("flicker: Chrome was recorded", frames[0] > 100, f"{frames[0]} frames")
     P.check("flicker: no black frame", not black, f"{len(black)} of {frames[0]}: {black[:20]}")
+    # Minecraft finishes and saves all the land that was started, before it closes a world. That is a lot here (B-614)
+    g.move(P.W // 2, P.H // 2, steps=4)
+    g.key("Escape")
+    g.until("pause menu", lambda s: s["screen"] == "PauseScreen", 60)
+    g.click("Save and Quit")
+    start = time.time()
+    g.until("the menu after a lot of new land", lambda s: "world" not in s and s["screen"] == "TitleScreen", 1500)
+    P.check("flicker: the world closes", True, f"{time.time() - start:.0f} s for 12 places of new land")
+    P.open_world(g, "Flicker")
+    P.check("flicker: the world is back", more.passed(g, "/execute if entity @s", 90))
     P.leave(g)
 
 
