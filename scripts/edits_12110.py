@@ -75,7 +75,7 @@ once("net/minecraft/Util", r"\(Enum\[\]\)v0\.getEnumConstants\(\)", "v0.getEnumC
 once(MC, r"\t\tif \((v\d+) < 260\) \{\n\t\t\tRenderSystem\.limitDisplayFPS\(\1\);\n\t\t\}\n", r"\t\t" + EH + r".fpsLimit = \1 < 260 ? \1 : 0;\n")
 once(SCREENS + "inventory/InventoryScreen", r"\n(\t\t)(\w+(?:<[^\n]*>)? v\d+ = v\d+\.createRenderState\(v\d+, 1\.0F\);)\n",
      r"\n\1eaglercraftonline.ChromiumTag.picture = true;\n\1\2\n\1eaglercraftonline.ChromiumTag.picture = false;\n")
-once(LIST, r"(vw\d+) < this\.screen\.getServers\(\)\.size\(\) - 1\b", r"!this.pinned && \1 < this.screen.getServers().size() - 1")
+once(LIST, r"(vw\d+) < this\.screen\.getServers\(\)\.size\(\) - 1\b", r"!this.pinned && \1 < this.screen.getServers().size() - 1", 2)  # the mouse and the keyboard
 
 # --- textures that move: only those that something shows
 edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
