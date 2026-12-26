@@ -19,6 +19,8 @@ Chat F:
 - 1.21: run 51986730926 (SIMPLE, menu world) 28 of 28 at the first try. Run 51988365624: FULL, all tests.
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
+- First full rounds of all five (runs 51988365624, 51996731589, 51996076037, 51998831770, 51998766171): found the freeze (B-804), two saves at once (B-805) and mistakes in the tests. All five need a new round.
+- Final rounds with everything fixed (commit ba3c222, FULL, all tests, long twice), from Dec 26, 17:31 Panama time: 1.21 run 52018490779, 1.21.4 run 52018619872, 1.21.3 run 52020503589, 1.21.1 run 52020553736, 1.21.2 as soon as a build has linked. Freeze check: run 52016677564.
 
 # Progress
 

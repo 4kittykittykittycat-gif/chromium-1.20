@@ -5,7 +5,7 @@ What happens: nobody saw anything. The log said "Failed to create backup playerd
 How to make it happen: leave a world while an automatic save writes the players.
 Found in build: run 51988365624 (1.21 FULL), test mousetwo
 Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
-Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other.
+Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other. Commit ba3c222.
 Tested again in build:
 
 ## B-804 | open | freeze | seen in 1.21.1, can hit all versions
