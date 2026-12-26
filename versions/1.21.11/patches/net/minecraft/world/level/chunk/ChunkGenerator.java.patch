@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/chunk/ChunkGenerator.java
++++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
+@@ -78,3 +78,3 @@
+ import org.apache.commons.lang3.mutable.MutableBoolean;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -193,3 +193,3 @@
+ 	) {
+-		List<ChunkPos> v6 = v1.getChunkSource().getGeneratorState().getRingPositionsFor(v5);
++		List<ChunkPos> v6 = v1.getChunkSource().getGeneratorState().eoNearest(v5, v3);
+ 		if (v6 == null) {

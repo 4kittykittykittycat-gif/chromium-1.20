@@ -1,0 +1,30 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -21,3 +21,3 @@
+ import net.minecraft.world.level.ChunkPos;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -31,3 +31,3 @@
+ 	private static final int HEADER_OFFSET = 0;
+-	private static final ByteBuffer PADDING_BUFFER = ByteBuffer.allocateDirect(1);
++	private static final ByteBuffer PADDING_BUFFER = ByteBuffer.allocate(1);
+ 	private static final String EXTERNAL_FILE_EXTENSION = ".mcc";
+@@ -41,3 +41,3 @@
+ 	final RegionFileVersion version;
+-	private final ByteBuffer header = ByteBuffer.allocateDirect(8192);
++	private final ByteBuffer header = ByteBuffer.allocate(8192);
+ 	private final IntBuffer offsets;
+@@ -306,3 +306,11 @@
+ 			v9 = this.usedSectors.allocate(v7);
+-			v10 = () -> Files.deleteIfExists(this.getExternalChunkPath(v0));
++			boolean eoExternal = false;
++			if (v4 != 0) {
++				ByteBuffer eoOld = ByteBuffer.allocate(5);
++				this.file.read(eoOld, v4 * 4096);
++				eoExternal = eoOld.position() == 5 && isExternalStreamChunk(eoOld.get(4));
++			}
++
++			v10 = eoExternal ? () -> Files.deleteIfExists(this.getExternalChunkPath(v0)) : () -> {
++			};
+ 			this.file.write(v1, v9 * 4096);

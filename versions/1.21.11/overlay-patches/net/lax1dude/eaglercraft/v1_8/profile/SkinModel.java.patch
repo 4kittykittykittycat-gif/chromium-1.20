@@ -1,0 +1,14 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/SkinModel.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/SkinModel.java
+@@ -21,3 +21,3 @@
+ 
+-import net.minecraft.client.resources.PlayerSkin;
++import net.minecraft.world.entity.player.PlayerSkin;
+ 
+@@ -53,4 +53,4 @@
+ 	 */
+-	public PlayerSkin.Model getPlayerModelType() {
+-		return this == ALEX ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE;
++	public net.minecraft.world.entity.player.PlayerModelType getPlayerModelType() {
++		return this == ALEX ? net.minecraft.world.entity.player.PlayerModelType.SLIM : net.minecraft.world.entity.player.PlayerModelType.WIDE;
+ 	}

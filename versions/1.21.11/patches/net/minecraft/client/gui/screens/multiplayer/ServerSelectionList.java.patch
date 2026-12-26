@@ -1,0 +1,160 @@
+--- a/net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java
++++ b/net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java
+@@ -35,3 +35,3 @@
+ import net.minecraft.util.Util;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -83,6 +83,43 @@
+ 
++	/** Two of the player's own servers change places. */
++	void eoSwap(int a, int b) {
++		java.util.Collections.swap(this.onlineServers, a, b);
++		this.refreshEntries();
++	}
++
++	private final List<ServerSelectionList.OnlineServerEntry> eoTop = Lists.newArrayList();
++	private String eoTopKey = "";
++
++	private boolean eoLoadTop() {
++		StringBuilder key = new StringBuilder();
++		List<String[]> list = eaglercraftonline.EaglercraftOnlineNet.topServers();
++		list.forEach(v0 -> key.append(v0[0]).append('\t').append(v0[1]).append('\n'));
++		if (key.toString().equals(this.eoTopKey)) {
++			return false;
++		}
++
++		this.eoTopKey = key.toString();
++		this.eoTop.clear();
++		list.forEach(v0 -> this.eoTop.add(new ServerSelectionList.OnlineServerEntry(this.screen, new ServerData(v0[0], v0[1], ServerData.Type.OTHER), true)));
++		return true;
++	}
++
++	/** Every tick: picks up a changed list of Top Servers. */
++	public void eoTick() {
++		if (this.eoLoadTop()) {
++			this.refreshEntries();
++		}
++	}
++
+ 	private void refreshEntries() {
+ 		ServerSelectionList.Entry v0 = this.getSelected();
+-		List<ServerSelectionList.Entry> v1 = new ArrayList<>(this.onlineServers);
+-		v1.add(this.lanHeader);
++		List<ServerSelectionList.Entry> v1 = new ArrayList<>();
++		this.eoLoadTop();
++		if (!this.eoTop.isEmpty()) { // Top Servers come from us, above your own
++			v1.add(new ServerSelectionList.EoHeader("Top servers", 0xFFFFC54A, "Picked by Eaglercraft Online", false));
++			v1.addAll(this.eoTop);
++			v1.add(new ServerSelectionList.EoHeader("Your servers", 0xFFE6E6E6, null, this.onlineServers.isEmpty()));
++		}
++
++		v1.addAll(this.onlineServers);
+ 		v1.addAll(this.networkServers);
+@@ -242,3 +279,62 @@
+ 
++	static final class EoHeader extends ServerSelectionList.Entry {
++		private final String text;
++		private final int color;
++		@Nullable
++		private final String note;
++		private final boolean empty;
++
++		EoHeader(String text, int color, @Nullable String note, boolean empty) {
++			this.text = text;
++			this.color = color;
++			this.note = note;
++			this.empty = empty;
++		}
++
++		@Override
++		public void renderContent(GuiGraphics g, int mouseX, int mouseY, boolean hovered, float partial) {
++			net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
++			int x = this.getContentX() + 2, right = this.getContentRight() - 4, y = this.empty ? this.getContentY() + 4 : this.getContentY() + this.getContentHeight() - 14;
++			g.drawString(font, this.text, x, y, this.color);
++			int end = right;
++			if (this.note != null) {
++				end = right - font.width(this.note);
++				g.drawString(font, this.note, end, y, 0xFF7F7F86);
++				end -= 6;
++			}
++
++			int start = x + font.width(this.text) + 6;
++			if (end > start) {
++				g.fill(start, y + 4, end, y + 5, 0x40FFFFFF);
++			}
++
++			if (this.empty) {
++				g.drawString(font, "Servers you add show up here.", x, y + 13, 0xFF8A8A92);
++			}
++		}
++
++		@Override
++		public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
++			return false;
++		}
++
++		@Override
++		public Component getNarration() {
++			return Component.literal(this.text);
++		}
++
++		@Override
++		boolean matches(ServerSelectionList.Entry e) {
++			return e instanceof ServerSelectionList.EoHeader h && h.text.equals(this.text);
++		}
++
++		@Override
++		public void join() {
++		}
++	}
++
+ 	public class OnlineServerEntry extends ServerSelectionList.Entry implements SelectableEntry {
++		/** A Top Server: not the player's own, so it can't be edited, moved or deleted. */
++		public final boolean pinned;
++
+ 		private static final int ICON_SIZE = 32;
+@@ -260,3 +356,12 @@
+ 
+-		protected OnlineServerEntry(final JoinMultiplayerScreen vw1, final ServerData vw2) {
++		private int eoPlace() {
++			return ServerSelectionList.this.onlineServers.indexOf(this);
++		}
++
++		protected OnlineServerEntry(JoinMultiplayerScreen vw1, ServerData vw2) {
++			this(vw1, vw2, false);
++		}
++
++		protected OnlineServerEntry(JoinMultiplayerScreen vw1, ServerData vw2, boolean pinned) {
++			this.pinned = pinned;
+ 			this.screen = vw1;
+@@ -366,3 +471,3 @@
+ 
+-				if (vw7 > 0) {
++				if (this.eoPlace() > 0) {
+ 					if (this.mouseOverTopLeftQuarter(vw14, vw15, 32)) {
+@@ -375,3 +480,3 @@
+ 
+-				if (vw7 < this.screen.getServers().size() - 1) {
++				if (!this.pinned && this.eoPlace() < this.screen.getServers().size() - 1) {
+ 					if (this.mouseOverBottomLeftQuarter(vw14, vw15, 32)) {
+@@ -452,3 +557,3 @@
+ 					ServerSelectionList vw1 = this.screen.serverSelectionList;
+-					int vw2 = vw1.children().indexOf(this);
++					int vw2 = this.eoPlace();
+ 					if (vw2 == -1) {
+@@ -474,3 +579,3 @@
+ 			this.screen.getServers().swap(vw0, vw1);
+-			this.screen.serverSelectionList.swap(vw0, vw1);
++			this.screen.serverSelectionList.eoSwap(vw0, vw1);
+ 		}
+@@ -485,3 +590,3 @@
+ 			} else {
+-				int vw4 = this.screen.serverSelectionList.children().indexOf(this);
++				int vw4 = this.eoPlace();
+ 				if (vw4 > 0 && this.mouseOverTopLeftQuarter(vw2, vw3, 32)) {
+@@ -489,3 +594,3 @@
+ 					return true;
+-				} else if (vw4 < this.screen.getServers().size() - 1 && this.mouseOverBottomLeftQuarter(vw2, vw3, 32)) {
++				} else if (!this.pinned && vw4 < this.screen.getServers().size() - 1 && this.mouseOverBottomLeftQuarter(vw2, vw3, 32)) {
+ 					this.swap(vw4, vw4 + 1);

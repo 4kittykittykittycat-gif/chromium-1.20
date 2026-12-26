@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -46,3 +46,3 @@
+ import net.minecraft.world.item.TooltipFlag;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -380,4 +380,8 @@
+ 
+-			this.renderBlurredBackground(v0);
+-			this.renderMenuBackground(v0);
++			if (this.minecraft.level != null && this.minecraft.options.getMenuBackgroundBlurriness() < 1) {
++				this.renderTransparentBackground(v0);
++			} else {
++				this.renderBlurredBackground(v0);
++				this.renderMenuBackground(v0);
++			}
+ 		}

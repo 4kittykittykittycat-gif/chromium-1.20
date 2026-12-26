@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/EaglercraftOnlineAccounts.java
++++ b/eaglercraftonline/EaglercraftOnlineAccounts.java
+@@ -127,3 +127,3 @@
+ 			lastJava = javaUser;
+-			user = new User(name, id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id, start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType());
++			user = new User(name, id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id, start.getAccessToken(), start.getXuid(), start.getClientId());
+ 		}

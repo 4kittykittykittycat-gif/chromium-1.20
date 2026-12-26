@@ -1,0 +1,33 @@
+--- a/eaglercraftonline/RegionsScreen.java
++++ b/eaglercraftonline/RegionsScreen.java
+@@ -107,3 +107,3 @@
+ 		@Override
+-		public void onPress() {
++		public void onPress(net.minecraft.client.input.InputWithModifiers how) {
+ 			EaglercraftOnlineNet.setWisp(this.screen.regions.get(this.index)[2]);
+@@ -112,3 +112,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
++		protected void renderContents(GuiGraphics g, int mx, int my, float pt) {
+ 			String[] r = this.screen.regions.get(this.index);
+@@ -146,3 +146,3 @@
+ 		@Override
+-		public void onPress() {
++		public void onPress(net.minecraft.client.input.InputWithModifiers how) {
+ 			Minecraft.getInstance().setScreen(new RegionsScreen(this.parent));
+@@ -151,3 +151,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
++		protected void renderContents(GuiGraphics g, int mx, int my, float pt) {
+ 			Font font = Minecraft.getInstance().font;
+@@ -206,3 +206,4 @@
+ 		@Override
+-		public boolean keyPressed(int key, int scancode, int mods) {
++		public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
+ 			if (key == 257 || key == 335) {
+@@ -211,3 +212,3 @@
+ 			}
+-			return super.keyPressed(key, scancode, mods);
++			return super.keyPressed(event);
+ 		}

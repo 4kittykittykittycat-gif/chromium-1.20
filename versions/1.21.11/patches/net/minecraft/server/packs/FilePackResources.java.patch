@@ -1,0 +1,74 @@
+--- a/net/minecraft/server/packs/FilePackResources.java
++++ b/net/minecraft/server/packs/FilePackResources.java
+@@ -14,4 +14,4 @@
+ import java.util.Set;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipFile;
++import eaglercraftonline.PackZip;
++import eaglercraftonline.ZipReader;
+ import net.minecraft.resources.Identifier;
+@@ -20,3 +20,3 @@
+ import org.apache.commons.io.IOUtils;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -55,3 +55,3 @@
+ 	private IoSupplier<InputStream> getResource(String v0) {
+-		ZipFile v1 = this.zipFileAccess.getOrCreateZipFile();
++		PackZip v1 = this.zipFileAccess.getOrCreateZipFile();
+ 		if (v1 == null) {
+@@ -59,4 +59,4 @@
+ 		} else {
+-			ZipEntry v2 = v1.getEntry(this.addPrefix(v0));
+-			return v2 == null ? null : IoSupplier.create(v1, v2);
++			ZipReader.Entry v2 = v1.getEntry(this.addPrefix(v0));
++			return v2 == null ? null : v1.open(v2);
+ 		}
+@@ -66,3 +66,3 @@
+ 	public Set<String> getNamespaces(PackType v0) {
+-		ZipFile v1 = this.zipFileAccess.getOrCreateZipFile();
++		PackZip v1 = this.zipFileAccess.getOrCreateZipFile();
+ 		if (v1 == null) {
+@@ -70,3 +70,3 @@
+ 		} else {
+-			Enumeration<? extends ZipEntry> v2 = v1.entries();
++			Enumeration<ZipReader.Entry> v2 = v1.entries();
+ 			Set<String> v3 = Sets.newHashSet();
+@@ -75,3 +75,3 @@
+ 			while (v2.hasMoreElements()) {
+-				ZipEntry v5 = v2.nextElement();
++				ZipReader.Entry v5 = v2.nextElement();
+ 				String v6 = v5.getName();
+@@ -109,5 +109,5 @@
+ 	public void listResources(PackType v0, String v1, String v2, PackResources.ResourceOutput v3) {
+-		ZipFile v4 = this.zipFileAccess.getOrCreateZipFile();
++		PackZip v4 = this.zipFileAccess.getOrCreateZipFile();
+ 		if (v4 != null) {
+-			Enumeration<? extends ZipEntry> v5 = v4.entries();
++			Enumeration<ZipReader.Entry> v5 = v4.entries();
+ 			String v6 = this.addPrefix(v0.getDirectory() + "/" + v1 + "/");
+@@ -116,3 +116,3 @@
+ 			while (v5.hasMoreElements()) {
+-				ZipEntry v8 = v5.nextElement();
++				ZipReader.Entry v8 = v5.nextElement();
+ 				if (!v8.isDirectory()) {
+@@ -123,3 +123,3 @@
+ 						if (v11 != null) {
+-							v3.accept(v11, IoSupplier.create(v4, v8));
++							v3.accept(v11, v4.open(v8));
+ 						} else {
+@@ -172,3 +172,3 @@
+ 		@Nullable
+-		private ZipFile zipFile;
++		private PackZip zipFile;
+ 		private boolean failedToLoad;
+@@ -180,3 +180,3 @@
+ 		@Nullable
+-		ZipFile getOrCreateZipFile() {
++		PackZip getOrCreateZipFile() {
+ 			if (this.failedToLoad) {
+@@ -186,3 +186,3 @@
+ 					try {
+-						this.zipFile = new ZipFile(this.file);
++						this.zipFile = new PackZip(this.file);
+ 					} catch (IOException var2) {

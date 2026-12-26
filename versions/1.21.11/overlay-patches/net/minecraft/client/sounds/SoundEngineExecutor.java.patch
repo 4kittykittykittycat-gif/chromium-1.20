@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/sounds/SoundEngineExecutor.java
++++ b/net/minecraft/client/sounds/SoundEngineExecutor.java
+@@ -17,3 +17,3 @@
+ 	@Override
+-	protected Runnable wrapRunnable(Runnable task) {
++	public Runnable wrapRunnable(Runnable task) {
+ 		return task;
+@@ -36,5 +36,8 @@
+ 
+-	public void flush() {
++	public void shutDown() {
+ 		this.shutdown = true;
+ 		this.dropAllTasks();
++	}
++
++	public void startUp() {
+ 		this.shutdown = false;

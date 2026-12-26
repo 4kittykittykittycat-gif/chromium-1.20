@@ -1,0 +1,27 @@
+--- a/net/minecraft/client/multiplayer/chat/ChatListener.java
++++ b/net/minecraft/client/multiplayer/chat/ChatListener.java
+@@ -20,3 +20,3 @@
+ import org.apache.commons.lang3.StringUtils;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -132,3 +132,3 @@
+ 			Component v3 = v1.decorate(v0);
+-			this.minecraft.gui.getChat().addMessage(v3);
++			this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v3, v1.name()));
+ 			this.narrateChatMessage(v1, v0);
+@@ -149,3 +149,3 @@
+ 			if (v9.isEmpty()) {
+-				this.minecraft.gui.getChat().addMessage(v2, v8, v7);
++				this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v2, v3), v8, v7);
+ 				this.narrateChatMessage(v0, v1.decoratedContent());
+@@ -154,3 +154,3 @@
+ 				if (v10 != null) {
+-					this.minecraft.gui.getChat().addMessage(v0.decorate(v10), v8, v7);
++					this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10), v3), v8, v7);
+ 					this.narrateChatMessage(v0, v10);
+@@ -191,3 +191,3 @@
+ 			} else {
+-				this.minecraft.gui.getChat().addMessage(v0);
++				this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v0));
+ 				this.logSystemMessage(v0, Instant.now());

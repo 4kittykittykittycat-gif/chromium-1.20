@@ -1,0 +1,34 @@
+--- a/net/minecraft/server/packs/AssetMapPack.java
++++ b/net/minecraft/server/packs/AssetMapPack.java
+@@ -11,4 +11,4 @@
+ import java.util.function.Consumer;
+-import net.minecraft.resources.ResourceLocation;
+-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
++import net.minecraft.resources.Identifier;
++import net.minecraft.server.packs.metadata.MetadataSectionType;
+ import net.minecraft.server.packs.repository.Pack;
+@@ -93,3 +93,3 @@
+ 	@Override
+-	public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
++	public IoSupplier<InputStream> getResource(PackType type, Identifier id) {
+ 		return this.open(type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath());
+@@ -103,3 +103,3 @@
+ 			if (key.startsWith(prefix)) {
+-				ResourceLocation id = ResourceLocation.tryBuild(namespace, key.substring(base.length()));
++				Identifier id = Identifier.tryBuild(namespace, key.substring(base.length()));
+ 				if (id != null) {
+@@ -113,3 +113,3 @@
+ 	@Override
+-	public void listRawPaths(PackType type, ResourceLocation id, Consumer<Path> output) {
++	public void listRawPaths(PackType type, Identifier id, Consumer<Path> output) {
+ 	}
+@@ -123,3 +123,3 @@
+ 	@Override
+-	public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) {
++	public <T> T getMetadataSection(MetadataSectionType<T> serializer) {
+ 		if (!this.root.isEmpty()) {
+@@ -128,3 +128,3 @@
+ 				try (InputStream in = meta.get()) {
+-					return AbstractPackResources.getMetadataFromStream(serializer, in);
++					return AbstractPackResources.getMetadataFromStream(serializer, in, this.location());
+ 				} catch (Exception e) {

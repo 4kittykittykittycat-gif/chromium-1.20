@@ -1,0 +1,12 @@
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -180,3 +180,3 @@
+ import net.minecraft.world.waypoints.WaypointTransmitter;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -1631,3 +1631,3 @@
+ 				.stream()
+-				.sorted(Comparator.comparing(Entry::getIntValue).reversed())
++				.sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())
+ 				.limit(5L)

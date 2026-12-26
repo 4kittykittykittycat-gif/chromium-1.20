@@ -1,0 +1,30 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -52,3 +52,3 @@
+ import net.minecraft.util.debugchart.LocalSampleLogger;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -404,3 +404,3 @@
+ 	public boolean isMemoryConnection() {
+-		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
++		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
+ 	}
+@@ -427,2 +427,9 @@
+ 	public static ChannelFuture connect(InetSocketAddress v0, EventLoopGroupHolder v1, final Connection v2) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.connect(v0, pipeline -> {
++				Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND, false, v2.bandwidthDebugMonitor);
++				v2.configurePacketHandler(pipeline);
++			});
++		}
++
+ 		return new Bootstrap().group(v1.eventLoopGroup()).handler(new ChannelInitializer<Channel>() {
+@@ -586,2 +593,7 @@
+ 	}
++
++	@Override
++	public boolean acceptInboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

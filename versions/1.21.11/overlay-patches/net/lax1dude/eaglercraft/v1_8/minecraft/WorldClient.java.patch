@@ -1,0 +1,87 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -18,3 +18,8 @@
+ import net.minecraft.network.protocol.PacketFlow;
+-import net.minecraft.server.level.progress.StoringChunkProgressListener;
++import net.minecraft.client.multiplayer.LevelLoadTracker;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.server.level.progress.ChunkLoadStatusView;
++import net.minecraft.server.level.progress.LevelLoadListener;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.chunk.status.ChunkStatus;
+ import net.minecraft.world.level.ChunkPos;
+@@ -37,3 +42,4 @@
+ 	private static String lastOptions = "";
+-	private static StoringChunkProgressListener progress;
++	private static LevelLoadTracker progress;
++	private static Land land;
+ 	private static WebLink link;
+@@ -51,5 +57,13 @@
+ 
+-	@Nullable
+-	public static StoringChunkProgressListener progress() {
+-		return progress;
++	/** The land around the player while it's being made, as the world tells it. */
++	private record Land(int radius, ChunkStatus[] all) implements ChunkLoadStatusView {
++		@Override
++		public void moveTo(ResourceKey<Level> dimension, ChunkPos p) {
++		}
++
++		@Nullable
++		@Override
++		public ChunkStatus get(int x, int z) {
++			return this.all[z * (this.radius * 2 + 1) + x];
++		}
+ 	}
+@@ -109,3 +123,3 @@
+ 
+-	public static void start(String levelId) {
++	public static void start(String levelId, LevelLoadTracker tracker) {
+ 		Minecraft mc = Minecraft.getInstance();
+@@ -120,3 +134,4 @@
+ 		stopped = false;
+-		progress = null;
++		progress = tracker;
++		land = null;
+ 		link = null;
+@@ -174,5 +189,5 @@
+ 			Minecraft mc = Minecraft.getInstance();
+-			mc.tell(() -> {
++			mc.schedule(() -> {
+ 				if (mc.level != null) {
+-					mc.disconnect(screen);
++					mc.disconnect(screen, false);
+ 				} else {
+@@ -225,10 +240,16 @@
+ 		switch (a[0]) {
+-			case "progress" -> progress = StoringChunkProgressListener.createFromGameruleRadius(Integer.parseInt(a[1]));
+-			case "begin" -> progress.start();
+-			case "spawn" -> progress.updateSpawnPos(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])));
+-			case "chunk" -> {
+-				int status = Integer.parseInt(a[3]);
+-				progress.onStatusChange(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])), status < 0 ? null : BuiltInRegistries.CHUNK_STATUS.byId(status));
++			case "progress" -> {
++				int radius = Integer.parseInt(a[1]);
++				land = new Land(radius, new ChunkStatus[(radius * 2 + 1) * (radius * 2 + 1)]);
++				progress.setServerChunkStatusView(land);
++			}
++			case "begin" -> progress.start(LevelLoadListener.Stage.valueOf(a[1]), Integer.parseInt(a[2]));
++			case "step" -> progress.update(LevelLoadListener.Stage.valueOf(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]));
++			case "end" -> progress.finish(LevelLoadListener.Stage.valueOf(a[1]));
++			case "chunks" -> {
++				for (int i = 1; land != null && i + 1 < a.length; i += 2) {
++					int status = Integer.parseInt(a[i + 1]);
++					land.all[Integer.parseInt(a[i])] = status == 0 ? null : BuiltInRegistries.CHUNK_STATUS.byId(status - 1);
++				}
+ 			}
+-			case "end" -> progress.stop();
+ 			case "ready" -> ready = true;
+@@ -241,3 +262,3 @@
+ 				org.slf4j.LoggerFactory.getLogger("WorldClient").warn("Your world is NOT being saved: the browser has no space left");
+-				SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
++				SystemToast.add(Minecraft.getInstance().getToastManager(), SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
+ 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));
+@@ -279,2 +300,3 @@
+ 		progress = null;
++		land = null;
+ 	}

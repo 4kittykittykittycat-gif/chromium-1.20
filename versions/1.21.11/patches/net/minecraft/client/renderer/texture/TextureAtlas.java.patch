@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlas.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlas.java
+@@ -29,3 +29,3 @@
+ import net.minecraft.util.Mth;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.lwjgl.system.MemoryUtil;
+@@ -111,2 +111,3 @@
+ 					if (v11 != null) {
++						v11.eoPlace = v10;
+ 						v2.add(v11);
+@@ -206,2 +207,6 @@
+ 	public void cycleAnimationFrames() {
++		if (this.location == LOCATION_BLOCKS && net.minecraft.client.Minecraft.getInstance().level == null) {
++			return; // no blocks in the menu
++		}
++
+ 		if (this.texture != null) {

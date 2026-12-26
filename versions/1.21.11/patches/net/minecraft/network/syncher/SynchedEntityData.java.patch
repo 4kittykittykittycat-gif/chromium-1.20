@@ -1,0 +1,17 @@
+--- a/net/minecraft/network/syncher/SynchedEntityData.java
++++ b/net/minecraft/network/syncher/SynchedEntityData.java
+@@ -12,3 +12,3 @@
+ import org.apache.commons.lang3.ObjectUtils;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -39,3 +39,3 @@
+ 
+-		int v3 = ID_REGISTRY.define(v0);
++		int v3 = EntityDataLayout.next(v0);
+ 		if (v3 > 254) {
+@@ -144,3 +144,3 @@
+ 			this.entity = vw0;
+-			this.itemsById = new SynchedEntityData.DataItem[SynchedEntityData.ID_REGISTRY.getCount(vw0.getClass())];
++			this.itemsById = new SynchedEntityData.DataItem[EntityDataLayout.count(vw0.getClass())];
+ 		}

@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -15,3 +15,3 @@
+ import net.minecraft.world.level.ChunkPos;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -37,3 +37,3 @@
+ 		} else {
+-			if (this.regionCache.size() >= 256) {
++			if (this.regionCache.size() >= 12) {
+ 				this.regionCache.removeLast().close();

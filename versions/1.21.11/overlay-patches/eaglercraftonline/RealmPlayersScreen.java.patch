@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/RealmPlayersScreen.java
++++ b/eaglercraftonline/RealmPlayersScreen.java
+@@ -26,5 +26,5 @@
+ 		if (this.minecraft.getConnection() == null || this.minecraft.player == null) return out;
+-		String me = this.minecraft.player.getGameProfile().getName();
++		String me = this.minecraft.player.getGameProfile().name();
+ 		for (PlayerInfo i : this.minecraft.getConnection().getOnlinePlayers()) {
+-			String n = i.getProfile().getName();
++			String n = i.getProfile().name();
+ 			if (n != null && !n.equalsIgnoreCase(me)) out.add(n);

@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/player/LocalPlayer.java
++++ b/net/minecraft/client/player/LocalPlayer.java
+@@ -101,3 +101,3 @@
+ import net.minecraft.world.phys.shapes.VoxelShape;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -210,3 +210,4 @@
+ 	public void tick() {
+-		if (this.connection.hasClientLoaded()) {
++		if (this.connection.hasClientLoaded() && (this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
++			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger())) {
+ 			this.dropSpamThrottler.tick();

@@ -1,0 +1,33 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -43,2 +43,6 @@
+ 
++	public static YggdrasilAuthenticationService createOffline(Proxy proxy) {
++		return new YggdrasilAuthenticationService(proxy);
++	}
++
+ 	public MinecraftSessionService createMinecraftSessionService() {
+@@ -48,6 +52,14 @@
+ 	public GameProfileRepository createProfileRepository() {
+-		return (names, callback) -> {
+-			// what a server without account checks does: the same made-up id for the same name every time
+-			for (String name : names) {
+-				callback.onProfileLookupSucceeded(new GameProfile(offlineId(name), name));
++		// what a server without account checks does: the same made-up id for the same name every time
++		return new GameProfileRepository() {
++			@Override
++			public void findProfilesByNames(String[] names, com.mojang.authlib.ProfileLookupCallback callback) {
++				for (String name : names) {
++					callback.onProfileLookupSucceeded(name, offlineId(name));
++				}
++			}
++
++			@Override
++			public java.util.Optional<com.mojang.authlib.yggdrasil.response.NameAndId> findProfileByName(String name) {
++				return java.util.Optional.of(new com.mojang.authlib.yggdrasil.response.NameAndId(offlineId(name), name));
+ 			}
+@@ -97,3 +109,3 @@
+ 		public Property getPackedTextures(GameProfile profile) {
+-			for (Property p : profile.getProperties().get("textures")) {
++			for (Property p : profile.properties().get("textures")) {
+ 				return p;

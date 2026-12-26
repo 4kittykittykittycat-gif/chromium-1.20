@@ -1,0 +1,11 @@
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -101,3 +101,3 @@
+ import net.minecraft.world.scores.Team;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -190,2 +190,3 @@
+ 		this.broadcastSystemMessage(v16.withStyle(ChatFormatting.YELLOW), false);
++		eaglercraftonline.RealmGuard.joined(v1);
+ 		v10.teleport(v1.getX(), v1.getY(), v1.getZ(), v1.getYRot(), v1.getXRot());

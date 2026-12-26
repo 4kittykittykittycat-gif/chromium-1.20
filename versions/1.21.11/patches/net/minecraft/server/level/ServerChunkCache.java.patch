@@ -1,0 +1,23 @@
+--- a/net/minecraft/server/level/ServerChunkCache.java
++++ b/net/minecraft/server/level/ServerChunkCache.java
+@@ -53,3 +53,3 @@
+ import net.minecraft.world.level.storage.LevelStorageSource;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -153,3 +153,10 @@
+ 			CompletableFuture<ChunkResult<ChunkAccess>> v8 = this.getChunkFutureMainThread(v0, v1, v2, v3);
++			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.times();
++			long eoFrom = System.currentTimeMillis();
+ 			this.mainThreadProcessor.managedBlock(v8::isDone);
++			long eoWaited = System.currentTimeMillis() - eoFrom;
++			if (eoWaited > 3000L) {
++				org.slf4j.LoggerFactory.getLogger("World").info("Waited {} ms for chunk {} {} ({}) in {}: {}", eoWaited, v0, v1, v2, this.level.dimension().identifier(), net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.times(), new Throwable("needed by"));
++			}
++
+ 			ChunkResult<ChunkAccess> v9 = v8.join();
+@@ -611,3 +618,3 @@
+ 		@Override
+-		protected boolean pollTask() {
++		public boolean pollTask() {
+ 			if (ServerChunkCache.this.runDistanceManagerUpdates()) {

@@ -1,0 +1,23 @@
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+@@ -45,3 +45,3 @@
+ import org.apache.commons.lang3.Validate;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -124,2 +124,15 @@
+ 		GameProfile v1 = this.server.getSingleplayerProfile();
++		if (!this.connection.isMemoryConnection()) { // a realm guest
++			Component refused = v1 != null && this.requestedUsername.equalsIgnoreCase(v1.name())
++				? Component.literal("That's the host's name. Pick another name to join.")
++				: eaglercraftonline.RealmGuard.refuse(this.server, this.requestedUsername);
++			if (refused != null) {
++				this.disconnect(refused);
++				return;
++			}
++
++			this.startClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername)); // the hub has no accounts to check
++			return;
++		}
++
+ 		if (v1 != null && this.requestedUsername.equalsIgnoreCase(v1.name())) {

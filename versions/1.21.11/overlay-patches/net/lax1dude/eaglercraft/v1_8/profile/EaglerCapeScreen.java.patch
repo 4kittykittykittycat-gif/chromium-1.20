@@ -1,0 +1,28 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
+@@ -15,3 +15,3 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.resources.Identifier;
+ 
+@@ -55,3 +55,3 @@
+ 
+-	private ResourceLocation selectedTexture() {
++	private Identifier selectedTexture() {
+ 		int numCustom = EaglerProfile.customCapes.size();
+@@ -131,7 +131,7 @@
+ 	@Override
+-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
+ 		if(capeDropdown != null && capeDropdown.isOpen()) {
+-			if(capeDropdown.mouseClicked(mouseX, mouseY, button)) {
++			if(capeDropdown.mouseClicked(event, twice)) {
+ 				this.setFocused(capeDropdown);
+-				if(button == 0) {
++				if(event.button() == 0) {
+ 					this.setDragging(true);
+@@ -141,3 +141,3 @@
+ 		}
+-		return super.mouseClicked(mouseX, mouseY, button);
++		return super.mouseClicked(event, twice);
+ 	}

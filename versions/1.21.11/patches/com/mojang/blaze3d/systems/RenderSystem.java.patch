@@ -1,0 +1,16 @@
+--- a/com/mojang/blaze3d/systems/RenderSystem.java
++++ b/com/mojang/blaze3d/systems/RenderSystem.java
+@@ -9,3 +9,2 @@
+ import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+-import com.mojang.blaze3d.opengl.GlDevice;
+ import com.mojang.blaze3d.platform.GLX;
+@@ -30,3 +29,3 @@
+ import org.joml.Matrix4fStack;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.lwjgl.glfw.GLFW;
+@@ -193,3 +192,3 @@
+ 	public static void initRenderer(long v0, int v1, boolean v2, ShaderSource v3, boolean v4) {
+-		DEVICE = new GlDevice(v0, v1, v2, v3, v4);
++		DEVICE = new eaglercraftonline.gpu.WebDevice(v3);
+ 		apiDescription = getDevice().getImplementationInformation();

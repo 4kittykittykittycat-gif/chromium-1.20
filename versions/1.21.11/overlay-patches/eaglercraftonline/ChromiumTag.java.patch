@@ -1,0 +1,54 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -18,3 +18,3 @@
+ import net.minecraft.network.chat.contents.TranslatableContents;
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.resources.Identifier;
+ import net.minecraft.world.entity.Entity;
+@@ -32,4 +32,5 @@
+ 	private static final char OWNER = '\ue100', MEDIA = '\ue101', PLAYER = '\ue102';
+-	private static final ResourceLocation FONT = ResourceLocation.withDefaultNamespace("chromium_logo");
+-	private static final Style LOGO = Style.EMPTY.withFont(FONT).withColor(0xFFFFFF).withItalic(false).withBold(false)
++	private static final Identifier FONT = Identifier.withDefaultNamespace("chromium_logo");
++	private static final net.minecraft.network.chat.FontDescription LOGO_FONT = new net.minecraft.network.chat.FontDescription.Resource(FONT);
++	private static final Style LOGO = Style.EMPTY.withFont(LOGO_FONT).withColor(0xFFFFFF).withItalic(false).withBold(false)
+ 			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
+@@ -78,3 +79,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		return mc.player != null ? mc.player.getGameProfile().getName() : mc.getUser() != null ? mc.getUser().getName() : "";
++		return mc.player != null ? mc.player.getGameProfile().name() : mc.getUser() != null ? mc.getUser().getName() : "";
+ 	}
+@@ -102,3 +103,3 @@
+ 	public static Component tab(PlayerInfo p, Component shown) {
+-		String real = p.getProfile().getName();
++		String real = p.getProfile().name();
+ 		if (shown == null || p.getTabListDisplayName() == null || logo(real) != null) return name(real, shown);
+@@ -140,3 +141,3 @@
+ 	public static Component chat(Component c, GameProfile sender) {
+-		return sender == null || sender.getName() == null || sender.getName().isEmpty() ? chat(c) : name(sender.getName(), c);
++		return sender == null || sender.name() == null || sender.name().isEmpty() ? chat(c) : name(sender.name(), c);
+ 	}
+@@ -195,3 +196,3 @@
+ 			for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+-				String n = p.getProfile().getName();
++				String n = p.getProfile().name();
+ 				if (n != null && !n.isEmpty()) tab.put(n.toLowerCase(Locale.ROOT), n);
+@@ -276,4 +277,5 @@
+ 		ClickEvent click = style.getClickEvent();
+-		if (click != null && (click.getAction() == ClickEvent.Action.SUGGEST_COMMAND || click.getAction() == ClickEvent.Action.RUN_COMMAND)) {
+-			String[] w = click.getValue().trim().split(" ");
++		String command = click instanceof ClickEvent.SuggestCommand c ? c.command() : click instanceof ClickEvent.RunCommand c ? c.command() : null;
++		if (command != null) {
++			String[] w = command.trim().split(" ");
+ 			for (int i = 1; i < w.length; ++i) {
+@@ -283,7 +285,7 @@
+ 		HoverEvent hover = style.getHoverEvent();
+-		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
++		HoverEvent.EntityTooltipInfo e = hover instanceof HoverEvent.ShowEntity s ? s.entity() : null;
+ 		if (e != null && e.type == EntityType.PLAYER) {
+ 			Minecraft mc = Minecraft.getInstance();
+-			PlayerInfo p = mc.getConnection() == null || e.id == null ? null : mc.getConnection().getPlayerInfo(e.id);
+-			if (p != null) return p.getProfile().getName();
++			PlayerInfo p = mc.getConnection() == null || e.uuid == null ? null : mc.getConnection().getPlayerInfo(e.uuid);
++			if (p != null) return p.getProfile().name();
+ 			List<Component> lines = e.getTooltipLines();

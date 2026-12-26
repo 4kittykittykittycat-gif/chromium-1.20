@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/texture/SpriteContents.java
++++ b/net/minecraft/client/renderer/texture/SpriteContents.java
+@@ -276,2 +276,6 @@
+ 		private boolean isDirty = true;
++		/** Its place in the big texture knows whether anything in this world shows it. */
++		@javax.annotation.Nullable
++		public TextureAtlasSprite eoPlace;
++		private boolean eoStarted;
+ 
+@@ -286,2 +290,3 @@
+ 			this.isDirty = false;
++			this.eoStarted = true;
+ 			SpriteContents.FrameInfo vw0 = this.animationInfo.frames.get(this.frame);
+@@ -303,3 +308,3 @@
+ 		public boolean needsToDraw() {
+-			return this.animationInfo.interpolateFrames || this.isDirty;
++			return (this.animationInfo.interpolateFrames || this.isDirty) && (!this.eoStarted || this.eoPlace == null || this.eoPlace.eoUsed());
+ 		}

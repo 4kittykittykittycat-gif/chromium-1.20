@@ -14,6 +14,9 @@
 
 Chat F: 1.21 and 1.21.1 have 0 errors in the quick check. First build of 1.21: run 51986730926 (SIMPLE, menu world).
 
+Chat H: 1.21.11 has 0 errors in the quick check and all 113 shader programs link in Chrome (`tests/shaders/check_new.py`).
+The renderer for `GpuDevice` is `versions/1.21.11/overlay/eaglercraftonline/gpu`. First build: SIMPLE, menu world.
+
 # Progress
 
 | Version | State | Who |

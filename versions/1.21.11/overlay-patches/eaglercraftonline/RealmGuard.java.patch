@@ -1,0 +1,39 @@
+--- a/eaglercraftonline/RealmGuard.java
++++ b/eaglercraftonline/RealmGuard.java
+@@ -64,3 +64,4 @@
+ 	public static final class Accounts extends SavedData {
+-		static final SavedData.Factory<Accounts> FACTORY = new SavedData.Factory<>(Accounts::new, Accounts::load, null);
++		static final net.minecraft.world.level.saveddata.SavedDataType<Accounts> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
++			"eaglercraftonline_realm_accounts", Accounts::new, CompoundTag.CODEC.xmap(Accounts::load, Accounts::save), net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+ 		final Map<String, String> entries = new HashMap<>();
+@@ -71,8 +72,8 @@
+ 
+-		static Accounts load(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
++		static Accounts load(CompoundTag tag) {
+ 			Accounts a = new Accounts();
+-			CompoundTag accounts = tag.getCompound("accounts");
+-			for (String name : accounts.getAllKeys()) a.entries.put(name, accounts.getString(name));
+-			ListTag banned = tag.getList("banned", Tag.TAG_STRING);
+-			for (int i = 0; i < banned.size(); i++) a.banned.add(banned.getString(i));
++			CompoundTag accounts = tag.getCompoundOrEmpty("accounts");
++			for (String name : accounts.keySet()) a.entries.put(name, accounts.getStringOr(name, ""));
++			ListTag banned = tag.getListOrEmpty("banned");
++			for (int i = 0; i < banned.size(); i++) a.banned.add(banned.getStringOr(i, ""));
+ 			return a;
+@@ -80,4 +81,4 @@
+ 
+-		@Override
+-		public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
++		CompoundTag save() {
++			CompoundTag tag = new CompoundTag();
+ 			CompoundTag accounts = new CompoundTag();
+@@ -105,3 +106,3 @@
+ 	private static Accounts accounts(MinecraftServer server) {
+-		return server.overworld().getDataStorage().computeIfAbsent(Accounts.FACTORY, "eaglercraftonline_realm_accounts");
++		return server.overworld().getDataStorage().computeIfAbsent(Accounts.TYPE);
+ 	}
+@@ -109,3 +110,3 @@
+ 	private static String name(ServerPlayer p) {
+-		return p.getGameProfile().getName();
++		return p.getGameProfile().name();
+ 	}

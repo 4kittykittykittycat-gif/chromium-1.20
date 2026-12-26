@@ -1,0 +1,41 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
+@@ -98,4 +98,3 @@
+ 			// draw the expanded list above every other widget on the screen
+-			graphics.pose().pushPose();
+-			graphics.pose().translate(0.0F, 0.0F, 400.0F);
++			graphics.nextStratum();
+ 			graphics.fill(x, listY, x + DROPDOWN_WIDTH, listY + listHeight, 0xFFA0A0A0);
+@@ -123,3 +122,2 @@
+ 			}
+-			graphics.pose().popPose();
+ 		}
+@@ -158,3 +156,3 @@
+ 	@Override
+-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
+ 		if(!this.isActive()) {
+@@ -162,7 +160,7 @@
+ 		}
+-		if(button != 0) {
++		if(event.button() != 0) {
+ 			return dropDownOpen;
+ 		}
+-		int mx = (int) mouseX;
+-		int my = (int) mouseY;
++		int mx = (int) event.x();
++		int my = (int) event.y();
+ 		if(isMouseOverArrowButton(mx, my)) {
+@@ -213,5 +211,5 @@
+ 	@Override
+-	protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
++	protected void onDrag(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+ 		if(dropDownOpen && draggingScrollbar) {
+-			dragScrollbar((int) mouseY);
++			dragScrollbar((int) event.y());
+ 		}
+@@ -220,3 +218,3 @@
+ 	@Override
+-	public void onRelease(double mouseX, double mouseY) {
++	public void onRelease(net.minecraft.client.input.MouseButtonEvent event) {
+ 		draggingScrollbar = false;

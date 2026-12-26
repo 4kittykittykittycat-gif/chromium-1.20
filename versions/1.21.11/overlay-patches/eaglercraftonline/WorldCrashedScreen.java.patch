@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/WorldCrashedScreen.java
++++ b/eaglercraftonline/WorldCrashedScreen.java
+@@ -54,4 +54,4 @@
+ 		super.render(g, mouseX, mouseY, partial);
+-		g.drawCenteredString(this.font, this.title, this.width / 2, 30, 0xFFFFFF);
+-		this.text.renderCentered(g, this.width / 2, 60);
++		g.drawCenteredString(this.font, this.title, this.width / 2, 30, 0xFFFFFFFF);
++		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());
+ 	}

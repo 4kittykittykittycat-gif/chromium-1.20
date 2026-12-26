@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/WorldFiles.java
++++ b/eaglercraftonline/WorldFiles.java
+@@ -15,3 +15,3 @@
+ import javax.annotation.Nullable;
+-import net.minecraft.FileUtil;
++import net.minecraft.util.FileUtil;
+ import org.teavm.jso.JSBody;

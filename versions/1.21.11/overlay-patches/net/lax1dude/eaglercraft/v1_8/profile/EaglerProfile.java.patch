@@ -1,0 +1,91 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
+@@ -33,4 +33,4 @@
+ import net.minecraft.nbt.NbtIo;
+-import net.minecraft.resources.ResourceLocation;
+-import net.minecraft.client.resources.PlayerSkin;
++import net.minecraft.resources.Identifier;
++import net.minecraft.world.entity.player.PlayerSkin;
+ import org.slf4j.Logger;
+@@ -65,7 +65,7 @@
+ 	private static PlayerSkin cachedPlayerSkin = null;
+-	private static ResourceLocation cachedPlayerSkinTexture = null;
++	private static Identifier cachedPlayerSkinTexture = null;
+ 	private static SkinModel cachedPlayerSkinModel = null;
+-	private static ResourceLocation cachedPlayerCapeTexture = null;
++	private static Identifier cachedPlayerCapeTexture = null;
+ 
+-	public static ResourceLocation getActiveSkinResourceLocation() {
++	public static Identifier getActiveSkinResourceLocation() {
+ 		if(presetSkinId == -1) {
+@@ -107,3 +107,3 @@
+ 
+-	public static ResourceLocation getActiveCapeResourceLocation() {
++	public static Identifier getActiveCapeResourceLocation() {
+ 		if(presetCapeId == -1) {
+@@ -128,8 +128,8 @@
+ 		readIfNeeded();
+-		ResourceLocation texture = getActiveSkinResourceLocation();
++		Identifier texture = getActiveSkinResourceLocation();
+ 		SkinModel model = getActiveSkinModel();
+-		ResourceLocation cape = getActiveCapeResourceLocation();
++		Identifier cape = getActiveCapeResourceLocation();
+ 		if(cachedPlayerSkin == null || !texture.equals(cachedPlayerSkinTexture) || model != cachedPlayerSkinModel
+ 				|| !java.util.Objects.equals(cape, cachedPlayerCapeTexture)) {
+-			cachedPlayerSkin = new PlayerSkin(texture, null, cape, null, model.getPlayerModelType(), false);
++			cachedPlayerSkin = PlayerSkin.insecure(asset(texture), asset(cape), null, model.getPlayerModelType());
+ 			cachedPlayerSkinTexture = texture;
+@@ -141,2 +141,7 @@
+ 
++	/** A texture the game has already, in the wrapping that skins have now. */
++	static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
++		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);
++	}
++
+ 	public static String getName() {
+@@ -272,10 +277,10 @@
+ 
+-		presetSkinId = (profile.contains("presetSkin") ? profile.getInt("presetSkin") : 0);
+-		customSkinId = (profile.contains("customSkin") ? profile.getInt("customSkin") : 0);
++		presetSkinId = (profile.contains("presetSkin") ? profile.getIntOr("presetSkin", 0) : 0);
++		customSkinId = (profile.contains("customSkin") ? profile.getIntOr("customSkin", 0) : 0);
+ 
+-		presetCapeId = (profile.contains("presetCape") ? profile.getInt("presetCape") : presetCapeId);
+-		customCapeId = (profile.contains("customCape") ? profile.getInt("customCape") : customCapeId);
++		presetCapeId = (profile.contains("presetCape") ? profile.getIntOr("presetCape", presetCapeId) : presetCapeId);
++		customCapeId = (profile.contains("customCape") ? profile.getIntOr("customCape", customCapeId) : customCapeId);
+ 
+-		hideDefaultUsernameWarning = profile.getBoolean("hideDefaultUsernameWarning26");
+-		String loadUsername = profile.getString("username").trim();
++		hideDefaultUsernameWarning = profile.getBooleanOr("hideDefaultUsernameWarning26", false);
++		String loadUsername = profile.getStringOr("username", "").trim();
+ 
+@@ -287,7 +292,7 @@
+ 
+-		ListTag skinsList = profile.getList("skins", 10);
++		ListTag skinsList = profile.getListOrEmpty("skins");
+ 		for(int i = 0, l = skinsList.size(); i < l; ++i) {
+-			CompoundTag skin = skinsList.getCompound(i);
+-			String skinName = skin.getString("name");
+-			byte[] skinData = skin.getByteArray("data");
++			CompoundTag skin = skinsList.getCompoundOrEmpty(i);
++			String skinName = skin.getStringOr("name", "");
++			byte[] skinData = skin.getByteArray("data").orElse(new byte[0]);
+ 			if(skinData == null || skinData.length != 16384) continue;
+@@ -298,3 +303,3 @@
+ 			}
+-			int skinModel = skin.getByte("model");
++			int skinModel = skin.getByteOr("model", (byte) 0);
+ 			customSkins.add(new CustomSkin(skinName, skinData, SkinModel.getModelFromId(skinModel)));
+@@ -304,7 +309,7 @@
+ 
+-		ListTag capesList = profile.getList("capes", 10);
++		ListTag capesList = profile.getListOrEmpty("capes");
+ 		for(int i = 0, l = capesList.size(); i < l; ++i) {
+-			CompoundTag cape = capesList.getCompound(i);
+-			String capeName = cape.getString("name");
+-			byte[] capeData = cape.getByteArray("data");
++			CompoundTag cape = capesList.getCompoundOrEmpty(i);
++			String capeName = cape.getStringOr("name", "");
++			byte[] capeData = cape.getByteArray("data").orElse(new byte[0]);
+ 			if(capeData == null || capeData.length != 1173) continue;

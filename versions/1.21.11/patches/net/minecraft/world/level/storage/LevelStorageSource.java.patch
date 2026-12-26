@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -74,3 +74,3 @@
+ import net.minecraft.world.level.validation.PathAllowList;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -577,2 +577,7 @@
+ 			String vw0 = FileNameDateFormatter.FORMATTER.format(ZonedDateTime.now()) + "_" + this.levelId;
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				return eaglercraftonline.WorldFiles.takeOut(this.levelDirectory.path(), this.levelId, vw0, vw00 -> {
++				});
++			}
++
+ 			Path vw1 = LevelStorageSource.this.getBackupPath();

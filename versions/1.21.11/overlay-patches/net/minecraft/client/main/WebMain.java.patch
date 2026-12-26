@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -5,3 +5,2 @@
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.blaze3d.vertex.BufferUploader;
+ import java.io.File;
+@@ -31,14 +30,13 @@
+ 			Bootstrap.bootStrap();
++			net.minecraft.client.ClientBootstrap.bootstrap();
+ 			step = "Initializing game";
+-			User user = new User(username, UUIDUtil.createOfflinePlayerUUID(username), "0", Optional.empty(), Optional.empty(), User.Type.LEGACY);
+-			GameConfig config = new GameConfig(new GameConfig.UserData(user, new PropertyMap(), new PropertyMap(), Proxy.NO_PROXY),
++			User user = new User(username, UUIDUtil.createOfflinePlayerUUID(username), "0", Optional.empty(), Optional.empty());
++			GameConfig config = new GameConfig(new GameConfig.UserData(user, Proxy.NO_PROXY),
+ 					new DisplayData(854, 480, OptionalInt.empty(), OptionalInt.empty(), false),
+ 					new GameConfig.FolderData(dir, new File(dir, "resourcepacks"), new File(dir, "assets"), null),
+-					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false),
+-					new GameConfig.QuickPlayData(null, null, null, null));
++					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().name(), "release", false, false, false, false, false),
++					new GameConfig.QuickPlayData(null, new GameConfig.QuickPlayDisabled()));
+ 			Thread.currentThread().setName("Render thread");
+ 			RenderSystem.initRenderThread();
+-			RenderSystem.beginInitialization();
+ 			game = new Minecraft(config);
+-			RenderSystem.finishInitialization();
+ 		} catch (Throwable t) {
+@@ -50,3 +48,2 @@
+ 		game.run();
+-		BufferUploader.reset();
+ 		game.stop();

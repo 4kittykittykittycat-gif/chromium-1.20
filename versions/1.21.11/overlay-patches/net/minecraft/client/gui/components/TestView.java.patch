@@ -1,0 +1,36 @@
+--- a/net/minecraft/client/gui/components/TestView.java
++++ b/net/minecraft/client/gui/components/TestView.java
+@@ -60,10 +60,9 @@
+ 				widget(b, l, "", l.getX(), l.getY(), l.getWidth(), l.getHeight(), true);
+-				for (int i = 0; i < l.children().size(); i++) {
+-					int top = l.getRowTop(i);
+-					if (top + l.itemHeight < l.getY() || top > l.getBottom()) {
++				for (AbstractSelectionList.Entry<?> e : l.children()) {
++					int top = e.getY();
++					if (top + e.getHeight() < l.getY() || top > l.getBottom()) {
+ 						continue;
+ 					}
+-					Object e = l.children().get(i);
+ 					String label = e instanceof ObjectSelectionList.Entry<?> o ? o.getNarration().getString() : "";
+-					widget(b, e, label, l.getRowLeft(), top, l.getRowWidth(), l.itemHeight, true);
++					widget(b, e, label, l.getRowLeft(), top, l.getRowWidth(), e.getHeight(), true);
+ 					if (e instanceof ContainerEventHandler c) {
+@@ -125,3 +124,3 @@
+ 			b.append(",\"world\":{\"dim\":");
+-			text(b, mc.level.dimension().location().getPath());
++			text(b, mc.level.dimension().identifier().getPath());
+ 			b.append(",\"x\":").append(mc.player.getX()).append(",\"y\":").append(mc.player.getY()).append(",\"z\":").append(mc.player.getZ());
+@@ -131,3 +130,3 @@
+ 			b.append(",\"chunks\":").append(mc.level.getChunkSource().getLoadedChunksCount());
+-			b.append(",\"entities\":").append(mc.level.getEntityCount()).append(",\"slot\":").append(mc.player.getInventory().selected);
++			b.append(",\"entities\":").append(mc.level.getEntityCount()).append(",\"slot\":").append(mc.player.getInventory().getSelectedSlot());
+ 			b.append(",\"mode\":");
+@@ -149,5 +148,5 @@
+ 				b.append(",\"vehicle\":");
+-				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround() + " wall " + v.horizontalCollision
+-					+ " water " + v.isInWater() + " keys " + mc.player.input.up + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
+-					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.Boat boat ? " paddle " + boat.getPaddleState(0) : ""));
++				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isLocalInstanceAuthoritative() + " ground " + v.onGround() + " wall " + v.horizontalCollision
++					+ " water " + v.isInWater() + " keys " + mc.player.input.keyPresses.forward() + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
++					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat boat ? " paddle " + boat.getPaddleState(0) : ""));
+ 			}

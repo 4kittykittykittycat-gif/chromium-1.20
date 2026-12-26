@@ -1,0 +1,124 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -21,3 +21,3 @@
+ import net.minecraft.CrashReport;
+-import net.minecraft.Util;
++import net.minecraft.util.Util;
+ import net.minecraft.client.server.IntegratedServer;
+@@ -33,3 +33,6 @@
+ import net.minecraft.server.WorldStem;
+-import net.minecraft.server.level.progress.ChunkProgressListener;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.server.level.progress.ChunkLoadStatusView;
++import net.minecraft.server.level.progress.LevelLoadListener;
++import net.minecraft.world.level.Level;
+ import net.minecraft.server.network.MemoryServerHandshakePacketListenerImpl;
+@@ -37,6 +40,4 @@
+ import net.minecraft.server.packs.repository.ServerPacksSource;
+-import net.minecraft.server.players.GameProfileCache;
+ import net.minecraft.util.datafix.DataFixers;
+ import net.minecraft.world.level.ChunkPos;
+-import net.minecraft.world.level.block.entity.SkullBlockEntity;
+ import net.minecraft.world.level.chunk.status.ChunkStatus;
+@@ -103,3 +104,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.21.1";
++	private static final String MADE_HERE = "made_in_1.21.11";
+ 	private static boolean madeHere;
+@@ -228,2 +229,5 @@
+ 			}
++			if (progress != null) {
++				progress.look();
++			}
+ 			long now = System.currentTimeMillis();
+@@ -288,5 +292,5 @@
+ 		PackRepository packs = ServerPacksSource.createPackRepository(access);
+-		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, 2);
++		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
+ 		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldLoader.load(config, context -> {
+-			Registry<LevelStem> dimensions = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
++			Registry<LevelStem> dimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
+ 			LevelDataAndDimensions d = LevelStorageSource.getLevelDataAndDimensions(data, context.dataConfiguration(), dimensions, context.datapackWorldgen());
+@@ -295,7 +299,7 @@
+ 		Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), directory());
+-		GameProfileCache.setUsesAuthentication(false);
++		progress = new Progress();
++		say("progress\t" + RADIUS);
+ 		server = MinecraftServer.spin(thread -> {
+-			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, services, Progress::new);
+-			services.profileCache().setExecutor(s);
+-			SkullBlockEntity.setup(services, s);
++			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, services, progress);
++			progress.land = s.createChunkLoadStatusView(RADIUS);
+ 			return s;
+@@ -316,6 +320,16 @@
+ 
++	/** Chunks to each side in the picture of the loading screen, as in Minecraft.doWorldLoad. */
++	private static final int RADIUS = 5 + net.minecraft.server.level.ChunkLevel.RADIUS_AROUND_FULL_CHUNK + 1;
++	private static Progress progress;
++
+ 	/** Tells the page how far the first chunks are, for the loading screen. */
+-	private static final class Progress implements ChunkProgressListener {
+-		Progress(int radius) {
+-			say("progress\t" + radius);
++	private static final class Progress implements LevelLoadListener {
++		private ChunkLoadStatusView land;
++		private final int[] said = new int[(RADIUS * 2 + 1) * (RADIUS * 2 + 1)];
++		private long looked;
++		private volatile boolean done;
++
++		@Override
++		public void start(LevelLoadListener.Stage stage, int all) {
++			say("begin\t" + stage + "\t" + all);
+ 		}
+@@ -323,4 +337,4 @@
+ 		@Override
+-		public void updateSpawnPos(ChunkPos p) {
+-			say("spawn\t" + p.x + "\t" + p.z);
++		public void update(LevelLoadListener.Stage stage, int ready, int all) {
++			say("step\t" + stage + "\t" + ready + "\t" + all);
+ 		}
+@@ -328,5 +342,6 @@
+ 		@Override
+-		public void onStatusChange(ChunkPos p, @Nullable ChunkStatus status) {
+-			if (!saidReady) {
+-				say("chunk\t" + p.x + "\t" + p.z + "\t" + (status == null ? -1 : BuiltInRegistries.CHUNK_STATUS.getId(status)));
++		public void finish(LevelLoadListener.Stage stage) {
++			say("end\t" + stage);
++			if (stage == LevelLoadListener.Stage.LOAD_PLAYER_CHUNKS) {
++				this.done = true;
+ 			}
+@@ -335,9 +350,28 @@
+ 		@Override
+-		public void start() {
+-			say("begin");
++		public void updateFocus(ResourceKey<Level> dimension, ChunkPos p) {
++			if (this.land != null) {
++				this.land.moveTo(dimension, p);
++			}
+ 		}
+ 
+-		@Override
+-		public void stop() {
+-			say("end");
++		/** A few times a second: which chunks got further. */
++		void look() {
++			long now = System.currentTimeMillis();
++			if (this.done || this.land == null || now - this.looked < 200L) {
++				return;
++			}
++			this.looked = now;
++			StringBuilder news = new StringBuilder("chunks");
++			int side = RADIUS * 2 + 1;
++			for (int i = 0; i < this.said.length; i++) {
++				ChunkStatus status = this.land.get(i % side, i / side);
++				int n = status == null ? 0 : BuiltInRegistries.CHUNK_STATUS.getId(status) + 1;
++				if (n != this.said[i]) {
++					this.said[i] = n;
++					news.append('\t').append(i).append('\t').append(n);
++				}
++			}
++			if (news.length() > 6) {
++				say(news.toString());
++			}
+ 		}

@@ -1,0 +1,9 @@
+--- a/net/minecraft/util/datafix/DataFixTypes.java
++++ b/net/minecraft/util/datafix/DataFixTypes.java
+@@ -69,2 +69,6 @@
+ 	public <T> Dynamic<T> update(DataFixer v0, Dynamic<T> v1, int v2, int v3) {
++		if (v2 >= v3) {
++			return v1;
++		}
++
+ 		return v0.update(this.type, v1, v2, v3);

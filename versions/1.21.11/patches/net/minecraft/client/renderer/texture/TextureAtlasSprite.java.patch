@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
+@@ -43,3 +43,15 @@
+ 
++	private int eoWorld;
++
++	/** Something in this world shows this texture, so its animation has to move. */
++	public boolean eoUsed() {
++		return this.eoWorld == net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++	}
++
++	public void eoUse() {
++		this.eoWorld = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++	}
++
+ 	public float getU0() {
++		this.eoUse();
+ 		return this.u0;

@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/gui/components/ChatComponent.java
++++ b/net/minecraft/client/gui/components/ChatComponent.java
+@@ -36,3 +36,3 @@
+ import org.joml.Vector2f;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -54,3 +54,3 @@
+ 	private final ArrayListDeque<String> recentChat = new ArrayListDeque<>(100);
+-	private final List<GuiMessage> allMessages = Lists.newArrayList();
++	final List<GuiMessage> allMessages = Lists.newArrayList();
+ 	private final List<GuiMessage.Line> trimmedMessages = Lists.newArrayList();
+@@ -402,3 +402,3 @@
+ 	public void openScreen(ChatComponent.ChatMethod v0, ChatScreen.ChatConstructor<?> v1) {
+-		this.minecraft.setScreen(this.createScreen(v0, (ChatScreen.ChatConstructor<Screen>)v1));
++		this.minecraft.setScreen(this.createScreen(v0, (ChatScreen.ChatConstructor<? extends ChatScreen>)v1));
+ 	}

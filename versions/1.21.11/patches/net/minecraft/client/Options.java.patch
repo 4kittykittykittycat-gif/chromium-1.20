@@ -1,0 +1,37 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -72,3 +72,3 @@
+ import net.minecraft.world.entity.player.PlayerModelPart;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -78,3 +78,3 @@
+ 	static final Gson GSON = new Gson();
+-	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = new TypeToken<List<String>>() {};
++	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
+ 	public static final int RENDER_DISTANCE_SHORT = 4;
+@@ -125,3 +125,3 @@
+ 		Codec.intRange(10, 260),
+-		120,
++		260,
+ 		v0x -> Minecraft.getInstance().getFramerateLimitTracker().setFramerateLimit(v0x)
+@@ -135,3 +135,3 @@
+ 		GraphicsPreset.CODEC,
+-		GraphicsPreset.FANCY,
++		GraphicsPreset.FAST,
+ 		this::applyGraphicsPreset
+@@ -220,3 +220,3 @@
+ 		Codec.doubleRange(0.0, 2.0),
+-		0.75,
++		0.0,
+ 		v0x -> {}
+@@ -864,3 +864,3 @@
+ 	);
+-	public boolean onboardAccessibility = true;
++	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
+ 	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
+@@ -990,3 +990,3 @@
+ 		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
+-		if (!v3.equals(v1)) {
++		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
+ 			this.minecraft.reloadResourcePacks();

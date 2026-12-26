@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/renderer/GameRenderer.java
++++ b/net/minecraft/client/renderer/GameRenderer.java
+@@ -97,3 +97,3 @@
+ import org.joml.Vector4f;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -637,4 +637,4 @@
+ 				IntegratedServer v1 = this.minecraft.getSingleplayerServer();
+-				if (v1 != null && !v1.isStopped()) {
+-					v1.getWorldScreenshotFile().ifPresent(v0x -> {
++				if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
++					java.util.Optional.of(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon()).ifPresent(v0x -> {
+ 						if (Files.isRegularFile(v0x)) {

@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/GraphicsPreset.java
++++ b/net/minecraft/client/GraphicsPreset.java
+@@ -10,3 +10,3 @@
+ import net.minecraft.util.Util;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -43,5 +43,5 @@
+ 				this.set(v1, v0.options.biomeBlendRadius(), 1);
+-				this.set(v1, v0.options.renderDistance(), 8);
++				this.set(v1, v0.options.renderDistance(), 6);
+ 				this.set(v1, v0.options.prioritizeChunkUpdates(), PrioritizeChunkUpdates.NONE);
+-				this.set(v1, v0.options.simulationDistance(), 6);
++				this.set(v1, v0.options.simulationDistance(), 5);
+ 				this.set(v1, v0.options.ambientOcclusion(), false);
+@@ -52,3 +52,3 @@
+ 				this.set(v1, v0.options.entityDistanceScaling(), 0.75);
+-				this.set(v1, v0.options.menuBackgroundBlurriness(), 2);
++				this.set(v1, v0.options.menuBackgroundBlurriness(), 0);
+ 				this.set(v1, v0.options.cloudRange(), 32);
+@@ -72,3 +72,3 @@
+ 				this.set(v1, v0.options.entityDistanceScaling(), 1.0);
+-				this.set(v1, v0.options.menuBackgroundBlurriness(), 5);
++				this.set(v1, v0.options.menuBackgroundBlurriness(), 0);
+ 				this.set(v1, v0.options.cloudRange(), 64);
+@@ -92,3 +92,3 @@
+ 				this.set(v1, v0.options.entityDistanceScaling(), 1.25);
+-				this.set(v1, v0.options.menuBackgroundBlurriness(), 5);
++				this.set(v1, v0.options.menuBackgroundBlurriness(), 0);
+ 				this.set(v1, v0.options.cloudRange(), 128);

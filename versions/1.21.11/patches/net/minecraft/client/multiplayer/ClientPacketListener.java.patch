@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -331,3 +331,3 @@
+ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -1003,2 +1003,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.minecraft.packetProcessor());
++		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {
++			return; // data for Players & Bans
++		}
++
+ 		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());

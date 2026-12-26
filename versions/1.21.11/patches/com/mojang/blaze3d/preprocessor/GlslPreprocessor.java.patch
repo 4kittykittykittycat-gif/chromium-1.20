@@ -1,0 +1,20 @@
+--- a/com/mojang/blaze3d/preprocessor/GlslPreprocessor.java
++++ b/com/mojang/blaze3d/preprocessor/GlslPreprocessor.java
+@@ -11,3 +11,3 @@
+ import net.minecraft.util.StringUtil;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -15,8 +15,8 @@
+ 	private static final String C_COMMENT = "/\\*(?:[^*]|\\*+[^*/])*\\*+/";
+-	private static final String LINE_COMMENT = "//[^\\v]*";
++	private static final String LINE_COMMENT = "//[^\\n\\u000B\\f\\r\\u0085\\u2028\\u2029]*";
+ 	private static final Pattern REGEX_MOJ_IMPORT = Pattern.compile(
+-		"(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*moj_import(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(?:\"(.*)\"|<(.*)>))"
++		"(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|[ \\t\\u00A0\\u1680\\u180E\\u2000-\\u200A\\u202F\\u205F\\u3000])*moj_import(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|[ \\t\\u00A0\\u1680\\u180E\\u2000-\\u200A\\u202F\\u205F\\u3000])*(?:\"(.*)\"|<(.*)>))"
+ 	);
+-	private static final Pattern REGEX_VERSION = Pattern.compile("(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*version(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|\\h)*(\\d+))\\b");
+-	private static final Pattern REGEX_ENDS_WITH_WHITESPACE = Pattern.compile("(?:^|\\v)(?:\\s|/\\*(?:[^*]|\\*+[^*/])*\\*+/|(//[^\\v]*))*\\z");
++	private static final Pattern REGEX_VERSION = Pattern.compile("(#(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|[ \\t\\u00A0\\u1680\\u180E\\u2000-\\u200A\\u202F\\u205F\\u3000])*version(?:/\\*(?:[^*]|\\*+[^*/])*\\*+/|[ \\t\\u00A0\\u1680\\u180E\\u2000-\\u200A\\u202F\\u205F\\u3000])*(\\d+))\\b");
++	private static final Pattern REGEX_ENDS_WITH_WHITESPACE = Pattern.compile("(?:^|[\\n\\u000B\\f\\r\\u0085\\u2028\\u2029])(?:\\s|/\\*(?:[^*]|\\*+[^*/])*\\*+/|(//[^\\n\\u000B\\f\\r\\u0085\\u2028\\u2029]*))*\\z");
+ 

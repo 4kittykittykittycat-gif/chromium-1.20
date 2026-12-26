@@ -1,0 +1,17 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
+@@ -18,3 +18,3 @@
+ 
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.resources.Identifier;
+ 
+@@ -46,3 +46,3 @@
+ 	public final String name;
+-	public final ResourceLocation location;
++	public final Identifier location;
+ 	public final SkinModel model;
+@@ -52,3 +52,3 @@
+ 		this.name = name;
+-		this.location = ResourceLocation.withDefaultNamespace("textures/entity/player/" + file + ".png");
++		this.location = Identifier.withDefaultNamespace("textures/entity/player/" + file + ".png");
+ 		this.model = model;
