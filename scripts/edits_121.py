@@ -87,6 +87,37 @@ edit(SCREENS + "options/OptionsScreen", ("""		Button v4 = v3.addChild(this.openS
 """, ""))
 edit(SCREENS + "options/OnlineOptionsScreen", ("		v2.add(v0.realmsNotifications());\n", ""))
 
+# --- B-804: the world only let the others work when it had nothing to do itself. When its work waits for one of them, and
+# it keeps asking, nobody else gets a turn: no messages, no land, until the next save. Now they get one every 25 ms.
+LOOP = "net/minecraft/util/thread/BlockableEventLoop"
+edit(LOOP, ("""			while (!v0.getAsBoolean()) {
+				if (!this.pollTask()) {
+					this.waitForTasks();
+				}
+""", """			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.breathe();
+			while (!v0.getAsBoolean()) {
+				if (!this.pollTask()) {
+					this.waitForTasks();
+				} else {
+					net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.breathe();
+				}
+"""), ("""	protected void doRunTask(R v0) {
+		try {
+""", """	protected void doRunTask(R v0) {
+		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.working(v0);
+		try {
+"""))
+edit("net/minecraft/server/level/ServerChunkCache", ("""			return false;
+		} else {
+			this.clearCache();
+			return true;
+""", """			return false;
+		} else {
+			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.working(v0 ? "tickets" : "map of chunks");
+			this.clearCache();
+			return true;
+"""))
+
 # --- our own files
 ours("eaglercraftonline/RealmsScreen", ('new ResourceLocation("eaglercraftonline", ', 'ResourceLocation.fromNamespaceAndPath("eaglercraftonline", '))
 ours("eaglercraftonline/ChromiumTag", ('new ResourceLocation("chromium_logo")', 'ResourceLocation.withDefaultNamespace("chromium_logo")'))
@@ -99,5 +130,38 @@ ours("net/minecraft/client/main/WebMain", ("		RenderSystem.initGameThread(false)
 ours("net/minecraft/network/syncher/EntityDataLayout", ("protocol 766", "protocol 767"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.20.6", "1.21"))
+
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor", ("""	/** Somebody waits for a task of ours""", """	private static long lastTurn, lastRest, saidBusy;
+	private static int workDone;
+	private static Object lastWork;
+
+	/** For the log: what a thread that never rests is doing. */
+	public static void working(Object what) {
+		workDone++;
+		lastWork = what;
+	}
+
+	/** Called between two pieces of work: the others get a turn at least every 25 ms, however much there is to do (B-804). */
+	public static void breathe() {
+		long now = EagRuntime.steadyTimeMillis();
+		if (now - lastTurn < 25L) {
+			return;
+		}
+		if (lastRest != 0L && now - lastRest > 3000L && now - saidBusy > 10000L) {
+			saidBusy = now;
+			LOGGER.info("No rest for {} ms, {} pieces of work, the last one: {} {}, busy {}", now - lastRest, workDone,
+				lastWork == null ? "" : lastWork.getClass().getName(), lastWork, busy);
+		}
+		turn();
+		round++;
+		turns++;
+		lastTurn = EagRuntime.steadyTimeMillis();
+	}
+
+	/** Somebody waits for a task of ours"""), ("""	public static void waitForTasks(BooleanSupplier news) {
+""", """	public static void waitForTasks(BooleanSupplier news) {
+		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
+		workDone = 0;
+"""))
 
 finish()

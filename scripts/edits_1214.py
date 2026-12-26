@@ -19,6 +19,8 @@ for kind in ("makeExecutor(String v0)", "makeIoExecutor(String v0, boolean v1)")
         ("private static ExecutorService make", "private static TracingExecutor make"), ("return new " + HOSTED + "GreenExecutor(v0, 4);", "return new TracingExecutor(new " + HOSTED + "GreenExecutor(v0, 4));")))
 other("net/minecraft/world/level/chunk/ChunkGeneratorStructureState", "						},\n						Util.backgroundExecutor()\n", swap(("Util.backgroundExecutor()", 'Util.backgroundExecutor().forName("structureRings")')))
 
+other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
+
 # --- Minecraft
 other(MC, "		this.window.updateDisplay();\n", swap(("this.window.updateDisplay();", "this.window.updateDisplay(this.tracyFrameCapture);")))
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("this.timer.", "this.deltaTracker.")))

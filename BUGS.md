@@ -1,5 +1,13 @@
 # Bugs
 
+## B-804 | open | freeze | seen in 1.21.1, can hit all versions
+What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.
+How to make it happen: test long. 2 of 3 rounds of flying in 1.21.1, none of 26 in 1.21, 1.21.2 and 1.21.4.
+Found in build: run 51996731589 (1.21.1 FULL)
+Real cause: everything the world said or heard came exactly 45.0 seconds apart, which is 900 ticks, our automatic save. So the world ticked on, but nobody else in its thread got a turn except while it was saving. It only gave turns when it had nothing to do (`waitForTasks`). When its work waits for a background task and it keeps asking, it always has something to do. In Java the others have processor cores of their own. Which work it was isn't known yet, the log says it from now on ("No rest for").
+Fix, and commit: GreenExecutor.breathe(): the others get a turn at least every 25 ms, between two pieces of work and at the start of every wait.
+Tested again in build:
+
 ## B-803 | not a bug, most likely | test | seen in 1.21.3, now and then in 1.20
 What happens: a block that was just placed shows for a moment, then the world takes it back.
 How to make it happen: on the test machine, 2 of 4 rounds of test world in 1.21.3, only right after a teleport in a world that was 9 seconds behind ("Can't keep up").

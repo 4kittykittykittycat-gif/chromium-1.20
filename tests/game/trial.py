@@ -29,14 +29,15 @@ def t_trial(g):
         ask(g, "/gamemode creative", "/clear", "/effect clear @s", "/kill @e[type=!player]", f"/fill {x - 8} {y} {z - 4} {x + 8} {y + 6} {z + 12} air", at + " 0 20", wait=400)
 
     def crafter():
-        ask(g, f"/setblock {x} {y} {z + 3} hopper", f"/setblock {x} {y + 1} {z + 3} crafter[orientation=down_north]{{Items:[{{Slot:0b,id:\"minecraft:oak_log\",count:1}}]}}", at + " 0 20", wait=600)
+        ask(g, f"/setblock {b} crafter[orientation=up_north]{{Items:[{{Slot:0b,id:\"minecraft:oak_log\",count:1}}]}}", at + " 0 25", wait=600)
         P.use(g)
         opened = g.until("the crafter's screen", lambda s: "Crafter" in s["screen"], 20)["screen"]
         g.shot("trial-crafter-screen")
         g.key("Escape")
-        ask(g, f"/setblock {x + 1} {y + 1} {z + 3} redstone_block", wait=1500)
-        made = passed(g, f"/execute if data block {x} {y} {z + 3} Items[{{id:'minecraft:oak_planks'}}]", 30)
-        return made, f"{opened} {says(g, f'/data get block {x} {y} {z + 3} Items')}"
+        ask(g, f"/setblock {x + 1} {y} {z + 2} redstone_block", wait=1500)
+        made = passed(g, "/execute if entity @e[type=item,nbt={Item:{id:'minecraft:oak_planks',count:4}}]", 30)
+        made = made or passed(g, "/execute if items entity @s container.* oak_planks", 10)
+        return made, opened
 
     def wind():
         ask(g, "/item replace entity @s weapon.mainhand with wind_charge 8", "/gamemode survival", at + " 0 90", wait=600)
@@ -48,12 +49,13 @@ def t_trial(g):
         return top > y + 1.5, f"thrown {top - y:.1f} blocks up"
 
     def mace():
-        # the smash: more damage the further you fall. Here the fall is counted by the game itself
-        ask(g, f"/summon iron_golem {b.split()[0]}.5 {y} {z + 2}.5 {{NoAI:1b,Tags:[hit],Health:100f}}", "/item replace entity @s weapon.mainhand with mace[enchantments={levels:{'minecraft:density':5}}]",
-            "/gamemode survival", f"/tp @s {x + 0.5} {y + 9} {z + 1.2} 0 75", wait=100)
-        for _ in range(14):
-            P.use(g, "left", 60)
-            g.pg.wait_for_timeout(120)
+        ask(g, f"/summon iron_golem {x + 0.5} {y} {z + 2.5} {{NoAI:1b,Tags:[hit],Health:100f}}", "/item replace entity @s weapon.mainhand with mace[enchantments={levels:{'minecraft:density':5}}]",
+            "/gamemode survival", at + " 0 35", wait=300)
+        g.command(f"/tp @s {x + 0.5} {y + 9} {z + 1.2} 0 35")
+        end = time.time() + 6
+        while time.time() < end:  # on the way down and on the ground
+            P.use(g, "left", 40)
+            g.pg.wait_for_timeout(60)
         hurt = not passed(g, "/execute if data entity @e[tag=hit,limit=1] {Health:100f}", 10)
         return hurt, says(g, "/data get entity @e[tag=hit,limit=1] Health")
 
