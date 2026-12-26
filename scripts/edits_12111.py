@@ -764,6 +764,13 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
      ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
      ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
 
+# --- a server's own text with our logo in it: fonts have a wrapper since 1.21.9, and comparing the bare name never fits (B-1005)
+f = OURS / "eaglercraftonline/ChromiumTag.java"
+s = f.read_text()
+if s.count("FONT.equals(style.getFont())") != 2:
+    FAILED.append("ChromiumTag: fake logos")
+f.write_text(s.replace("FONT.equals(style.getFont())", "LOGO_FONT.equals(style.getFont())"))
+
 # --- "@Nullable Outer.Inner" only means the same with the older annotation
 for f in R.rglob("*.java"):
     old = R.parent.parent / "game/java" / f.relative_to(R)

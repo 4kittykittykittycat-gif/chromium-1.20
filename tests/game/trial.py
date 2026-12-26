@@ -29,7 +29,7 @@ def t_trial(g):
         ask(g, "/gamemode creative", "/clear", "/effect clear @s", "/kill @e[type=!player]", f"/fill {x - 8} {y} {z - 4} {x + 8} {y + 6} {z + 12} air", at + " 0 20", wait=400)
 
     def crafter():
-        ask(g, f"/setblock {x} {y} {z + 3} hopper", f"/setblock {x} {y + 1} {z + 3} crafter[orientation=down_north]{{Items:[{{Slot:0b,id:\"minecraft:oak_log\",count:1}}]}}", at + " 0 20", wait=600)
+        ask(g, f"/setblock {x} {y} {z + 3} hopper", f"/setblock {x} {y + 1} {z + 3} crafter[orientation=down_north]{{Items:[{{Slot:0b,id:\"minecraft:oak_log\",count:1}}]}}", at + " 0 3", wait=600)  # straight ahead: lower down is the hopper
         P.use(g)
         opened = g.until("the crafter's screen", lambda s: "Crafter" in s["screen"], 20)["screen"]
         g.shot("trial-crafter-screen")
@@ -50,7 +50,7 @@ def t_trial(g):
     def mace():
         # the smash: more damage the further you fall. Here the fall is counted by the game itself
         ask(g, f"/summon iron_golem {b.split()[0]}.5 {y} {z + 2}.5 {{NoAI:1b,Tags:[hit],Health:100f}}", "/item replace entity @s weapon.mainhand with mace[enchantments={levels:{'minecraft:density':5}}]",
-            "/gamemode survival", f"/tp @s {x + 0.5} {y + 9} {z + 1.2} 0 75", wait=100)
+            "/gamemode survival", f"/tp @s {x + 0.5} {y + 10} {z + 2.5} 0 90", wait=100)  # right above it, looking down
         for _ in range(14):
             P.use(g, "left", 60)
             g.pg.wait_for_timeout(120)

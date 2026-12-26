@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1005 | open | fake logo | 1.21.9 to 1.21.11
+What happens: a server can put the Chromium logo in front of any name in chat, also of somebody who doesn't play on Chromium Client.
+How to make it happen: test tag, "<Bob> fake 13": a text with our font and our character.
+Found in build: run 52000031888 (1.21.11 FULL)
+Real cause: fonts have a wrapper around their name since 1.21.9 (FontDescription), and ChromiumTag still compared the bare name, which never fits.
+Fix, and commit: it compares the wrapped one (edits_12111.py).
+Tested again in build:
+
 ## B-1004 | fixed | lost blocks | all versions, seen in 1.21.11
 What happens: the graphics are lost, the page says "Your world is saved. You can reload now.", and after reloading the last block is missing.
 How to make it happen: test keys on a slow machine: place a block, lose the graphics.
