@@ -6,7 +6,7 @@
 | G | 1.21.8, 1.21.7, 1.21.6, 1.21.5 | `port-1.21.8` | B-901 on |
 | H | 1.21.11, 1.21.10, 1.21.9 | `port-1.21.11` | B-1001 on |
 
-- **Changed Dec 26, 13:42 (maz_35, to save usage): G pauses.** Order: 1.21, 1.21.1, 1.21.4 (F) and 1.21.11, 1.21.10, 1.21.9 (H) first. G goes on when 1.21.11 can make, save and reopen a world, at the latest on Dec 28 in the evening. G then merges `port-1.21.11` and takes the renderer from there, not from 26.2.
+- **Changed Dec 26, 13:42 (maz_35, to save usage): G pauses.** Order: 1.21, 1.21.1, 1.21.4 (F) and 1.21.11, 1.21.10, 1.21.9 (H) first. G goes on when those six are finished, at the latest on Dec 28 in the evening. Its 1.21.8 already fits with a renderer of its own (branch `port-1.21.8`), so it carries on there and only merges the `shared:` commits. F does 1.21.3 and 1.21.2 after 1.21.4.
 - G and H start their branch from `port-1.21` (workflows and tests know 1.21 there). `main` stays as it is until versions are finished.
 - 1.21.5 and later have Mojang's new renderer (`GpuDevice`, `RenderPipeline`): take the graphics from 26.2, everything else from here.
 - Fixes for everybody are commits that start with `shared:`. Look at the other two branches for them before every full build.
