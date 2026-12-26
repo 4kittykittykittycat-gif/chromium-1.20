@@ -1,0 +1,28 @@
+--- a/net/minecraft/client/renderer/texture/HttpTexture.java
++++ b/net/minecraft/client/renderer/texture/HttpTexture.java
+@@ -92,2 +92,25 @@
+ 				this.future = CompletableFuture.runAsync(() -> {
++					if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++						byte[] png = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.texture(this.urlString);
++						if (png == null) {
++							return;
++						}
++
++						if (this.file != null) {
++							try {
++								FileUtils.writeByteArrayToFile(this.file, png);
++							} catch (IOException var8) {
++								LOGGER.warn("Could not keep a skin for later: {}", var8.toString());
++							}
++						}
++
++						Minecraft.getInstance().execute(() -> {
++							NativeImage image = this.load(new java.io.ByteArrayInputStream(png));
++							if (image != null) {
++								this.loadCallback(image);
++							}
++						});
++						return;
++					}
++
+ 					HttpURLConnection v0x = null;

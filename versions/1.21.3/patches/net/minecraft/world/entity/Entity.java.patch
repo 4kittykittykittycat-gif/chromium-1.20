@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -616,2 +616,7 @@
+ 	public void move(MoverType v0, Vec3 v1) {
++		if (this.level().isClientSide && this.isControlledByLocalInstance() && !eaglercraftonline.LandAhead.isThere(this, v1)) {
++			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0));
++			return;
++		}
++
+ 		if (this.noPhysics) {

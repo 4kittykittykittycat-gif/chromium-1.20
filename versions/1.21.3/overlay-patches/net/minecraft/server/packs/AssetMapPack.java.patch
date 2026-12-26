@@ -1,0 +1,12 @@
+--- a/net/minecraft/server/packs/AssetMapPack.java
++++ b/net/minecraft/server/packs/AssetMapPack.java
+@@ -12,3 +12,3 @@
+ import net.minecraft.resources.ResourceLocation;
+-import net.minecraft.server.packs.metadata.MetadataSectionType;
++import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+ import net.minecraft.server.packs.repository.Pack;
+@@ -123,3 +123,3 @@
+ 	@Override
+-	public <T> T getMetadataSection(MetadataSectionType<T> serializer) {
++	public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) {
+ 		if (!this.root.isEmpty()) {
