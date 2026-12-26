@@ -12,3 +12,9 @@
 +		}
 +
  		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());
+@@ -1413,2 +1417,5 @@
+ 		BlockPos v1 = v0.getPos();
++		if (this.minecraft.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen eoSign && eoSign.eoEdits(v1, v0.isFrontText())) {
++			return;
++		}
+ 		if (this.level.getBlockEntity(v1) instanceof SignBlockEntity v2) {

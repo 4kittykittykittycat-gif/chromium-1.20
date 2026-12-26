@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen.java
+@@ -20,3 +20,3 @@
+ import org.joml.Vector3f;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -102,2 +102,6 @@
+ 	}
++
++	public boolean eoEdits(net.minecraft.core.BlockPos v0, boolean v1) {
++		return this.sign.getBlockPos().equals(v0) && this.isFrontText == v1;
++	}
+ 

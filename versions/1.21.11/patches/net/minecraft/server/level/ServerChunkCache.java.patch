@@ -16,7 +16,11 @@
 +			}
 +
  			ChunkResult<ChunkAccess> v9 = v8.join();
-@@ -611,3 +618,3 @@
+@@ -276,2 +283,3 @@
+ 		} else {
++			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.working(v0 ? "tickets" : "map of chunks");
+ 			this.clearCache();
+@@ -611,3 +619,3 @@
  		@Override
 -		protected boolean pollTask() {
 +		public boolean pollTask() {

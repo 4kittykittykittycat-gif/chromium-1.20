@@ -1,8 +1,21 @@
 --- a/net/minecraft/util/thread/BlockableEventLoop.java
 +++ b/net/minecraft/util/thread/BlockableEventLoop.java
-@@ -145,4 +145,3 @@
+@@ -134,2 +134,3 @@
+ 		try {
++			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.breathe();
+ 			while (!v0.getAsBoolean()) {
+@@ -137,2 +138,4 @@
+ 					this.waitForTasks();
++				} else {
++					net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.breathe();
+ 				}
+@@ -145,4 +148,3 @@
  	protected void waitForTasks() {
 -		Thread.yield();
 -		LockSupport.parkNanos("waiting for tasks", 100000L);
 +		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.waitForTasks(() -> !this.pendingRunnables.isEmpty());
  	}
+@@ -150,2 +152,3 @@
+ 	protected void doRunTask(R v0) {
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.working(v0);
+ 		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {
