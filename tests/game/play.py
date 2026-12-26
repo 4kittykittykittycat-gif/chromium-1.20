@@ -561,6 +561,13 @@ def t_world(g):
     check("commands work", any("stone" in i for i in s["world"]["items"]), s["chat"][:3])
     slot = next((i for i, v in enumerate(s["world"]["items"][:9]) if v.startswith("stone ")), 0)
     g.key(str(slot + 1))
+    # a world that is seconds behind hasn't confirmed the teleport yet, and Minecraft refuses blocks until then (B-803)
+    for n in range(20):
+        asked, word = time.time(), f"ready{n}{int(time.time()) % 10000}"
+        g.command(f"/say {word}")
+        g.until("the world's answer", lambda s: any(word in c for c in s["chat"]), 60)
+        if time.time() - asked < 3:
+            break
     before = g.state()["world"]["hit"]
     g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(80); g.pg.mouse.up(button="right")
     clicked, after = time.time(), before

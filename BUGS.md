@@ -24,6 +24,14 @@ Real cause: since 1.21.9 the world gets 7 x 7 chunks ready before a player joins
 Fix, and commit: 5 x 5 chunks, as in 26.2 (edits_12111.py). The test waits 5 minutes and says how far the guest got.
 Tested again in build:
 
+## B-803 | not a bug, most likely | test | seen in 1.21.3, now and then in 1.20
+What happens: a block that was just placed shows for a moment, then the world takes it back.
+How to make it happen: on the test machine, 2 of 4 rounds of test world in 1.21.3, only right after a teleport in a world that was 9 seconds behind ("Can't keep up").
+Found in build: runs 51991169319 and 51994010510
+Real cause: Minecraft refuses blocks while a teleport isn't confirmed (`awaitingPositionFromClient`). A world that catches up sends the teleport again every 20 ticks with a new number, so an answer to an old one doesn't count. Same code as in Java, same thing in 1.20 (test pausesave: "refused by the world").
+Fix, and commit: the test waits until the world answers quickly, then places the block. If one goes missing after that, it's a real bug.
+Tested again in build:
+
 ## B-1001 | fixed | crash | 1.21.6 and later
 What happens: a new world stops while it opens: "Exception chunk generation/loading", NullPointerException in TagValueInput.wrapChild.
 How to make it happen: make a new world. The first finished chunk with an animal in it stops it.
