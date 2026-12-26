@@ -126,7 +126,7 @@ def t_rules(g):
     g.shot("potion")
     # boat
     ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", f"/ride @s mount @e[type=boat,limit=1,sort=nearest]", wait=1200)
-    check("rules: boat", g.until("boat", lambda s: s["world"]["riding"] == "boat", 20) is not None)
+    check("rules: boat", g.until("boat", lambda s: s["world"]["riding"].endswith("boat"), 20) is not None)
     g.pg.wait_for_timeout(1500)
     b = world(g)
     path = []
@@ -787,7 +787,7 @@ def t_boat(g):
         else:
             ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z - 9.5} 0 0", f'/summon camel {x + 0.5} {y} {z - 9.5} {{Tame:1b,SaddleItem:{{id:"minecraft:saddle",Count:1b}}}}', "/ride @s mount @e[type=camel,limit=1,sort=nearest]")
         try:
-            g.until("riding", lambda s: s["world"]["riding"] in ("boat", "camel"), 30)
+            g.until("riding", lambda s: s["world"]["riding"].endswith(("boat", "camel")), 30)
         except TimeoutError as e:
             check(f"ride ({way})", False, e)
             g.shot("not-riding-" + way)
@@ -1096,7 +1096,7 @@ def every_pack(version):
     out["effects"] = [f"effect give @s minecraft:{e} 4 1" for e in of("effect") if e not in ("instant_damage", "wither", "poison", "levitation")]
     out["particles"] = [f"particle minecraft:{n}{'{color:[1.0,0.2,0.2,1.0]}' if n == 'entity_effect' and P.bot.PROTOCOL >= 766 else ''} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
     structures = files("data/minecraft/worldgen/structure/")
-    pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
+    pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 81 if P.bot.PROTOCOL >= 772 else 80 if P.bot.PROTOCOL >= 771 else 71 if P.bot.PROTOCOL >= 770 else 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
         pack[f"data/eo/{'function' if P.bot.PROTOCOL >= 767 else 'functions'}/{n}.mcfunction"] = "\n".join(P.words.now(line, P.bot.PROTOCOL) for line in lines)
     return pack, sorted(out), structures
