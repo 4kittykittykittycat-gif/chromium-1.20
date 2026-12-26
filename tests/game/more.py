@@ -126,7 +126,7 @@ def t_rules(g):
     g.shot("potion")
     # boat
     ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", f"/ride @s mount @e[type=boat,limit=1,sort=nearest]", wait=1200)
-    check("rules: boat", g.until("boat", lambda s: s["world"]["riding"] == "boat", 20) is not None)
+    check("rules: boat", g.until("boat", lambda s: s["world"]["riding"].endswith("boat"), 20) is not None)
     g.pg.wait_for_timeout(1500)
     b = world(g)
     path = []
@@ -787,7 +787,7 @@ def t_boat(g):
         else:
             ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z - 9.5} 0 0", f'/summon camel {x + 0.5} {y} {z - 9.5} {{Tame:1b,SaddleItem:{{id:"minecraft:saddle",Count:1b}}}}', "/ride @s mount @e[type=camel,limit=1,sort=nearest]")
         try:
-            g.until("riding", lambda s: s["world"]["riding"] in ("boat", "camel"), 30)
+            g.until("riding", lambda s: s["world"]["riding"].endswith(("boat", "camel")), 30)
         except TimeoutError as e:
             check(f"ride ({way})", False, e)
             g.shot("not-riding-" + way)

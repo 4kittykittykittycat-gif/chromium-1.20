@@ -464,6 +464,13 @@ ours("eaglercraftonline/RealmsScreen",
       "		public void renderContent(GuiGraphics g, int mx, int my, boolean hovered, float pt) {\n			int top = this.getContentY(), left = this.getContentX(), rowWidth = this.getContentWidth();\n"),
      ("g.blit(this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);", "g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);"),
      ("		public boolean mouseClicked(double mouseX, double mouseY, int button) {\n", f"		public boolean mouseClicked({HOW}MouseButtonEvent event, boolean twice) {{\n"))
+ours("com/mojang/realmsclient/client/FileUpload",
+     ("public class FileUpload {", "public class FileUpload implements AutoCloseable {"),
+     ("	public void upload(Consumer<UploadResult> done) {\n		done.accept(new UploadResult.Builder().withErrorMessage(\"Not available\").build());\n	}\n",
+      "	public java.util.concurrent.CompletableFuture<UploadResult> startUpload() {\n		return java.util.concurrent.CompletableFuture.completedFuture(new UploadResult(-1, \"Not available\"));\n	}\n\n	@Override\n	public void close() {\n	}\n"),
+     ("import java.util.function.Consumer;\n", ""))
+ours("com/mojang/realmsclient/client/FileDownload",
+     ("	public long contentLength(String url) {\n		return 0L;\n", "	public static java.util.OptionalLong contentLength(String url) {\n		return java.util.OptionalLong.empty();\n"))
 ours("eaglercraftonline/RealmHostScreen",
      ("		g.pose().pushPose();\n		g.pose().translate((float) cx, (float) y, 0.0F);\n		g.pose().scale(scale, scale, 1.0F);\n", "		g.pose().pushMatrix();\n		g.pose().translate((float) cx, (float) y);\n		g.pose().scale(scale, scale);\n"),
      ("		g.pose().popPose();\n", "		g.pose().popMatrix();\n"))

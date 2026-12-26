@@ -27,4 +27,34 @@ public abstract class TVarHandle {
 	public static void storeStoreFence() {
 	}
 
+	// netty 4.2's VarHandleReferenceCountUpdater (Minecraft 1.21.11). It is only chosen where PlatformDependent.hasVarHandle()
+	// is true, and here it isn't. The descriptors must be exactly the ones it calls.
+	private static UnsupportedOperationException none() {
+		return new UnsupportedOperationException("VarHandle");
+	}
+
+	public void set(io.netty.util.ReferenceCounted o, int v) {
+		throw none();
+	}
+
+	public int get(io.netty.util.ReferenceCounted o) {
+		throw none();
+	}
+
+	public boolean compareAndSet(io.netty.util.ReferenceCounted o, int a, int b) {
+		throw none();
+	}
+
+	public int getAcquire(io.netty.util.ReferenceCounted o) {
+		throw none();
+	}
+
+	public void setRelease(io.netty.util.ReferenceCounted o, int v) {
+		throw none();
+	}
+
+	public int getAndAdd(io.netty.util.ReferenceCounted o, int v) {
+		throw none();
+	}
+
 }
