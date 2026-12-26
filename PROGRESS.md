@@ -19,10 +19,9 @@ Chat F:
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 
-Chat H (Dec 26, 1:40 PM Panama, handed over to a new chat):
-- 1.21.11 has 0 errors in the quick check, and all 113 shader programs link in Chrome (`tests/shaders/check_new.py`). It has never been started yet.
+Chat H (Dec 26, 2:00 PM Panama):
+- Run 51990762250 (1.21.11 SIMPLE, menu world): links, the main menu works (30 fps, all buttons). A new world stopped with B-1001, fixed in shared code. The next run plays it again.
 - The renderer for `GpuDevice` is `versions/1.21.11/overlay/eaglercraftonline/gpu`. All other changes are in `scripts/edits_12111.py`.
-- Run 51990178483 (SIMPLE): 5 link problems, all changed in 3cbcfb4. Run 51990762250 (SIMPLE, menu world) builds 3cbcfb4: read its result first.
 - The test player knows protocol 774 (tried on Mojang's 1.21.11 server). `tests/game/words.py` translates test commands for newer versions,
   `scripts/dev/check_commands.py <id>` tries them all on Mojang's server.
 - 1.21.10 and 1.21.9 aren't started.
