@@ -5,3 +5,8 @@
 -import org.jspecify.annotations.Nullable;
 +import javax.annotation.Nullable;
  import org.teavm.jso.typedarrays.Int8Array;
+@@ -26,3 +26,3 @@
+ 
+-	WebBuffer(GlContext gl, @GpuBuffer.Usage int usage, long size, @Nullable ByteBuffer data) {
++	WebBuffer(GlContext gl, int usage, int size, @Nullable ByteBuffer data) {
+ 		super(usage, size);

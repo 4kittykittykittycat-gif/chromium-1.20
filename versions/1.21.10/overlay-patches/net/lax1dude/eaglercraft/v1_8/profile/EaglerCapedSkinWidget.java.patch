@@ -1,5 +1,16 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
+@@ -14,7 +14,7 @@
+ import net.minecraft.client.model.geom.ModelPart;
+-import net.minecraft.client.model.player.PlayerCapeModel;
+-import net.minecraft.client.model.player.PlayerModel;
++import net.minecraft.client.model.PlayerCapeModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.renderer.MultiBufferSource;
+ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+-import net.minecraft.client.renderer.rendertype.RenderTypes;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.renderer.texture.OverlayTexture;
 @@ -22,3 +22,3 @@
  import net.minecraft.network.chat.CommonComponents;
 -import net.minecraft.resources.Identifier;
@@ -10,6 +21,11 @@
 -		Identifier texture;
 +		ResourceLocation texture;
  
+@@ -44,3 +44,3 @@
+ 			if (this.texture != null) {
+-				this.cape.renderToBuffer(pose, buffers.getBuffer(RenderTypes.entitySolid(this.texture)), 15728880, OverlayTexture.NO_OVERLAY);
++				this.cape.renderToBuffer(pose, buffers.getBuffer(RenderType.entitySolid(this.texture)), 15728880, OverlayTexture.NO_OVERLAY);
+ 			}
 @@ -51,3 +51,3 @@
  	private final Supplier<PlayerSkin> skin;
 -	private final Supplier<Identifier> capeTexture;

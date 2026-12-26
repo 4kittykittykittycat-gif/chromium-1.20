@@ -1,21 +1,60 @@
 --- a/eaglercraftonline/gpu/WebEncoder.java
 +++ b/eaglercraftonline/gpu/WebEncoder.java
-@@ -26,3 +26,3 @@
+@@ -10,3 +10,2 @@
+ import com.mojang.blaze3d.systems.CommandEncoder;
+-import com.mojang.blaze3d.systems.GpuQuery;
+ import com.mojang.blaze3d.systems.RenderPass;
+@@ -21,3 +20,2 @@
+ import java.util.OptionalInt;
+-import java.util.OptionalLong;
+ import java.util.Set;
+@@ -26,3 +24,3 @@
  import net.minecraft.util.ARGB;
 -import org.jspecify.annotations.Nullable;
 +import javax.annotation.Nullable;
  import org.lwjgl.system.MemoryUtil;
-@@ -436,3 +436,3 @@
+@@ -333,3 +331,3 @@
+ 	@Override
+-	public void copyTextureToBuffer(GpuTexture from, GpuBuffer to, long offset, Runnable then, int level) {
++	public void copyTextureToBuffer(GpuTexture from, GpuBuffer to, int offset, Runnable then, int level) {
+ 		this.copyTextureToBuffer(from, to, offset, then, level, 0, 0, from.getWidth(level), from.getHeight(level));
+@@ -338,3 +336,3 @@
+ 	@Override
+-	public void copyTextureToBuffer(GpuTexture from, GpuBuffer to, long offset, Runnable then, int level, int x, int y, int width, int height) {
++	public void copyTextureToBuffer(GpuTexture from, GpuBuffer to, int offset, Runnable then, int level, int x, int y, int width, int height) {
+ 		this.outside();
+@@ -415,24 +413,5 @@
+ 
+-	/** Browsers don't say how long the graphics card worked. */
+-	@Override
+-	public GpuQuery timerQueryBegin() {
+-		return new GpuQuery() {
+-			@Override
+-			public OptionalLong getValue() {
+-				return OptionalLong.of(0L);
+-			}
+-
+-			@Override
+-			public void close() {
+-			}
+-		};
+-	}
+-
+-	@Override
+-	public void timerQueryEnd(GpuQuery query) {
+-	}
+-
+ 	// ---- drawing
  
 -	void draw(WebPass pass, int base, int first, int count, VertexFormat.@Nullable IndexType type, int instances) {
 +	void draw(WebPass pass, int base, int first, int count, @Nullable VertexFormat.IndexType type, int instances) {
  		if (this.prepare(pass)) {
-@@ -442,3 +442,3 @@
+@@ -442,3 +421,3 @@
  
 -	<T> void drawAll(WebPass pass, Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, VertexFormat.@Nullable IndexType type, T argument) {
 +	<T> void drawAll(WebPass pass, Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, @Nullable VertexFormat.IndexType type, T argument) {
  		if (!this.prepare(pass)) {
-@@ -466,3 +466,3 @@
+@@ -466,3 +445,3 @@
  
 -	private void draw(WebPass pass, int base, int first, int count, VertexFormat.@Nullable IndexType type, @Nullable WebBuffer order, int instances) {
 +	private void draw(WebPass pass, int base, int first, int count, @Nullable VertexFormat.IndexType type, @Nullable WebBuffer order, int instances) {

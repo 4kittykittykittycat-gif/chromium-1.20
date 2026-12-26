@@ -8,11 +8,15 @@
  import com.mojang.blaze3d.textures.TextureFormat;
 +import javax.annotation.Nullable;
  import org.teavm.jso.webgl.WebGLTexture;
-@@ -13,2 +16,4 @@
+@@ -13,5 +16,7 @@
  	private int views;
 +	@Nullable
 +	private WebSampler sampler;
  	private boolean closed;
+ 
+-	WebTexture(GlContext gl, @GpuTexture.Usage int usage, String label, TextureFormat format, int width, int height, int layers, int levels, WebGLTexture id) {
++	WebTexture(GlContext gl, int usage, String label, TextureFormat format, int width, int height, int layers, int levels, WebGLTexture id) {
+ 		super(usage, label, format, width, height, layers, levels);
 @@ -26,2 +31,28 @@
  	}
 +

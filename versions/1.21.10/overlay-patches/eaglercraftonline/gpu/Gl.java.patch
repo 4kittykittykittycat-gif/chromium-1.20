@@ -1,0 +1,16 @@
+--- a/eaglercraftonline/gpu/Gl.java
++++ b/eaglercraftonline/gpu/Gl.java
+@@ -73,3 +73,2 @@
+ 			case DEBUG_LINE_STRIP -> 3;
+-			case POINTS -> 0;
+ 			case TRIANGLE_STRIP -> 5;
+@@ -136,3 +135,3 @@
+ 
+-	static int usage(@GpuBuffer.Usage int usage) {
++	static int usage(int usage) {
+ 		boolean client = (usage & GpuBuffer.USAGE_HINT_CLIENT_STORAGE) != 0;
+@@ -145,3 +144,3 @@
+ 	/** WebGL never lets a buffer be both for corners and for anything else, so its first place decides. */
+-	static int target(@GpuBuffer.Usage int usage) {
++	static int target(int usage) {
+ 		if ((usage & GpuBuffer.USAGE_INDEX) != 0) {

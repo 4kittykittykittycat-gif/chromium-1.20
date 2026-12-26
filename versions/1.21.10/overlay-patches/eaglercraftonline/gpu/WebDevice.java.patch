@@ -36,7 +36,7 @@
 -	public WebDevice(ShaderSource source) {
 +	public WebDevice(BiFunction<ResourceLocation, ShaderType, String> source) {
  		this.gl = open();
-@@ -86,10 +82,2 @@
+@@ -86,11 +82,3 @@
  	@Override
 -	public GpuSampler createSampler(AddressMode u, AddressMode v, FilterMode min, FilterMode mag, int anisotropy, OptionalDouble maxLod) {
 -		if (anisotropy < 1 || anisotropy > this.anisotropy) {
@@ -46,7 +46,26 @@
 -	}
 -
 -	@Override
- 	public GpuTexture createTexture(@Nullable Supplier<String> label, @GpuTexture.Usage int usage, TextureFormat format, int width, int height, int layers, int levels) {
+-	public GpuTexture createTexture(@Nullable Supplier<String> label, @GpuTexture.Usage int usage, TextureFormat format, int width, int height, int layers, int levels) {
++	public GpuTexture createTexture(@Nullable Supplier<String> label, int usage, TextureFormat format, int width, int height, int layers, int levels) {
+ 		return this.createTexture(label == null ? null : label.get(), usage, format, width, height, layers, levels);
+@@ -99,3 +87,3 @@
+ 	@Override
+-	public GpuTexture createTexture(@Nullable String label, @GpuTexture.Usage int usage, TextureFormat format, int width, int height, int layers, int levels) {
++	public GpuTexture createTexture(@Nullable String label, int usage, TextureFormat format, int width, int height, int layers, int levels) {
+ 		if (levels < 1 || layers < 1) {
+@@ -156,4 +144,4 @@
+ 	@Override
+-	public GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, long size) {
+-		if (size <= 0L) {
++	public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, int size) {
++		if (size <= 0) {
+ 			throw new IllegalArgumentException("Buffer size must be greater than zero");
+@@ -164,3 +152,3 @@
+ 	@Override
+-	public GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, ByteBuffer data) {
++	public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, ByteBuffer data) {
+ 		if (!data.hasRemaining()) {
 @@ -172,3 +160,3 @@
  	@Override
 -	public CompiledRenderPipeline precompilePipeline(RenderPipeline pipeline, @Nullable ShaderSource source) {

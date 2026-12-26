@@ -15,8 +15,13 @@
 -	private static PlayerSkin makePreviewSkin(Identifier texture, net.minecraft.world.entity.player.PlayerModelType model) {
 +	private static PlayerSkin makePreviewSkin(ResourceLocation texture, net.minecraft.world.entity.player.PlayerModelType model) {
  		return PlayerSkin.insecure(EaglerProfile.asset(texture), null, null, model);
-@@ -321,3 +321,3 @@
+@@ -321,6 +321,6 @@
  		CustomSkin newSkin = EaglerProfile.customSkins.get(selectedSlot);
 -		Identifier texture = newSkin.getResource();
 +		ResourceLocation texture = newSkin.getResource();
  
+-		FocusableTextWidget question = this.addRenderableWidget(FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)
+-				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build());
++		FocusableTextWidget question = this.addRenderableWidget(new FocusableTextWidget(
++				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font));
+ 		question.setPosition(this.width / 2 - question.getWidth() / 2, Math.max(4, modelChooserY(this.height) - question.getHeight() - 8));
