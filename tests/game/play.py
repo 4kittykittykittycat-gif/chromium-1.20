@@ -481,6 +481,9 @@ def enter(g, wait=600):
         s = g.state(180)
         if "world" in s and s["screen"] in ("", "PauseScreen"):
             break
+        if s["screen"] == "WorldCrashedScreen":
+            g.shot("world-crashed")
+            raise Crashed("the world stopped while it opened")
         if s["screen"] in ("BackupConfirmScreen", "ConfirmScreen"):
             g.shot("asks")
             g.click("Proceed" if s["screen"] == "ConfirmScreen" else "I Know")
