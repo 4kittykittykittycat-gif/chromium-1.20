@@ -1773,6 +1773,10 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
+            if name in ("menu", "world", "looks", "every"):  # the others open broken files on purpose
+                LOG.flush()
+                unread = [l for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if re.search(r"Couldn't (parse|load|compile)|Unable to (load|parse)|Unknown element", l)]
+                check(name + ": the game can read all its own files", not unread, f"{len(unread)} {[l[:200] for l in unread[:3]]}")
             try:
                 b.close()
             except Exception as e:

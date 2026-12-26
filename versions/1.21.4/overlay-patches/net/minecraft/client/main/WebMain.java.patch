@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/main/WebMain.java
 +++ b/net/minecraft/client/main/WebMain.java
-@@ -36,3 +36,3 @@
+@@ -31,2 +31,3 @@
+ 			Bootstrap.bootStrap();
++			net.minecraft.client.ClientBootstrap.bootstrap(); // B-802: without it every item is purple and black
+ 			step = "Initializing game";
+@@ -36,3 +37,3 @@
  					new GameConfig.FolderData(dir, new File(dir, "resourcepacks"), new File(dir, "assets"), null),
 -					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false),
 +					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false, false),

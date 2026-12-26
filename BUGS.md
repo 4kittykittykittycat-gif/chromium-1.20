@@ -1,5 +1,13 @@
 # Bugs
 
+## B-802 | open | visual | 1.21.4 and later
+What happens: every item is purple and black, in the hand, in the inventory and on the ground. All 41 tests passed, only the pictures showed it.
+How to make it happen: open the inventory in 1.21.4.
+Found in build: run 51989896122
+Real cause: the game has a second setup step for the client since 1.21.4 (`ClientBootstrap.bootstrap()`), called in Mojang's own Main. We start the game with WebMain. For every new version, compare Mojang's Main with WebMain.
+Fix, and commit: WebMain calls it too. Test world now fails when the game says that it couldn't read one of its own files.
+Tested again in build:
+
 ## B-801 | open | visual | 1.21.2 and later
 What happens: not seen, found before the first build. Chrome refuses the shader that makes the light, so every world would be dark or missing.
 How to make it happen: tests/shaders on 1.21.4.
