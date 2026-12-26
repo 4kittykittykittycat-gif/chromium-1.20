@@ -1,0 +1,22 @@
+--- a/net/minecraft/server/packs/AssetMapPack.java
++++ b/net/minecraft/server/packs/AssetMapPack.java
+@@ -11,3 +11,3 @@
+ import java.util.function.Consumer;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.server.packs.metadata.MetadataSectionType;
+@@ -93,3 +93,3 @@
+ 	@Override
+-	public IoSupplier<InputStream> getResource(PackType type, Identifier id) {
++	public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+ 		return this.open(type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath());
+@@ -103,3 +103,3 @@
+ 			if (key.startsWith(prefix)) {
+-				Identifier id = Identifier.tryBuild(namespace, key.substring(base.length()));
++				ResourceLocation id = ResourceLocation.tryBuild(namespace, key.substring(base.length()));
+ 				if (id != null) {
+@@ -113,3 +113,3 @@
+ 	@Override
+-	public void listRawPaths(PackType type, Identifier id, Consumer<Path> output) {
++	public void listRawPaths(PackType type, ResourceLocation id, Consumer<Path> output) {
+ 	}

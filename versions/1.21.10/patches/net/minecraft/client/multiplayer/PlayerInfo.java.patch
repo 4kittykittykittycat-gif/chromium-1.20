@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/multiplayer/PlayerInfo.java
++++ b/net/minecraft/client/multiplayer/PlayerInfo.java
+@@ -35,3 +35,3 @@
+ 		Minecraft v1 = Minecraft.getInstance();
+-		boolean v2 = !v1.isLocalPlayer(v0.id());
++		boolean v2 = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && !v1.isLocalPlayer(v0.id()); // signatures can't be checked here
+ 		return v1.getSkinManager().createLookup(v0, v2);

@@ -1,0 +1,44 @@
+--- a/eaglercraftonline/gpu/WebTexture.java
++++ b/eaglercraftonline/gpu/WebTexture.java
+@@ -2,4 +2,7 @@
+ 
++import com.mojang.blaze3d.textures.AddressMode;
++import com.mojang.blaze3d.textures.FilterMode;
+ import com.mojang.blaze3d.textures.GpuTexture;
+ import com.mojang.blaze3d.textures.TextureFormat;
++import javax.annotation.Nullable;
+ import org.teavm.jso.webgl.WebGLTexture;
+@@ -13,2 +16,4 @@
+ 	private int views;
++	@Nullable
++	private WebSampler sampler;
+ 	private boolean closed;
+@@ -26,2 +31,28 @@
+ 	}
++
++	/** How the game wants this texture to be read right now. */
++	WebSampler sampler() {
++		if (this.sampler == null) {
++			this.sampler = WebSampler.of(this.gl, this.addressModeU, this.addressModeV, this.minFilter, this.magFilter, this.useMipmaps && this.getMipLevels() > 1, this.getFormat().hasDepthAspect());
++		}
++		return this.sampler;
++	}
++
++	@Override
++	public void setAddressMode(AddressMode u, AddressMode v) {
++		super.setAddressMode(u, v);
++		this.sampler = null;
++	}
++
++	@Override
++	public void setTextureFilter(FilterMode min, FilterMode mag, boolean smaller) {
++		super.setTextureFilter(min, mag, smaller);
++		this.sampler = null;
++	}
++
++	@Override
++	public void setUseMipmaps(boolean smaller) {
++		super.setUseMipmaps(smaller);
++		this.sampler = null;
++	}
+ 

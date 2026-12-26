@@ -1,0 +1,22 @@
+--- a/eaglercraftonline/gpu/WebEncoder.java
++++ b/eaglercraftonline/gpu/WebEncoder.java
+@@ -26,3 +26,3 @@
+ import net.minecraft.util.ARGB;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.lwjgl.system.MemoryUtil;
+@@ -436,3 +436,3 @@
+ 
+-	void draw(WebPass pass, int base, int first, int count, VertexFormat.@Nullable IndexType type, int instances) {
++	void draw(WebPass pass, int base, int first, int count, @Nullable VertexFormat.IndexType type, int instances) {
+ 		if (this.prepare(pass)) {
+@@ -442,3 +442,3 @@
+ 
+-	<T> void drawAll(WebPass pass, Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, VertexFormat.@Nullable IndexType type, T argument) {
++	<T> void drawAll(WebPass pass, Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, @Nullable VertexFormat.IndexType type, T argument) {
+ 		if (!this.prepare(pass)) {
+@@ -466,3 +466,3 @@
+ 
+-	private void draw(WebPass pass, int base, int first, int count, VertexFormat.@Nullable IndexType type, @Nullable WebBuffer order, int instances) {
++	private void draw(WebPass pass, int base, int first, int count, @Nullable VertexFormat.IndexType type, @Nullable WebBuffer order, int instances) {
+ 		RenderPipeline info = pass.program.info;

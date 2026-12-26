@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/gui/components/TestView.java
++++ b/net/minecraft/client/gui/components/TestView.java
+@@ -124,3 +124,3 @@
+ 			b.append(",\"world\":{\"dim\":");
+-			text(b, mc.level.dimension().identifier().getPath());
++			text(b, mc.level.dimension().location().getPath());
+ 			b.append(",\"x\":").append(mc.player.getX()).append(",\"y\":").append(mc.player.getY()).append(",\"z\":").append(mc.player.getZ());
+@@ -150,3 +150,3 @@
+ 					+ " water " + v.isInWater() + " keys " + mc.player.input.keyPresses.forward() + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
+-					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat boat ? " paddle " + boat.getPaddleState(0) : ""));
++					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.AbstractBoat boat ? " paddle " + boat.getPaddleState(0) : ""));
+ 			}

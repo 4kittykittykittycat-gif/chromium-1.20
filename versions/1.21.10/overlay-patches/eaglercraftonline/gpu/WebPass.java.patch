@@ -1,0 +1,35 @@
+--- a/eaglercraftonline/gpu/WebPass.java
++++ b/eaglercraftonline/gpu/WebPass.java
+@@ -7,3 +7,2 @@
+ import com.mojang.blaze3d.systems.ScissorState;
+-import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTextureView;
+@@ -16,3 +15,3 @@
+ import java.util.function.Supplier;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -20,3 +19,6 @@
+ final class WebPass implements RenderPass {
+-	record Bound(WebTextureView view, WebSampler sampler) {
++	record Bound(WebTextureView view) {
++		WebSampler sampler() {
++			return this.view.texture().sampler();
++		}
+ 	}
+@@ -58,7 +60,7 @@
+ 	@Override
+-	public void bindTexture(String name, @Nullable GpuTextureView view, @Nullable GpuSampler sampler) {
+-		if (sampler == null || view == null) {
++	public void bindSampler(String name, @Nullable GpuTextureView view) {
++		if (view == null) {
+ 			this.pictures.remove(name);
+ 		} else {
+-			this.pictures.put(name, new Bound((WebTextureView)view, (WebSampler)sampler));
++			this.pictures.put(name, new Bound((WebTextureView)view));
+ 		}
+@@ -124,3 +126,3 @@
+ 	public <T> void drawMultipleIndexed(
+-		Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, VertexFormat.@Nullable IndexType type, Collection<String> dynamic, T argument
++		Collection<RenderPass.Draw<T>> draws, @Nullable GpuBuffer order, @Nullable VertexFormat.IndexType type, Collection<String> dynamic, T argument
+ 	) {

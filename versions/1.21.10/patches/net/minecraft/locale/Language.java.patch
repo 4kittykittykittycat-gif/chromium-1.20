@@ -1,0 +1,32 @@
+--- a/net/minecraft/locale/Language.java
++++ b/net/minecraft/locale/Language.java
+@@ -65,3 +65,3 @@
+ 	private static void parseTranslations(BiConsumer<String, String> v0, String v1) {
+-		try (InputStream v2 = Language.class.getResourceAsStream(v1)) {
++		try (InputStream v2 = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.openAsset(v1)) {
+ 			loadFromJson(v2, v0);
+@@ -72,2 +72,19 @@
+ 
++	private static String plainFormats(String text) {
++		if (text.indexOf('%') < 0) {
++			return text;
++		}
++
++		java.util.regex.Matcher m = UNSUPPORTED_FORMAT_PATTERN.matcher(text);
++		StringBuilder out = new StringBuilder();
++		int at = 0;
++		while (m.find()) {
++			String number = m.group(1);
++			out.append(text, at, m.start()).append('%').append(number == null ? "" : number).append('s');
++			at = m.end();
++		}
++
++		return out.append(text, at, text.length()).toString();
++	}
++
+ 	public static void loadFromJson(InputStream v0, BiConsumer<String, String> v1) {
+@@ -76,3 +93,3 @@
+ 		for (Entry<String, JsonElement> v3 : v2.entrySet()) {
+-			String v4 = UNSUPPORTED_FORMAT_PATTERN.matcher(GsonHelper.convertToString(v3.getValue(), v3.getKey())).replaceAll("%$1s");
++			String v4 = plainFormats(GsonHelper.convertToString(v3.getValue(), v3.getKey()));
+ 			v1.accept(v3.getKey(), v4);

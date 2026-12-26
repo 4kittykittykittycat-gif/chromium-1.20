@@ -1,0 +1,112 @@
+--- a/net/minecraft/SystemReport.java
++++ b/net/minecraft/SystemReport.java
+@@ -16,10 +16,2 @@
+ import org.slf4j.Logger;
+-import oshi.SystemInfo;
+-import oshi.hardware.CentralProcessor;
+-import oshi.hardware.GlobalMemory;
+-import oshi.hardware.GraphicsCard;
+-import oshi.hardware.HardwareAbstractionLayer;
+-import oshi.hardware.PhysicalMemory;
+-import oshi.hardware.VirtualMemory;
+-import oshi.hardware.CentralProcessor.ProcessorIdentifier;
+ 
+@@ -59,3 +51,2 @@
+ 		this.setDetail("CPUs", () -> String.valueOf(Runtime.getRuntime().availableProcessors()));
+-		this.ignoreErrors("hardware", () -> this.putHardware(new SystemInfo()));
+ 		this.setDetail("JVM Flags", () -> printJvmFlags(v0 -> v0.startsWith("-X")));
+@@ -83,10 +74,2 @@
+ 
+-	private void putHardware(SystemInfo v0) {
+-		HardwareAbstractionLayer v1 = v0.getHardware();
+-		this.ignoreErrors("processor", () -> this.putProcessor(v1.getProcessor()));
+-		this.ignoreErrors("graphics", () -> this.putGraphics(v1.getGraphicsCards()));
+-		this.ignoreErrors("memory", () -> this.putMemory(v1.getMemory()));
+-		this.ignoreErrors("storage", this::putStorage);
+-	}
+-
+ 	private void ignoreErrors(String v0, Runnable v1) {
+@@ -102,83 +85,2 @@
+ 	}
+-
+-	private void putPhysicalMemory(List<PhysicalMemory> v0) {
+-		int v1 = 0;
+-
+-		for (PhysicalMemory v2 : v0) {
+-			String v3 = String.format(Locale.ROOT, "Memory slot #%d ", v1++);
+-			this.setDetail(v3 + "capacity (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v2.getCapacity())));
+-			this.setDetail(v3 + "clockSpeed (GHz)", () -> String.format(Locale.ROOT, "%.2f", (float)v2.getClockSpeed() / 1.0E9F));
+-			this.setDetail(v3 + "type", v2::getMemoryType);
+-		}
+-	}
+-
+-	private void putVirtualMemory(VirtualMemory v0) {
+-		this.setDetail("Virtual memory max (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v0.getVirtualMax())));
+-		this.setDetail("Virtual memory used (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v0.getVirtualInUse())));
+-		this.setDetail("Swap memory total (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v0.getSwapTotal())));
+-		this.setDetail("Swap memory used (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v0.getSwapUsed())));
+-	}
+-
+-	private void putMemory(GlobalMemory v0) {
+-		this.ignoreErrors("physical memory", () -> this.putPhysicalMemory(v0.getPhysicalMemory()));
+-		this.ignoreErrors("virtual memory", () -> this.putVirtualMemory(v0.getVirtualMemory()));
+-	}
+-
+-	private void putGraphics(List<GraphicsCard> v0) {
+-		int v1 = 0;
+-
+-		for (GraphicsCard v2 : v0) {
+-			String v3 = String.format(Locale.ROOT, "Graphics card #%d ", v1++);
+-			this.setDetail(v3 + "name", v2::getName);
+-			this.setDetail(v3 + "vendor", v2::getVendor);
+-			this.setDetail(v3 + "VRAM (MiB)", () -> String.format(Locale.ROOT, "%.2f", sizeInMiB(v2.getVRam())));
+-			this.setDetail(v3 + "deviceId", v2::getDeviceId);
+-			this.setDetail(v3 + "versionInfo", v2::getVersionInfo);
+-		}
+-	}
+-
+-	private void putProcessor(CentralProcessor v0) {
+-		ProcessorIdentifier v1 = v0.getProcessorIdentifier();
+-		this.setDetail("Processor Vendor", v1::getVendor);
+-		this.setDetail("Processor Name", v1::getName);
+-		this.setDetail("Identifier", v1::getIdentifier);
+-		this.setDetail("Microarchitecture", v1::getMicroarchitecture);
+-		this.setDetail("Frequency (GHz)", () -> String.format(Locale.ROOT, "%.2f", (float)v1.getVendorFreq() / 1.0E9F));
+-		this.setDetail("Number of physical packages", () -> String.valueOf(v0.getPhysicalPackageCount()));
+-		this.setDetail("Number of physical CPUs", () -> String.valueOf(v0.getPhysicalProcessorCount()));
+-		this.setDetail("Number of logical CPUs", () -> String.valueOf(v0.getLogicalProcessorCount()));
+-	}
+-
+-	private void putStorage() {
+-		this.putSpaceForProperty("jna.tmpdir");
+-		this.putSpaceForProperty("org.lwjgl.system.SharedLibraryExtractPath");
+-		this.putSpaceForProperty("io.netty.native.workdir");
+-		this.putSpaceForProperty("java.io.tmpdir");
+-		this.putSpaceForPath("workdir", () -> "");
+-	}
+-
+-	private void putSpaceForProperty(String v0) {
+-		this.putSpaceForPath(v0, () -> System.getProperty(v0));
+-	}
+-
+-	private void putSpaceForPath(String v0, Supplier<String> v1) {
+-		String v2 = "Space in storage for " + v0 + " (MiB)";
+-
+-		try {
+-			String v3 = v1.get();
+-			if (v3 == null) {
+-				this.setDetail(v2, "<path not set>");
+-				return;
+-			}
+-
+-			FileStore v4 = Files.getFileStore(Path.of(v3));
+-			this.setDetail(v2, String.format(Locale.ROOT, "available: %.2f, total: %.2f", sizeInMiB(v4.getUsableSpace()), sizeInMiB(v4.getTotalSpace())));
+-		} catch (InvalidPathException var6) {
+-			LOGGER.warn("{} is not a path", v0, var6);
+-			this.setDetail(v2, "<invalid path>");
+-		} catch (Exception var7) {
+-			LOGGER.warn("Failed retrieving storage space for {}", v0, var7);
+-			this.setDetail(v2, "ERR");
+-		}
+-	}
+ 

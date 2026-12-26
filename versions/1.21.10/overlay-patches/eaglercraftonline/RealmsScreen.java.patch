@@ -1,0 +1,35 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -8,3 +8,3 @@
+ import java.util.Map;
+-import net.minecraft.util.Util;
++import net.minecraft.Util;
+ import net.minecraft.client.Minecraft;
+@@ -22,3 +22,3 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -114,9 +114,9 @@
+ 
+-	private static final Map<String, Identifier> ICONS = new HashMap<>();
++	private static final Map<String, ResourceLocation> ICONS = new HashMap<>();
+ 
+ 	/** The realm's picture (32x32 RGB, base64) as a texture, cached per code and picture. Null if there is none. */
+-	static Identifier iconTexture(String code, String b64) {
++	static ResourceLocation iconTexture(String code, String b64) {
+ 		if (b64 == null || b64.isEmpty()) return null;
+ 		String key = Integer.toHexString(code.hashCode()) + "_" + Integer.toHexString(b64.hashCode());
+-		Identifier cached = ICONS.get(key);
++		ResourceLocation cached = ICONS.get(key);
+ 		if (cached != null) return cached;
+@@ -130,3 +130,3 @@
+ 			}
+-			Identifier loc = Identifier.fromNamespaceAndPath("eaglercraftonline", "realm_icon/" + key);
++			ResourceLocation loc = ResourceLocation.fromNamespaceAndPath("eaglercraftonline", "realm_icon/" + key);
+ 			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(() -> "realm picture", img));
+@@ -189,3 +189,3 @@
+ 		final boolean secure;
+-		private Identifier iconTex;
++		private ResourceLocation iconTex;
+ 		private boolean iconTried;

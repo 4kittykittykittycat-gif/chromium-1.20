@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/PlayerTabOverlay.java
++++ b/net/minecraft/client/gui/components/PlayerTabOverlay.java
+@@ -73,2 +73,6 @@
+ 	public Component getNameForDisplay(PlayerInfo v0) {
++		return eaglercraftonline.ChromiumTag.tab(v0, this.eoNameForDisplay(v0));
++	}
++
++	private Component eoNameForDisplay(PlayerInfo v0) {
+ 		return v0.getTabListDisplayName() != null

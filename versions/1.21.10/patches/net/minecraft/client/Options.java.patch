@@ -1,0 +1,42 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -78,3 +78,3 @@
+ 	static final Gson GSON = new Gson();
+-	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = new TypeToken<List<String>>() {};
++	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
+ 	public static final int RENDER_DISTANCE_SHORT = 4;
+@@ -125,3 +125,3 @@
+ 		Codec.intRange(10, 260),
+-		120,
++		260,
+ 		v0x -> Minecraft.getInstance().getFramerateLimitTracker().setFramerateLimit(v0x)
+@@ -150,3 +150,3 @@
+ 		),
+-		CloudStatus.FANCY,
++		CloudStatus.FAST,
+ 		v0x -> {}
+@@ -195,3 +195,3 @@
+ 		),
+-		GraphicsStatus.FANCY,
++		GraphicsStatus.FAST,
+ 		v0x -> {}
+@@ -744,3 +744,3 @@
+ 	);
+-	public boolean onboardAccessibility = true;
++	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
+ 	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
+@@ -839,3 +839,3 @@
+ 		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
+-		if (!v3.equals(v1)) {
++		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
+ 			this.minecraft.reloadResourcePacks();
+@@ -1181,3 +1181,3 @@
+ 			new OptionInstance.IntRange(2, v2 ? 32 : 16, false),
+-			12,
++			6,
+ 			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
+@@ -1189,3 +1189,3 @@
+ 			new OptionInstance.IntRange(SharedConstants.DEBUG_ALLOW_LOW_SIM_DISTANCE ? 2 : 5, v2 ? 32 : 16, false),
+-			12,
++			5,
+ 			v0x -> {}

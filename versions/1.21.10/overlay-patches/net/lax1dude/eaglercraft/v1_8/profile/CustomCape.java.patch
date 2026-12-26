@@ -1,0 +1,22 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
+@@ -22,3 +22,3 @@
+ import net.minecraft.client.renderer.texture.DynamicTexture;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -39,3 +39,3 @@
+ 
+-	private Identifier resourceLocation;
++	private ResourceLocation resourceLocation;
+ 
+@@ -49,3 +49,3 @@
+ 
+-	public Identifier getResource() {
++	public ResourceLocation getResource() {
+ 		if(resourceLocation == null) {
+@@ -53,3 +53,3 @@
+ 			SkinConverter.convertCape23x17RGBto32x32RGBA(texture, texture2);
+-			Identifier loc = Identifier.parse("eagler:capes/custom/tex_" + texId++);
++			ResourceLocation loc = ResourceLocation.parse("eagler:capes/custom/tex_" + texId++);
+ 			NativeImage img = new NativeImage(64, 32, true);
