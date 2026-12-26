@@ -1229,7 +1229,7 @@ def t_every(g):
     for block, screen in (("crafting_table", "Crafting"), ("furnace", "Furnace"), ("blast_furnace", "BlastFurnace"), ("smoker", "Smoker"), ("brewing_stand", "BrewingStand"), ("enchanting_table", "Enchantment"),
                           ("anvil", "Anvil"), ("grindstone", "Grindstone"), ("stonecutter", "Stonecutter"), ("loom", "Loom"), ("cartography_table", "Cartography"), ("smithing_table", "Smithing"), ("beacon", "Beacon"),
                           ("hopper", "Hopper"), ("dispenser", "Dispenser"), ("chest", "Container"), ("ender_chest", "Container"), ("shulker_box", "ShulkerBox"), ("barrel", "Container"), ("command_block", "CommandBlock"), ("structure_block", "StructureBlock"),
-                          ("jigsaw", "JigsawBlock"), ('lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:["p"]}}}}' if P.bot.PROTOCOL >= 770 else 'lectern[has_book=true]{Book:{id:"written_book",Count:1b,tag:{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}', "Lectern")):
+                          ("jigsaw", "JigsawBlock"), ('lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:["p"]}}}}' if P.bot.PROTOCOL >= 770 else 'lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}}' if P.bot.PROTOCOL >= 766 else 'lectern[has_book=true]{Book:{id:"written_book",Count:1b,tag:{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}', "Lectern")):
         since = log_now()
         ask(g, "/clear", f"/setblock {x} {y} {z + 2} {block}", at + " 0 30", wait=500)
         g.until("the block", lambda s: "hit" in s["world"], 20)
@@ -1963,6 +1963,8 @@ def t_hopper(g):
     g.menu()
     P.new_world(g, "Hopper")
     flat(g)
+    ask(g, "/tp @s 0.5 160 0.5 0 50")
+    passed(g, "/execute if loaded 0 160 0 if loaded -3 160 -3", 90)  # /fill refuses where the land isn't there yet
     ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/fill -3 160 -3 3 170 3 air", "/tp @s 0.5 160 0.5 0 50")  # air: some worlds have a mountain here. The second time because the player fell until the floor was there
     g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)
     hit = P.put_block(g, "hopper")

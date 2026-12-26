@@ -753,16 +753,13 @@ if n != 1:
     FAILED.append(f"DefaultVertexFormat: {n} formats with a line width after a direction")
 f.write_text(s)
 
-# --- "Your world is saved": only when the save that was asked for is done, not an automatic one that was already running (B-1004)
-edit("net/minecraft/world/level/chunk/storage/IOWorker",
-     ("		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n",
-      "		int number = " + HOSTED + "WorldHost.keep();\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(() -> " + HOSTED + "WorldHost.kept(number));\n"))
-ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
-     ("	/** Everything up to the last save is in the browser's storage now. */\n	public static void kept() {\n",
-      "	private static int saves, wanted;\n\n	/** A save begins. Its number comes back with kept(). */\n	public static int keep() {\n		return ++saves;\n	}\n\n"
-      "	/** Everything up to this save is in the browser's storage now. */\n	public static void kept(int number) {\n"),
-     ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
-     ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
+# --- a sign's editor that is open already isn't opened again (B-075): closing the first one would send its empty text, and then the world takes no other
+edit("net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen",
+     ("	@Override\n	public void removed() {\n",
+      "	public boolean eoEdits(net.minecraft.core.BlockPos v0, boolean v1) {\n		return this.sign.getBlockPos().equals(v0) && this.isFrontText == v1;\n	}\n\n	@Override\n	public void removed() {\n"))
+edit("net/minecraft/client/multiplayer/ClientPacketListener",
+     ("		if (this.level.getBlockEntity(v1) instanceof SignBlockEntity v2) {\n			this.minecraft.player.openTextEdit(v2, v0.isFrontText());\n",
+      "		if (this.minecraft.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen eoSign && eoSign.eoEdits(v1, v0.isFrontText())) {\n			return;\n		}\n		if (this.level.getBlockEntity(v1) instanceof SignBlockEntity v2) {\n			this.minecraft.player.openTextEdit(v2, v0.isFrontText());\n"))
 
 # --- a server's own text with our logo in it: fonts have a wrapper since 1.21.9, and comparing the bare name never fits (B-1005)
 f = OURS / "eaglercraftonline/ChromiumTag.java"

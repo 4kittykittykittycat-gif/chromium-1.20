@@ -5,8 +5,31 @@
 -	private static final String MADE_HERE = "made_in_1.20.6";
 +	private static final String MADE_HERE = "made_in_1.21";
  	private static boolean madeHere;
-@@ -161,3 +161,3 @@
+@@ -118,4 +118,11 @@
+ 
+-	/** Everything up to the last save is in the browser's storage now. */
+-	public static void kept() {
++	private static int saves, wanted;
++
++	/** A save begins. Its number comes back with kept(). */
++	public static int keep() {
++		return ++saves;
++	}
++
++	/** Everything up to this save is in the browser's storage now. */
++	public static void kept(int number) {
+ 		if (busyFinished + busyUnfinished > 0) {
+@@ -125,3 +132,3 @@
+ 		say("kept");
+-		if (askedToSave) {
++		if (askedToSave && number >= wanted) {
+ 			askedToSave = false;
+@@ -161,3 +168,3 @@
  	public static void crashed(CrashReport report) {
 -		say("crash\t" + report.getFriendlyReport());
 +		say("crash\t" + report.getFriendlyReport(net.minecraft.ReportType.CRASH));
  	}
+@@ -262,2 +269,3 @@
+ 					server.execute(() -> {
++						wanted = saves + 1; // one that runs already doesn't have the last blocks
+ 						askedToSave = true;

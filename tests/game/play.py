@@ -983,11 +983,14 @@ def t_keys(g):
             break
         g.pg.keyboard.up("w")
         g.pg.wait_for_timeout(600)
-    g.pg.keyboard.up("w")
-    g.pg.wait_for_timeout(600)
-    g.pg.keyboard.down("w")
-    g.pg.wait_for_timeout(600)
-    walks = not g.state()["world"]["sprinting"]
+    for _ in range(3):  # a slow machine can take the end of the last run and this tap for two taps
+        g.pg.keyboard.up("w")
+        g.pg.wait_for_timeout(1500)
+        g.pg.keyboard.down("w")
+        g.pg.wait_for_timeout(600)
+        walks = not g.state()["world"]["sprinting"]
+        if walks:
+            break
     g.pg.keyboard.up("w")
     check("double-tap W sprints", sprints and walks, f"sprinting after two taps {sprints}, walking after one {walks}; {slow:.1f} blocks and {fast:.1f} blocks")
     g.key("/")

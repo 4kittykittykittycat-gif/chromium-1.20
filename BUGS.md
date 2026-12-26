@@ -13,7 +13,7 @@ What happens: the graphics are lost, the page says "Your world is saved. You can
 How to make it happen: test keys on a slow machine: place a block, lose the graphics.
 Found in build: run 51996487515 (1.21.11 SIMPLE)
 Real cause (from reading): the message came when any save was done. An automatic save that was already running finished first, without the last blocks.
-Fix, and commit: saves have numbers, and the message waits for the one that was asked for (edits_12111.py, only 1.21.11 so far. IOWorker.eoKeepAll and WorldHost.kept are the same in all versions).
+Fix, and commit: saves have numbers, and the message waits for the one that was asked for (edits_121.py, so all 1.21 versions have it).
 Tested again in build: run 52000031888 (1.21.11 FULL): the last block is there after losing the graphics. It never came back in this run, but it depends on the moment, so watch it.
 
 ## B-1003 | fixed | visual | 1.21.11
@@ -31,6 +31,22 @@ Found in build: run 51993912113 (SIMPLE), where the test gave up after 60 second
 Real cause: since 1.21.9 the world gets 7 x 7 chunks ready before a player joins.
 Fix, and commit: 5 x 5 chunks, as in 26.2 (edits_12111.py). The test waits 5 minutes and says how far the guest got.
 Tested again in build: run 52000031888 (1.21.11 FULL): a guest joins after 13 s.
+
+## B-805 | open | saving | seen in 1.21, can hit all versions
+What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
+How to make it happen: leave a world while an automatic save writes the players.
+Found in build: run 51988365624 (1.21 FULL), test mousetwo
+Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
+Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other. Commit ba3c222.
+Tested again in build:
+
+## B-804 | open | freeze | seen in 1.21.1, can hit all versions
+What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.
+How to make it happen: test long. 2 of 3 rounds of flying in 1.21.1, none of 26 in 1.21, 1.21.2 and 1.21.4.
+Found in build: run 51996731589 (1.21.1 FULL)
+Real cause: everything the world said or heard came exactly 45.0 seconds apart, which is 900 ticks, our automatic save. So the world ticked on, but nobody else in its thread got a turn except while it was saving. It only gave turns when it had nothing to do (`waitForTasks`). When its work waits for a background task and it keeps asking, it always has something to do. In Java the others have processor cores of their own. Which work it was isn't known yet, the log says it from now on ("No rest for").
+Fix, and commit: GreenExecutor.breathe(): the others get a turn at least every 25 ms, between two pieces of work and at the start of every wait.
+Tested again in build:
 
 ## B-803 | not a bug, most likely | test | seen in 1.21.3, now and then in 1.20
 What happens: a block that was just placed shows for a moment, then the world takes it back.

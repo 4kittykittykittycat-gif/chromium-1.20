@@ -1,0 +1,36 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
+@@ -53,4 +53,33 @@
+ 
++	private static long lastTurn, lastRest, saidBusy;
++	private static int workDone;
++	private static Object lastWork;
++
++	/** For the log: what a thread that never rests is doing. */
++	public static void working(Object what) {
++		workDone++;
++		lastWork = what;
++	}
++
++	/** Called between two pieces of work: the others get a turn at least every 25 ms, however much there is to do (B-804). */
++	public static void breathe() {
++		long now = EagRuntime.steadyTimeMillis();
++		if (now - lastTurn < 25L) {
++			return;
++		}
++		if (lastRest != 0L && now - lastRest > 3000L && now - saidBusy > 10000L) {
++			saidBusy = now;
++			LOGGER.info("No rest for {} ms, {} pieces of work, the last one: {} {}, busy {}", now - lastRest, workDone,
++				lastWork == null ? "" : lastWork.getClass().getName(), lastWork, busy);
++		}
++		turn();
++		round++;
++		turns++;
++		lastTurn = EagRuntime.steadyTimeMillis();
++	}
++
+ 	/** Somebody waits for a task of ours or for news: lets the others work, or rests a little when nobody has any work. */
+ 	public static void waitForTasks(BooleanSupplier news) {
++		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
++		workDone = 0;
+ 		if (busy == 0) {
