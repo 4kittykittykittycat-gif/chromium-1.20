@@ -20,10 +20,11 @@ Chat F:
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 
-Chat H (Dec 26, 4:25 PM Panama):
-- **1.21.11** runs. FULL run 52000031888, first machine: 142 of 143 (menu, world, save, keys, account, server, realm, mouse). The one failure was a screen's new name in the test. Its second machine
-  (rules, looks, settings, packs, tag, tagtab, trial, hopper, every) was still playing.
-- **1.21.10 and 1.21.9** run: SIMPLE, menu world server, 46 of 46 each (runs 52007707172 and 52009109065). `scripts/edits_12110.py` has what is different from 1.21.11, `edits_1219.py` nearly nothing. No FULL build yet.
+Chat H (Dec 26, 5:20 PM Panama):
+- **1.21.11** runs. FULL run 52000031888: 352 of 363. One bug of ours in it (B-1005, fake logos, fixed), the others were tests that didn't know new names and formats. The next FULL round plays those again
+  and all tests that hadn't run yet, except the long ones.
+- **1.21.10**: SIMPLE, 188 of 188 (runs 52007707172 and 52010527881: menu world server save keys account realm mouse screens servers). **1.21.9**: SIMPLE, 46 of 46 (run 52009109065: menu world server).
+  `scripts/edits_12110.py` has what is different from 1.21.11, `edits_1219.py` nearly nothing. No FULL build of either yet.
 - No picture has been looked at yet: Chat H's workspace can't reach GitHub's storage for pictures and files.
 - A workspace that can't reach Mojang: `gh workflow run compile.yml --ref <branch> -f version=<id> -f regen=yes` runs the edits on GitHub, prints what doesn't fit and the type errors, and commits the patches.
   Without an edits script it lists which edits of the base don't fit. `scripts/dev/packet_numbers.py` prints the numbers for the test player.
