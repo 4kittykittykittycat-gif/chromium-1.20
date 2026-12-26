@@ -1,0 +1,9 @@
+--- a/com/mojang/realmsclient/client/FileDownload.java
++++ b/com/mojang/realmsclient/client/FileDownload.java
+@@ -8,4 +8,4 @@
+ public class FileDownload {
+-	public static java.util.OptionalLong contentLength(String url) {
+-		return java.util.OptionalLong.empty();
++	public long contentLength(String url) {
++		return 0L;
+ 	}

@@ -1,7 +1,9 @@
 --- a/com/mojang/realmsclient/client/FileUpload.java
 +++ b/com/mojang/realmsclient/client/FileUpload.java
-@@ -13,3 +13,3 @@
- 	public java.util.concurrent.CompletableFuture<UploadResult> startUpload() {
+@@ -12,4 +12,4 @@
+ 
+-	public java.util.concurrent.CompletableFuture<UploadResult> startUpload() {
 -		return java.util.concurrent.CompletableFuture.completedFuture(new UploadResult(-1, "Not available"));
-+		return java.util.concurrent.CompletableFuture.completedFuture(new UploadResult.Builder().withErrorMessage("Not available").build());
++	public UploadResult upload() {
++		return new UploadResult.Builder().withErrorMessage("Not available").build();
  	}
