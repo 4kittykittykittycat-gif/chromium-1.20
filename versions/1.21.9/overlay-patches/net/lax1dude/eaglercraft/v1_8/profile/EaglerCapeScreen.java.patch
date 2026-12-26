@@ -1,0 +1,12 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
+@@ -15,3 +15,3 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -55,3 +55,3 @@
+ 
+-	private Identifier selectedTexture() {
++	private ResourceLocation selectedTexture() {
+ 		int numCustom = EaglerProfile.customCapes.size();

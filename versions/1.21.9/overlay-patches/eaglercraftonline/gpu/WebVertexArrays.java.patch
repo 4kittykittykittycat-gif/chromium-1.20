@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/gpu/WebVertexArrays.java
++++ b/eaglercraftonline/gpu/WebVertexArrays.java
+@@ -8,3 +8,3 @@
+ import java.util.Map;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.teavm.jso.webgl.WebGLVertexArrayObject;

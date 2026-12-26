@@ -1,0 +1,36 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
+@@ -33,3 +33,3 @@
+ import net.minecraft.nbt.NbtIo;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.world.entity.player.PlayerSkin;
+@@ -65,7 +65,7 @@
+ 	private static PlayerSkin cachedPlayerSkin = null;
+-	private static Identifier cachedPlayerSkinTexture = null;
++	private static ResourceLocation cachedPlayerSkinTexture = null;
+ 	private static SkinModel cachedPlayerSkinModel = null;
+-	private static Identifier cachedPlayerCapeTexture = null;
++	private static ResourceLocation cachedPlayerCapeTexture = null;
+ 
+-	public static Identifier getActiveSkinResourceLocation() {
++	public static ResourceLocation getActiveSkinResourceLocation() {
+ 		if(presetSkinId == -1) {
+@@ -107,3 +107,3 @@
+ 
+-	public static Identifier getActiveCapeResourceLocation() {
++	public static ResourceLocation getActiveCapeResourceLocation() {
+ 		if(presetCapeId == -1) {
+@@ -128,5 +128,5 @@
+ 		readIfNeeded();
+-		Identifier texture = getActiveSkinResourceLocation();
++		ResourceLocation texture = getActiveSkinResourceLocation();
+ 		SkinModel model = getActiveSkinModel();
+-		Identifier cape = getActiveCapeResourceLocation();
++		ResourceLocation cape = getActiveCapeResourceLocation();
+ 		if(cachedPlayerSkin == null || !texture.equals(cachedPlayerSkinTexture) || model != cachedPlayerSkinModel
+@@ -142,3 +142,3 @@
+ 	/** A texture the game has already, in the wrapping that skins have now. */
+-	static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
++	static net.minecraft.core.ClientAsset.Texture asset(ResourceLocation texture) {
+ 		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);

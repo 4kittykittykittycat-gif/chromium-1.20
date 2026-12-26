@@ -1,0 +1,20 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
+@@ -22,3 +22,3 @@
+ import net.minecraft.client.renderer.texture.DynamicTexture;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -36,3 +36,3 @@
+ 
+-	private Identifier resourceLocation;
++	private ResourceLocation resourceLocation;
+ 
+@@ -47,5 +47,5 @@
+ 
+-	public Identifier getResource() {
++	public ResourceLocation getResource() {
+ 		if(resourceLocation == null) {
+-			Identifier loc = Identifier.parse("eagler:skins/custom/tex_" + texId++);
++			ResourceLocation loc = ResourceLocation.parse("eagler:skins/custom/tex_" + texId++);
+ 			NativeImage img = new NativeImage(model.width, model.height, false);

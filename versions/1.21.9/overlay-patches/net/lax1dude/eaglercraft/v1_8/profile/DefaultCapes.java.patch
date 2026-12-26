@@ -1,0 +1,15 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/DefaultCapes.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/DefaultCapes.java
+@@ -18,3 +18,3 @@
+ 
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -32,5 +32,5 @@
+ 	public final String name;
+-	public final Identifier location;
++	public final ResourceLocation location;
+ 
+-	private DefaultCapes(int id, String name, Identifier location) {
++	private DefaultCapes(int id, String name, ResourceLocation location) {
+ 		this.id = id;

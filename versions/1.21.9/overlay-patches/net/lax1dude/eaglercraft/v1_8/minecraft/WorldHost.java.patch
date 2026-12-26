@@ -1,0 +1,17 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -21,3 +21,3 @@
+ import net.minecraft.CrashReport;
+-import net.minecraft.util.Util;
++import net.minecraft.Util;
+ import net.minecraft.client.server.IntegratedServer;
+@@ -104,3 +104,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.21.11";
++	private static final String MADE_HERE = "made_in_1.21.9";
+ 	private static boolean madeHere;
+@@ -300,3 +300,3 @@
+ 		PackRepository packs = ServerPacksSource.createPackRepository(access);
+-		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
++		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, 2);
+ 		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldLoader.load(config, context -> {

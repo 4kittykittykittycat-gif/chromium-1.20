@@ -1,0 +1,25 @@
+--- a/eaglercraftonline/WorldCrashedScreen.java
++++ b/eaglercraftonline/WorldCrashedScreen.java
+@@ -4,3 +4,2 @@
+ import net.minecraft.client.gui.components.Button;
+-import net.minecraft.client.gui.components.MultiLineLabel;
+ import net.minecraft.client.gui.screens.Screen;
+@@ -13,3 +12,3 @@
+ 	private final String report;
+-	private MultiLineLabel text = MultiLineLabel.EMPTY;
++	private java.util.List<net.minecraft.util.FormattedCharSequence> text = java.util.List.of();
+ 
+@@ -37,3 +36,3 @@
+ 	protected void init() {
+-		this.text = MultiLineLabel.create(this.font, Component.literal(this.shortly()
++		this.text = this.font.split(Component.literal(this.shortly()
+ 			+ "\n\nThe world is kept as it was at the last save, at most 45 seconds ago. Your other worlds are fine."), this.width - 40);
+@@ -55,3 +54,7 @@
+ 		g.drawCenteredString(this.font, this.title, this.width / 2, 30, 0xFFFFFFFF);
+-		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());
++		int y = 60;
++		for (net.minecraft.util.FormattedCharSequence line : this.text) {
++			g.drawCenteredString(this.font, line, this.width / 2, y, 0xFFFFFFFF);
++			y += 9;
++		}
+ 	}

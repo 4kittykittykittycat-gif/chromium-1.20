@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/gpu/WebProgram.java
++++ b/eaglercraftonline/gpu/WebProgram.java
+@@ -8,3 +8,3 @@
+ import java.util.Set;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.teavm.jso.webgl.WebGLProgram;

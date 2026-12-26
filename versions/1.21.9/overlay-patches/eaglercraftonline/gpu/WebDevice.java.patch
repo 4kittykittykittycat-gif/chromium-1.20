@@ -1,0 +1,96 @@
+--- a/eaglercraftonline/gpu/WebDevice.java
++++ b/eaglercraftonline/gpu/WebDevice.java
+@@ -7,3 +7,2 @@
+ import com.mojang.blaze3d.preprocessor.GlslPreprocessor;
+-import com.mojang.blaze3d.shaders.ShaderSource;
+ import com.mojang.blaze3d.shaders.ShaderType;
+@@ -11,5 +10,2 @@
+ import com.mojang.blaze3d.systems.GpuDevice;
+-import com.mojang.blaze3d.textures.AddressMode;
+-import com.mojang.blaze3d.textures.FilterMode;
+-import com.mojang.blaze3d.textures.GpuSampler;
+ import com.mojang.blaze3d.textures.GpuTexture;
+@@ -24,7 +20,7 @@
+ import java.util.Map;
+-import java.util.OptionalDouble;
++import java.util.function.BiFunction;
+ import java.util.function.Supplier;
+ import net.minecraft.client.renderer.ShaderDefines;
+-import net.minecraft.resources.Identifier;
+-import org.jspecify.annotations.Nullable;
++import net.minecraft.resources.ResourceLocation;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -40,3 +36,3 @@
+ 
+-	private record ShaderKey(Identifier id, ShaderType type, ShaderDefines defines) {
++	private record ShaderKey(ResourceLocation id, ShaderType type, ShaderDefines defines) {
+ 	}
+@@ -44,3 +40,3 @@
+ 	final GlContext gl;
+-	private final ShaderSource source;
++	private final BiFunction<ResourceLocation, ShaderType, String> source;
+ 	private final WebEncoder encoder;
+@@ -52,3 +48,3 @@
+ 
+-	public WebDevice(ShaderSource source) {
++	public WebDevice(BiFunction<ResourceLocation, ShaderType, String> source) {
+ 		this.gl = open();
+@@ -86,11 +82,3 @@
+ 	@Override
+-	public GpuSampler createSampler(AddressMode u, AddressMode v, FilterMode min, FilterMode mag, int anisotropy, OptionalDouble maxLod) {
+-		if (anisotropy < 1 || anisotropy > this.anisotropy) {
+-			throw new IllegalArgumentException("maxAnisotropy out of range; must be >= 1 and <= " + this.anisotropy + ", but was " + anisotropy);
+-		}
+-		return new WebSampler(this.gl, u, v, min, mag, anisotropy, maxLod);
+-	}
+-
+-	@Override
+-	public GpuTexture createTexture(@Nullable Supplier<String> label, @GpuTexture.Usage int usage, TextureFormat format, int width, int height, int layers, int levels) {
++	public GpuTexture createTexture(@Nullable Supplier<String> label, int usage, TextureFormat format, int width, int height, int layers, int levels) {
+ 		return this.createTexture(label == null ? null : label.get(), usage, format, width, height, layers, levels);
+@@ -99,3 +87,3 @@
+ 	@Override
+-	public GpuTexture createTexture(@Nullable String label, @GpuTexture.Usage int usage, TextureFormat format, int width, int height, int layers, int levels) {
++	public GpuTexture createTexture(@Nullable String label, int usage, TextureFormat format, int width, int height, int layers, int levels) {
+ 		if (levels < 1 || layers < 1) {
+@@ -156,4 +144,4 @@
+ 	@Override
+-	public GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, long size) {
+-		if (size <= 0L) {
++	public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, int size) {
++		if (size <= 0) {
+ 			throw new IllegalArgumentException("Buffer size must be greater than zero");
+@@ -164,3 +152,3 @@
+ 	@Override
+-	public GpuBuffer createBuffer(@Nullable Supplier<String> label, @GpuBuffer.Usage int usage, ByteBuffer data) {
++	public GpuBuffer createBuffer(@Nullable Supplier<String> label, int usage, ByteBuffer data) {
+ 		if (!data.hasRemaining()) {
+@@ -172,3 +160,3 @@
+ 	@Override
+-	public CompiledRenderPipeline precompilePipeline(RenderPipeline pipeline, @Nullable ShaderSource source) {
++	public CompiledRenderPipeline precompilePipeline(RenderPipeline pipeline, @Nullable BiFunction<ResourceLocation, ShaderType, String> source) {
+ 		WebProgram p = this.programs.get(pipeline);
+@@ -185,3 +173,3 @@
+ 
+-	private WebProgram compile(RenderPipeline pipeline, ShaderSource source) {
++	private WebProgram compile(RenderPipeline pipeline, BiFunction<ResourceLocation, ShaderType, String> source) {
+ 		GlContext gl = this.gl;
+@@ -210,3 +198,3 @@
+ 	@Nullable
+-	private WebGLShader shader(ShaderKey key, ShaderSource source) {
++	private WebGLShader shader(ShaderKey key, BiFunction<ResourceLocation, ShaderType, String> source) {
+ 		WebGLShader known = this.shaders.get(key);
+@@ -215,3 +203,3 @@
+ 		}
+-		String text = source.get(key.id, key.type);
++		String text = source.apply(key.id, key.type);
+ 		WebGLShader shader = null;
+@@ -296,7 +284,2 @@
+ 	}
+-
+-	@Override
+-	public int getMaxSupportedAnisotropy() {
+-		return this.anisotropy;
+-	}
+ 

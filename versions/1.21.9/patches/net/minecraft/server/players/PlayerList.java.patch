@@ -1,0 +1,6 @@
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -185,2 +185,3 @@
+ 		this.broadcastSystemMessage(v16.withStyle(ChatFormatting.YELLOW), false);
++		eaglercraftonline.RealmGuard.joined(v1);
+ 		v10.teleport(v1.getX(), v1.getY(), v1.getZ(), v1.getYRot(), v1.getXRot());

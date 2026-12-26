@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -395,4 +395,8 @@
+ 
+-			this.renderBlurredBackground(v0);
+-			this.renderMenuBackground(v0);
++			if (this.minecraft.level != null && this.minecraft.options.getMenuBackgroundBlurriness() < 1) {
++				this.renderTransparentBackground(v0);
++			} else {
++				this.renderBlurredBackground(v0);
++				this.renderMenuBackground(v0);
++			}
+ 		}
