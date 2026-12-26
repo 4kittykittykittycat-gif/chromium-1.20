@@ -1702,8 +1702,9 @@ TESTS["staysfar"] = t_staysfar
 TESTS["staysserver"] = t_staysserver
 import more
 TESTS.update(more.TESTS)
-import fresh
+import fresh, trial
 TESTS.update(fresh.TESTS)
+TESTS.update(trial.TESTS)
 
 
 def watchdog():
