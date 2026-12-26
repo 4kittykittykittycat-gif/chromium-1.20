@@ -52,3 +52,13 @@
 +			PlayerInfo p = mc.getConnection() == null || e.uuid == null ? null : mc.getConnection().getPlayerInfo(e.uuid);
 +			if (p != null) return p.getProfile().name();
  			List<Component> lines = e.getTooltipLines();
+@@ -308,3 +310,3 @@
+ 		c.visit((style, s) -> {
+-			if (FONT.equals(style.getFont())) {
++			if (LOGO_FONT.equals(style.getFont())) {
+ 				for (int i = 0; i < s.length(); ++i) fake[0] |= isLogo(s.charAt(i));
+@@ -316,3 +318,3 @@
+ 		c.visit((style, s) -> {
+-			if (FONT.equals(style.getFont())) {
++			if (LOGO_FONT.equals(style.getFont())) {
+ 				StringBuilder b = new StringBuilder();
