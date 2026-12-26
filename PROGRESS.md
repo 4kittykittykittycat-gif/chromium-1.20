@@ -20,12 +20,14 @@ Chat F:
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 
-Chat H (Dec 26, 2:00 PM Panama):
-- Run 51990762250 (1.21.11 SIMPLE, menu world): links, the main menu works (30 fps, all buttons). A new world stopped with B-1001, fixed in shared code. The next run plays it again.
-- The renderer for `GpuDevice` is `versions/1.21.11/overlay/eaglercraftonline/gpu`. All other changes are in `scripts/edits_12111.py`.
-- The test player knows protocol 774 (tried on Mojang's 1.21.11 server). `tests/game/words.py` translates test commands for newer versions,
-  `scripts/dev/check_commands.py <id>` tries them all on Mojang's server.
-- 1.21.10 and 1.21.9 aren't started.
+Chat H (Dec 26, 4:00 PM Panama):
+- **1.21.11** runs. FULL run 52000031888, first machine: 142 of 143 (menu, world, save, keys, account, server, realm, mouse). The one failure was a screen's new name in the test. Its second machine
+  (rules, looks, settings, packs, tag, tagtab, trial, hopper, every) was still playing.
+- **1.21.10 and 1.21.9**: all changes fit, 0 errors in the quick check. `scripts/edits_12110.py` has what is different from 1.21.11, `edits_1219.py` nearly nothing. First build of 1.21.10: SIMPLE, menu world server.
+- No picture has been looked at yet: Chat H's workspace can't reach GitHub's storage for pictures and files.
+- A workspace that can't reach Mojang: `gh workflow run compile.yml --ref <branch> -f version=<id> -f regen=yes` runs the edits on GitHub, prints what doesn't fit and the type errors, and commits the patches.
+  Without an edits script it lists which edits of the base don't fit. `scripts/dev/packet_numbers.py` prints the numbers for the test player.
+- The renderer for `GpuDevice` is `versions/1.21.11/overlay/eaglercraftonline/gpu`.
 
 # Progress
 
