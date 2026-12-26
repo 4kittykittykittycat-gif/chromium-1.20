@@ -19,9 +19,29 @@ RULES = (
     (r" Leash\b", " leash"),
 )
 
+# what changed after 1.21.1: (from this protocol on, old, new)
+GAMERULES = dict(doDaylightCycle="advance_time", doWeatherCycle="advance_weather", doMobSpawning="spawn_mobs", spawnRadius="respawn_radius", doTileDrops="block_drops",
+                 randomTickSpeed="random_tick_speed", sendCommandFeedback="send_command_feedback", mobGriefing="mob_griefing", commandBlockOutput="command_block_output", fallDamage="fall_damage",
+                 doImmediateRespawn="immediate_respawn", keepInventory="keep_inventory", naturalRegeneration="natural_health_regeneration", doFireTick="fire_spread_radius_around_player")
+LATER = (
+    (768, r"\b(summon |type=)(minecraft:)?boat\b", r"\1oak_boat"),
+    (770, r"\bSaddleItem:(\{[^}]*\})", r"equipment:{saddle:\1}"),
+    (770, r"\{levels:(\{[^}]*\})\}", r"\1"),
+    (770, r"\.levels\.", "."),
+    (770, r"(custom_name=)'\"([^\"]*)\"'", r"\1'\2'"),  # texts are data now, not JSON inside of a text
+    (770, r"messages:\[[^\]]*\]", lambda m: re.sub(r"'\"([^\"]*)\"'", r"'\1'", m[0])),
+    (770, r"\bInventory\[\{id:'minecraft:golden_helmet'\}\]", "equipment{head:{id:'minecraft:golden_helmet'}}"),
+    (770, r"dyed_color=\{rgb:(\d+)\}", r"dyed_color=\1"),
+    (771, r"\bRotation:\[(-?\d+f)\]", r"Rotation:[\1,0f]"),
+    (774, r"\bgamerule (\w+)", lambda m: "gamerule " + GAMERULES.get(m[1], m[1])),
+)
+
 
 def now(text, protocol):
     if protocol >= 766:
         for old, new in RULES:
+            text = re.sub(old, new, text)
+    for since, old, new in LATER:
+        if protocol >= since:
             text = re.sub(old, new, text)
     return text
