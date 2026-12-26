@@ -45,6 +45,11 @@ public interface Narrator {
 
 	void say(String message, boolean interrupt);
 
+	/** Since 1.21.9 with the volume. */
+	default void say(String message, boolean interrupt, float volume) {
+		this.say(message, interrupt);
+	}
+
 	void clear();
 
 	default boolean active() {
