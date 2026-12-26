@@ -211,8 +211,13 @@ f.write_text(s[:a] + s[b:])
 ours("com/mojang/realmsclient/client/FileUpload", ('new UploadResult(-1, "Not available")', 'new UploadResult.Builder().withErrorMessage("Not available").build()'))
 f = OURS / "eaglercraftonline/RegionsScreen.java"
 f.write_text(f.read_text().replace("protected void renderContents(", "protected void renderWidget("))
+# (lines that are drawn by themselves: MultiLineLabel is different in nearly every version)
 ours("eaglercraftonline/WorldCrashedScreen",
-     ("		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());\n", "		this.text.renderCentered(g, this.width / 2, 60);\n"))
+     ("	private MultiLineLabel text = MultiLineLabel.EMPTY;\n", "	private java.util.List<net.minecraft.util.FormattedCharSequence> text = java.util.List.of();\n"),
+     ("import net.minecraft.client.gui.components.MultiLineLabel;\n", ""),
+     ("this.text = MultiLineLabel.create(this.font, Component", "this.text = this.font.split(Component"),
+     ("		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());\n",
+      "		int y = 60;\n		for (net.minecraft.util.FormattedCharSequence line : this.text) {\n			g.drawCenteredString(this.font, line, this.width / 2, y, 0xFFFFFFFF);\n			y += 9;\n		}\n"))
 P = "net/lax1dude/eaglercraft/v1_8/profile/"
 ours(P + "EaglerProfileScreen",
      ("FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)\n				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build())",
