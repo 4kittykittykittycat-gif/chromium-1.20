@@ -84,6 +84,7 @@ jobs:
           mkdir -p "versions/$V/overlay"; touch "versions/$V/overlay/.gitkeep"
           scripts/dev/regen.sh "$V" 200 | tee "$RUNNER_TEMP/regen.txt"
           python3 -I scripts/dev/packet_numbers.py "$V"
+          python3 -I scripts/dev/check_ours.py "$V"
           # "12 patches", then the number of errors. Anything else: an edit didn't fit
           grep -qE '^[0-9]+ patches$' "$RUNNER_TEMP/regen.txt"
       - name: Commit the patches

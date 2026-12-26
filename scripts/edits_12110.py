@@ -208,7 +208,11 @@ a, b = s.index("	/** Browsers don't say how long the graphics card worked. */"),
 f.write_text(s[:a] + s[b:])
 
 # --- the rest of our screens
-ours("com/mojang/realmsclient/client/FileUpload", ('new UploadResult(-1, "Not available")', 'new UploadResult.Builder().withErrorMessage("Not available").build()'))
+ours("com/mojang/realmsclient/client/FileUpload",
+     ("	public java.util.concurrent.CompletableFuture<UploadResult> startUpload() {\n		return java.util.concurrent.CompletableFuture.completedFuture(new UploadResult(-1, \"Not available\"));\n",
+      "	public UploadResult upload() {\n		return new UploadResult.Builder().withErrorMessage(\"Not available\").build();\n"))
+ours("com/mojang/realmsclient/client/FileDownload",
+     ("	public static java.util.OptionalLong contentLength(String url) {\n		return java.util.OptionalLong.empty();\n", "	public long contentLength(String url) {\n		return 0L;\n"))
 f = OURS / "eaglercraftonline/RegionsScreen.java"
 f.write_text(f.read_text().replace("protected void renderContents(", "protected void renderWidget("))
 # (lines that are drawn by themselves: MultiLineLabel is different in nearly every version)
