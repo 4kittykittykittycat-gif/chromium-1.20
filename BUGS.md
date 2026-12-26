@@ -1,5 +1,21 @@
 # Bugs
 
+## B-1004 | open | lost blocks | all versions, seen in 1.21.11
+What happens: the graphics are lost, the page says "Your world is saved. You can reload now.", and after reloading the last block is missing.
+How to make it happen: test keys on a slow machine: place a block, lose the graphics.
+Found in build: run 51996487515 (1.21.11 SIMPLE)
+Real cause (from reading, to be confirmed): the message came when any save was done. An automatic save that was already running finished first, without the last blocks.
+Fix, and commit: saves have numbers, and the message waits for the one that was asked for (edits_12111.py, only 1.21.11 so far. IOWorker.eoKeepAll and WorldHost.kept are the same in all versions).
+Tested again in build:
+
+## B-1003 | open | visual | 1.21.11
+What happens: probably no outline around the block the player looks at. WebGL refuses to draw something in every world: "Stride must be a multiple of the passed in datatype".
+How to make it happen: open a world and look at a block.
+Found in build: runs 51993912113 and 51996487515, console only
+Real cause: lines have a width in their corners since 1.21.11. It begins at byte 19, WebGL wants a multiple of 4.
+Fix, and commit: one empty byte before it, as in 26.2 (edits_12111.py). Every test now fails when WebGL refuses something.
+Tested again in build:
+
 ## B-1002 | fixed | performance | 1.21.9 and later
 What happens: a guest of a realm waits long before they are in the world: 48 seconds on the test machine.
 How to make it happen: test realm.

@@ -664,6 +664,10 @@ def put_block(g, block, again=2):
     g.pg.wait_for_timeout(700)
     use(g)
     hit = g.state()["world"]["hit"]
+    end = time.time() + 8
+    while time.time() < end and not hit.startswith(block):  # a slow page
+        g.pg.wait_for_timeout(200)
+        hit = g.state()["world"]["hit"]
     # a slow world answers later. When it answers this, it has placed the block too.
     before = g.state()["chat"][:1]
     if not hit.startswith(block):
@@ -1184,7 +1188,11 @@ def t_account(g):
         if turn:  # ask again
             g.pg.evaluate("1")
         join()
-        s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        s = g.until("pack question or world", lambda s: s["screen"] in ("ConfirmScreen", "DisconnectedScreen") or "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        if s["screen"] == "DisconnectedScreen":
+            g.shot("refused")
+            check(f"joined the server that checks accounts ({turn + 1})", False, " | ".join(w["text"] for w in s["widgets"]) + " ... the server: " + " / ".join(log.read_text().split("\n")[-6:])[:900])
+            break
         if "ConfirmScreen" in s["screen"]:
             g.shot("pack-question")
             g.click(button)
@@ -1784,6 +1792,9 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
+            LOG.flush()
+            refused = sorted({re.sub(r"^\[[^]]*\] ?", "", l)[:160] for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if "GL_INVALID" in l})
+            check(name + ": WebGL refuses nothing", not refused, refused[:4])
             if name in ("menu", "world", "looks", "every"):  # the others open broken files on purpose
                 LOG.flush()
                 unread = [l for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if re.search(r"Couldn't (parse|load|compile)|Unable to (load|parse)|Unknown element", l)]

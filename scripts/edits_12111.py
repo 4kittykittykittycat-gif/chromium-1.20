@@ -746,6 +746,24 @@ if len(re.findall(r", 3\)", s)) != 3:
     FAILED.append(f"PrepareSpawnTask: {len(re.findall(r', 3[)]', s))} places instead of 3")
 f.write_text(re.sub(r", 3\)", ", 2)", s))
 
+# --- the outline around a block: its new line width began at byte 19, and WebGL only takes decimals at a multiple of 4 (B-1003)
+f = R / "com/mojang/blaze3d/vertex/DefaultVertexFormat.java"
+s, n = re.subn(r'(\.add\("Normal", [\w.]+\))(\s*)(\.add\("LineWidth", [\w.]+\))(\s*\.padding\(\d\))?', r"\1\2.padding(1)\2\3", f.read_text())
+if n != 1:
+    FAILED.append(f"DefaultVertexFormat: {n} formats with a line width after a direction")
+f.write_text(s)
+
+# --- "Your world is saved": only when the save that was asked for is done, not an automatic one that was already running (B-1004)
+edit("net/minecraft/world/level/chunk/storage/IOWorker",
+     ("		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n",
+      "		int number = " + HOSTED + "WorldHost.keep();\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(() -> " + HOSTED + "WorldHost.kept(number));\n"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("	/** Everything up to the last save is in the browser's storage now. */\n	public static void kept() {\n",
+      "	private static int saves, wanted;\n\n	/** A save begins. Its number comes back with kept(). */\n	public static int keep() {\n		return ++saves;\n	}\n\n"
+      "	/** Everything up to this save is in the browser's storage now. */\n	public static void kept(int number) {\n"),
+     ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
+     ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
+
 # --- "@Nullable Outer.Inner" only means the same with the older annotation
 for f in R.rglob("*.java"):
     old = R.parent.parent / "game/java" / f.relative_to(R)
