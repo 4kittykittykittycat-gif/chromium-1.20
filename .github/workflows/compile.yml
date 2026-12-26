@@ -72,14 +72,20 @@ jobs:
       - name: Get the game, run the edits, check the types
         shell: bash {0}
         run: |
-          [ -f "versions/$V/version.json" ] && [ -f "scripts/edits_${V//./}.py" ] || { echo "unknown version"; exit 1; }
+          [ -f "versions/$V/version.json" ] || { echo "unknown version"; exit 1; }
           scripts/dev/setup.sh "$V" > setup.log 2>&1 || { grep -E "Error|error|curl|mismatch" setup.log | tail -5; exit 1; }
           rm setup.log
+          if [ ! -f "scripts/edits_${V//./}.py" ]; then # a new version: which edits of its base don't fit, and which libraries it has
+            python3 -I -c 'import json, sys; print("\n".join(sorted({l["name"] for l in json.load(open(sys.argv[1]))["libraries"] if "natives" not in l["name"]})))' "$PORT_DIR/$V/cache/dl/$V.json" | diff "versions/$V/libraries.txt" - 
+            python3 scripts/dev/try_edits.py "$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["base"])' "versions/$V/version.json")" "$V"
+            exit 0
+          fi
           scripts/dev/regen.sh "$V" 200 | tee "$RUNNER_TEMP/regen.txt"
           # "12 patches", then the number of errors. Anything else: an edit didn't fit
           grep -qE '^[0-9]+ patches$' "$RUNNER_TEMP/regen.txt"
       - name: Commit the patches
         run: |
+          [ -d "versions/$V/patches" ] || exit 0
           git add "versions/$V/patches" "versions/$V/overlay-patches"
           git diff --cached --quiet && { echo "the patches are the same as before"; exit 0; }
           git diff --cached --stat | tail -20
