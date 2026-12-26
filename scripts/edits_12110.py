@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""1.21.10: all edits of 1.21.11 (edits_12111.py), except where the game is still like 1.21.8. Those are here.
+
+Usage: python3 -I scripts/edits_12110.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+VERSION = Path(__file__).stem.split("_")[1].replace("121", "1.21.", 1)
+MC = "net/minecraft/client/Minecraft"
+EH = "net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted"
+SERVER = "net/minecraft/client/server/IntegratedServer"
+SCREENS = "net/minecraft/client/gui/screens/"
+LIST = SCREENS + "multiplayer/ServerSelectionList"
+SPRITE = "net/minecraft/client/renderer/texture/SpriteContents"
+begin()
+
+
+def gone(name, *starts):
+    for start in starts:
+        other(name, start, None)
+
+
+def once(name, pattern, new, times=1):
+    """A change to a place whose variables have other numbers in each version."""
+    f = R / (name + ".java")
+    s, n = re.subn(pattern, new, f.read_text())
+    if n != times:
+        FAILED.append(f"once {name}: {n} places instead of {times}: {pattern[:120]}")
+    f.write_text(s)
+
+
+# --- two classes are still where they were before 1.21.11. Its script looks for them in the new place
+MOVED = [name for name in ("Util", "FileUtil") if (R / f"net/minecraft/{name}.java").exists()]
+for name in MOVED:
+    (R / f"net/minecraft/{name}.java").rename(R / f"net/minecraft/util/{name}.java")
+
+other("net/minecraft/client/player/LocalPlayer", "		if (this.connection.hasClientLoaded()) {\n", swap(("this.connection.hasClientLoaded()", "this.hasClientLoaded()")))
+gone(SERVER, "		return this.minecraft.options.useNativeTransport();\n", "			this.latestTicksGizmos = ")
+gone(SCREENS + "inventory/InventoryScreen", "		EntityRenderState v3 = ")
+other("net/minecraft/network/Connection", "	public static ChannelFuture connect(", swap(("EventLoopGroupHolder v1", "boolean v1")))
+other("net/minecraft/client/multiplayer/ServerStatusPinger", "	void pingLegacyServer(", swap((", EventLoopGroupHolder v3)", ")")))
+
+# --- textures that move are still sent one by one, as before 1.21.11
+gone(SPRITE, "		private boolean isDirty = true;\n", "			this.isDirty = false;\n", "			return this.animationInfo.interpolateFrames")
+gone("net/minecraft/client/renderer/texture/TextureAtlas", "					if (v11 != null) {\n")
+gone("com/mojang/blaze3d/vertex/VertexConsumer", "		Vector3fc v9 = ")
+gone("net/minecraft/client/renderer/block/LiquidBlockRenderer", "		TextureAtlasSprite v7 = ")
+
+# --- the server list
+other(LIST, "	public class OnlineServerEntry extends", swap((" implements SelectableEntry {", " {")))
+gone(LIST, "				} else if (vw4 < ")
+
+# --- no presets for the graphics yet
+gone("net/minecraft/client/Options", "		GraphicsPreset.FANCY,", "		Codec.doubleRange(0.0, 2.0),")
+skip('f = R / "net/minecraft/client/GraphicsPreset.java"')
+
+# --- frames
+other(MC, "			this.window.updateDisplay(this.tracyFrameCapture);\n", lambda o, n: (o.replace("\t\t\t", "\t\t"), n.replace("\t\t\t", "\t\t")))
+gone(MC, "			if (v12 < 260) {\n")
+other(MC, "			&& !this.singleplayerServer.isPublished();\n", lambda o, n: ("			&& !this.singleplayerServer.isPublished();\n", "			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests\n"))
+
+# --- lines get their width in another way before 1.21.11
+skip('f = R / "com/mojang/blaze3d/vertex/DefaultVertexFormat.java"')
+skip('words("net/minecraft/server/level/ServerChunkCache"', 'words("net/minecraft/util/Util"')
+
+base("1.21.11")
+
+for name in MOVED:
+    (R / f"net/minecraft/util/{name}.java").rename(R / f"net/minecraft/{name}.java")
+once("net/minecraft/Util", r"\(Enum\[\]\)v0\.getEnumConstants\(\)", "v0.getEnumConstants()")
+once(MC, r"\t\tif \((v\d+) < 260\) \{\n\t\t\tRenderSystem\.limitDisplayFPS\(\1\);\n\t\t\}\n", r"\t\t" + EH + r".fpsLimit = \1 < 260 ? \1 : 0;\n")
+once(SCREENS + "inventory/InventoryScreen", r"\n(\t\t)(\w+(?:<[^\n]*>)? v\d+ = v\d+\.createRenderState\(v\d+, 1\.0F\);)\n",
+     r"\n\1eaglercraftonline.ChromiumTag.picture = true;\n\1\2\n\1eaglercraftonline.ChromiumTag.picture = false;\n")
+once(LIST, r"(vw\d+) < this\.screen\.getServers\(\)\.size\(\) - 1\b", r"!this.pinned && \1 < this.screen.getServers().size() - 1")
+
+# --- textures that move: only those that something shows
+edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
+     ("				v0.tickAndUpload(TextureAtlasSprite.this.x, TextureAtlasSprite.this.y, vw0);",
+      "				boolean seen = TextureAtlasSprite.this.eoWorld == " + EH + ".world;\n				v0.tickAndUpload(seen ? TextureAtlasSprite.this.x : -1, TextureAtlasSprite.this.y, vw0);"))
+edit(SPRITE,
+     ("				if (vw4 != vw5) {", "				if (vw4 != vw5 && vw0 >= 0) { // below 0: not in use"),
+     ("			} else if (this.interpolationData != null) {", "			} else if (this.interpolationData != null && vw0 >= 0) {"))
+edit("com/mojang/blaze3d/vertex/VertexConsumer", ("		int[] v10 = v1.vertices();\n", "		v1.sprite().eoUse();\n		int[] v10 = v1.vertices();\n"))
+once("net/minecraft/client/renderer/block/LiquidBlockRenderer", r"(\n\t\tTextureAtlasSprite\[\] (\w+) = [^\n]+;\n)", r"\1\n\t\tfor (TextureAtlasSprite sprite : \2) {\n\t\t\tsprite.eoUse();\n\t\t}\n\n")
+
+# --- first settings for a weak school laptop. What a player changes is kept
+edit("net/minecraft/client/Options",
+     ("		GraphicsStatus.FANCY,\n		v0x -> {}", "		GraphicsStatus.FAST,\n		v0x -> {}"))
+once("net/minecraft/client/Options", r"\t\tCloudStatus\.FANCY,\n", "\t\tCloudStatus.FAST,\n")
+once("net/minecraft/client/Options", r"\t\t\t12,\n(\t\t\tv0x -> Minecraft)", r"\t\t\t6,\n\1")
+once("net/minecraft/client/Options", r"\t\t\t12,\n(\t\t\tv0x -> \{\})", r"\t\t\t5,\n\1")
+
+# ================ our own files
+
+for f in OURS.rglob("*.java"):
+    s = f.read_text()
+    for old, new in (
+            (r"\bIdentifier\b", "ResourceLocation"), (r"\bnet\.minecraft\.util\.(Util|FileUtil)\b", r"net.minecraft.\1"), (r"\bdimension\(\)\.identifier\(\)", "dimension().location()"),
+            (r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;"), (r"\b(\w+)\.@Nullable (\w+)", r"@Nullable \1.\2")):
+        s = re.sub(old, new, s)
+    f.write_text(s)
+
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.21.11"', f'"made_in_{VERSION}"'), ("net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER", "2"))
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.21.11", VERSION))
+ours("net/minecraft/client/gui/components/TestView", ("net.minecraft.world.entity.vehicle.boat.AbstractBoat", "net.minecraft.world.entity.vehicle.AbstractBoat"))
+ours("net/minecraft/network/syncher/EntityDataLayout", ("protocol 774", "protocol 773"))
+f = OURS / "net/minecraft/network/syncher/EntityDataLayout.java"
+s = f.read_text()
+a, b = s.index("		COUNTS.put("), s.rindex("		COUNTS.put(")
+f.write_text(s[:a] + (ROOT / "versions" / VERSION / "entity_layout.txt").read_text() + s[s.index("\n", b) + 1:])
+
+# --- the renderer: before 1.21.11 a texture itself knows how it is read, there are no samplers of their own
+G = "eaglercraftonline/gpu/"
+ours(G + "WebDevice",
+     ("import com.mojang.blaze3d.shaders.ShaderSource;\n", ""), ("import com.mojang.blaze3d.textures.AddressMode;\n", ""), ("import com.mojang.blaze3d.textures.FilterMode;\n", ""),
+     ("import com.mojang.blaze3d.textures.GpuSampler;\n", ""), ("import java.util.OptionalDouble;\n", ""), ("import java.util.function.Supplier;\n", "import java.util.function.BiFunction;\nimport java.util.function.Supplier;\n"),
+     ("source.get(key.id, key.type)", "source.apply(key.id, key.type)"))
+f = OURS / (G + "WebDevice.java")
+s = f.read_text().replace("ShaderSource", "BiFunction<ResourceLocation, ShaderType, String>")
+a, b = s.index("	@Override\n	public GpuSampler createSampler("), s.index("	@Override\n	public GpuTexture createTexture(")
+s = s[:a] + s[b:]
+a = s.index("	@Override\n	public int getMaxSupportedAnisotropy() {")
+b = s.index("	@Override\n", a + 10)
+f.write_text(s[:a] + s[b:])
+ours(G + "WebPass",
+     ("import com.mojang.blaze3d.textures.GpuSampler;\n", ""), ("	record Bound(WebTextureView view, WebSampler sampler) {\n	}\n", "	record Bound(WebTextureView view) {\n		WebSampler sampler() {\n			return this.view.texture().sampler();\n		}\n	}\n"),
+     ("	public void bindTexture(String name, @Nullable GpuTextureView view, @Nullable GpuSampler sampler) {\n		if (sampler == null || view == null) {\n", "	public void bindSampler(String name, @Nullable GpuTextureView view) {\n		if (view == null) {\n"),
+     ("new Bound((WebTextureView)view, (WebSampler)sampler)", "new Bound((WebTextureView)view)"))
+f = OURS / (G + "WebSampler.java")
+f.write_text("""package eaglercraftonline.gpu;
+
+import com.mojang.blaze3d.textures.AddressMode;
+import com.mojang.blaze3d.textures.FilterMode;
+import java.util.HashMap;
+import java.util.Map;
+import org.teavm.jso.webgl.WebGLSampler;
+
+/** One way to read a texture. Few are needed, so they are kept. */
+final class WebSampler {
+	private static final Map<Integer, WebSampler> KNOWN = new HashMap<>();
+	final WebGLSampler id;
+
+	private WebSampler(GlContext gl, AddressMode u, AddressMode v, boolean minNear, boolean magNear, boolean smaller) {
+		this.id = gl.createSampler();
+		gl.samplerParameteri(this.id, Gl.TEXTURE_WRAP_S, Gl.of(u));
+		gl.samplerParameteri(this.id, Gl.TEXTURE_WRAP_T, Gl.of(v));
+		// a texture without smaller copies must not ask for them: some browsers then draw black (seen in 26.2)
+		gl.samplerParameteri(this.id, Gl.TEXTURE_MIN_FILTER, smaller ? minNear ? Gl.NEAREST_MIPMAP_LINEAR : Gl.LINEAR_MIPMAP_LINEAR : minNear ? Gl.NEAREST : Gl.LINEAR);
+		gl.samplerParameteri(this.id, Gl.TEXTURE_MAG_FILTER, magNear ? Gl.NEAREST : Gl.LINEAR);
+	}
+
+	/** A depth texture can't be smoothed in WebGL. */
+	static WebSampler of(GlContext gl, AddressMode u, AddressMode v, FilterMode min, FilterMode mag, boolean smaller, boolean depth) {
+		boolean minNear = depth || min == FilterMode.NEAREST, magNear = depth || mag == FilterMode.NEAREST;
+		int key = u.ordinal() | v.ordinal() << 4 | (minNear ? 256 : 0) | (magNear ? 512 : 0) | (smaller ? 1024 : 0);
+		return KNOWN.computeIfAbsent(key, k -> new WebSampler(gl, u, v, minNear, magNear, smaller));
+	}
+}
+""")
+ours(G + "WebTexture",
+     ("	private int views;\n", "	private int views;\n	@Nullable\n	private WebSampler sampler;\n"),
+     ("import org.teavm.jso.webgl.WebGLTexture;\n", "import javax.annotation.Nullable;\nimport org.teavm.jso.webgl.WebGLTexture;\n"),
+     ("import com.mojang.blaze3d.textures.GpuTexture;\n", "import com.mojang.blaze3d.textures.AddressMode;\nimport com.mojang.blaze3d.textures.FilterMode;\nimport com.mojang.blaze3d.textures.GpuTexture;\n"),
+     ("	void view(int change) {\n", """	/** How the game wants this texture to be read right now. */
+	WebSampler sampler() {
+		if (this.sampler == null) {
+			this.sampler = WebSampler.of(this.gl, this.addressModeU, this.addressModeV, this.minFilter, this.magFilter, this.useMipmaps && this.getMipLevels() > 1, this.getFormat().hasDepthAspect());
+		}
+		return this.sampler;
+	}
+
+	@Override
+	public void setAddressMode(AddressMode u, AddressMode v) {
+		super.setAddressMode(u, v);
+		this.sampler = null;
+	}
+
+	@Override
+	public void setTextureFilter(FilterMode min, FilterMode mag, boolean smaller) {
+		super.setTextureFilter(min, mag, smaller);
+		this.sampler = null;
+	}
+
+	@Override
+	public void setUseMipmaps(boolean smaller) {
+		super.setUseMipmaps(smaller);
+		this.sampler = null;
+	}
+
+	void view(int change) {
+"""))
+
+finish()
