@@ -84,6 +84,8 @@ ours("net/minecraft/client/gui/components/TestView", ("mc.player.input.up +", "m
 ours(P + "minecraft/WorldClient", ("mc.tell(() -> {", "mc.schedule(() -> {"), ("getToasts()", "getToastManager()"))
 ours(P + "minecraft/WorldHost", ("registryOrThrow(Registries.LEVEL_STEM)", "lookupOrThrow(Registries.LEVEL_STEM)"), ('"made_in_1.21"', '"made_in_1.21.4"'))
 ours("eaglercraftonline/EaglercraftOnline", ("mc.getToasts()", "mc.getToastManager()"))
+ours("com/mojang/realmsclient/client/FileUpload", ("	public void upload(Consumer<UploadResult> done) {\n		done.accept(new UploadResult.Builder().withErrorMessage(\"Not available\").build());", "	public UploadResult upload() {\n		return new UploadResult.Builder().withErrorMessage(\"Not available\").build();"),
+     ("import java.util.function.Consumer;\n", ""))
 # pictures are filled as ARGB now, not ABGR
 ours("eaglercraftonline/RealmsScreen", ("img.setPixelRGBA(i & 31, i >> 5, 0xFF000000 | (px[o + 2] & 0xFF) << 16 | (px[o + 1] & 0xFF) << 8 | px[o] & 0xFF); // stored as ABGR", "img.setPixel(i & 31, i >> 5, 0xFF000000 | (px[o] & 0xFF) << 16 | (px[o + 1] & 0xFF) << 8 | px[o + 2] & 0xFF);"),
      ("g.blit(this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);", "g.blit(net.minecraft.client.renderer.RenderType::guiTextured, this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);"))
