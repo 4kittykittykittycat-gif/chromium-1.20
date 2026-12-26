@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/multiplayer/PlayerInfo.java
++++ b/net/minecraft/client/multiplayer/PlayerInfo.java
+@@ -42,2 +42,6 @@
+ 		SkinManager v2 = v1.getSkinManager();
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) { // signatures can't be checked here, and a skin is only a picture
++			return v2.lookupInsecure(v0);
++		}
++
+ 		CompletableFuture<Optional<PlayerSkin>> v3 = v2.getOrLoad(v0);

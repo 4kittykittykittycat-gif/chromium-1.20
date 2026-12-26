@@ -1,0 +1,47 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
+@@ -11,2 +11,3 @@
+ import net.minecraft.client.gui.navigation.FocusNavigationEvent;
++import net.minecraft.client.model.PlayerCapeModel;
+ import net.minecraft.client.model.PlayerModel;
+@@ -14,3 +15,3 @@
+ import net.minecraft.client.model.geom.ModelLayers;
+-import net.minecraft.client.player.AbstractClientPlayer;
++import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+ import net.minecraft.client.renderer.RenderType;
+@@ -29,3 +30,4 @@
+ 
+-	private final PlayerModel<AbstractClientPlayer> wide, slim;
++	private final PlayerModel wide, slim;
++	private final PlayerCapeModel<PlayerRenderState> cape;
+ 	private final Supplier<PlayerSkin> skin;
+@@ -38,6 +40,6 @@
+ 		super(0, 0, width, height, CommonComponents.EMPTY);
+-		this.wide = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER), false);
+-		this.slim = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+-		this.wide.young = false;
+-		this.slim.young = false;
++		this.wide = new PlayerModel(models.bakeLayer(ModelLayers.PLAYER), false);
++		this.slim = new PlayerModel(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
++		this.cape = new PlayerCapeModel<>(models.bakeLayer(ModelLayers.PLAYER_CAPE));
++		this.cape.setupAnim(new PlayerRenderState()); // a player who stands still
+ 		this.skin = skin;
+@@ -65,13 +67,7 @@
+ 		PlayerSkin s = this.skin.get();
+-		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
+-		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+-		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();
+-		if (cape != null) {
+-			// same place as CapeLayer for a player who stands still
+-			pose.pushPose();
+-			pose.translate(0.0F, 0.0F, 0.125F);
+-			pose.mulPose(Axis.XP.rotationDegrees(6.0F));
+-			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+-			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+-			pose.popPose();
++		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
++		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
++		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
++		if (capeTex != null) {
++			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+ 		}

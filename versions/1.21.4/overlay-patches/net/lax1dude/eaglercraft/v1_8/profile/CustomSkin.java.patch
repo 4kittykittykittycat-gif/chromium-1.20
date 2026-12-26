@@ -1,0 +1,9 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
+@@ -54,4 +54,4 @@
+ 					int j = (y * model.width + x) << 2;
+-					img.setPixelRGBA(x, y, (((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
+-							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF));
++					img.setPixel(x, y, net.minecraft.util.ARGB.fromABGR((((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
++							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF)));
+ 				}

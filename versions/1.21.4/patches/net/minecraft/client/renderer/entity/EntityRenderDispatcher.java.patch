@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
+@@ -132,2 +132,3 @@
+ 		this.shouldRenderShadow = v0;
++		eaglercraftonline.ChromiumTag.picture = !v0;
+ 	}

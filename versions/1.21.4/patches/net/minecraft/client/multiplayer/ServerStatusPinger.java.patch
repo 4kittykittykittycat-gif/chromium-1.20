@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/multiplayer/ServerStatusPinger.java
++++ b/net/minecraft/client/multiplayer/ServerStatusPinger.java
+@@ -143,2 +143,6 @@
+ 	void pingLegacyServer(InetSocketAddress v0, final ServerAddress v1, final ServerData v2) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return; // servers from before 1.7 can't be joined anyway
++		}
++
+ 		new Bootstrap().group(Connection.NETWORK_WORKER_GROUP.get()).handler(new ChannelInitializer<Channel>() {

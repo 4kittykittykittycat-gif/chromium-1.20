@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -128,3 +128,3 @@
+ 				int o = i * 3;
+-				img.setPixelRGBA(i & 31, i >> 5, 0xFF000000 | (px[o + 2] & 0xFF) << 16 | (px[o + 1] & 0xFF) << 8 | px[o] & 0xFF); // stored as ABGR
++				img.setPixel(i & 31, i >> 5, 0xFF000000 | (px[o] & 0xFF) << 16 | (px[o + 1] & 0xFF) << 8 | px[o + 2] & 0xFF);
+ 			}
+@@ -216,3 +216,3 @@
+ 			}
+-			if (this.iconTex != null) g.blit(this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);
++			if (this.iconTex != null) g.blit(net.minecraft.client.renderer.RenderType::guiTextured, this.iconTex, left, top, 0.0F, 0.0F, 32, 32, 32, 32);
+ 			else drawIcon(g, left, top, this.code);

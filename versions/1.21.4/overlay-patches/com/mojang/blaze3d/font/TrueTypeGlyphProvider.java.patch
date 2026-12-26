@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
++++ b/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
+@@ -147,3 +147,3 @@
+ 			picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);
+-			picture.upload(0, x, y, 0, 0, this.width, this.height, false, true);
++			picture.upload(0, x, y, 0, 0, this.width, this.height, true);
+ 		}

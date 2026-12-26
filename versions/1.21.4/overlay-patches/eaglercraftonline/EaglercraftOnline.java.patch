@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/EaglercraftOnline.java
++++ b/eaglercraftonline/EaglercraftOnline.java
+@@ -74,3 +74,3 @@
+ 			WorldClient.order("save");
+-			mc.getToasts().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
++			mc.getToastManager().addToast(SystemToast.multiline(mc, SystemToast.SystemToastId.WORLD_ACCESS_FAILURE,
+ 				Component.literal("Memory is almost full"), Component.literal("Save and quit, then reload the page. Fewer tabs and a lower render distance help.")));
