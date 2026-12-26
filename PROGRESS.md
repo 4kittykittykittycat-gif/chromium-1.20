@@ -27,6 +27,18 @@ Chat F:
   Clouds read a texel buffer, which WebGL doesn't have: it's a picture here. Selected text uses a logic operation, which it doesn't have either: done with blending, as before.
 - `tests/shaders/DumpPipelines.java` and `pipelines.py`: every pipeline with its own defines in Chrome, in a minute. 1.21.8: 83 of 83 link.
 - Entity values: compared with Mojang's own numbers in normal Java, 212 of 212.
+- Container clicks send CRC32C checksums since 1.21.5: `versions/1.21.8/overlay/com/google/common/hash/PlainCrc32c.java`, compared with Java's own.
+- All test commands were tried on Mojang's 1.21.8 server with `scripts/dev/check_commands.py`, and the test player joins with protocol 772.
+
+**Paused on Dec 26, 1:45 PM Panama. Next steps:**
+1. Nothing has been started in a browser yet. The first link (run 51990960570) had 2 problems, both changed. Read the result of the build of commit 1814c76 (SIMPLE, menu world) first.
+2. Look at first in its pictures: GUI, skin preview, open dropdown over other buttons, clouds, selected text, name tag in F5 but not in the inventory, pause menu.
+3. Then mouse, server, Realms, all other tests, an early FULL build, the full round, `tests/RESULTS-1.21.8.md`, the file to maz_35.
+4. Tests for new things are still missing: happy ghast, harness, locator bar, dialogs, creaking, pale garden, bundles.
+5. `versions/1.21.7`, `1.21.6` and `1.21.5` have only `version.json` and `libraries.txt` (same libraries as 1.21.8). Next: `setup.sh` (it was stopped halfway, run it again), `try_edits.py`, `edits_1217.py` and so on.
+   1.21.5 has an older form of the new renderer.
+6. The private half of `.github/keys/port-1.21.8.pem` is only in Chat G's workspace. If that is gone, make a new pair before a `keep=yes` build.
+
 - **A text without alpha in its color isn't drawn since 1.21.6** (`0xFFFFFF` is invisible, `0xFFFFFFFF` is white). No compiler says so.
 
 # Progress
