@@ -1,0 +1,11 @@
+--- a/net/minecraft/util/HashOps.java
++++ b/net/minecraft/util/HashOps.java
+@@ -5,3 +5,2 @@
+ import com.google.common.hash.Hasher;
+-import com.google.common.hash.Hashing;
+ import com.mojang.datafixers.util.Pair;
+@@ -57,3 +56,3 @@
+ 		.thenComparing(Pair::getSecond, HASH_COMPARATOR);
+-	public static final HashOps CRC32C_INSTANCE = new HashOps(Hashing.crc32c());
++	public static final HashOps CRC32C_INSTANCE = new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE);
+ 	final HashFunction hashFunction;

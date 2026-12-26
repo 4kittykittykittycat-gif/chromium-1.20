@@ -149,6 +149,8 @@ edit(SCREENS + "inventory/InventoryScreen",
      ("		v12.hitboxesRenderState = null;\n", "		v12.hitboxesRenderState = null;\n		if (v9 == Minecraft.getInstance().player) {\n			v12.nameTag = null;\n		}\n\n"))
 
 # --- decompiler: generics, and a note for programmers whose library isn't here
+# checksums of items in container clicks (since 1.21.5): Guava's own plain Java instead of a method handle
+edit("net/minecraft/util/HashOps", ("new HashOps(Hashing.crc32c())", "new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE)"), ("import com.google.common.hash.Hashing;\n", ""))
 edit("net/minecraft/Util", ("(Enum[])v0.getEnumConstants()", "v0.getEnumConstants()"))
 edit("net/minecraft/world/entity/Entity", ("import org.jetbrains.annotations.Contract;\n", ""), ('	@Contract("_,!null->!null;_,_->_")\n', ""))
 
