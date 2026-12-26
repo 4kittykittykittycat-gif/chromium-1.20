@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/multiplayer/resolver/ServerNameResolver.java
++++ b/net/minecraft/client/multiplayer/resolver/ServerNameResolver.java
+@@ -7,3 +7,3 @@
+ 	public static final ServerNameResolver DEFAULT = new ServerNameResolver(
+-		ServerAddressResolver.SYSTEM, ServerRedirectHandler.createDnsSrvRedirectHandler(), AddressCheck.createFromService()
++		ServerAddressResolver.SYSTEM, ServerRedirectHandler.EMPTY, net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? null : AddressCheck.createFromService()
+ 	);
+@@ -21,2 +21,6 @@
+ 	public Optional<ResolvedServerAddress> resolveAddress(ServerAddress v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.resolve(v0);
++		}
++
+ 		Optional<ResolvedServerAddress> v1 = this.resolver.resolve(v0);

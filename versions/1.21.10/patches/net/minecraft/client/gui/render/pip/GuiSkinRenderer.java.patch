@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/render/pip/GuiSkinRenderer.java
++++ b/net/minecraft/client/gui/render/pip/GuiSkinRenderer.java
+@@ -34,2 +34,6 @@
+ 		v0.playerModel().renderToBuffer(v1, this.bufferSource.getBuffer(v5), 15728880, OverlayTexture.NO_OVERLAY);
++		if (v0.playerModel() instanceof net.lax1dude.eaglercraft.v1_8.profile.EaglerCapedSkinWidget.CapedModel v6) {
++			v6.drawCape(v1, this.bufferSource); // Edit Profile shows the cape too
++		}
++
+ 		this.bufferSource.endBatch();

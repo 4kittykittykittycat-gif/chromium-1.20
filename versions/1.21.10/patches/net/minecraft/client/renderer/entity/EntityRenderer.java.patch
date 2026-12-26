@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderer.java
+@@ -174,2 +174,5 @@
+ 				v1.nameTag = this.getNameTag(v0);
++				if (v0 instanceof net.minecraft.world.entity.player.Player p && v1.nameTag != null) {
++					v1.nameTag = eaglercraftonline.ChromiumTag.name(p.getGameProfile().name(), v1.nameTag);
++				}
+ 				v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));

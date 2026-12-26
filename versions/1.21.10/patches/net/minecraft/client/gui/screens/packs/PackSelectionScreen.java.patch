@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
++++ b/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
+@@ -89,3 +89,3 @@
+ 		this.packDir = v2;
+-		this.watcher = PackSelectionScreen.Watcher.create(v2);
++		this.watcher = null; // nothing else can put files there
+ 	}
+@@ -114,3 +114,2 @@
+ 		v0.addChild(new StringWidget(this.getTitle(), this.font));
+-		v0.addChild(new StringWidget(DRAG_AND_DROP, this.font));
+ 		this.search = v0.addChild(new EditBox(this.font, 0, 0, 200, 15, Component.empty()));
+@@ -122,3 +121,3 @@
+ 		v1.addChild(
+-			Button.builder(OPEN_PACK_FOLDER_TITLE, v0x -> Util.getPlatform().openPath(this.packDir)).tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP)).build()
++			Button.builder(Component.literal("Import Pack"), v0x -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir))).build()
+ 		);
+@@ -209,3 +208,3 @@
+ 
+-	private void reload() {
++	public void reload() {
+ 		this.model.findNewPacks();

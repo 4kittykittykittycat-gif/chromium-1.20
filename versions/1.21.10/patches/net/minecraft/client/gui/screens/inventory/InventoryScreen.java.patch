@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
+@@ -132,3 +132,5 @@
+ 		EntityRenderer<? super LivingEntity, ?> v11 = v10.getRenderer(v9);
++		eaglercraftonline.ChromiumTag.picture = true;
+ 		EntityRenderState v12 = v11.createRenderState(v9, 1.0F);
++		eaglercraftonline.ChromiumTag.picture = false;
+ 		v12.lightCoords = 15728880;

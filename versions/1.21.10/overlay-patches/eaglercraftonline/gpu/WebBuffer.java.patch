@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/gpu/WebBuffer.java
++++ b/eaglercraftonline/gpu/WebBuffer.java
+@@ -8,3 +8,3 @@
+ import java.util.HashMap;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.teavm.jso.typedarrays.Int8Array;

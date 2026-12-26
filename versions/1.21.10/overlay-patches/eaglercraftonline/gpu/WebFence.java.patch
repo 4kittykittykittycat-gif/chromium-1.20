@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/gpu/WebFence.java
++++ b/eaglercraftonline/gpu/WebFence.java
+@@ -3,3 +3,3 @@
+ import com.mojang.blaze3d.buffers.GpuFence;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.teavm.jso.webgl.WebGLSync;

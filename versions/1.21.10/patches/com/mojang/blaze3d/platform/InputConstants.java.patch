@@ -1,0 +1,29 @@
+--- a/com/mojang/blaze3d/platform/InputConstants.java
++++ b/com/mojang/blaze3d/platform/InputConstants.java
+@@ -209,7 +209,3 @@
+ 	public static boolean isRawMouseInputSupported() {
+-		try {
+-			return GLFW_RAW_MOUSE_MOTION_SUPPORTED != null && (boolean)GLFW_RAW_MOUSE_MOTION_SUPPORTED.invokeExact();
+-		} catch (Throwable var1) {
+-			throw new RuntimeException(var1);
+-		}
++		return false;
+ 	}
+@@ -223,16 +219,4 @@
+ 	static {
+-		Lookup v0 = MethodHandles.lookup();
+-		MethodType v1 = MethodType.methodType(boolean.class);
+-		MethodHandle v2 = null;
++		MethodHandle v2 = null; // the browser side always asks for raw movement itself
+ 		int v3 = 0;
+-
+-		try {
+-			v2 = v0.findStatic(GLFW.class, "glfwRawMouseMotionSupported", v1);
+-			MethodHandle v4 = v0.findStaticGetter(GLFW.class, "GLFW_RAW_MOUSE_MOTION", int.class);
+-			v3 = (int)v4.invokeExact();
+-		} catch (NoSuchFieldException | NoSuchMethodException var5) {
+-		} catch (Throwable var6) {
+-			throw new RuntimeException(var6);
+-		}
+-
+ 		GLFW_RAW_MOUSE_MOTION_SUPPORTED = v2;

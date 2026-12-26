@@ -1,0 +1,52 @@
+--- a/net/minecraft/client/renderer/texture/SkinTextureDownloader.java
++++ b/net/minecraft/client/renderer/texture/SkinTextureDownloader.java
+@@ -7,5 +7,3 @@
+ import java.io.UncheckedIOException;
+-import java.net.HttpURLConnection;
+ import java.net.Proxy;
+-import java.net.URI;
+ import java.nio.file.Files;
+@@ -61,34 +59,15 @@
+ 		} else {
+-			HttpURLConnection v3 = null;
+-			LOGGER.debug("Downloading HTTP texture from {} to {}", v1, v0);
+-			URI v4 = URI.create(v1);
++			byte[] v3 = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.texture(v1);
++			if (v3 == null) {
++				throw new IOException("No answer for " + v1);
++			}
+ 
+-			NativeImage v7;
+ 			try {
+-				v3 = (HttpURLConnection)v4.toURL().openConnection(this.proxy);
+-				v3.setDoInput(true);
+-				v3.setDoOutput(false);
+-				v3.connect();
+-				int v5 = v3.getResponseCode();
+-				if (v5 / 100 != 2) {
+-					throw new IOException("Failed to open " + v4 + ", HTTP error code: " + v5);
+-				}
+-
+-				byte[] v6 = v3.getInputStream().readAllBytes();
+-
+-				try {
+-					FileUtil.createDirectoriesSafe(v0.getParent());
+-					Files.write(v0, v6);
+-				} catch (IOException var14) {
+-					LOGGER.warn("Failed to cache texture {} in {}", v1, v0);
+-				}
+-
+-				v7 = NativeImage.read(v6);
+-			} finally {
+-				if (v3 != null) {
+-					v3.disconnect();
+-				}
++				FileUtil.createDirectoriesSafe(v0.getParent());
++				Files.write(v0, v3);
++			} catch (IOException v4) {
++				LOGGER.warn("Could not keep a skin for later: {}", v4.toString());
+ 			}
+ 
+-			return v7;
++			return NativeImage.read(v3);
+ 		}

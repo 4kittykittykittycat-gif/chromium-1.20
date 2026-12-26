@@ -1,0 +1,93 @@
+--- a/eaglercraftonline/gpu/WebSampler.java
++++ b/eaglercraftonline/gpu/WebSampler.java
+@@ -4,23 +4,12 @@
+ import com.mojang.blaze3d.textures.FilterMode;
+-import com.mojang.blaze3d.textures.GpuSampler;
+-import java.util.OptionalDouble;
++import java.util.HashMap;
++import java.util.Map;
+ import org.teavm.jso.webgl.WebGLSampler;
+ 
+-final class WebSampler extends GpuSampler {
+-	private final GlContext gl;
++/** One way to read a texture. Few are needed, so they are kept. */
++final class WebSampler {
++	private static final Map<Integer, WebSampler> KNOWN = new HashMap<>();
+ 	final WebGLSampler id;
+-	private final AddressMode u, v;
+-	private final FilterMode min, mag;
+-	private final int anisotropy;
+-	private final OptionalDouble maxLod;
+-	private boolean closed;
+ 
+-	WebSampler(GlContext gl, AddressMode u, AddressMode v, FilterMode min, FilterMode mag, int anisotropy, OptionalDouble maxLod) {
+-		this.gl = gl;
+-		this.u = u;
+-		this.v = v;
+-		this.min = min;
+-		this.mag = mag;
+-		this.anisotropy = anisotropy;
+-		this.maxLod = maxLod;
++	private WebSampler(GlContext gl, AddressMode u, AddressMode v, boolean minNear, boolean magNear, boolean smaller) {
+ 		this.id = gl.createSampler();
+@@ -28,52 +17,12 @@
+ 		gl.samplerParameteri(this.id, Gl.TEXTURE_WRAP_T, Gl.of(v));
+-		if (anisotropy > 1) {
+-			gl.samplerParameterf(this.id, Gl.TEXTURE_MAX_ANISOTROPY, anisotropy);
+-		}
+-		// Chrome on Windows reads black from smaller copies that aren't there (seen in 26.2: black patches on mobs).
+-		// A limit of 0 says that there are none.
+-		boolean single = maxLod.isPresent() && maxLod.getAsDouble() <= 0.0;
+-		boolean near = min == FilterMode.NEAREST;
+-		gl.samplerParameteri(this.id, Gl.TEXTURE_MIN_FILTER, single ? near ? Gl.NEAREST : Gl.LINEAR : near ? Gl.NEAREST_MIPMAP_LINEAR : Gl.LINEAR_MIPMAP_LINEAR);
+-		gl.samplerParameteri(this.id, Gl.TEXTURE_MAG_FILTER, mag == FilterMode.NEAREST ? Gl.NEAREST : Gl.LINEAR);
+-		if (maxLod.isPresent()) {
+-			gl.samplerParameterf(this.id, Gl.TEXTURE_MAX_LOD, (float)maxLod.getAsDouble());
+-		}
++		// a texture without smaller copies must not ask for them: some browsers then draw black (seen in 26.2)
++		gl.samplerParameteri(this.id, Gl.TEXTURE_MIN_FILTER, smaller ? minNear ? Gl.NEAREST_MIPMAP_LINEAR : Gl.LINEAR_MIPMAP_LINEAR : minNear ? Gl.NEAREST : Gl.LINEAR);
++		gl.samplerParameteri(this.id, Gl.TEXTURE_MAG_FILTER, magNear ? Gl.NEAREST : Gl.LINEAR);
+ 	}
+ 
+-	@Override
+-	public AddressMode getAddressModeU() {
+-		return this.u;
+-	}
+-
+-	@Override
+-	public AddressMode getAddressModeV() {
+-		return this.v;
+-	}
+-
+-	@Override
+-	public FilterMode getMinFilter() {
+-		return this.min;
+-	}
+-
+-	@Override
+-	public FilterMode getMagFilter() {
+-		return this.mag;
+-	}
+-
+-	@Override
+-	public int getMaxAnisotropy() {
+-		return this.anisotropy;
+-	}
+-
+-	@Override
+-	public OptionalDouble getMaxLod() {
+-		return this.maxLod;
+-	}
+-
+-	@Override
+-	public void close() {
+-		if (!this.closed) {
+-			this.closed = true;
+-			this.gl.deleteSampler(this.id);
+-		}
++	/** A depth texture can't be smoothed in WebGL. */
++	static WebSampler of(GlContext gl, AddressMode u, AddressMode v, FilterMode min, FilterMode mag, boolean smaller, boolean depth) {
++		boolean minNear = depth || min == FilterMode.NEAREST, magNear = depth || mag == FilterMode.NEAREST;
++		int key = u.ordinal() | v.ordinal() << 4 | (minNear ? 256 : 0) | (magNear ? 512 : 0) | (smaller ? 1024 : 0);
++		return KNOWN.computeIfAbsent(key, k -> new WebSampler(gl, u, v, minNear, magNear, smaller));
+ 	}

@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -171,3 +171,8 @@
+ 					case SINGLEPLAYER:
+-						CreateWorldScreen.openFresh(this.minecraft, () -> this.minecraft.setScreen(null));
++						if (!eoAsked) {
++							eoAsked = true;
++							net.minecraft.client.gui.screens.Screen v1 = this.minecraft.screen;
++							this.minecraft.execute(() -> CreateWorldScreen.openFresh(this.minecraft, () -> this.minecraft.setScreen(v1)));
++						}
++
+ 						break;
+@@ -192,2 +197,4 @@
+ 
++	private static boolean eoAsked;
++
+ 	private CompletableFuture<List<LevelSummary>> loadLevels() {
