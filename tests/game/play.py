@@ -815,7 +815,7 @@ def open_world_row(g, name):
 
 def add_server(g, name, address):
     g.click("Add Server")
-    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "AddServer")), 30)
+    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "ManageServerScreen", "AddServer")), 30)
     s = g.state()
     boxes = [w for w in s["widgets"] if "EditBox" in w["type"]]
     for box, text in zip(boxes, (name, address)):
@@ -1293,8 +1293,10 @@ def t_realm(g):
     check("the realm opens", ok)
     play()
     join = lambda name: Bot("127.0.0.1", 25570, name)
+    began = time.time()
     a = join("GuestOne")
-    check("a guest joins", frames(lambda: a.pos is not None or a.gone), f"{a.pos} {a.gone}")
+    check("a guest joins", frames(lambda: a.pos is not None or a.gone, 60 if bot.PROTOCOL < 773 else 300) and a.pos is not None,  # since 1.21.9 the world gets the land ready first
+          f"{a.pos} {a.gone} after {time.time() - began:.0f} s, state {a.state}")
     if a.pos is None:
         return
     check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])

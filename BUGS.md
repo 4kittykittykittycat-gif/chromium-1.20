@@ -1,12 +1,20 @@
 # Bugs
 
-## B-1001 | open | crash | 1.21.6 and later
+## B-1002 | open | not known yet | 1.21.11
+What happens: a guest of a realm connects but isn't in the world after 60 seconds.
+How to make it happen: test realm.
+Found in build: run 51993912113 (SIMPLE)
+Real cause: not known yet. Since 1.21.9 the world loads 7 x 7 chunks for each guest before they join, which may only be slow on the test machine. The test now waits 5 minutes and says how far the guest got.
+Fix, and commit:
+Tested again in build:
+
+## B-1001 | fixed | crash | 1.21.6 and later
 What happens: a new world stops while it opens: "Exception chunk generation/loading", NullPointerException in TagValueInput.wrapChild.
 How to make it happen: make a new world. The first finished chunk with an animal in it stops it.
 Found in build: run 51990762250 (1.21.11 SIMPLE)
 Real cause: TeaVM's streams say "there was one more" once too often, after the last one. Our Spliterators.iterator() believed that and gave an empty entry. Guava's Streams.mapWithIndex, with which the game reads lists of animals since 1.21.6, stands on it. 26.2 has the same mistake and goes around it in TagValueInput.
 Fix, and commit: SpliteratorIteratorSupport only counts what really arrives (shared, so all versions get it). Tried in Java with a stream that makes the same mistake.
-Tested again in build:
+Tested again in build: run 51993912113 (1.21.11 SIMPLE): three new worlds open, one of them again after a reload, with its place, items and block.
 
 ## B-802 | open | visual | 1.21.4 and later
 What happens: every item is purple and black, in the hand, in the inventory and on the ground. All 41 tests passed, only the pictures showed it.

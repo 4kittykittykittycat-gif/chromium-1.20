@@ -92,7 +92,7 @@ jobs:
           [ -f test-out/console.txt ] || exit 0
           python3 -I scripts/wasm_names.py web/dist/classes.wasm test-out/report.txt test-out/console.txt > test-out/readable.txt || true
           cat test-out/profile.txt || true
-          head -c 60000 test-out/readable.txt
+          python3 -I scripts/short_log.py test-out/readable.txt || head -c 60000 test-out/readable.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "test-pictures${{ matrix.part == 2 && '-2' || '' }}", path: test-out, retention-days: 7, if-no-files-found: ignore }
