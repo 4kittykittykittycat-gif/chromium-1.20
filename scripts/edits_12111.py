@@ -735,6 +735,10 @@ words("net/minecraft/server/level/ServerChunkCache", ("dimension().location()", 
 words("net/minecraft/client/gui/components/ChatComponent", ("(ChatScreen.ChatConstructor<Screen>)v1", "(ChatScreen.ChatConstructor<? extends ChatScreen>)v1"))
 words("net/minecraft/util/Util", ("for (K v3 : (Enum[])v0.getEnumConstants())", "for (K v3 : v0.getEnumConstants())"))
 
+# checksums of items in container clicks (since 1.21.5): Guava's own plain Java instead of a method handle (from chat G)
+edit("net/minecraft/util/HashOps", ("new HashOps(Hashing.crc32c())", "new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE)"), ("import com.google.common.hash.Hashing;\n", ""),
+     ("Comparator.comparing(Pair::getFirst, HASH_COMPARATOR)", "Comparator.<Pair<HashCode, HashCode>, HashCode>comparing(Pair::getFirst, HASH_COMPARATOR)"))
+
 # --- "@Nullable Outer.Inner" only means the same with the older annotation
 for f in R.rglob("*.java"):
     old = R.parent.parent / "game/java" / f.relative_to(R)
