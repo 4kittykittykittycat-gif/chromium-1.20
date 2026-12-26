@@ -1227,7 +1227,7 @@ def t_account(g):
         g.screen("JoinMultiplayerScreen", 60)
         if not turn:  # remembered as "always accept": make it ask again
             g.click("Accounts"); g.click("Edit")
-            s = g.until("edit", lambda s: "EditServer" in s["screen"], 30)
+            s = g.until("edit", lambda s: "EditServer" in s["screen"] or "ManageServer" in s["screen"], 30)
             g.click("Server Resource Packs")
             g.shot("edit-server")
             g.click("Done")

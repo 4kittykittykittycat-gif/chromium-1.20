@@ -1,20 +1,20 @@
 # Bugs
 
-## B-1004 | open | lost blocks | all versions, seen in 1.21.11
+## B-1004 | fixed | lost blocks | all versions, seen in 1.21.11
 What happens: the graphics are lost, the page says "Your world is saved. You can reload now.", and after reloading the last block is missing.
 How to make it happen: test keys on a slow machine: place a block, lose the graphics.
 Found in build: run 51996487515 (1.21.11 SIMPLE)
-Real cause (from reading, to be confirmed): the message came when any save was done. An automatic save that was already running finished first, without the last blocks.
+Real cause (from reading): the message came when any save was done. An automatic save that was already running finished first, without the last blocks.
 Fix, and commit: saves have numbers, and the message waits for the one that was asked for (edits_12111.py, only 1.21.11 so far. IOWorker.eoKeepAll and WorldHost.kept are the same in all versions).
-Tested again in build:
+Tested again in build: run 52000031888 (1.21.11 FULL): the last block is there after losing the graphics. It never came back in this run, but it depends on the moment, so watch it.
 
-## B-1003 | open | visual | 1.21.11
+## B-1003 | fixed | visual | 1.21.11
 What happens: probably no outline around the block the player looks at. WebGL refuses to draw something in every world: "Stride must be a multiple of the passed in datatype".
 How to make it happen: open a world and look at a block.
 Found in build: runs 51993912113 and 51996487515, console only
 Real cause: lines have a width in their corners since 1.21.11. It begins at byte 19, WebGL wants a multiple of 4.
 Fix, and commit: one empty byte before it, as in 26.2 (edits_12111.py). Every test now fails when WebGL refuses something.
-Tested again in build:
+Tested again in build: run 52000031888 (1.21.11 FULL): WebGL refuses nothing in 9 tests. The outline itself still has to be seen on a picture.
 
 ## B-1002 | fixed | performance | 1.21.9 and later
 What happens: a guest of a realm waits long before they are in the world: 48 seconds on the test machine.
@@ -22,7 +22,7 @@ How to make it happen: test realm.
 Found in build: run 51993912113 (SIMPLE), where the test gave up after 60 seconds. Run 51996487515: the guest joins after 48 s, all 35 checks of server and realm pass.
 Real cause: since 1.21.9 the world gets 7 x 7 chunks ready before a player joins.
 Fix, and commit: 5 x 5 chunks, as in 26.2 (edits_12111.py). The test waits 5 minutes and says how far the guest got.
-Tested again in build:
+Tested again in build: run 52000031888 (1.21.11 FULL): a guest joins after 13 s.
 
 ## B-803 | not a bug, most likely | test | seen in 1.21.3, now and then in 1.20
 What happens: a block that was just placed shows for a moment, then the world takes it back.

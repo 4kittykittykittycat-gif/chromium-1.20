@@ -195,4 +195,29 @@ ours(G + "WebTexture",
 	void view(int change) {
 """))
 
+for name in ("WebDevice", "WebBuffer", "WebTexture", "Gl"):
+    f = OURS / (G + name + ".java")
+    f.write_text(re.sub(r"@Gpu(Texture|Buffer)\.Usage ", "", f.read_text()))
+ours(G + "Gl", ("			case POINTS -> 0;\n", ""))
+ours(G + "WebBuffer",
+     ("int usage, long size, @Nullable ByteBuffer data)", "int usage, int size, @Nullable ByteBuffer data)"))
+ours(G + "WebDevice", ("@Nullable Supplier<String> label, int usage, long size)", "@Nullable Supplier<String> label, int usage, int size)"), ("if (size <= 0L) {", "if (size <= 0) {"))
+f = OURS / (G + "WebEncoder.java")
+s = f.read_text().replace("GpuBuffer to, long offset, Runnable then", "GpuBuffer to, int offset, Runnable then").replace("import com.mojang.blaze3d.systems.GpuQuery;\n", "").replace("import java.util.OptionalLong;\n", "")
+a, b = s.index("	/** Browsers don't say how long the graphics card worked. */"), s.index("	// ---- drawing\n")
+f.write_text(s[:a] + s[b:])
+
+# --- the rest of our screens
+ours("com/mojang/realmsclient/client/FileUpload", ('new UploadResult(-1, "Not available")', 'new UploadResult.Builder().withErrorMessage("Not available").build()'))
+f = OURS / "eaglercraftonline/RegionsScreen.java"
+f.write_text(f.read_text().replace("protected void renderContents(", "protected void renderWidget("))
+ours("eaglercraftonline/WorldCrashedScreen",
+     ("		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());\n", "		this.text.renderCentered(g, this.width / 2, 60);\n"))
+P = "net/lax1dude/eaglercraft/v1_8/profile/"
+ours(P + "EaglerProfileScreen",
+     ("FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)\n				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build())",
+      "new FocusableTextWidget(\n				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font))"))
+f = OURS / (P + "EaglerCapedSkinWidget.java")
+f.write_text(f.read_text().replace("net.minecraft.client.model.player.", "net.minecraft.client.model.").replace("net.minecraft.client.renderer.rendertype.RenderTypes", "net.minecraft.client.renderer.RenderType").replace("RenderTypes.entitySolid", "RenderType.entitySolid"))
+
 finish()
