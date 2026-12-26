@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/LivingEntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/LivingEntityRenderer.java
+@@ -232,3 +232,3 @@
+ 
+-		return Minecraft.renderNames() && v0 != v3.getCameraEntity() && v5 && !v0.isVehicle();
++		return Minecraft.renderNames() && (v0 != v3.getCameraEntity() || eaglercraftonline.ChromiumTag.ownHead(v0)) && v5 && !v0.isVehicle();
+ 	}

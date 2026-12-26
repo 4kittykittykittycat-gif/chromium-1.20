@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/renderer/texture/SkinTextureDownloader.java
++++ b/net/minecraft/client/renderer/texture/SkinTextureDownloader.java
+@@ -49,2 +49,18 @@
+ 		} else {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				byte[] png = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.texture(v1);
++				if (png == null) {
++					throw new IOException("No answer for this skin");
++				}
++
++				try {
++					FileUtil.createDirectoriesSafe(v0.getParent());
++					Files.write(v0, png);
++				} catch (IOException var8) {
++					LOGGER.warn("Could not keep a skin for later: {}", var8.toString());
++				}
++
++				return NativeImage.read(png);
++			}
++
+ 			HttpURLConnection v3 = null;

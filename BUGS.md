@@ -1,5 +1,13 @@
 # Bugs
 
+## B-801 | open | visual | 1.21.2 and later
+What happens: not seen, found before the first build. Chrome refuses the shader that makes the light, so every world would be dark or missing.
+How to make it happen: tests/shaders on 1.21.4.
+Found in build: none
+Real cause: `floor(texCoord.x * 16) / 15` mixes decimals and whole numbers. Desktop drivers allow it, WebGL doesn't.
+Fix, and commit: ShaderES writes those numbers as decimals. All 80 shaders compile and 65 programs link, and those of 1.20.4 and 1.21 still do.
+Tested again in build:
+
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 

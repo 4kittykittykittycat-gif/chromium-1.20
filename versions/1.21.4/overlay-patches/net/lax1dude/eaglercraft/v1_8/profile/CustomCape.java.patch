@@ -1,0 +1,9 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
+@@ -58,4 +58,4 @@
+ 					int j = ((y << 5) | x) << 2;
+-					img.setPixelRGBA(x, y, (((int) texture2[j] & 0xFF) << 24) | (((int) texture2[j + 1] & 0xFF) << 16)
+-							| (((int) texture2[j + 2] & 0xFF) << 8) | ((int) texture2[j + 3] & 0xFF));
++					img.setPixel(x, y, net.minecraft.util.ARGB.fromABGR((((int) texture2[j] & 0xFF) << 24) | (((int) texture2[j + 1] & 0xFF) << 16)
++							| (((int) texture2[j + 2] & 0xFF) << 8) | ((int) texture2[j + 3] & 0xFF)));
+ 				}

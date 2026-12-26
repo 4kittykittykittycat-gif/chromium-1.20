@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderer.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderer.java
+@@ -175,3 +175,4 @@
+ 	protected Component getNameTag(T v0) {
+-		return v0.getDisplayName();
++		Component name = v0.getDisplayName();
++		return v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name;
+ 	}

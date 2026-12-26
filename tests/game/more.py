@@ -1096,7 +1096,7 @@ def every_pack(version):
     out["effects"] = [f"effect give @s minecraft:{e} 4 1" for e in of("effect") if e not in ("instant_damage", "wither", "poison", "levitation")]
     out["particles"] = [f"particle minecraft:{n}{'{color:[1.0,0.2,0.2,1.0]}' if n == 'entity_effect' and P.bot.PROTOCOL >= 766 else ''} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
     structures = files("data/minecraft/worldgen/structure/")
-    pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
+    pack = {"pack.mcmeta": json.dumps({"pack": {"min_format": 94, "max_format": 94, "description": "everything"} if P.bot.PROTOCOL >= 774 else {"min_format": 88, "max_format": 88, "description": "everything"} if P.bot.PROTOCOL >= 773 else {"pack_format": 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
         pack[f"data/eo/{'function' if P.bot.PROTOCOL >= 767 else 'functions'}/{n}.mcfunction"] = "\n".join(P.words.now(line, P.bot.PROTOCOL) for line in lines)
     return pack, sorted(out), structures
@@ -2133,7 +2133,7 @@ def t_tag(g):
         ("Bob \u00bb maz_35 is cool 9", "", [word("Bob", "blue"), word(" \u00bb ", "gray"), word("maz_35 is cool 9")]),
         ("[Media] MediaMan \u279c hi 10", PINK, [word("[Media] ", "light_purple"), word("MediaMan"), word(" \u279c hi 10")]),
         ("~Nick: hi 11", GRAY, ["", word("~Nick", "green", insertion="GuestOne"), word(": hi 11")]),
-        ("~Mazzy > hi 12", RED, ["", word("~Mazzy", "green", clickEvent={"action": "suggest_command", "value": "/msg maz_35 "}), word(" > hi 12")]),
+        ("~Mazzy > hi 12", RED, ["", word("~Mazzy", "green", **({"click_event": {"action": "suggest_command", "command": "/msg maz_35 "}} if P.bot.PROTOCOL >= 770 else {"clickEvent": {"action": "suggest_command", "value": "/msg maz_35 "}})), word(" > hi 12")]),
         ("<Bob> fake 13", "", ["", {"text": "\ue100 ", "font": "minecraft:chromium_logo"}, word("<Bob> fake 13")]),
     ]
     for n, (text, logo, what) in enumerate(lines):

@@ -22,6 +22,9 @@ public final class ShaderES {
 	 * whole numbers. Desktop drivers don't mind, WebGL draws nothing at all.
 	 */
 	private static final Pattern IVEC_IN = Pattern.compile("(?m)^[ \\t]*in\\s+vec2\\s+(UV[12])\\s*;");
+	/** floor(texCoord.x * 16) / 15 in the lightmap of 1.21.2 and later */
+	private static final Pattern INT_TIMES = Pattern.compile("\\b(texCoord\\.[xy]) \\* (\\d+)\\)");
+	private static final Pattern INT_DIV = Pattern.compile("(\\.0\\)) / (\\d+)\\)");
 	private static final Pattern FLOAT_INIT = Pattern.compile("\\bfloat\\s+(\\w+)\\s*=\\s*(-?\\d+)\\s*;");
 	private static final Pattern UNIFORM_INIT = Pattern.compile("(?m)^(\\s*uniform\\s+\\w+\\s+\\w+)\\s*=[^;]*;");
 
@@ -51,6 +54,8 @@ public final class ShaderES {
 		}
 		s = fill(IVEC_DIV, s, "vec2(", ") / ", "");
 		s = fill(IVEC_COPY, s, "", " = vec2(", ");");
+		s = fill(INT_TIMES, s, "", " * ", ".0)");
+		s = fill(INT_DIV, s, "", " / ", ".0)");
 		s = fill(FLOAT_INIT, s, "float ", " = ", ".0;");
 		s = fill(UNIFORM_INIT, s, "", ";", null);
 		return (fragment ? FRAGMENT_HEAD : VERTEX_HEAD) + s;

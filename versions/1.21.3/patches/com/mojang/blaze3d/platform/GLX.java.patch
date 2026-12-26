@@ -1,0 +1,17 @@
+--- a/com/mojang/blaze3d/platform/GLX.java
++++ b/com/mojang/blaze3d/platform/GLX.java
+@@ -25,4 +25,2 @@
+ import org.slf4j.Logger;
+-import oshi.SystemInfo;
+-import oshi.hardware.CentralProcessor;
+ 
+@@ -90,8 +88,3 @@
+ 	public static void _init(int v0, boolean v1) {
+-		try {
+-			CentralProcessor v2 = new SystemInfo().getHardware().getProcessor();
+-			cpuInfo = String.format(Locale.ROOT, "%dx %s", v2.getLogicalProcessorCount(), v2.getProcessorIdentifier().getName()).replaceAll("\\s+", " ");
+-		} catch (Throwable var3) {
+-		}
+-
++		cpuInfo = "Browser";
+ 		GlDebug.enableDebugCallback(v0, v1);

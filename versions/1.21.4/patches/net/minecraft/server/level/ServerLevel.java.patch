@@ -1,0 +1,7 @@
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -1538,3 +1538,3 @@
+ 				.stream()
+-				.sorted(Comparator.comparing(Entry::getIntValue).reversed())
++				.sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())
+ 				.limit(5L)

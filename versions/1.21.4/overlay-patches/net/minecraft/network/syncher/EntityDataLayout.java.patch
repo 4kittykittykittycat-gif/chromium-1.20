@@ -1,0 +1,22 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -8,3 +8,3 @@
+  * child, and the game counts on that to number the values. TeaVM may not, so numbers are worked out from this
+- * table instead. They are part of protocol 767: a wrong one breaks every entity.
++ * table instead. They are part of protocol 769: a wrong one breaks every entity.
+  * Made by scripts from the 1.20.4 classes, don't edit by hand.
+@@ -42,2 +42,4 @@
+ 	static {
++		COUNTS.put("net.minecraft.world.entity.animal.Salmon", 1);
++		COUNTS.put("net.minecraft.world.entity.monster.creaking.Creaking", 4);
+ 		COUNTS.put("net.minecraft.world.entity.OminousItemSpawner", 1);
+@@ -121,3 +123,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.player.Player", 6);
+-		COUNTS.put("net.minecraft.world.entity.projectile.AbstractArrow", 2);
++		COUNTS.put("net.minecraft.world.entity.projectile.AbstractArrow", 3);
+ 		COUNTS.put("net.minecraft.world.entity.projectile.Arrow", 1);
+@@ -132,3 +134,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.vehicle.AbstractMinecart", 3);
+-		COUNTS.put("net.minecraft.world.entity.vehicle.Boat", 4);
++		COUNTS.put("net.minecraft.world.entity.vehicle.AbstractBoat", 3);
+ 		COUNTS.put("net.minecraft.world.entity.vehicle.MinecartCommandBlock", 2);

@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/TestView.java
++++ b/net/minecraft/client/gui/components/TestView.java
+@@ -150,4 +150,4 @@
+ 				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround() + " wall " + v.horizontalCollision
+-					+ " water " + v.isInWater() + " keys " + mc.player.input.up + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
+-					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.Boat boat ? " paddle " + boat.getPaddleState(0) : ""));
++					+ " water " + v.isInWater() + " keys " + mc.player.input.keyPresses.forward() + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()
++					+ " known " + (mc.level.getEntity(v.getId()) == v) + (v instanceof net.minecraft.world.entity.vehicle.AbstractBoat boat ? " paddle " + boat.getPaddleState(0) : ""));
+ 			}

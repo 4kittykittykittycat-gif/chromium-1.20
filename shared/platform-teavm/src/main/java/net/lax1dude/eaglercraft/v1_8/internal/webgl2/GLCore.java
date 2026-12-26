@@ -679,6 +679,28 @@ public class GLCore {
 		}
 	}
 
+	public static void glBufferSubData(int target, long offset, ByteBuffer data) {
+		if (bound(target) != null) {
+			gl().bufferSubData(target, (int) offset, bytes(data));
+		}
+	}
+
+	/** Reading back from the graphics card: nothing in the game needs it, only its profiler, which is off. */
+	public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
+		return null;
+	}
+
+	public static long glFenceSync(int condition, int flags) {
+		return 1L;
+	}
+
+	public static int glClientWaitSync(long sync, int flags, long timeout) {
+		return 0x911A; // already done
+	}
+
+	public static void glDeleteSync(long sync) {
+	}
+
 	/** Browser memory can't be mapped: hand out plain memory, and upload it on unmap. */
 	public static ByteBuffer glMapBuffer(int target, int access) {
 		Buf b = bound(target);

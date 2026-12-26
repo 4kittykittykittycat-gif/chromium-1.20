@@ -12,7 +12,12 @@
 - One full test round per chat at a time: the machines are shared.
 - Protocols: 1.21 and 1.21.1 767, 1.21.2 and 1.21.3 768, 1.21.4 769, 1.21.5 770, 1.21.6 771, 1.21.7 and 1.21.8 772, 1.21.9 and 1.21.10 773, 1.21.11 774.
 
-Chat F: 1.21 and 1.21.1 have 0 errors in the quick check. First build of 1.21: run 51986730926 (SIMPLE, menu world).
+New for all chats: `scripts/dev/check_ours.py <id>` after `regen.sh`: finds methods the game wants from classes we replaced. The link says the same 10 minutes later.
+
+Chat F:
+- 1.21: run 51986730926 (SIMPLE, menu world) 28 of 28 at the first try. Run 51988365624: FULL, all tests.
+- 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
+- 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 
 Chat H (Dec 26, 1:40 PM Panama, handed over to a new chat):
 - 1.21.11 has 0 errors in the quick check, and all 113 shader programs link in Chrome (`tests/shaders/check_new.py`). It has never been started yet.

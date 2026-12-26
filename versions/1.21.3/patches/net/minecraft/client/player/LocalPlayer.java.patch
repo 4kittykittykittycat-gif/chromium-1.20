@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/player/LocalPlayer.java
++++ b/net/minecraft/client/player/LocalPlayer.java
+@@ -189,2 +189,7 @@
+ 	public void tick() {
++		if (!this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
++			&& !this.getAbilities().flying && !this.isFallFlying() && !this.isSpectator() && !this.isPassenger()) {
++			return;
++		}
++
+ 		this.dropSpamThrottler.tick();
