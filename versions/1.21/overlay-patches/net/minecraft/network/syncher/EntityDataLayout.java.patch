@@ -1,0 +1,7 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -8,3 +8,3 @@
+  * child, and the game counts on that to number the values. TeaVM may not, so numbers are worked out from this
+- * table instead. They are part of protocol 766: a wrong one breaks every entity.
++ * table instead. They are part of protocol 767: a wrong one breaks every entity.
+  * Made by scripts from the 1.20.4 classes, don't edit by hand.

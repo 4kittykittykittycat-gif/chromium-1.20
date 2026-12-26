@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileVersion.java
+@@ -16,4 +16,2 @@
+ import javax.annotation.Nullable;
+-import net.jpountz.lz4.LZ4BlockInputStream;
+-import net.jpountz.lz4.LZ4BlockOutputStream;
+ import net.minecraft.util.FastBufferedInputStream;
+@@ -35,3 +33,5 @@
+ 	public static final RegionFileVersion VERSION_LZ4 = register(
+-		new RegionFileVersion(4, "lz4", v0 -> new FastBufferedInputStream(new LZ4BlockInputStream(v0)), v0 -> new BufferedOutputStream(new LZ4BlockOutputStream(v0)))
++		new RegionFileVersion(4, "lz4", v0 -> new FastBufferedInputStream(new eaglercraftonline.Lz4Reader(v0)), v0 -> {
++			throw new java.io.IOException("Worlds are never written with LZ4 here");
++		})
+ 	);

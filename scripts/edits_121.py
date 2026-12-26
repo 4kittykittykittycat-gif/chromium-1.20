@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""1.21: all edits of 1.20.6 (edits_1206.py), except where the game is different. Those are here.
+
+Usage: python3 -I scripts/edits_121.py <working copy>/java
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+SCREENS = "net/minecraft/client/gui/screens/"
+SERVER = "net/minecraft/client/server/IntegratedServer"
+GAME = "net/minecraft/server/network/ServerGamePacketListenerImpl"
+begin()
+
+
+def prepare(name, old, new):
+    """Gives a place its old shape, so a statement of edits_1204.py that works on text finds it."""
+    f = R / (name + ".java")
+    s = f.read_text()
+    if s.count(old) != 1:
+        FAILED.append(f"prepare {name}: found {s.count(old)} times: {old[:120]!r}")
+    f.write_text(s.replace(old, new))
+
+
+# --- Minecraft: other numbers of the locals, reports have a kind now
+other(MC, "		if (v10 < 260) {\n", swap(("v10", "v9")))
+other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("		if (this.pause != v11) {", "		this.timer.updatePauseState(this.pause);")))
+other(MC, "	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {\n", swap(("getFriendlyReport()", "getFriendlyReport(net.minecraft.ReportType.CRASH)")))
+
+# --- links: openUrl(URL) is openUri(URI) now
+other("net/minecraft/Util", "		public void openUrl(URL vw0) {\n", swap(("openUrl(URL vw0)", "openUri(URI vw0)")))
+other("net/minecraft/FileUtil", 'v4.group("name")', swap(("v4.", "v3.")))
+other("net/minecraft/FileUtil", 'v4.group("count")', swap(("v4.", "v3.")))
+
+# --- the world runs in a worker, this.minecraft is null there. Every toast has to go through the page (B-615)
+other(SERVER, "return this.minecraft.gameDirectory;", swap(("this.minecraft.gameDirectory;", "this.minecraft.gameDirectory.toPath();"), ("WorldHost.directory();", "WorldHost.directory().toPath();")))
+other(SERVER, "			SystemToast.onLowDiskSpace(", swap(("SystemToast.onLowDiskSpace(this.minecraft);", "this.minecraft.execute(() -> SystemToast.onLowDiskSpace(this.minecraft));")))
+other(SERVER, "		SystemToast.onChunkLoadFailure(", swap(("SystemToast.onChunkLoadFailure(this.minecraft, v0);", "this.minecraft.execute(() -> SystemToast.onChunkLoadFailure(this.minecraft, v2));"), ('"unread", v0', '"unread", v2')))
+other(SERVER, "		SystemToast.onChunkSaveFailure(", swap(("SystemToast.onChunkSaveFailure(this.minecraft, v0);", "this.minecraft.execute(() -> SystemToast.onChunkSaveFailure(this.minecraft, v2));"), ('"unwritten", v0', '"unwritten", v2')))
+
+# --- a finished chunk can be saved while something around it is still being made (see edits_1204.py). The holder is a new class since 1.21
+other("net/minecraft/server/level/ChunkMap", "			ChunkAccess v1 = v0.getChunkToSave()", lambda o, n: (
+    "		if (v0.wasAccessibleSinceLastSave() && v0.isReadyForSaving()) {\n",
+    "		if (v0.wasAccessibleSinceLastSave() && (v0.isReadyForSaving() || v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null) != null)) {\n"))
+
+# --- animated textures: the sprite of a block model says that it is used (the light of the four corners has no copy here any more)
+other("com/mojang/blaze3d/vertex/VertexConsumer", "		float[] v10 = ", lambda o, n: (
+    "		int[] v10 = v1.getVertices();\n", "		v1.getSprite().eoUse();\n		int[] v10 = v1.getVertices();\n"))
+
+# --- screens
+skip('edit("net/minecraft/client/gui/screens/OptionsScreen"', 'edit("net/minecraft/client/gui/screens/OnlineOptionsScreen"', 'other(SCREENS + "OptionsScreen"')  # they moved to options/
+other(SCREENS + "packs/PackSelectionScreen", "			Button.builder(OPEN_PACK_FOLDER_TITLE,", swap(("openUri(this.packDir.toUri())", "openPath(this.packDir)")))
+other("net/minecraft/client/Options", "		OptionInstance.UnitDouble.INSTANCE,\n		0.5,\n		v0x -> {}\n", lambda o, n: (
+    "		new OptionInstance.IntRange(0, 10),\n		5,\n		v0x -> {}\n", "		new OptionInstance.IntRange(0, 10),\n		0,\n		v0x -> {}\n"))  # the blur is 0 to 10 now
+prepare(SCREENS + "PauseScreen", """		ServerLinks v2 = this.minecraft.player.connection.serverLinks();
+		if (v2.isEmpty()) {
+			addFeedbackButtons(this, v1);
+		} else {
+			v1.addChild(this.openScreenButton(FEEDBACK_SUBSCREEN, () -> new PauseScreen.FeedbackSubScreen(this)));
+			v1.addChild(this.openScreenButton(SERVER_LINKS, () -> new ServerLinksScreen(this, v2)));
+		}
+""", "		v1.addChild(\n			this.openLinkButton(\n				SEND_FEEDBACK\n")
+
+# --- a connection ends with details now
+prepare(GAME, "	public void onDisconnect(DisconnectionDetails v0) {\n", "	public void onDisconnect(Component v0) {\n")
+
+base("1.20.6")
+
+prepare(GAME, "	public void onDisconnect(Component v0) {\n", "	public void onDisconnect(DisconnectionDetails v0) {\n")
+# no buttons to Mojang's pages, but a server's own links stay (new in 1.21)
+edit(SCREENS + "PauseScreen", ("		v1.addChild(this.openScreenButton(OPTIONS,", """		ServerLinks v2 = this.minecraft.player.connection.serverLinks();
+		if (!v2.isEmpty()) {
+			v1.addChild(Button.builder(SERVER_LINKS, v0x -> this.minecraft.setScreen(new ServerLinksScreen(this, v2))).width(204).build(), 2);
+		}
+
+		v1.addChild(this.openScreenButton(OPTIONS,"""))
+edit(SCREENS + "options/OptionsScreen", ("""		Button v4 = v3.addChild(this.openScreenButton(TELEMETRY, () -> new TelemetryInfoScreen(this, this.options)));
+		if (!this.minecraft.allowsTelemetry()) {
+			v4.active = false;
+			v4.setTooltip(TELEMETRY_DISABLED_TOOLTIP);
+		}
+
+""", ""))
+edit(SCREENS + "options/OnlineOptionsScreen", ("		v2.add(v0.realmsNotifications());\n", ""))
+
+# --- our own files
+ours("eaglercraftonline/RealmsScreen", ('new ResourceLocation("eaglercraftonline", ', 'ResourceLocation.fromNamespaceAndPath("eaglercraftonline", '))
+ours("eaglercraftonline/ChromiumTag", ('new ResourceLocation("chromium_logo")', 'ResourceLocation.withDefaultNamespace("chromium_logo")'))
+ours("net/lax1dude/eaglercraft/v1_8/profile/CustomSkin", ("new ResourceLocation(", "ResourceLocation.parse("))
+ours("net/lax1dude/eaglercraft/v1_8/profile/CustomCape", ("new ResourceLocation(", "ResourceLocation.parse("))
+ours("net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins", ("new ResourceLocation(", "ResourceLocation.withDefaultNamespace("))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);", "OverlayTexture.NO_OVERLAY);"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ("report.getFriendlyReport()", "report.getFriendlyReport(net.minecraft.ReportType.CRASH)"), ('"made_in_1.20.6"', '"made_in_1.21"'))
+ours("net/minecraft/client/main/WebMain", ("		RenderSystem.initGameThread(false);\n", ""))
+ours("net/minecraft/network/syncher/EntityDataLayout", ("protocol 766", "protocol 767"))
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.20.6", "1.21"))
+
+finish()

@@ -276,7 +276,9 @@ def twenty(g):
     # 1.21's experiment is off unless a player turns it on
     ask(g, "/give @s crafter")
     chat = g.state()["chat"]
-    check("1.21 experiment is off", not any(i.startswith("crafter") for i in world(g)["items"]), chat[:1])
+    crafter = any(i.startswith("crafter") for i in world(g)["items"])
+    new = P.bot.PROTOCOL >= 767  # part of the game since 1.21
+    check("1.21: the crafter is there" if new else "1.21 experiment is off", crafter == new, chat[:1])
     ask(g, "/clear", home)
 
 

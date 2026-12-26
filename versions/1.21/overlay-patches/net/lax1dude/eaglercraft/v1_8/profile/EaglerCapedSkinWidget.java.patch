@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
+@@ -66,3 +66,3 @@
+ 		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
+-		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
++		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+ 		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();

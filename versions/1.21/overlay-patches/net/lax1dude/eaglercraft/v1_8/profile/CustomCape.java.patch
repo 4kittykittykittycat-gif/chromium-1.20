@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomCape.java
+@@ -53,3 +53,3 @@
+ 			SkinConverter.convertCape23x17RGBto32x32RGBA(texture, texture2);
+-			ResourceLocation loc = new ResourceLocation("eagler:capes/custom/tex_" + texId++);
++			ResourceLocation loc = ResourceLocation.parse("eagler:capes/custom/tex_" + texId++);
+ 			NativeImage img = new NativeImage(64, 32, true);

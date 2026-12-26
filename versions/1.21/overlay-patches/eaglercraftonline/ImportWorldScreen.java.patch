@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ImportWorldScreen.java
++++ b/eaglercraftonline/ImportWorldScreen.java
+@@ -46,3 +46,3 @@
+ 		g.drawCenteredString(this.font, "Pick the .zip file of a world.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
+-		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.20.6 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
++		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.21 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
+ 	}

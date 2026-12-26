@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -32,3 +32,3 @@
+ 	private static final char OWNER = '\ue100', MEDIA = '\ue101', PLAYER = '\ue102';
+-	private static final ResourceLocation FONT = new ResourceLocation("chromium_logo");
++	private static final ResourceLocation FONT = ResourceLocation.withDefaultNamespace("chromium_logo");
+ 	private static final Style LOGO = Style.EMPTY.withFont(FONT).withColor(0xFFFFFF).withItalic(false).withBold(false)

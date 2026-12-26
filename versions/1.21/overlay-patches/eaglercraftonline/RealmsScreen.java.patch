@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -130,3 +130,3 @@
+ 			}
+-			ResourceLocation loc = new ResourceLocation("eaglercraftonline", "realm_icon/" + key);
++			ResourceLocation loc = ResourceLocation.fromNamespaceAndPath("eaglercraftonline", "realm_icon/" + key);
+ 			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));

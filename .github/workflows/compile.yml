@@ -25,7 +25,7 @@ jobs:
         # "version: 1.20.1" in the commit message, otherwise 1.20.4
         env: { MESSAGE: "${{ github.event.head_commit.message }}", INPUT: "${{ inputs.version }}" }
         run: |
-          v=${INPUT:-$(sed -n 's/.*version: \(1\.20[.0-9]*\).*/\1/p' <<< "$MESSAGE" | head -1)}
+          v=${INPUT:-$(sed -n 's/.*version: \(1\.2[0-9][.0-9]*\).*/\1/p' <<< "$MESSAGE" | head -1)}
           v=${v:-1.20.4}
           [ -f "versions/$v/version.json" ]
           echo "GAME_VERSION=$v" >> "$GITHUB_ENV"

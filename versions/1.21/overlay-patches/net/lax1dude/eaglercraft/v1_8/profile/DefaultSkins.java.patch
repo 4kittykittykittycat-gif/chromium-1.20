@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
+@@ -52,3 +52,3 @@
+ 		this.name = name;
+-		this.location = new ResourceLocation("textures/entity/player/" + file + ".png");
++		this.location = ResourceLocation.withDefaultNamespace("textures/entity/player/" + file + ".png");
+ 		this.model = model;

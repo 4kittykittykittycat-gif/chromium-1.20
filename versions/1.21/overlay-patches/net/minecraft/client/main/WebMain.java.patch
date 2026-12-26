@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -49,3 +49,2 @@
+ 		}
+-		RenderSystem.initGameThread(false);
+ 		game.run();
