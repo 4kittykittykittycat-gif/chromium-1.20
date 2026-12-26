@@ -310,6 +310,8 @@ other(SCREENS + "Screen", "		this.renderBlurredBackground(v3);\n", lambda o, n: 
     "			this.renderBlurredBackground(v0);\n			this.renderMenuBackground(v0);\n",
     "			if (this.minecraft.level != null && this.minecraft.options.getMenuBackgroundBlurriness() < 1) {\n				this.renderTransparentBackground(v0);\n			} else {\n				this.renderBlurredBackground(v0);\n				this.renderMenuBackground(v0);\n			}\n"))
 
+other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("protected void doRunTask(", "public void doRunTask(")))
+
 base("1.21.1")
 
 # ================ after the older edits
