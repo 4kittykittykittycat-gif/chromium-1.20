@@ -1,0 +1,12 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
+@@ -54,3 +54,3 @@
+ 					int j = (y * model.width + x) << 2;
+-					img.setPixelRGBA(x, y, (((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
++					img.setPixelABGR(x, y, (((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
+ 							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF));
+@@ -58,3 +58,3 @@
+ 			}
+-			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
++			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(loc::toString, img));
+ 			resourceLocation = loc;

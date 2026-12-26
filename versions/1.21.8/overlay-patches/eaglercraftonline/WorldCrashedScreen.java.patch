@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/WorldCrashedScreen.java
++++ b/eaglercraftonline/WorldCrashedScreen.java
+@@ -54,3 +54,3 @@
+ 		super.render(g, mouseX, mouseY, partial);
+-		g.drawCenteredString(this.font, this.title, this.width / 2, 30, 0xFFFFFF);
++		g.drawCenteredString(this.font, this.title, this.width / 2, 30, 0xFFFFFFFF);
+ 		this.text.renderCentered(g, this.width / 2, 60);

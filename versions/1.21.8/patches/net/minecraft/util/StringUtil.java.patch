@@ -1,0 +1,9 @@
+--- a/net/minecraft/util/StringUtil.java
++++ b/net/minecraft/util/StringUtil.java
+@@ -10,4 +10,4 @@
+ 	private static final Pattern STRIP_COLOR_PATTERN = Pattern.compile("(?i)\\u00A7[0-9A-FK-OR]");
+-	private static final Pattern LINE_PATTERN = Pattern.compile("\\r\\n|\\v");
+-	private static final Pattern LINE_END_PATTERN = Pattern.compile("(?:\\r\\n|\\v)$");
++	private static final Pattern LINE_PATTERN = Pattern.compile("\\r\\n|[\\n\\u000B\\f\\r\\u0085\\u2028\\u2029]");
++	private static final Pattern LINE_END_PATTERN = Pattern.compile("(?:\\r\\n|[\\n\\u000B\\f\\r\\u0085\\u2028\\u2029])$");
+ 

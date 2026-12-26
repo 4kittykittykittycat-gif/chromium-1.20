@@ -1,0 +1,19 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -276,4 +276,5 @@
+ 		ClickEvent click = style.getClickEvent();
+-		if (click != null && (click.getAction() == ClickEvent.Action.SUGGEST_COMMAND || click.getAction() == ClickEvent.Action.RUN_COMMAND)) {
+-			String[] w = click.getValue().trim().split(" ");
++		String does = click instanceof ClickEvent.SuggestCommand a ? a.command() : click instanceof ClickEvent.RunCommand b ? b.command() : null;
++		if (does != null) {
++			String[] w = does.trim().split(" ");
+ 			for (int i = 1; i < w.length; ++i) {
+@@ -283,6 +284,6 @@
+ 		HoverEvent hover = style.getHoverEvent();
+-		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
++		HoverEvent.EntityTooltipInfo e = hover instanceof HoverEvent.ShowEntity h ? h.entity() : null;
+ 		if (e != null && e.type == EntityType.PLAYER) {
+ 			Minecraft mc = Minecraft.getInstance();
+-			PlayerInfo p = mc.getConnection() == null || e.id == null ? null : mc.getConnection().getPlayerInfo(e.id);
++			PlayerInfo p = mc.getConnection() == null || e.uuid == null ? null : mc.getConnection().getPlayerInfo(e.uuid);
+ 			if (p != null) return p.getProfile().getName();

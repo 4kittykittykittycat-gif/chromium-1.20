@@ -1,0 +1,34 @@
+--- a/net/minecraft/Util.java
++++ b/net/minecraft/Util.java
+@@ -114,3 +114,3 @@
+ 		.findFirst()
+-		.orElseThrow(() -> new IllegalStateException("No jar file system provider found"));
++		.orElse(null); // browsers have none
+ 	private static Consumer<String> thePauser = v0 -> {};
+@@ -150,2 +150,6 @@
+ 	private static TracingExecutor makeExecutor(String v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new TracingExecutor(new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(v0, 4));
++		}
++
+ 		int v1 = maxAllowedExecutorThreads();
+@@ -224,2 +228,6 @@
+ 	private static TracingExecutor makeIoExecutor(String v0, boolean v1) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new TracingExecutor(new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(v0, 4));
++		}
++
+ 		AtomicInteger v2 = new AtomicInteger(1);
+@@ -540,3 +548,3 @@
+ 
+-		for (K v3 : (Enum[])v0.getEnumConstants()) {
++		for (K v3 : v0.getEnumConstants()) {
+ 			v2.put(v3, v1.apply(v3));
+@@ -1063,2 +1071,7 @@
+ 		public void openUri(URI vw0) {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {
++				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink.accept(vw0.toString());
++				return;
++			}
++
+ 			try {

@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/InventoryScreen.java
+@@ -133,2 +133,6 @@
+ 		v12.hitboxesRenderState = null;
++		if (v9 == Minecraft.getInstance().player) {
++			v12.nameTag = null;
++		}
++
+ 		v0.submitEntityRenderState(v12, v5, v6, v7, v8, v1, v2, v3, v4);

@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
++++ b/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
+@@ -77,2 +77,13 @@
+ 		}).width(200).build()).active = v1.getIconFile().filter(v0x -> Files.isRegularFile(v0x)).isPresent();
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) { // no folders to open here, and a backup is a download
++			this.layout.addChild(Button.builder(Component.literal("Export World"), v1x -> v0.setScreen(new eaglercraftonline.WorkScreen("Exporting World",
++				v2x -> eaglercraftonline.WorldFiles.takeOut(v1.getLevelPath(LevelResource.ROOT), v1.getLevelId(), v1.getLevelId(), v2x), () -> v0.setScreen(this)))).width(200).build());
++			this.layout.addChild(new SpacerElement(200, 20));
++			this.layout.addChild(v5);
++			this.layout.visitWidgets(v1x -> {
++				AbstractWidget var10000 = this.addRenderableWidget(v1x);
++			});
++			return;
++		}
++
+ 		this.layout.addChild(Button.builder(FOLDER_BUTTON, v1x -> Util.getPlatform().openPath(v1.getLevelPath(LevelResource.ROOT))).width(200).build());

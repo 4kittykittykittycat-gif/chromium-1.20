@@ -1,0 +1,36 @@
+--- a/net/minecraft/client/gui/screens/TitleScreen.java
++++ b/net/minecraft/client/gui/screens/TitleScreen.java
+@@ -125,3 +125,3 @@
+ 		);
+-		this.addRenderableWidget(Button.builder(Component.translatable("menu.quit"), v0x -> this.minecraft.stop()).bounds(this.width / 2 + 2, v3, 98, 20).build());
++		this.addRenderableWidget(Button.builder(Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)).bounds(this.width / 2 + 2, v3, 98, 20).build());
+ 		SpriteIconButton v5 = this.addRenderableWidget(
+@@ -133,6 +133,2 @@
+ 		);
+-		if (this.realmsNotificationsScreen == null) {
+-			this.realmsNotificationsScreen = new RealmsNotificationsScreen();
+-		}
+-
+ 		if (this.realmsNotificationsEnabled()) {
+@@ -165,3 +161,3 @@
+ 		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), v0x -> {
+-			Screen v1x = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
++			Screen v1x = (Screen)(new JoinMultiplayerScreen(this));
+ 			this.minecraft.setScreen(v1x);
+@@ -169,3 +165,3 @@
+ 		this.addRenderableWidget(
+-				Button.builder(Component.translatable("menu.online"), v0x -> this.minecraft.setScreen(new RealmsMainScreen(this)))
++				Button.builder(Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))
+ 					.bounds(this.width / 2 - 100, v0 = var6 + v1, 200, 20)
+@@ -295,6 +291,9 @@
+ 
+-		if (Minecraft.checkModStatus().shouldReportAsModified()) {
+-			v6 = v6 + I18n.get("menu.modded");
++		v6 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();
++		if (this.font.width(v6) + this.font.width(COPYRIGHT_TEXT) + 10 > this.width) { // a small window: both lines have to fit next to each other
++			v6 = v6.replace("Minecraft ", "");
+ 		}
+ 
++		v0.drawCenteredString(this.font, "Current Account: " + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, ARGB.color(v4, 0xB070C0));
++
+ 		v0.drawString(this.font, v6, 2, this.height - 10, ARGB.color(v4, -1));

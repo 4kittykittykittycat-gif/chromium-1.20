@@ -1,0 +1,54 @@
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -275,2 +275,3 @@
+ 	public void tick() {
++		eaglercraftonline.RealmGuard.tick(this);
+ 		if (this.ackBlockChangesUpTo > -1) {
+@@ -894,2 +895,6 @@
+ 	public void handleEditBook(ServerboundEditBookPacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		int v1 = v0.slot();
+@@ -920,3 +925,3 @@
+ 			v4.remove(DataComponents.WRITABLE_BOOK_CONTENT);
+-			List<Filterable<Component>> v5 = v1.stream().map(v0x -> this.filterableFromOutgoing(v0x).map(Component::literal)).toList();
++			List<Filterable<Component>> v5 = v1.stream().map(v0x -> this.filterableFromOutgoing(v0x).<Component>map(Component::literal)).toList();
+ 			v4.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(this.filterableFromOutgoing(v0), this.player.getName().getString(), 0, v5, true));
+@@ -1297,2 +1302,3 @@
+ 	public void onDisconnect(DisconnectionDetails v0) {
++		eaglercraftonline.RealmGuard.left(this.player);
+ 		LOGGER.info("{} lost connection: {}", this.player.getName().getString(), v0.reason().getString());
+@@ -1341,3 +1347,7 @@
+ 			this.tryHandleChat(v0.message(), () -> {
+-				PlayerChatMessage v2;
++					if (eaglercraftonline.RealmGuard.onChat(this)) {
++						return;
++					}
++
++					PlayerChatMessage v2;
+ 				try {
+@@ -1362,2 +1372,7 @@
+ 		this.tryHandleChat(v0.command(), () -> {
++			// /register and /login are handled here and never logged
++			if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {
++				return;
++			}
++
+ 			this.performUnsignedChatCommand(v0.command());
+@@ -1382,2 +1397,7 @@
+ 			this.tryHandleChat(v0.command(), () -> {
++					// /register and /login are handled here and never logged
++					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {
++						return;
++					}
++
+ 				this.performSignedChatCommand(v0, v1.get());
+@@ -1841,2 +1861,6 @@
+ 	public void handleSignUpdate(ServerboundSignUpdatePacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		List<String> v1 = Stream.of(v0.getLines()).map(ChatFormatting::stripFormatting).collect(Collectors.toList());

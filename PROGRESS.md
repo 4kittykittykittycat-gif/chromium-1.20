@@ -19,6 +19,16 @@ Chat F:
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 
+# 1.21.8, 1.21.7, 1.21.6, 1.21.5 (Chat G)
+
+- 1.21.8 is built on 1.21.1 (`scripts/edits_1218.py`). All edits fit, 0 errors in the quick check, nothing missing in our own classes.
+- **Renderer:** the game only talks to `GpuDevice`, and `RenderSystem` makes it in one place. Ours is `versions/1.21.8/overlay/net/lax1dude/eaglercraft/v1_8/gpu`: the design of 26.2
+  (a vertex array per buffer, settings only when they change, blocks padded to their full size, the picture drawn on the page and not copied), with the interfaces of this version.
+  Clouds read a texel buffer, which WebGL doesn't have: it's a picture here. Selected text uses a logic operation, which it doesn't have either: done with blending, as before.
+- `tests/shaders/DumpPipelines.java` and `pipelines.py`: every pipeline with its own defines in Chrome, in a minute. 1.21.8: 83 of 83 link.
+- Entity values: compared with Mojang's own numbers in normal Java, 212 of 212.
+- **A text without alpha in its color isn't drawn since 1.21.6** (`0xFFFFFF` is invisible, `0xFFFFFFFF` is white). No compiler says so.
+
 # Progress
 
 | Version | State | Who |

@@ -1,0 +1,21 @@
+--- a/net/minecraft/FileUtil.java
++++ b/net/minecraft/FileUtil.java
+@@ -18,3 +18,3 @@
+ public class FileUtil {
+-	private static final Pattern COPY_COUNTER_PATTERN = Pattern.compile("(<name>.*) \\((<count>\\d*)\\)", 66);
++	private static final Pattern COPY_COUNTER_PATTERN = Pattern.compile("(.*) \\((\\d*)\\)", 66);
+ 	private static final int MAX_FILE_NAME = 255;
+@@ -40,4 +40,4 @@
+ 		if (v3.matches()) {
+-			v1 = v3.group("name");
+-			v4 = Integer.parseInt(v3.group("count"));
++			v1 = v3.group(1);
++			v4 = Integer.parseInt(v3.group(2));
+ 		}
+@@ -185,3 +185,5 @@
+ 	public static void createDirectoriesSafe(Path v0) throws IOException {
+-		Files.createDirectories(Files.exists(v0) ? v0.toRealPath() : v0);
++		if (!Files.isDirectory(v0)) { // TeaVM fails on a folder that is already there
++			Files.createDirectories(v0);
++		}
+ 	}

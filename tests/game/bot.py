@@ -9,6 +9,7 @@ VERSION = os.environ.get("GAME_VERSION", "1.20.4")
 PROTOCOL = json.loads((Path(__file__).resolve().parents[2] / "versions" / VERSION / "version.json").read_text())["protocol"]
 # packet numbers in play. Before 764 there is no configuration step and no chunk batch.
 IDS = {
+    772: dict(alive=0x26, ping=0x36, gone=0x1C, chat=(0x72, 0x1D, 0x3A, 0x6B, 0x69), pos=0x41, batch=0x0B, chunk=0x27, s_alive=0x1B, s_pong=0x2C, s_move=0x1D),
     769: dict(alive=0x27, ping=0x37, gone=0x1D, chat=(0x73, 0x1E, 0x3B, 0x6C, 0x6A), pos=0x42, batch=0x0C, chunk=0x28, s_alive=0x1A, s_pong=0x2B, s_move=0x1C),
     768: dict(alive=0x27, ping=0x37, gone=0x1D, chat=(0x73, 0x1E, 0x3B, 0x6C, 0x6A), pos=0x42, batch=0x0C, chunk=0x28, s_alive=0x1A, s_pong=0x29, s_move=0x1C),
     767: dict(alive=0x26, ping=0x35, gone=0x1D, chat=(0x6C, 0x1E, 0x39, 0x65, 0x63), pos=0x40, batch=0x0C, chunk=0x27, s_alive=0x18, s_pong=0x27, s_move=0x1A),
@@ -175,9 +176,9 @@ class Bot:
             self.moved_back += 1
             self.send(0, varint(number))
             if PROTOCOL >= 769 and self.moved_back == 1:
-                self.send(0x2A)  # done loading
+                self.send(0x2B if PROTOCOL >= 771 else 0x2A)  # done loading
         elif pid == IDS["batch"]:
-            self.send(9 if PROTOCOL >= 768 else 8 if PROTOCOL >= 766 else 7, struct.pack(">f", 9.0))
+            self.send(10 if PROTOCOL >= 771 else 9 if PROTOCOL >= 768 else 8 if PROTOCOL >= 766 else 7, struct.pack(">f", 9.0))
         elif pid == IDS["chunk"]:
             self.chunks += 1
 
@@ -202,11 +203,11 @@ class Bot:
 
     def command(self, text):
         if PROTOCOL >= 766:
-            return self.send(5 if PROTOCOL >= 768 else 4, string(text))
+            return self.send(6 if PROTOCOL >= 771 else 5 if PROTOCOL >= 768 else 4, string(text))
         self.send(4, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + varint(0) + varint(0) + b"\0\0\0")
 
     def chat(self, text):
-        self.send(7 if PROTOCOL >= 768 else 6 if PROTOCOL >= 766 else 5, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0")
+        self.send(8 if PROTOCOL >= 771 else 7 if PROTOCOL >= 768 else 6 if PROTOCOL >= 766 else 5, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0" + (b"\0" if PROTOCOL >= 770 else b""))  # the last one: no checksum
 
     def step(self, dx, dz):
         x, y, z = self.pos

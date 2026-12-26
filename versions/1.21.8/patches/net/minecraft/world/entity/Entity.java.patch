@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -146,3 +146,2 @@
+ import net.minecraft.world.waypoints.WaypointTransmitter;
+-import org.jetbrains.annotations.Contract;
+ import org.slf4j.Logger;
+@@ -660,2 +659,7 @@
+ 	public void move(MoverType v0, Vec3 v1) {
++		if (this.level().isClientSide && this.isLocalInstanceAuthoritative() && !eaglercraftonline.LandAhead.isThere(this, v1)) {
++			this.setDeltaMovement(this.getDeltaMovement().multiply(1.0, 0.0, 1.0));
++			return;
++		}
++
+ 		if (this.noPhysics) {
+@@ -3828,3 +3832,2 @@
+ 	@Nullable
+-	@Contract("_,!null->!null;_,_->_")
+ 	protected static <T> T castComponentValue(DataComponentType<T> v0, @Nullable Object v1) {

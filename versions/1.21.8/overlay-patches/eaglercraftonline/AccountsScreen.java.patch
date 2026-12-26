@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/AccountsScreen.java
++++ b/eaglercraftonline/AccountsScreen.java
+@@ -28,7 +28,7 @@
+ 	static void bigText(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int cx, int y, float scale) {
+-		g.pose().pushPose();
+-		g.pose().translate(cx, y, 0.0F);
+-		g.pose().scale(scale, scale, 1.0F);
++		g.pose().pushMatrix();
++		g.pose().translate(cx, y);
++		g.pose().scale(scale, scale);
+ 		g.drawString(font, text, -font.width(text) / 2, 0, 0xFFFFFFFF);
+-		g.pose().popPose();
++		g.pose().popMatrix();
+ 	}

@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/texture/SpriteContents.java
++++ b/net/minecraft/client/renderer/texture/SpriteContents.java
+@@ -307,6 +307,6 @@
+ 				int vw5 = this.animationInfo.frames.get(this.frame).index;
+-				if (vw4 != vw5) {
++				if (vw4 != vw5 && vw0 >= 0) { // below 0: not in use
+ 					this.animationInfo.uploadFrame(vw0, vw1, vw5, vw2);
+ 				}
+-			} else if (this.interpolationData != null) {
++			} else if (this.interpolationData != null && vw0 >= 0) {
+ 				this.interpolationData.uploadInterpolatedFrame(vw0, vw1, this, vw2);
