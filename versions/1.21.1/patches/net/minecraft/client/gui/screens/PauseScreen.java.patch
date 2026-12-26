@@ -1,0 +1,19 @@
+--- a/net/minecraft/client/gui/screens/PauseScreen.java
++++ b/net/minecraft/client/gui/screens/PauseScreen.java
+@@ -80,7 +80,4 @@
+ 		ServerLinks v2 = this.minecraft.player.connection.serverLinks();
+-		if (v2.isEmpty()) {
+-			addFeedbackButtons(this, v1);
+-		} else {
+-			v1.addChild(this.openScreenButton(FEEDBACK_SUBSCREEN, () -> new PauseScreen.FeedbackSubScreen(this)));
+-			v1.addChild(this.openScreenButton(SERVER_LINKS, () -> new ServerLinksScreen(this, v2)));
++		if (!v2.isEmpty()) {
++			v1.addChild(Button.builder(SERVER_LINKS, v0x -> this.minecraft.setScreen(new ServerLinksScreen(this, v2))).width(204).build(), 2);
+ 		}
+@@ -88,4 +85,4 @@
+ 		v1.addChild(this.openScreenButton(OPTIONS, () -> new OptionsScreen(this, this.minecraft.options)));
+-		if (this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished()) {
+-			v1.addChild(this.openScreenButton(SHARE_TO_LAN, () -> new ShareToLanScreen(this)));
++		if (this.minecraft.hasSingleplayerServer()) {
++			v1.addChild(this.openScreenButton(Component.literal("Realms"), () -> new eaglercraftonline.RealmHostScreen(this)));
+ 		} else {

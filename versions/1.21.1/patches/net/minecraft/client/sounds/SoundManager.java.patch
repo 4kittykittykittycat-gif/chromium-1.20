@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/sounds/SoundManager.java
++++ b/net/minecraft/client/sounds/SoundManager.java
+@@ -55,3 +55,3 @@
+ 		.create();
+-	private static final TypeToken<Map<String, SoundEventRegistration>> SOUND_EVENT_REGISTRATION_TYPE = new TypeToken<Map<String, SoundEventRegistration>>() {};
++	private static final TypeToken<Map<String, SoundEventRegistration>> SOUND_EVENT_REGISTRATION_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(Map.class, String.class, SoundEventRegistration.class);
+ 	private final Map<ResourceLocation, WeighedSoundEvents> registry = Maps.newHashMap();

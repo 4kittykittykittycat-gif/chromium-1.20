@@ -1,3 +1,19 @@
+# 1.21: who does what (since Dec 26, all due Dec 31)
+
+| Chat | Versions, in this order | Branch | Bug numbers |
+|---|---|---|---|
+| F | 1.21, 1.21.1, 1.21.4, 1.21.3, 1.21.2 | `port-1.21` | B-801 on |
+| G | 1.21.8, 1.21.7, 1.21.6, 1.21.5 | `port-1.21.8` | B-901 on |
+| H | 1.21.11, 1.21.10, 1.21.9 | `port-1.21.11` | B-1001 on |
+
+- G and H start their branch from `port-1.21` (workflows and tests know 1.21 there). `main` stays as it is until versions are finished.
+- 1.21.5 and later have Mojang's new renderer (`GpuDevice`, `RenderPipeline`): take the graphics from 26.2, everything else from here.
+- Fixes for everybody are commits that start with `shared:`. Look at the other two branches for them before every full build.
+- One full test round per chat at a time: the machines are shared.
+- Protocols: 1.21 and 1.21.1 767, 1.21.2 and 1.21.3 768, 1.21.4 769, 1.21.5 770, 1.21.6 771, 1.21.7 and 1.21.8 772, 1.21.9 and 1.21.10 773, 1.21.11 774.
+
+Chat F: 1.21 and 1.21.1 have 0 errors in the quick check. First build of 1.21: run 51986730926 (SIMPLE, menu world).
+
 # Progress
 
 | Version | State | Who |

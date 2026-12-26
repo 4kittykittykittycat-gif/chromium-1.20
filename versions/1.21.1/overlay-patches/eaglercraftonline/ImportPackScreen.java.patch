@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ImportPackScreen.java
++++ b/eaglercraftonline/ImportPackScreen.java
+@@ -72,3 +72,3 @@
+ 		g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
+-		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.21.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
++		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.21.1.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
+ 	}

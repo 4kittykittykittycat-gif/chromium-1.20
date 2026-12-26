@@ -1,0 +1,39 @@
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -382,2 +382,12 @@
+ 
++	private int eoFromPlayers(ChunkHolder v0) {
++		int v1 = Integer.MAX_VALUE;
++
++		for (ServerPlayer v2 : this.level.players()) {
++			v1 = Math.min(v1, v0.getPos().getChessboardDistance(v2.chunkPosition()));
++		}
++
++		return v1;
++	}
++
+ 	protected void saveAllChunks(boolean v0) {
+@@ -403,3 +413,7 @@
+ 		} else {
+-			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);
++			this.chunkSaveCooldowns.clear();
++			// what the players are building first: a browser can be closed before all of it is written
++			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
++			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
++			eoAll.forEach(this::saveChunkIfNeeded);
+ 		}
+@@ -434,3 +448,3 @@
+ 
+-		while (v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 2000)) {
++		while (v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 400)) {
+ 			long v3 = v1.nextLong();
+@@ -452,3 +466,3 @@
+ 
+-		int v5 = Math.max(0, this.unloadQueue.size() - 2000);
++		int v5 = Math.max(0, this.unloadQueue.size() - 200);
+ 
+@@ -676,3 +690,3 @@
+ 	private boolean saveChunkIfNeeded(ChunkHolder v0) {
+-		if (v0.wasAccessibleSinceLastSave() && v0.isReadyForSaving()) {
++		if (v0.wasAccessibleSinceLastSave() && (v0.isReadyForSaving() || v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null) != null)) {
+ 			ChunkAccess v1 = v0.getLatestChunk();
