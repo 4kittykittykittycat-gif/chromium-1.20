@@ -29,6 +29,7 @@ for node in ast.parse(text).body:
     if t.startswith('edit("net/minecraft/client/renderer/texture/HttpTexture"'):
         exec(t)
 
+ours("net/minecraft/client/main/WebMain", ("			net.minecraft.client.ClientBootstrap.bootstrap(); // B-802: without it every item is purple and black\n", ""))
 # these two are still like 1.21
 ours("com/mojang/blaze3d/font/TrueTypeGlyphProvider", ("this.width, this.height, true);", "this.width, this.height, false, true);"))
 ours("net/minecraft/server/packs/AssetMapPack", ("import net.minecraft.server.packs.metadata.MetadataSectionType;", "import net.minecraft.server.packs.metadata.MetadataSectionSerializer;"), ("getMetadataSection(MetadataSectionType<T> serializer)", "getMetadataSection(MetadataSectionSerializer<T> serializer)"))
