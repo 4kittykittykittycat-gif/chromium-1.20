@@ -1,0 +1,6 @@
+--- a/com/mojang/blaze3d/vertex/DefaultVertexFormat.java
++++ b/com/mojang/blaze3d/vertex/DefaultVertexFormat.java
+@@ -80,2 +80,3 @@
+ 		.add("Normal", VertexFormatElement.NORMAL)
++		.padding(1)
+ 		.add("LineWidth", VertexFormatElement.LINE_WIDTH)

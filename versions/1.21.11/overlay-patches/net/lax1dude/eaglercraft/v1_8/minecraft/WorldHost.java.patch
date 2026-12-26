@@ -25,13 +25,36 @@
 -	private static final String MADE_HERE = "made_in_1.21.1";
 +	private static final String MADE_HERE = "made_in_1.21.11";
  	private static boolean madeHere;
-@@ -228,2 +229,5 @@
+@@ -118,4 +119,11 @@
+ 
+-	/** Everything up to the last save is in the browser's storage now. */
+-	public static void kept() {
++	private static int saves, wanted;
++
++	/** A save begins. Its number comes back with kept(). */
++	public static int keep() {
++		return ++saves;
++	}
++
++	/** Everything up to this save is in the browser's storage now. */
++	public static void kept(int number) {
+ 		if (busyFinished + busyUnfinished > 0) {
+@@ -125,3 +133,3 @@
+ 		say("kept");
+-		if (askedToSave) {
++		if (askedToSave && number >= wanted) {
+ 			askedToSave = false;
+@@ -228,2 +236,5 @@
  			}
 +			if (progress != null) {
 +				progress.look();
 +			}
  			long now = System.currentTimeMillis();
-@@ -288,5 +292,5 @@
+@@ -262,2 +273,3 @@
+ 					server.execute(() -> {
++						wanted = saves + 1; // one that runs already doesn't have the last blocks
+ 						askedToSave = true;
+@@ -288,5 +300,5 @@
  		PackRepository packs = ServerPacksSource.createPackRepository(access);
 -		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, 2);
 +		WorldLoader.InitConfig config = new WorldLoader.InitConfig(LevelStorageSource.getPackConfig(data, packs, safeMode), Commands.CommandSelection.INTEGRATED, net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER);
@@ -39,7 +62,7 @@
 -			Registry<LevelStem> dimensions = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
 +			Registry<LevelStem> dimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
  			LevelDataAndDimensions d = LevelStorageSource.getLevelDataAndDimensions(data, context.dataConfiguration(), dimensions, context.datapackWorldgen());
-@@ -295,7 +299,7 @@
+@@ -295,7 +307,7 @@
  		Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), directory());
 -		GameProfileCache.setUsesAuthentication(false);
 +		progress = new Progress();
@@ -51,7 +74,7 @@
 +			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, services, progress);
 +			progress.land = s.createChunkLoadStatusView(RADIUS);
  			return s;
-@@ -316,6 +320,16 @@
+@@ -316,6 +328,16 @@
  
 +	/** Chunks to each side in the picture of the loading screen, as in Minecraft.doWorldLoad. */
 +	private static final int RADIUS = 5 + net.minecraft.server.level.ChunkLevel.RADIUS_AROUND_FULL_CHUNK + 1;
@@ -71,14 +94,14 @@
 +		public void start(LevelLoadListener.Stage stage, int all) {
 +			say("begin\t" + stage + "\t" + all);
  		}
-@@ -323,4 +337,4 @@
+@@ -323,4 +345,4 @@
  		@Override
 -		public void updateSpawnPos(ChunkPos p) {
 -			say("spawn\t" + p.x + "\t" + p.z);
 +		public void update(LevelLoadListener.Stage stage, int ready, int all) {
 +			say("step\t" + stage + "\t" + ready + "\t" + all);
  		}
-@@ -328,5 +342,6 @@
+@@ -328,5 +350,6 @@
  		@Override
 -		public void onStatusChange(ChunkPos p, @Nullable ChunkStatus status) {
 -			if (!saidReady) {
@@ -88,7 +111,7 @@
 +			if (stage == LevelLoadListener.Stage.LOAD_PLAYER_CHUNKS) {
 +				this.done = true;
  			}
-@@ -335,9 +350,28 @@
+@@ -335,9 +358,28 @@
  		@Override
 -		public void start() {
 -			say("begin");
