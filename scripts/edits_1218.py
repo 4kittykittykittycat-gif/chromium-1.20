@@ -150,7 +150,8 @@ edit(SCREENS + "inventory/InventoryScreen",
 
 # --- decompiler: generics, and a note for programmers whose library isn't here
 # checksums of items in container clicks (since 1.21.5): Guava's own plain Java instead of a method handle
-edit("net/minecraft/util/HashOps", ("new HashOps(Hashing.crc32c())", "new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE)"), ("import com.google.common.hash.Hashing;\n", ""))
+edit("net/minecraft/util/HashOps", ("new HashOps(Hashing.crc32c())", "new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE)"), ("import com.google.common.hash.Hashing;\n", ""),
+     ("Comparator.comparing(Pair::getFirst, HASH_COMPARATOR)", "Comparator.<Pair<HashCode, HashCode>, HashCode>comparing(Pair::getFirst, HASH_COMPARATOR)"))
 edit("net/minecraft/Util", ("(Enum[])v0.getEnumConstants()", "v0.getEnumConstants()"))
 edit("net/minecraft/world/entity/Entity", ("import org.jetbrains.annotations.Contract;\n", ""), ('	@Contract("_,!null->!null;_,_->_")\n', ""))
 
