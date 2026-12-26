@@ -1,11 +1,11 @@
 # Bugs
 
-## B-1002 | open | not known yet | 1.21.11
-What happens: a guest of a realm connects but isn't in the world after 60 seconds.
+## B-1002 | fixed | performance | 1.21.9 and later
+What happens: a guest of a realm waits long before they are in the world: 48 seconds on the test machine.
 How to make it happen: test realm.
-Found in build: run 51993912113 (SIMPLE)
-Real cause: not known yet. Since 1.21.9 the world loads 7 x 7 chunks for each guest before they join, which may only be slow on the test machine. The test now waits 5 minutes and says how far the guest got.
-Fix, and commit:
+Found in build: run 51993912113 (SIMPLE), where the test gave up after 60 seconds. Run 51996487515: the guest joins after 48 s, all 35 checks of server and realm pass.
+Real cause: since 1.21.9 the world gets 7 x 7 chunks ready before a player joins.
+Fix, and commit: 5 x 5 chunks, as in 26.2 (edits_12111.py). The test waits 5 minutes and says how far the guest got.
 Tested again in build:
 
 ## B-1001 | fixed | crash | 1.21.6 and later

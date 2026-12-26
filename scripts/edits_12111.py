@@ -739,6 +739,13 @@ words("net/minecraft/util/Util", ("for (K v3 : (Enum[])v0.getEnumConstants())", 
 edit("net/minecraft/util/HashOps", ("new HashOps(Hashing.crc32c())", "new HashOps(com.google.common.hash.PlainCrc32c.INSTANCE)"), ("import com.google.common.hash.Hashing;\n", ""),
      ("Comparator.comparing(Pair::getFirst, HASH_COMPARATOR)", "Comparator.<Pair<HashCode, HashCode>, HashCode>comparing(Pair::getFirst, HASH_COMPARATOR)"))
 
+# --- before a player joins, the world gets 7 x 7 chunks ready. 5 x 5 is enough to stand on and look around, as in 26.2 (B-1002)
+f = R / "net/minecraft/server/network/config/PrepareSpawnTask.java"
+s = f.read_text()
+if len(re.findall(r", 3\)", s)) != 3:
+    FAILED.append(f"PrepareSpawnTask: {len(re.findall(r', 3[)]', s))} places instead of 3")
+f.write_text(re.sub(r", 3\)", ", 2)", s))
+
 # --- "@Nullable Outer.Inner" only means the same with the older annotation
 for f in R.rglob("*.java"):
     old = R.parent.parent / "game/java" / f.relative_to(R)
