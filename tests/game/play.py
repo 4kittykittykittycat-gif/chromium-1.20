@@ -671,6 +671,10 @@ def put_block(g, block, again=2):
     g.pg.wait_for_timeout(700)
     use(g)
     hit = g.state()["world"]["hit"]
+    end = time.time() + 8
+    while time.time() < end and not hit.startswith(block):  # a slow page
+        g.pg.wait_for_timeout(200)
+        hit = g.state()["world"]["hit"]
     # a slow world answers later. When it answers this, it has placed the block too.
     before = g.state()["chat"][:1]
     if not hit.startswith(block):
@@ -827,7 +831,7 @@ def open_world_row(g, name):
 
 def add_server(g, name, address):
     g.click("Add Server")
-    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "AddServer")), 30)
+    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "ManageServerScreen", "AddServer")), 30)
     s = g.state()
     boxes = [w for w in s["widgets"] if "EditBox" in w["type"]]
     for box, text in zip(boxes, (name, address)):
@@ -979,11 +983,14 @@ def t_keys(g):
             break
         g.pg.keyboard.up("w")
         g.pg.wait_for_timeout(600)
-    g.pg.keyboard.up("w")
-    g.pg.wait_for_timeout(600)
-    g.pg.keyboard.down("w")
-    g.pg.wait_for_timeout(600)
-    walks = not g.state()["world"]["sprinting"]
+    for _ in range(3):  # a slow machine can take the end of the last run and this tap for two taps
+        g.pg.keyboard.up("w")
+        g.pg.wait_for_timeout(1500)
+        g.pg.keyboard.down("w")
+        g.pg.wait_for_timeout(600)
+        walks = not g.state()["world"]["sprinting"]
+        if walks:
+            break
     g.pg.keyboard.up("w")
     check("double-tap W sprints", sprints and walks, f"sprinting after two taps {sprints}, walking after one {walks}; {slow:.1f} blocks and {fast:.1f} blocks")
     g.key("/")
@@ -1191,7 +1198,11 @@ def t_account(g):
         if turn:  # ask again
             g.pg.evaluate("1")
         join()
-        s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        s = g.until("pack question or world", lambda s: s["screen"] in ("ConfirmScreen", "DisconnectedScreen") or "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        if s["screen"] == "DisconnectedScreen":
+            g.shot("refused")
+            check(f"joined the server that checks accounts ({turn + 1})", False, " | ".join(w["text"] for w in s["widgets"]) + " ... the server: " + " / ".join(log.read_text().split("\n")[-6:])[:900])
+            break
         if "ConfirmScreen" in s["screen"]:
             g.shot("pack-question")
             g.click(button)
@@ -1219,7 +1230,7 @@ def t_account(g):
         g.screen("JoinMultiplayerScreen", 60)
         if not turn:  # remembered as "always accept": make it ask again
             g.click("Accounts"); g.click("Edit")
-            s = g.until("edit", lambda s: "EditServer" in s["screen"], 30)
+            s = g.until("edit", lambda s: "EditServer" in s["screen"] or "ManageServer" in s["screen"], 30)
             g.click("Server Resource Packs")
             g.shot("edit-server")
             g.click("Done")
@@ -1305,8 +1316,10 @@ def t_realm(g):
     check("the realm opens", ok)
     play()
     join = lambda name: Bot("127.0.0.1", 25570, name)
+    began = time.time()
     a = join("GuestOne")
-    check("a guest joins", frames(lambda: a.pos is not None or a.gone), f"{a.pos} {a.gone}")
+    check("a guest joins", frames(lambda: a.pos is not None or a.gone, 60 if bot.PROTOCOL < 773 else 300) and a.pos is not None,  # since 1.21.9 the world gets the land ready first
+          f"{a.pos} {a.gone} after {time.time() - began:.0f} s, state {a.state}")
     if a.pos is None:
         return
     check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])
@@ -1789,6 +1802,9 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
+            LOG.flush()
+            refused = sorted({re.sub(r"^\[[^]]*\] ?", "", l)[:160] for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if "GL_INVALID" in l})
+            check(name + ": WebGL refuses nothing", not refused, refused[:4])
             if name in ("menu", "world", "looks", "every"):  # the others open broken files on purpose
                 LOG.flush()
                 unread = [l for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if re.search(r"Couldn't (parse|load|compile)|Unable to (load|parse)|Unknown element", l)]

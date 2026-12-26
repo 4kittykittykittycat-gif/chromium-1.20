@@ -5,7 +5,7 @@
 -	private static final String MADE_HERE = "made_in_1.21";
 +	private static final String MADE_HERE = "made_in_1.21.4";
  	private static boolean madeHere;
-@@ -290,3 +290,3 @@
+@@ -298,3 +298,3 @@
  		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldLoader.load(config, context -> {
 -			Registry<LevelStem> dimensions = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
 +			Registry<LevelStem> dimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);

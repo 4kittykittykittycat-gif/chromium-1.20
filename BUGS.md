@@ -1,5 +1,13 @@
 # Bugs
 
+## B-805 | open | saving | seen in 1.21, can hit all versions
+What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
+How to make it happen: leave a world while an automatic save writes the players.
+Found in build: run 51988365624 (1.21 FULL), test mousetwo
+Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
+Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other.
+Tested again in build:
+
 ## B-804 | open | freeze | seen in 1.21.1, can hit all versions
 What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.
 How to make it happen: test long. 2 of 3 rounds of flying in 1.21.1, none of 26 in 1.21, 1.21.2 and 1.21.4.

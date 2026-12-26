@@ -87,6 +87,14 @@ edit(SCREENS + "options/OptionsScreen", ("""		Button v4 = v3.addChild(this.openS
 """, ""))
 edit(SCREENS + "options/OnlineOptionsScreen", ("		v2.add(v0.realmsNotifications());\n", ""))
 
+# --- B-805: the player's file is written when they leave and by the save that runs at that moment. Two at once lose one of them
+edit("net/minecraft/Util", ("	public static boolean safeReplaceOrMoveFile(", "	public static synchronized boolean safeReplaceOrMoveFile("))
+
+# --- "Your world is saved": only when the save that was asked for is done, not an automatic one that was already running (B-1004, from chat H)
+edit("net/minecraft/world/level/chunk/storage/IOWorker",
+     ("		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n",
+      "		int number = " + HOSTED + "WorldHost.keep();\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(() -> " + HOSTED + "WorldHost.kept(number));\n"))
+
 # --- B-804: the world only let the others work when it had nothing to do itself. When its work waits for one of them, and
 # it keeps asking, nobody else gets a turn: no messages, no land, until the next save. Now they get one every 25 ms.
 LOOP = "net/minecraft/util/thread/BlockableEventLoop"
@@ -163,5 +171,12 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor", ("""	/** Somebody 
 		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
 		workDone = 0;
 """))
+
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("	/** Everything up to the last save is in the browser's storage now. */\n	public static void kept() {\n",
+      "	private static int saves, wanted;\n\n	/** A save begins. Its number comes back with kept(). */\n	public static int keep() {\n		return ++saves;\n	}\n\n"
+      "	/** Everything up to this save is in the browser's storage now. */\n	public static void kept(int number) {\n"),
+     ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
+     ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
 
 finish()
