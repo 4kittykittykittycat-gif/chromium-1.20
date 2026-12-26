@@ -272,6 +272,7 @@ def t_looks(g):
     ask(g, "/time set noon", "/tp @s ~ ~ ~ 0 -30")
     g.pg.wait_for_timeout(1500)
     g.shot("clouds")
+    ask(g, "/fillbiome ~-15 ~-4 ~-15 ~15 ~8 ~15 minecraft:plains", wait=1500)  # it never rains in deserts and savannas
     ask(g, "/weather thunder", "/tp @s ~ ~ ~ 0 0")
     g.pg.wait_for_timeout(6000)
     g.shot("rain")
