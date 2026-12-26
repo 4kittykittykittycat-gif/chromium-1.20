@@ -3,7 +3,7 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, subprocess, sys, threading, time, traceback
+import functools, http.server, json, os, re, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
