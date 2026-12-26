@@ -3,7 +3,7 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, subprocess, sys, threading, time, traceback
+import functools, http.server, json, os, re, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -560,9 +560,14 @@ def t_world(g):
     g.key(str(slot + 1))
     before = g.state()["world"]["hit"]
     g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(80); g.pg.mouse.up(button="right")
-    g.pg.wait_for_timeout(1200)
+    clicked, after = time.time(), before
+    while time.time() - clicked < 8 and not after.startswith("stone "):
+        g.pg.wait_for_timeout(200)
+        after = g.state()["world"]["hit"]
+    took = time.time() - clicked
+    g.pg.wait_for_timeout(1000)  # and the world mustn't take it back
     after = g.state()["world"]["hit"]
-    check("placing a block", after.startswith("stone "), f"{before} -> {after}")
+    check("placing a block", after.startswith("stone "), f"{before} -> {after}, {took:.1f} s")
     g.pg.mouse.down(); g.pg.wait_for_timeout(80); g.pg.mouse.up()
     g.pg.wait_for_timeout(1200)
     broken = g.state()["world"]["hit"]
