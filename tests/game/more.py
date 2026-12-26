@@ -1095,7 +1095,17 @@ def every_pack(version):
     for i in range(0, len(items), 240):
         out[f"items{i // 240}"] = [f'summon item ~{(k % 24) * 0.8 - 9.5} ~0.2 ~{(k // 24) * 0.9 + 3} {{Item:{{id:"minecraft:{t}",Count:1b}},NoGravity:1b,Age:-32768,PickupDelay:32767}}' for k, t in enumerate(items[i:i + 240])]
     out["effects"] = [f"effect give @s minecraft:{e} 4 1" for e in of("effect") if e not in ("instant_damage", "wither", "poison", "levitation")]
-    out["particles"] = [f"particle minecraft:{n}{'{color:[1.0,0.2,0.2,1.0]}' if n == 'entity_effect' and P.bot.PROTOCOL >= 766 else ''} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
+    # some have to be told how they look
+    look = {}
+    if P.bot.PROTOCOL >= 766:
+        look["entity_effect"] = "{color:[1.0,0.2,0.2,1.0]}"
+    if P.bot.PROTOCOL >= 768:
+        look["trail"] = "{target:[0.0,100.0,0.0],color:16724787,duration:40}"
+    if P.bot.PROTOCOL >= 770:
+        look["tinted_leaves"] = "{color:[1.0,0.4,0.8,0.2]}"
+    if P.bot.PROTOCOL >= 773:
+        look["flash"] = "{color:[1.0,1.0,1.0,1.0]}"
+    out["particles"] = [f"particle minecraft:{n}{look.get(n, '')} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_crumble", "dust_pillar", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
     structures = files("data/minecraft/worldgen/structure/")
     pack = {"pack.mcmeta": json.dumps({"pack": {"pack_format": 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
