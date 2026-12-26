@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1001 | open | crash | 1.21.6 and later
+What happens: a new world stops while it opens: "Exception chunk generation/loading", NullPointerException in TagValueInput.wrapChild.
+How to make it happen: make a new world. The first finished chunk with an animal in it stops it.
+Found in build: run 51990762250 (1.21.11 SIMPLE)
+Real cause: TeaVM's streams say "there was one more" once too often, after the last one. Our Spliterators.iterator() believed that and gave an empty entry. Guava's Streams.mapWithIndex, with which the game reads lists of animals since 1.21.6, stands on it. 26.2 has the same mistake and goes around it in TagValueInput.
+Fix, and commit: SpliteratorIteratorSupport only counts what really arrives (shared, so all versions get it). Tried in Java with a stream that makes the same mistake.
+Tested again in build:
+
 ## B-802 | open | visual | 1.21.4 and later
 What happens: every item is purple and black, in the hand, in the inventory and on the ground. All 41 tests passed, only the pictures showed it.
 How to make it happen: open the inventory in 1.21.4.
