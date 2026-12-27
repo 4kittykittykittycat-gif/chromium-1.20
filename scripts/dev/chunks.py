@@ -63,3 +63,4 @@ for kind in ("region", "poi", "entities"):
                       "starts", {k: (v.get("id"), [q.get("id") for q in v.get("Children", [])][:9]) for k, v in s.get("starts", {}).items()}, "refs", s.get("References"), "other", sorted(set(c) - {"Status", "isLightOn", "sections", "block_entities", "block_ticks", "fluid_ticks", "structures", "DataVersion", "xPos", "yPos", "zPos", "LastUpdate", "InhabitedTime", "Heightmaps", "PostProcessing"}))
             else:
                 print(x, z, str(c)[:300])
+
