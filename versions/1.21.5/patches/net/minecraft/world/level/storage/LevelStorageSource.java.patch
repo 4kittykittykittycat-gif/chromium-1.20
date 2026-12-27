@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -580,2 +580,7 @@
+ 			String vw0 = LocalDateTime.now().format(LevelStorageSource.FORMATTER) + "_" + this.levelId;
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				return eaglercraftonline.WorldFiles.takeOut(this.levelDirectory.path(), this.levelId, vw0, vw00 -> {
++				});
++			}
++
+ 			Path vw1 = LevelStorageSource.this.getBackupPath();

@@ -34,7 +34,12 @@ Chat F:
 - Container clicks send CRC32C checksums since 1.21.5: `versions/1.21.8/overlay/com/google/common/hash/PlainCrc32c.java`, compared with Java's own.
 - All test commands were tried on Mojang's 1.21.8 server with `scripts/dev/check_commands.py`, and the test player joins with protocol 772.
 
-**Paused on Dec 26, 1:45 PM Panama. Next steps:**
+**Dec 26, 19:40 Panama: Chat F does all four now, at the same time.**
+- 1.21.8: Chrome refused the first build (B-901, fixed). Run 52030542262 (SIMPLE, menu world) 32 of 32, pictures right. Run 52032229716: first FULL, all tests.
+- 1.21.7 (run 52032225136) and 1.21.6 (run 52032227400): layers on 1.21.8 with almost nothing in them, 0 errors.
+- 1.21.5: layer on 1.21.6, 0 errors. It has the first form of the new renderer, which still draws with plain OpenGL calls, so it uses Mojang's `GlDevice` on our OpenGL (as 1.21.4 does) and not our `gpu` folder (`without` in its version.json).
+
+**The list of Chat G from 1:45 PM:**
 1. Nothing has been started in a browser yet. The first link (run 51990960570) had 2 problems, both changed. Read the result of the build of commit 1814c76 (SIMPLE, menu world) first.
 2. Look at first in its pictures: GUI, skin preview, open dropdown over other buttons, clouds, selected text, name tag in F5 but not in the inventory, pause menu.
 3. Then mouse, server, Realms, all other tests, an early FULL build, the full round, `tests/RESULTS-1.21.8.md`, the file to maz_35.

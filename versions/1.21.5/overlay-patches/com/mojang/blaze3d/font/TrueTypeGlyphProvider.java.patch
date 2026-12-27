@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
++++ b/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
+@@ -147,3 +147,3 @@
+ 				picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);
+-				com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(sheet, picture, 0, 0, x, y, this.width, this.height, 0, 0);
++				com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(sheet, picture, 0, x, y, this.width, this.height, 0, 0);
+ 			}

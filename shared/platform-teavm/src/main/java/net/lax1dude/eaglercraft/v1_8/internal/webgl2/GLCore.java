@@ -152,6 +152,7 @@ public class GLCore {
 
 	private static WebGL2RenderingContextExt gl;
 	private static Buf arrayBuffer;
+	private static Buf packBuffer; // pictures are read back into this one (since 1.21.5)
 	/** Index buffer binding belongs to the vertex array, as in GL. */
 	private static final Vao noVao = new Vao();
 	private static Vao vao = noVao;
@@ -409,7 +410,7 @@ public class GLCore {
 			case GL_RGB -> in = 32849;
 			case GL_RG, GL_LUMINANCE_ALPHA -> in = 33323;
 			case GL_RED, GL_LUMINANCE -> in = 33321;
-			case 6402 -> in = 36012; // DEPTH_COMPONENT32F
+			case 6402, 33191 -> in = 36012; // DEPTH_COMPONENT32F, there is no DEPTH_COMPONENT32
 			default -> {
 			}
 		}
@@ -511,7 +512,12 @@ public class GLCore {
 	}
 
 	public static void glReadPixels(int x, int y, int w, int h, int format, int type, long pointer) {
-		if (format != 6402) {
+		if (packBuffer != null) {
+			if (format != GL_RGBA || type != GL_UNSIGNED_BYTE) {
+				throw new UnsupportedOperationException("Can't read format " + format + " type " + type + " into a buffer");
+			}
+			readPixelsToBuffer(gl(), x, y, w, h, (int) pointer);
+		} else if (format != 6402) {
 			int row = packRowLength > 0 ? packRowLength : w;
 			readInto(x, y, w, h, format, EaglerFakeHeap.slice(pointer, row * h * channels(format)));
 		}
@@ -623,6 +629,9 @@ public class GLCore {
 			if (arrayBuffer == b) {
 				arrayBuffer = null;
 			}
+			if (packBuffer == b) {
+				packBuffer = null;
+			}
 			if (b.uses > 0) {
 				noVao.setIndex(noVao.index == b ? null : noVao.index);
 				for (int i = 1; i <= vaos.size() && b.uses > 0; i++) {
@@ -639,7 +648,7 @@ public class GLCore {
 	}
 
 	private static Buf bound(int target) {
-		return target == GL_ELEMENT_ARRAY_BUFFER ? vao.index : arrayBuffer;
+		return target == GL_ELEMENT_ARRAY_BUFFER ? vao.index : target == 35051 ? packBuffer : arrayBuffer;
 	}
 
 	public static void glBindBuffer(int target, int name) {
@@ -658,6 +667,8 @@ public class GLCore {
 		gl().bindBuffer(target, b == null ? null : b.js);
 		if (target == GL_ELEMENT_ARRAY_BUFFER) {
 			vao.setIndex(b);
+		} else if (target == 35051) {
+			packBuffer = b;
 		} else {
 			arrayBuffer = b;
 		}
@@ -685,10 +696,29 @@ public class GLCore {
 		}
 	}
 
-	/** Reading back from the graphics card: nothing in the game needs it, only its profiler, which is off. */
+	/** Only for reading back what is in a buffer (screenshots since 1.21.5): browser memory can't be mapped, so this is a copy. */
 	public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
-		return null;
+		Buf b = bound(target);
+		if (b == null || access != 1 || offset + length > b.size) {
+			return null;
+		}
+		ByteBuffer copy = ByteBuffer.allocateDirect((int) length).order(ByteOrder.LITTLE_ENDIAN);
+		readBuffer(gl(), target, (int) offset, bytes(copy));
+		return copy;
 	}
+
+	@JSBody(params = { "gl", "target", "offset", "out" }, script = "gl.getBufferSubData(target, offset, out);")
+	private static native void readBuffer(JSObject gl, int target, int offset, Uint8Array out);
+
+	@JSBody(params = { "gl", "x", "y", "w", "h", "offset" }, script = "gl.readPixels(x, y, w, h, 6408, 5121, offset);")
+	private static native void readPixelsToBuffer(JSObject gl, int x, int y, int w, int h, int offset);
+
+	public static void glDrawBuffer(int buffer) {
+		drawBuffer(gl(), buffer);
+	}
+
+	@JSBody(params = { "gl", "buffer" }, script = "gl.drawBuffers([buffer]);")
+	private static native void drawBuffer(JSObject gl, int buffer);
 
 	public static long glFenceSync(int condition, int flags) {
 		return 1L;

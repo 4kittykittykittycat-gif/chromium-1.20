@@ -16,4 +16,9 @@ base("1.21.7")
 # --- copying between buffers came with 1.21.7 (nothing here asks for it)
 ours("net/lax1dude/eaglercraft/v1_8/gpu/WebEncoder", ("	@Override\n	public void copyToBuffer(", "	public void copyToBuffer("))
 
+# --- the version in our own screens
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.21.7", "1.21.6"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.21.7"', '"made_in_1.21.6"'))
+
 finish()

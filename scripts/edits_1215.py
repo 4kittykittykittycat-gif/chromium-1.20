@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""1.21.5: all edits of 1.21.6 (edits_1216.py), except where the game is different. Those are here.
+
+It has Mojang's new renderer, but the first form of it, which still draws with plain OpenGL calls (com/mojang/blaze3d/opengl).
+Our OpenGL on WebGL2 of 1.21.4 and before does those, so our own renderer of 1.21.6 and later isn't used ("without" in version.json).
+
+Usage: python3 -I scripts/edits_1215.py <working copy>/java
+"""
+import shutil, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+SCREENS = "net/minecraft/client/gui/screens/"
+begin()
+
+
+def prepare(name, old, new):
+    """Gives a place its old shape, so a statement of edits_1204.py that works on text finds it."""
+    f = R / (name + ".java")
+    s = f.read_text()
+    if s.count(old) != 1:
+        FAILED.append(f"prepare {name}: found {s.count(old)} times: {old[:120]!r}")
+    f.write_text(s.replace(old, new))
+
+
+# --- the graphics card
+skip('edit("com/mojang/blaze3d/systems/RenderSystem",\n     ("		DEVICE')
+skip('ours("net/lax1dude/eaglercraft/v1_8/gpu/')
+
+# --- places as they were before 1.21.6
+other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("if (!v11 && this.pause) {", "this.deltaTracker.updatePauseState(this.pause);")))
+other("net/minecraft/server/players/PlayerList", "			this.broadcastSystemMessage(v22", swap(("			this.broadcast", "		this.broadcast"), ("v22", "v21"), ("			eaglercraftonline", "		eaglercraftonline")))
+
+# --- screens
+skip('prepare(SCREENS + "PauseScreen"')
+prepare(SCREENS + "PauseScreen", """		ServerLinks v2 = this.minecraft.player.connection.serverLinks();
+		if (v2.isEmpty()) {
+			addFeedbackButtons(this, v1);
+		} else {
+			v1.addChild(this.openScreenButton(FEEDBACK_SUBSCREEN, () -> new PauseScreen.FeedbackSubScreen(this)));
+			v1.addChild(this.openScreenButton(SERVER_LINKS, () -> new ServerLinksScreen(this, v2)));
+		}
+""", "		v1.addChild(\n			this.openLinkButton(\n				SEND_FEEDBACK\n")
+other(SCREENS + "PauseScreen", "		v1.addChild(this.openScreenButton(OPTIONS,", lambda o, n: (o, """		ServerLinks v2 = this.minecraft.player.connection.serverLinks();
+		if (!v2.isEmpty()) {
+			v1.addChild(Button.builder(SERVER_LINKS, v0x -> this.minecraft.setScreen(new ServerLinksScreen(this, v2))).width(204).build(), 2);
+		}
+
+""" + o))
+other(SCREENS + "multiplayer/JoinMultiplayerScreen", "v0.drawCenteredString(this.font, this.title,", swap(("20, -1)", "20, 16777215)")))
+other(SCREENS + "Screen", "		this.renderBlurredBackground(v0);", swap(("renderBlurredBackground(v0)", "renderBlurredBackground()")))
+other(SCREENS + "TitleScreen", "		if (Minecraft.checkModStatus()", lambda o, n: (
+    "			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7 = v7 + I18n.get(\"menu.modded\");\n			}\n",
+    "\n".join("	" + line if line else line for line in n.replace("v6", "v7").replace("ARGB.color(v4, 0xB070C0)", "0xB070C0 | v6").split("\n"))))
+skip('edit(SCREENS + "inventory/InventoryScreen"')  # drawn at once, as before: the edit of 1.20.4 is enough
+skip('ours("eaglercraftonline/AccountsScreen", *FLAT', 'ours("eaglercraftonline/RealmHostScreen", *FLAT', 'ours(P + "EaglerDropdownWidget", ("			graphics.pose().pushPose();')
+
+base("1.21.6")
+
+shutil.rmtree(OURS / "net/lax1dude/eaglercraft/v1_8/gpu")
+
+# --- our own files, where 1.21.6 changed what they use. The skin preview is the one of 1.21.4 (overlay): models are still drawn at once
+for name in ("EaglercraftOnlineBuild", "RealmHost"):
+    ours("eaglercraftonline/" + name, ("getCurrentVersion().name()", "getCurrentVersion().getName()"))
+ours("eaglercraftonline/RealmsScreen", ("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,", "net.minecraft.client.renderer.RenderType::guiTextured,"))
+ours("net/minecraft/client/main/WebMain", ("getCurrentVersion().name()", "getCurrentVersion().getName()"),
+     ("new GameConfig.QuickPlayData(null, GameConfig.QuickPlayVariant.DISABLED)", "new GameConfig.QuickPlayData(null, null, null, null)"))
+ours("com/mojang/blaze3d/font/TrueTypeGlyphProvider", ("writeToTexture(sheet, picture, 0, 0, x, y,", "writeToTexture(sheet, picture, 0, x, y,"))
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.21.6", "1.21.5"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.21.6"', '"made_in_1.21.5"'))
+ours("net/minecraft/network/syncher/EntityDataLayout", ('		COUNTS.put("net.minecraft.world.entity.decoration.HangingEntity", 1);\n', ""))  # came with 1.21.6
+
+finish()
