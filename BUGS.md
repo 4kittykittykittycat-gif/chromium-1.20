@@ -811,3 +811,20 @@ Found in build: run 51437545143
 Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
 Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Run 51524902144 (1.20.5 FULL): the same.
+
+## B-901 | testing | crash at the start | 1.19.2 and earlier
+What happens: the loading screen stays at about 80 % forever.
+Found in build: run 52179156081 (1.19)
+Real cause: four parts of the game each load a picture atlas in the game's pool of four threads and wait there for smaller tasks in the same pool. Nobody is left to do them.
+Fix, and commit: the pictures load in their own pool (edits_1192.py).
+
+## B-902 | testing | crash at the start | 1.18.2 and earlier
+What happens: the page runs out of memory before the menu.
+Found in build: run 52180350532 (1.18.2)
+Real cause: these versions make all rules for converting old worlds at the start. That took 70 s and all of the page's memory.
+Fix, and commit: a rule is made when it is needed, like in newer versions (edits_1182.py).
+
+## B-903 | testing | crash | 1.19.3 and earlier
+What happens: horses, camels and goats, and before 1.19 paintings, don't work. Never sent to anybody.
+Found by reading the code: the table of entity values was the one of 1.19.4 in all of these.
+Fix, and commit: the table is counted in every version by itself now (scripts/layers.py).
