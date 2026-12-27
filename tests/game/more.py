@@ -238,12 +238,12 @@ def t_looks(g):
     # frames, armor, glowing, enchanted, elytra
     ask(g, f"/fill {x - 6} {y} {z + 9} {x + 6} {y + 4} {z + 9} smooth_stone",
         *[f'/summon item_frame {x - 5 + 2 * i} {y + 3} {z + 8} {{Facing:2b,Item:{{id:"minecraft:{n}",Count:1b}}}}' for i, n in enumerate(("diamond_sword", "clock", "red_wool", "blue_wool", "apple"))],
-        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f],Glowing:1b,Tags:[b]}}",
+        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f,0f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f,0f],Glowing:1b,Tags:[b]}}",
         *[f"/item replace entity @e[tag={t}] {where} with {what}" for t, where, what in (
             ("a", "armor.feet", "netherite_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
             ("a", "weapon.mainhand", "diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}"), ("a", "weapon.offhand", "shield"),
             ("b", "armor.chest", "elytra"), ("b", "armor.head", "leather_helmet{display:{color:255}}"))],
-        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f],Glowing:1b}}", at + " 0 8", wait=400)
+        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f,0f],Glowing:1b}}", at + " 0 8", wait=400)
     g.pg.wait_for_timeout(2500)
     g.shot("armor-and-frames")
     ask(g, "/kill @e[type=!player]", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air")
