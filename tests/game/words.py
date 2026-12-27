@@ -2,7 +2,8 @@
 
 now(text) gives the same command in the words of the version that is tested.
 """
-import re
+import json, os, re
+from pathlib import Path
 
 COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split()
 PATTERNS = {"cs": "stripe_center", "bs": "stripe_bottom"}
@@ -37,9 +38,20 @@ LATER = (
 )
 
 
+# what came with 1.19.4, 1.20: (up to this protocol, old, new)
+EARLIER = (
+    (762, r"\bfront_text:\{messages:\[([^\]]*)\]\}", lambda m: ",".join(f"Text{i + 1}:{t}" for i, t in enumerate(re.findall(r"'[^']*'", m[1])))),
+    (761, r"/damage @e\[type=end_crystal,limit=1\] 5", "/execute at @e[type=end_crystal,limit=1] run summon arrow ~ ~4 ~ {Motion:[0.0,-2.0,0.0]}"),
+)
+SIGN = "Text1" if json.loads((Path(__file__).resolve().parents[2] / "versions" / os.environ.get("GAME_VERSION", "1.20.4") / "version.json").read_text())["protocol"] < 763 else "front_text.messages"
+
+
 def now(text, protocol):
     if protocol >= 766:
         for old, new in RULES:
+            text = re.sub(old, new, text)
+    for until, old, new in EARLIER:
+        if protocol <= until:
             text = re.sub(old, new, text)
     for since, old, new in LATER:
         if protocol >= since:

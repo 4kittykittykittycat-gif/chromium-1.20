@@ -5,7 +5,7 @@ from pathlib import Path
 import more
 
 P = sys.modules["__main__"]
-OLD = "1.19.4"
+OLD = "1.19.4" if P.bot.PROTOCOL >= 763 else "1.18.2" if P.bot.PROTOCOL >= 759 else "1.17.1"  # an older one than the one that is tested
 
 
 def old_world(home):
@@ -90,7 +90,7 @@ def t_older(g):
         sword = "{id:'minecraft:diamond_sword',tag:{Damage:7,Enchantments:[{id:'minecraft:sharpness',lvl:5s}]}}"
         check(f"older: a sword keeps its enchantment and damage{when}", yes("data block 0 150 2 {Items:[" + sword + "]}"), more.says(g, "/data get block 0 150 2 Items"))
         check(f"older: bread{when}", yes("data block 0 150 2 {Items:[{id:'minecraft:bread',Count:9b}]}"))
-        check(f"older: the sign{when}", OLD in more.says(g, "/data get block 2 150 2 front_text.messages"))
+        check(f"older: the sign{when}", OLD in more.says(g, "/data get block 2 150 2" + (" front_text.messages" if P.bot.PROTOCOL >= 763 else "")))
         check(f"older: the wolf{when}", yes("entity @e[type=wolf,tag=old]"))
 
     everything("")

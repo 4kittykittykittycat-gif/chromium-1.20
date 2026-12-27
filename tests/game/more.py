@@ -125,7 +125,8 @@ def t_rules(g):
     check("rules: lingering potion", "passed" in a, a)
     g.shot("potion")
     # boat
-    ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", f"/ride @s mount @e[type=boat,limit=1,sort=nearest]", wait=1200)
+    ask(g, f"/fill {x - 9} {y - 1} {z - 9} {x - 5} {y - 1} {z - 3} water", f"/summon boat {x - 7} {y} {z - 6}", wait=1200)
+    ride(g, "boat")
     check("rules: boat", g.until("boat", lambda s: s["world"]["riding"].endswith("boat"), 20) is not None)
     g.pg.wait_for_timeout(1500)
     b = world(g)
@@ -141,7 +142,8 @@ def t_rules(g):
     g.shot("boat-after")
     a = world(g)
     check("rules: the boat moves", abs(a["x"] - b["x"]) + abs(a["z"] - b["z"]) > 0.3, f"{b['x']:.1f},{b['z']:.1f} -> {a['x']:.1f},{a['z']:.1f}")
-    ask(g, "/ride @s dismount", at + " 0 0")
+    unride(g)
+    ask(g, at + " 0 0")
     # a villager's shop
     ask(g, f'/summon villager {x} {y} {z + 2} {{NoAI:1b,VillagerData:{{profession:"minecraft:farmer",level:2,type:"minecraft:plains"}},Offers:{{Recipes:[{{buy:{{id:"minecraft:emerald",Count:1b}},sell:{{id:"minecraft:bread",Count:3b}},maxUses:99}}]}}}}',
         "/clear", "/give @s emerald 5", at + " 0 15", wait=1200)
@@ -229,7 +231,7 @@ def t_looks(g):
     at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     skin = g.state()["name"]
     # things with a model of their own
-    row = ["chest[facing=north]", "ender_chest[facing=north]", "shulker_box", "red_bed[facing=north,part=foot]", "white_banner", "player_head", "creeper_head", "oak_sign", "decorated_pot", "enchanting_table", "bell", "conduit", "lectern[facing=north]"]
+    row = ["chest[facing=north]", "ender_chest[facing=north]", "shulker_box", "red_bed[facing=north,part=foot]", "white_banner", "player_head", "creeper_head", "oak_sign", *(("decorated_pot",) if P.bot.PROTOCOL >= 763 else ()), "enchanting_table", "bell", "conduit", "lectern[facing=north]"]
     ask(g, *[f"/setblock {x - 6 + i} {y} {z + 6} {b}" for i, b in enumerate(row)], wait=250)
     ask(g, f"/setblock {x - 3} {y} {z + 7} red_bed[facing=north,part=head]", f"/data merge block {x + 1} {y} {z + 6} {{front_text:{{messages:['\"red\"','\"blue\"','\"sign\"','\"1.20\"']}}}}",
         f'/setblock {x - 2} {y} {z + 6} air', f'/setblock {x - 2} {y} {z + 6} white_banner{{Patterns:[{{Pattern:"cs",Color:14}},{{Pattern:"bs",Color:11}}]}}', at + " 0 12")
@@ -829,9 +831,11 @@ def t_boat(g):
     x, y, z = flat(g, 14)
     ask(g, f"/fillbiome {x - 14} {y - 4} {z - 14} {x + 14} {y + 4} {z + 14} minecraft:plains", f"/fill {x - 6} {y - 1} {z + 2} {x + 6} {y - 1} {z + 13} water", f"/fill {x - 7} {y - 2} {z + 1} {x + 7} {y - 2} {z + 14} stone")
     g.pg.wait_for_timeout(2000)
-    for way in ("summoned", "placed", "camel"):
+    animal = "camel" if P.bot.PROTOCOL >= 763 else "horse"
+    for way in ("summoned", "placed", animal):
         if way == "summoned":
-            ask(g, f"/summon boat {x + 0.5} {y} {z + 4.5}", "/ride @s mount @e[type=boat,limit=1,sort=nearest]")
+            ask(g, f"/summon boat {x + 0.5} {y} {z + 4.5}")
+            ride(g, "boat")
         elif way == "placed":
             ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 25", "/item replace entity @s weapon.mainhand with oak_boat")
             g.until("a boat in the hand", lambda s: any("oak_boat" in i for i in s["world"]["items"]), 30)
@@ -841,9 +845,10 @@ def t_boat(g):
             ask(g, "/clear", wait=1500)
             P.use(g)
         else:
-            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z - 9.5} 0 0", f'/summon camel {x + 0.5} {y} {z - 9.5} {{Tame:1b,SaddleItem:{{id:"minecraft:saddle",Count:1b}}}}', "/ride @s mount @e[type=camel,limit=1,sort=nearest]")
+            ask(g, "/kill @e[type=boat]", f"/tp @s {x + 0.5} {y} {z - 9.5} 0 0", f'/summon {animal} {x + 0.5} {y} {z - 9.5} {{Tame:1b,SaddleItem:{{id:"minecraft:saddle",Count:1b}}}}')
+            ride(g, animal)
         try:
-            g.until("riding", lambda s: s["world"]["riding"].endswith(("boat", "camel")), 30)
+            g.until("riding", lambda s: s["world"]["riding"].endswith(("boat", animal)), 30)
         except TimeoutError as e:
             check(f"ride ({way})", False, e)
             g.shot("not-riding-" + way)
@@ -1130,6 +1135,26 @@ def t_rest(g):
 TESTS["rest"] = t_rest
 
 
+def ride(g, kind):
+    """/ride is new in 1.19.4. Before that the player stands in it, looks down and clicks, like a player."""
+    if P.bot.PROTOCOL >= 762:
+        return ask(g, f"/ride @s mount @e[type={kind},limit=1,sort=nearest]")
+    for _ in range(4):
+        ask(g, "/item replace entity @s weapon.mainhand with air", f"/execute at @e[type={kind},limit=1,sort=nearest] run tp @s ~ ~0.1 ~ 0 90")
+        P.use(g)
+        g.pg.wait_for_timeout(1200)
+        if g.state()["world"]["riding"]:
+            return
+
+
+def unride(g):
+    if P.bot.PROTOCOL >= 762:
+        return ask(g, "/ride @s dismount")
+    if g.state()["world"]["riding"]:
+        g.key("Shift", 600)
+        g.pg.wait_for_timeout(600)
+
+
 def every_pack(version):
     """A data pack that makes everything the game has: its lists come from the game's own files."""
     import os
@@ -1140,6 +1165,8 @@ def every_pack(version):
         later = re.compile(r"(?!)")  # 1.21 has all of it
     if P.bot.PROTOCOL == 768:
         later = re.compile(r"pale_(?!yellow)|creaking")  # only with the experiment of 1.21.2 and 1.21.3
+    if P.bot.PROTOCOL < 763:  # 1.19.3 and 1.19.4 have parts of 1.20 already, only with an experiment
+        later = re.compile(later.pattern + r"|hanging_sign|bamboo_(?!sapling$)|cherry|^camel|sniffer|torchflower|pitcher|piglin_head|piglin_wall_head|chiseled_bookshelf|decorated_pot|suspicious_|^brush$|pottery|armor_trim|netherite_upgrade|stripped_bamboo|pink_petals|calibrated|^egg_crack|dripping_cherry|falling_cherry|landing_cherry|trail_ruins|_raft")
     of = lambda kind: sorted(k.split(".")[2] for k in names if k.startswith(kind + ".minecraft.") and k.count(".") == 2 and not later.search(k.split(".")[2]))
     files = lambda folder: sorted(n[len(folder):-5] for n in jar.namelist() if n.startswith(folder) and n.endswith(".json") and not later.search(n[len(folder):-5]))
     out = {}
@@ -1354,7 +1381,8 @@ def t_uses(g):
                 g.click("Respawn")
                 g.pg.wait_for_timeout(1500)
         play_on(g)
-        ask(g, "/ride @s dismount", "/gamemode creative", "/clear", "/effect clear @s", "/kill @e[type=!player]", f"/fill {x - 8} {y} {z - 4} {x + 8} {y + 5} {z + 16} air", at + " 0 20", wait=350)
+        unride(g)
+        ask(g, "/gamemode creative", "/clear", "/effect clear @s", "/kill @e[type=!player]", f"/fill {x - 8} {y} {z - 4} {x + 8} {y + 5} {z + 16} air", at + " 0 20", wait=350)
 
     def into(name, number=None):
         """Moves an item from the inventory into the open screen."""
@@ -1520,16 +1548,19 @@ def t_uses(g):
         return up and down and moved, f"piston up {up}, down {down}, hopper {moved}"
 
     def minecart():
-        ask(g, f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 15} redstone_block", f"/fill {x} {y} {z + 1} {x} {y} {z + 15} powered_rail[shape=north_south,powered=true]", f"/summon minecart {x + 0.5} {y} {z + 2.5}", "/ride @s mount @e[type=minecart,limit=1]", wait=300)
+        ask(g, f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 15} redstone_block", f"/fill {x} {y} {z + 1} {x} {y} {z + 15} powered_rail[shape=north_south,powered=true]", f"/summon minecart {x + 0.5} {y} {z + 2.5}", wait=300)
+        ride(g, "minecart")
         a = world(g)
         ask(g, "/data merge entity @e[type=minecart,limit=1] {Motion:[0.0,0.0,0.3]}", wait=200)
         g.pg.wait_for_timeout(3000)
         b = world(g)
-        ask(g, "/ride @s dismount", f"/fill {x} {y} {z + 1} {x} {y} {z + 15} air", f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 15} stone")
+        unride(g)
+        ask(g, f"/fill {x} {y} {z + 1} {x} {y} {z + 15} air", f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 15} stone")
         return abs(a["z"] - b["z"]) > 4, f"{a['z']:.1f} -> {b['z']:.1f}"
 
     def horse():
-        ask(g, f"/summon horse {x + 0.5} {y} {z - 2.5} {{Tame:1b,SaddleItem:{{id:'minecraft:saddle',Count:1b}}}}", "/ride @s mount @e[type=horse,limit=1]")
+        ask(g, f"/summon horse {x + 0.5} {y} {z - 2.5} {{Tame:1b,SaddleItem:{{id:'minecraft:saddle',Count:1b}}}}")
+        ride(g, "horse")
         g.pg.wait_for_timeout(1000)
         a = world(g)
         g.pg.keyboard.down("w"); g.pg.wait_for_timeout(1500); g.key(" ", 500); g.pg.wait_for_timeout(500); g.pg.keyboard.up("w")
@@ -1574,7 +1605,7 @@ def t_uses(g):
         g.pg.wait_for_timeout(500)
         spot = next((c for c in range(1, 4) if passed(g, f"/execute if block {x} {y} {z + c} oak_sign", 3)), None)
         for _ in range(5):  # the world looks at the text in its own time
-            a = says(g, f"/data get block {x} {y} {z + (spot or 1)} front_text.messages")
+            a = says(g, f"/data get block {x} {y} {z + (spot or 1)} {P.words.SIGN}")
             if "Sign text" in a:
                 break
             g.pg.wait_for_timeout(1500)
