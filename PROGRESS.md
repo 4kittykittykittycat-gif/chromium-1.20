@@ -30,6 +30,11 @@ Chat F:
 - **1.21.1 U1 is finished and sent to maz_35 (Dec 27, 00:35): run 52040872143, commit f395591, 899 of 899, all pictures looked at.** Results: tests/RESULTS-1.21.1.md.
 - **Rounds that count, with that fixed:** 1.21 run 52040710379, 1.21.4 run 52040828602, 1.21.1 run 52040872143, 1.21.3 run 52045752246, 1.21.2 run 52045754527.
 
+Chat H (Dec 27, 4:55 AM Panama):
+- Final rounds with the sound fix (B-807): 1.21.11 halves 52080196120, long 52089554132; 1.21.10 halves 52089503436; 1.21.9 halves 52089529686. The long rounds of 1.21.10 and 1.21.9 start when these have linked.
+- Long tests on the build before the sound fix (f32b66f): 1.21.11 342 of 342 (52072944367), 1.21.10 312 of 312 (52072991266), 33 minutes twice, memory stays at 465 to 485 MB. 1.21.9 still running (52073037999).
+- Pictures come out of the logs with `scripts/dev/sheets.py`.
+
 Chat H (Dec 26, 5:20 PM Panama):
 - **1.21.11** runs. FULL run 52000031888: 352 of 363. One bug of ours in it (B-1005, fake logos, fixed), the others were tests that didn't know new names and formats. The next FULL round plays those again
   and all tests that hadn't run yet, except the long ones.
