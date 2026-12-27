@@ -675,6 +675,7 @@ def put_block(g, block, again=2):
     g.command("/tp @s ~ ~ ~ 0 50")
     g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
     g.pg.wait_for_timeout(700)
+    before = g.state()
     use(g)
     hit = g.state()["world"]["hit"]
     end = time.time() + 8
@@ -685,6 +686,7 @@ def put_block(g, block, again=2):
     before = g.state()["chat"][:1]
     if not hit.startswith(block):
         g.shot("nothing-placed")
+        print(f"     the click placed nothing: mouse held {before['grabbed']}, screen {before['screen']!r}, looked at {before['world']['hit']}, now {hit}", flush=True)
     g.command("/time query day")
     g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
     g.pg.wait_for_timeout(500)
@@ -693,6 +695,8 @@ def put_block(g, block, again=2):
         print(f"     the world took the block back: {hit} -> {now}", flush=True)
         if again:
             return put_block(g, block, again - 1)
+    if not now.startswith(block) and again:
+        return put_block(g, block, again - 1)
     return now
 
 
@@ -721,11 +725,17 @@ def t_save(g):
     g.command("/fill ~-3 ~ ~-3 ~3 ~3 ~3 air")  # or inside of a bush, where no block fits in front of the player
     hit = put_block(g, "gold_block")
     check("a block to look for", hit.startswith("gold_block"), hit)
+    stood = "{x:.2f} {y:.2f} {z:.2f}".format(**g.state()["world"])
     began, n = time.time(), g.state()["saves"]
     g.until("two saves", lambda s: s["saves"] >= n + 2, 400)  # the first one may have begun before the block
     check("saves by itself", True, f"2 saves in {time.time() - began:.0f} s")
     g.reload()  # closes the tab without a word to the game
     s = open_world(g, "Keep")
+    if s["hit"] != hit:  # an animal can push the player aside while the test waits for the saves
+        print(f"     moved from {stood} to {s['x']:.1f} {s['y']:.1f} {s['z']:.1f}")
+        g.command(f"/tp @s {stood} 0 50")
+        g.pg.wait_for_timeout(2500)
+        s = g.state()["world"]
     check("tab closed without saving: the world is still there", s["hit"] == hit, f"{hit} -> {s['hit']}")
 
     # the same world in a second tab

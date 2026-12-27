@@ -79,6 +79,7 @@ jobs:
           python3 tests/game/wisp.py > wisp.log 2>&1 &
           python3 tests/game/hub.py 8127 25570 > hub.log 2>&1 &
           export SERVER_DIR=$PWD/cache/dl/server
+          rm -rf "${SERVER_DIR:?}/world"  # the folder is kept between runs, and a world with old teams in it made the tag test red
           tests/game/server.sh $SERVER_DIR > server.log 2>&1 &
           # "tests: menu world" in the commit message runs only those
           only=$(sed -n 's/.*tests:\([a-z |]*\).*/\1/p' <<< "$MESSAGE" | head -1 | cut -d'|' -f${{ matrix.part }})

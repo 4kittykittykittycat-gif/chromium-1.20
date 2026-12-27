@@ -1,20 +1,20 @@
 # Bugs
 
-## B-807 | open | crash | all versions, also 1.20 to 1.20.6 and 1.21.9 to 1.21.11
+## B-807 | fixed in 1.21 to 1.21.4 and 1.21.11, the others not tested yet | crash | all versions, also 1.20 to 1.20.6
 What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
 How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
 Found in build: run 52065781409 (1.21, aa9a9b4), test uses.
 Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the sound, also when nothing is missing. Shown with the class itself: 100 KB read 14 times, 1 GB of memory, then the crash. Before that it takes more and more memory.
 Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). For 1.20 to 1.20.6 on branch sound-1.20 (edits_1204.py), not built yet.
-Tested again in build:
+Tested again in build: 52074607780 (1.21.1) 373, 52074619558 (1.21) 235, 52077065130 (1.21.4) 227, 52077077889 (1.21.3) 534, 52080193518 (1.21.2) 252 pieces of a looping sound in a minute, no crash, memory flat. 52080196120 (1.21.11) 225.
 
-## B-1010 | open | lost worlds, saving | seen in 1.21.11
+## B-1010 | fixed, watch it | lost worlds, saving | seen in 1.21.11
 What happens: after a crash the page never says that the world is saved, and after reloading "Failed to load world summary": level.dat is gone. "Attempt to Recover" brings it back.
 How to make it happen: test mousetwo, now and then.
 Found in build: runs 52030936406 and 52051554412 (1.21.11 FULL)
 Real cause, most likely: B-1009. Several threads save at the same time and wait for the same lock; one of the forgotten ones had already moved the old level.dat away.
 Fix, and commit: the one of B-1009.
-Tested again in build:
+Tested again in build: runs 52072933824 and 52080196120 (1.21.11): the page says that the world is saved, and it opens. Before the fix it failed in 2 of 4 rounds.
 
 ## B-1009 | fixed | freeze | seen in 1.21.11, the mistake is in all versions
 What happens: a world from 1.20.4 stays on the loading screen: some chunks never get ready. Can hit anything where several threads need the same thing at once.
@@ -45,12 +45,12 @@ and without our TypeToken (scripts/dev/old_world.py, run 52033389026).
 Fix, and commit: our copy of TeaVM's TSimpleStreamIterator, and TSimpleStreamSpliterator, which said "there was one more" after the last element (the root of B-1001). In wasm-toolchain/teavm-eagler-patch/fixes.
 Tested again in build: run 52066372461 (1.21.11), test older: the bread and everything else in the chest is there.
 
-## B-1006 | open | visual | 1.21.11
+## B-1006 | fixed | visual | 1.21.11
 What happens: letters from a .ttf font of a resource pack show as empty boxes.
 Found in build: run 52000031888, in the picture packs-10. No check saw it.
 Real cause: 1.21.11's TextureUtil.readResource gives the file ready to read. Our TrueTypeGlyphProviderDefinition flipped it once more, so it was empty. 1.21.10 and older flip it themselves.
 Fix, and commit: flip only when it isn't yet (edits_12111.py). The test "packs" checks now that the font is read.
-Tested again in build:
+Tested again in build: run 52080196120: the test reads the font, and picture packs-10 shows its letters.
 
 ## B-1005 | fixed | fake logo | 1.21.9 to 1.21.11
 What happens: a server can put the Chromium logo in front of any name in chat, also of somebody who doesn't play on Chromium Client.

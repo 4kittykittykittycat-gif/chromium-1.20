@@ -78,9 +78,14 @@ def t_trial(g):
 
     def disc():
         ask(g, f"/setblock {b} jukebox", "/item replace entity @s weapon.mainhand with music_disc_creator", at + " 0 25", wait=600)
-        P.use(g)
-        g.pg.wait_for_timeout(2500)
-        return passed(g, f"/execute if block {b} jukebox[has_record=true]", 20), "the disc is in, music isn't packed, so it's quiet"
+        for n in range(3):  # a click before a slow world has moved the player is refused, like in Java
+            was = g.state()
+            P.use(g)
+            g.pg.wait_for_timeout(2500)
+            if passed(g, f"/execute if block {b} jukebox[has_record=true]", 20):
+                return True, f"click {n + 1}, music isn't packed, so it's quiet"
+            print(f"     the click did nothing: mouse held {was['grabbed']}, screen {was['screen']!r}, looked at {was['world']['hit']}", flush=True)
+        return False, "the disc never got in"
 
     def enchant():
         ask(g, "/item replace entity @s weapon.mainhand with mace", "/enchant @s minecraft:wind_burst 3", wait=900)

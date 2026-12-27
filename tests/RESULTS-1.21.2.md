@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.21.2
 
-From run 52045754527, commit 4828a30, FULL. Made by `tests/game/report.py`.
+From run 52080193518 (670ba4a, FULL), test tag again in 52098198220 (234de86, same game code) because the test server had kept an old world. Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -105,4 +105,4 @@ From run 52045754527, commit 4828a30, FULL. Made by `tests/game/report.py`.
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-596 of 596 checks passed.
+599 of 599 checks passed.
