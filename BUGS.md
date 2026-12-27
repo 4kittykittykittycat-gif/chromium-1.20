@@ -1,11 +1,13 @@
 # Bugs
 
-## B-1007 | open | lost items, world doesn't open | 1.21.11, others not known yet
-What happens: a world from Mojang's 1.20.4 stays on the loading screen for 10 minutes, and the log says that the bread in a chest has no id any more.
+## B-1007 | open | lost items, world doesn't open | 1.21.11, the mistake is in all versions
+What happens: a world from Mojang's 1.20.4 stays on the loading screen, and bread in a chest loses its id, so it is gone. Can hit any data that is written with codecs, also new worlds.
 How to make it happen: test older.
-Found in build: run 52016525398 (1.21.11 FULL), before B-804's fix was in.
-Real cause: not known. 1.21.11 has a newer converter library (datafixerupper 9), our TypeToken was made for 6. scripts/dev/old_world.py compares both in normal Java.
-Fix, and commit:
+Found in build: run 52016525398 (1.21.11 FULL)
+Real cause: a mistake in TeaVM. After hasNext(), forEachRemaining() of a stream's iterator leaves out the element that hasNext() had already taken, and fails when it was the only one. Mojang's
+NbtOps does exactly that since 1.21.11 (merge a map: the first entry is lost, here the id; with one entry the chunk never gets ready). In normal Java the same world is converted right, with
+and without our TypeToken (scripts/dev/old_world.py, run 52033389026).
+Fix, and commit: our copy of TeaVM's TSimpleStreamIterator, and TSimpleStreamSpliterator, which said "there was one more" after the last element (the root of B-1001). In wasm-toolchain/teavm-eagler-patch/fixes.
 Tested again in build:
 
 ## B-1006 | open | visual | 1.21.11
