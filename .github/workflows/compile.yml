@@ -9,17 +9,18 @@ on:
       version: { description: "Game version", default: "1.20.4" }
       regen: { description: "yes: run the version's edits on a fresh copy of the game, write the patches and commit them to this branch", default: "" }
       oldworld: { description: "yes: only convert a world of 1.20.4 with Mojang's own server, in normal Java", default: "" }
+      pictures: { description: "Numbers of finished test runs: only write their pictures into the log", default: "" }
 
 permissions:
   contents: read
 
 concurrency:
-  group: compile-${{ github.ref }}-${{ inputs.version }}-${{ inputs.oldworld }}
+  group: compile-${{ github.ref }}-${{ inputs.version }}-${{ inputs.oldworld }}-${{ inputs.pictures }}
   cancel-in-progress: true
 
 jobs:
   compile:
-    if: inputs.regen != 'yes' && inputs.oldworld != 'yes'
+    if: inputs.regen != 'yes' && inputs.oldworld != 'yes' && inputs.pictures == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -110,3 +111,19 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "25" }
       - run: python3 -I scripts/dev/old_world.py "${{ inputs.version }}" "$RUNNER_TEMP/old"
+
+  pictures:
+    if: inputs.pictures != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}", RUNS: "${{ inputs.pictures }}" }
+        run: |
+          pip install -q pillow
+          for r in $RUNS; do
+            [[ $r =~ ^[0-9]+$ ]] || exit 1
+            gh run download "$r" -R "$GITHUB_REPOSITORY" -p "test-pictures*" -D "$RUNNER_TEMP/p/$r"
+            for d in "$RUNNER_TEMP/p/$r"/*; do python3 -I scripts/dev/sheets.py "$d" "$r-$(basename "$d")"; done
+          done

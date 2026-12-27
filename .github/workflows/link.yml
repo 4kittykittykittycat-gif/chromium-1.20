@@ -96,6 +96,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "test-pictures${{ matrix.part == 2 && '-2' || '' }}", path: test-out, retention-days: 7, if-no-files-found: ignore }
+      - name: Pictures as text
+        if: always()
+        run: "[ ! -d test-out ] || python3 -I scripts/dev/sheets.py test-out pictures-${{ matrix.part }}"
       # On a public repo anybody can download what a run keeps, and the finished file has Mojang's game in it. So it is locked
       # with the public half of a key (.github/keys/builds.pem, or the one named like the branch). The other half is not on GitHub.
       - name: Lock the finished file
