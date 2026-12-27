@@ -743,7 +743,11 @@ def t_mousetwo(g):
     g.pg.wait_for_timeout(1500)
     check("M9 the mouse is free on the crash screen", not locked())
     g.shot("crash")
-    g.pg.wait_for_timeout(8000)
+    try:  # a player reads "Wait with reloading" too
+        g.pg.wait_for_function("document.getElementById('stop_world').textContent.includes('is saved')", timeout=90000)
+    except Exception:
+        print("     the crash screen never said that the world is saved", flush=True)
+    g.pg.wait_for_timeout(3000)
     for name, script in (("without raw mouse movement", """const ask = Element.prototype.requestPointerLock; Element.prototype.requestPointerLock = function (o) {
                               if (o && o.unadjustedMovement) return Promise.reject(new DOMException('no raw input', 'NotSupportedError')); return ask.call(this); };"""),
                          ("without any mouse lock", "delete Element.prototype.requestPointerLock; delete Document.prototype.exitPointerLock;")):
