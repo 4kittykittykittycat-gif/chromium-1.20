@@ -210,6 +210,11 @@ class Bot:
     def chat(self, text):
         self.send(IDS.get("s_chat", 6 if PROTOCOL >= 766 else 5), string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0" + (b"\0" if PROTOCOL >= 770 else b""))
 
+    def dig(self, x, y, z):
+        """Starts breaking a block; in creative mode it breaks at once."""
+        place = (x & 0x3FFFFFF) << 38 | (z & 0x3FFFFFF) << 12 | y & 0xFFF
+        self.send(IDS["s_move"] + (11 if PROTOCOL >= 769 else 10), varint(0) + struct.pack(">Q", place) + b"\1" + varint(1))
+
     def step(self, dx, dz):
         x, y, z = self.pos
         self.pos = [x + dx, y, z + dz]

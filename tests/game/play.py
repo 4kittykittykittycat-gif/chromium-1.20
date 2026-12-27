@@ -1333,15 +1333,37 @@ def t_realm(g):
         return
     check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])
     a.chat("not logged in")
-    before = a.moved_back
+    before, home = a.moved_back, list(a.pos)
     for _ in range(100):
         a.step(0.2, 0)
         g.pg.wait_for_timeout(20)
-    frames(lambda: a.moved_back > before, 60)
+    # A slow world can take all these moves before its 10th tick, refuse them and send no correction yet. A real game goes on moving, so this one does too.
+    for _ in range(60):
+        if frames(lambda: a.moved_back > before, 1):
+            break
+        a.step(0.2, 0)
     g.pg.wait_for_timeout(1500)
     check("held in place without a flood", 0 < a.moved_back - before < 30, a.moved_back - before)
+    # The pushes alone prove nothing: running into a hill pushes back too (B-904). So ask the world where the guest is, and let them break a block.
+    here = lambda: more.passed(g, "/execute positioned {:.2f} {:.2f} {:.2f} if entity @a[name=GuestOne,distance=..0.7]".format(*home), 40)
+    check("secure mode: the guest is still where they joined", here(), home)
+    dig = bot.PROTOCOL >= 766
+    if dig:
+        block = [int(home[0] // 1), int(home[1] // 1) - 1, int(home[2] // 1) + 1]
+        spot = "{} {} {}".format(*block)
+        whole = lambda: more.passed(g, f"/execute if block {spot} gold_block", 40)
+        for c in ("/gamemode creative GuestOne", f"/setblock {spot} gold_block"):
+            g.command(c)
+            g.pg.wait_for_timeout(1500)
+        a.dig(*block)
+        g.pg.wait_for_timeout(3000)
+        check("secure mode: a guest can't break blocks before login", whole())
     a.command("register secret123 secret123")
     check("register works", frames(lambda: any("Account made" in h for h in a.heard), 20), a.heard[-2:])
+    if dig:  # the same packet, so the check above is a real one
+        a.dig(*block)
+        g.pg.wait_for_timeout(3000)
+        check("secure mode: after login the same guest can", not whole())
     a.chat("logged in now")
     s = g.until("chat", lambda s: any("logged in now" in c for c in s["chat"]), 20)
     check("chat before login never arrived", not any("not logged in" in c for c in s["chat"]), s["chat"][:4])

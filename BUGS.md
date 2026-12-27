@@ -1,5 +1,13 @@
 # Bugs
 
+## B-904 | open | secure mode | 1.21.6, 1.21.7, 1.21.8 (all U1)
+What happens: in a realm with Secure Mode, a guest who has not logged in can walk, break and place blocks. Chat stays blocked and the login message comes.
+How to make it happen: open a realm with Secure Mode, join from somewhere else, don't log in, walk.
+Found in build: run 52087881877 (1.21.6), test realm, "held in place" 0. In 1.21.7 and 1.21.8 the check was green for the wrong reason: the guest ran into a hill.
+Real cause: our guard is put behind a line of Mojang's code that has another word since 1.21.6 (level instead of serverLevel). The script found no place and said nothing.
+Fix, and commit: edits_1204.py takes both words and stops the build when it finds fewer than 35 places. The test asks the world where the guest is and lets them break a block, before and after login.
+Tested again in build:
+
 ## B-903 | open | speed | 1.21.5
 What happens: fewer frames than 1.21.4 on weak computers. No test showed it, found by reading.
 How to make it happen: look over a lot of land.

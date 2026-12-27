@@ -3,7 +3,7 @@
 
 Usage: python3 -I scripts/edits_1204.py <working copy>/java
 """
-import sys
+import re, sys
 from pathlib import Path
 
 R = Path(sys.argv[1])
@@ -287,10 +287,12 @@ edit("net/minecraft/server/network/ServerCommonPacketListenerImpl",
       "	/** Joined from outside, not the player in this browser. */\n	public boolean eoIsGuest() {\n		return !this.connection.isMemoryConnection();\n	}\n\n	protected void keepConnectionAlive() {\n"))
 f = R / "net/minecraft/server/network/ServerGamePacketListenerImpl.java"
 s = f.read_text()
-SAME = "		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.serverLevel());\n"
+SAME = "		PacketUtils.ensureRunningOnSameThread(v0, this, this.player." + ("serverLevel" if "serverLevel()" in s else "level") + "());\n"  # its name since 1.21.6: level (B-904)
 WAIT = "		if (eaglercraftonline.RealmGuard.blocked(this.player)) {\n			return; // Secure Mode: log in first\n		}\n\n"
 parts = s.split(SAME)
 FREE = ("handleAcceptTeleportPacket", "handleClientInformation", "handleChatSessionUpdate", "handleChunkBatchReceived", "handleClientCommand", "handleMovePlayer")
+if len(parts) < 36 or not re.search(r"void handleMovePlayer\(ServerboundMovePlayerPacket v0\) \{\n" + re.escape(SAME), s):
+    sys.exit(f"Secure Mode: only {len(parts) - 1} places where a guest who hasn't logged in is stopped")
 out = parts[0]
 for part in parts[1:]:
     method = out[out.rindex("	public void "):]
