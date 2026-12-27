@@ -37,6 +37,7 @@ Chat F:
 Chat H (Dec 27, 9:30 AM Panama):
 - **1.21.11 U1, 1.21.10 U1 and 1.21.9 U1 are finished** (testers only until maz_35 says otherwise): `tests/RESULTS-1.21.11.md`, `-1.21.10.md`, `-1.21.9.md`.
 - Locked files (gone after two days): runs 52089554132, 52096623454 and 52098553391. Not opened by maz_35 yet.
+- The advancements window can open on a place with only a line: the game lays its icons out in a set's order, and in a browser that order is the same every time. Dragging shows them (run 52122727082, SIMPLE). In that run 2 of 5 crops had grown after 90 seconds: the world had fallen 2291 ticks behind while it opened; later pictures show them growing. The finished FULL build grew 5 of 5 twice (52116969783).
 
 Chat H (Dec 27, 8:10 AM Panama):
 - 1.21.11: 670 of 672 (52080196120), 1.21.10: 669 of 671 (52089503436), all pictures of both looked at. The fails are the tests: a click while the slow world still moves the player is refused, as in Java
