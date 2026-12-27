@@ -1,20 +1,20 @@
 # Bugs
 
-## B-806 | open | visual | 1.21 to 1.21.4
+## B-806 | fixed | visual | 1.21 to 1.21.4
 What happens: water, ice or colored glass of one piece of land disappears for a moment. The console says "GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size".
 How to make it happen: change blocks near water while moving (tests boat, uses, rules).
 Found in build: runs 52018490779 (1.21) and 52018619872 (1.21.4), by chat H's new check that WebGL refuses nothing
 Real cause (from reading): see-through blocks are sorted again when the player moves. If the land is rebuilt at the same moment, the sorted list of the old land can arrive after the new land, and it's too short. Java draws nonsense until the next sort, WebGL draws nothing.
 Fix, and commit: VertexBuffer.uploadIndexBuffer leaves a list out that doesn't have the size of its land. The new land has brought its own.
-Tested again in build:
+Tested again in build: run 52040872143 (1.21.1 FULL), all tests green, not in the log any more.
 
-## B-805 | open | saving | seen in 1.21, can hit all versions
+## B-805 | fixed | saving | seen in 1.21, can hit all versions
 What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
 How to make it happen: leave a world while an automatic save writes the players.
 Found in build: run 51988365624 (1.21 FULL), test mousetwo
 Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
 Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other. Commit ba3c222.
-Tested again in build:
+Tested again in build: run 52040872143 (1.21.1 FULL), all tests green, not in the log any more.
 
 ## B-804 | fixed, watch it | freeze | seen in 1.21.1, can hit all versions
 What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.

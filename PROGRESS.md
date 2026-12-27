@@ -22,6 +22,7 @@ Chat F:
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 - First full rounds of all five (runs 51988365624, 51996731589, 51996076037, 51998831770, 51998766171): found the freeze (B-804), two saves at once (B-805) and mistakes in the tests. All five need a new round.
 - Rounds on ba3c222: first halves green in 1.21 (338), 1.21.1 (368), 1.21.2 (368) and 1.21.4 (338). Second halves found water that disappears for a moment (B-806), so they don't count.
+- **1.21.1 U1 is finished and sent to maz_35 (Dec 27, 00:35): run 52040872143, commit f395591, 899 of 899, all pictures looked at.** Results: tests/RESULTS-1.21.1.md.
 - **Rounds that count, with that fixed:** 1.21 run 52040710379, 1.21.4 run 52040828602, 1.21.1 run 52040872143, 1.21.3 run 52045752246, 1.21.2 run 52045754527.
 
 # Progress
