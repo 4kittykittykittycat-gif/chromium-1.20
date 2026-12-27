@@ -886,6 +886,11 @@ public class GLCore {
 				: gl().getProgramParameteri(programs.get(p), pname);
 	}
 
+	/** Never called: 1.21.5 only looks for undeclared values with it, see edits_1215.py. */
+	public static String glGetActiveUniform(int p, int index, IntBuffer size, IntBuffer type) {
+		throw new UnsupportedOperationException();
+	}
+
 	public static String glGetProgramInfoLog(int p, int max) {
 		String s = gl().getProgramInfoLog(programs.get(p));
 		return s == null ? "" : s;
