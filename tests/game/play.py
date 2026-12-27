@@ -214,7 +214,7 @@ class Game:
         self.pg.keyboard.up(k)
         self.pg.wait_for_timeout(150)
 
-    def command(self, text, again_after=False):
+    def command(self, text, again_after=False, opens=False):
         text = words.now(text, bot.PROTOCOL)
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
             try:
@@ -235,6 +235,8 @@ class Game:
         self.pg.keyboard.press("Control+a")  # a second T may have been typed into it
         self.pg.keyboard.type(text, delay=15)
         self.key("Enter")
+        if opens:  # the command opens a screen itself
+            return
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
         dies = text.startswith("/kill") and "@e" not in text
         own = ("InventoryScreen", "CreativeModeInventoryScreen", "AdvancementsScreen", "SocialInteractionsScreen")
