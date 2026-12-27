@@ -34,9 +34,9 @@ Chat F:
 - **1.21.1 U1 is finished and sent to maz_35 (Dec 27, 00:35): run 52040872143, commit f395591, 899 of 899, all pictures looked at.** Results: tests/RESULTS-1.21.1.md.
 - **Rounds that count, with that fixed:** 1.21 run 52040710379, 1.21.4 run 52040828602, 1.21.1 run 52040872143, 1.21.3 run 52045752246, 1.21.2 run 52045754527.
 
-Chat H (Dec 27, 8:55 AM Panama):
-- **1.21.10 U1 is finished** (testers only until maz_35 says otherwise): `tests/RESULTS-1.21.10.md`, file in run 52096623454.
-- 1.21.11: long test green (52089554132, 312 of 312, has the file), waits for the replay 52111722152. 1.21.9: 669 of 671 (52089529686), replay 52116969783, long test 52098553391.
+Chat H (Dec 27, 9:00 AM Panama):
+- **1.21.11 U1 and 1.21.10 U1 are finished** (testers only until maz_35 says otherwise): `tests/RESULTS-1.21.11.md`, `tests/RESULTS-1.21.10.md`. Files: runs 52089554132 and 52096623454.
+- 1.21.9: 669 of 671 (52089529686), long test green (52098553391, 312 of 312, has the file), all pictures looked at. Waits for the replay of server and rules, 52116969783.
 
 Chat H (Dec 27, 8:10 AM Panama):
 - 1.21.11: 670 of 672 (52080196120), 1.21.10: 669 of 671 (52089503436), all pictures of both looked at. The fails are the tests: a click while the slow world still moves the player is refused, as in Java
