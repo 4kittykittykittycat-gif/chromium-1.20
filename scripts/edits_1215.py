@@ -140,4 +140,7 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.21.6"', '"made_in_1.21.5"'))
 ours("net/minecraft/network/syncher/EntityDataLayout", ('		COUNTS.put("net.minecraft.world.entity.decoration.HangingEntity", 1);\n', ""))  # came with 1.21.6
 
+# there are no Realms of Mojang here, so there is nothing to ask and nothing to complain about
+edit("com/mojang/realmsclient/client/RealmsClient", ("	private Set<String> fetchFeatureFlags() {\n", "	private Set<String> fetchFeatureFlags() {\n		if (true) {\n			return Set.of();\n		}\n\n"))
+
 finish()

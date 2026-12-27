@@ -1,6 +1,13 @@
 --- a/com/mojang/realmsclient/client/RealmsClient.java
 +++ b/com/mojang/realmsclient/client/RealmsClient.java
-@@ -443,2 +443,6 @@
+@@ -144,2 +144,6 @@
+ 	private Set<String> fetchFeatureFlags() {
++		if (true) {
++			return Set.of();
++		}
++
+ 		String v0 = url("feature/v1", null, false);
+@@ -443,2 +447,6 @@
  	private String execute(Request<?> v0) throws RealmsServiceException {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			throw new RealmsServiceException(new RealmsError.CustomError(503, net.minecraft.network.chat.Component.literal("Not part of this game")));

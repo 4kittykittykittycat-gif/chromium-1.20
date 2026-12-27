@@ -924,7 +924,7 @@ def t_rest(g):
         g.until("the end of reloading", lambda s: not s["overlay"], 180)
         g.pg.wait_for_timeout(2500)
         memory.append(g.memory())
-    check("rest: memory doesn't climb with every reload of the packs", memory[-1] < memory[1] * 1.4 + 80, memory)
+    check("rest: memory doesn't climb with every reload of the packs", min(memory[-3:]) < min(memory[:3]) * 1.4 + 80, memory)  # the browser cleans up when it likes: compare the low points
     play_on(g)
 
     # almost no memory left
