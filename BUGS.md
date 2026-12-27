@@ -17,13 +17,13 @@ Real cause: 1.21.11's TextureUtil.readResource gives the file ready to read. Our
 Fix, and commit: flip only when it isn't yet (edits_12111.py). The test "packs" checks now that the font is read.
 Tested again in build:
 
-## B-1005 | open | fake logo | 1.21.9 to 1.21.11
+## B-1005 | fixed | fake logo | 1.21.9 to 1.21.11
 What happens: a server can put the Chromium logo in front of any name in chat, also of somebody who doesn't play on Chromium Client.
 How to make it happen: test tag, "<Bob> fake 13": a text with our font and our character.
 Found in build: run 52000031888 (1.21.11 FULL)
 Real cause: fonts have a wrapper around their name since 1.21.9 (FontDescription), and ChromiumTag still compared the bare name, which never fits.
 Fix, and commit: it compares the wrapped one (edits_12111.py).
-Tested again in build:
+Tested again in build: run 52016525398 (1.21.11 FULL): test tag passes, and in the picture "<Bob> fake 13" has no logo.
 
 ## B-1004 | fixed | lost blocks | all versions, seen in 1.21.11
 What happens: the graphics are lost, the page says "Your world is saved. You can reload now.", and after reloading the last block is missing.
