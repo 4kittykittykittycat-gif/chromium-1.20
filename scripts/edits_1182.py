@@ -111,6 +111,7 @@ other("net/minecraft/world/level/chunk/ChunkGenerator", "		List<ChunkPos> v6 = "
 skip('f = R / "net/minecraft/client/Options.java"', 'f = R / "net/minecraft/client/gui/screens/PauseScreen.java"', 'f = R / (CG + ".java")', 'for name in ("net/minecraft/util/DirectoryLock"')
 
 other("net/minecraft/client/Minecraft", '				InputStream v9 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/', None)  # only writes a line into the log
+other("net/minecraft/client/gui/screens/OnlineOptionsScreen", "new OptionInstance[]{", swap(("OptionInstance[]", "Option[]"), ("v1.realmsNotifications()", "Option.REALMS_NOTIFICATIONS"), ("v1.allowServerListing()", "Option.ALLOW_SERVER_LISTING")))
 base("1.19")
 
 # --- texts: since 1.19 they are made like this. Our own files and edits do it that way too.

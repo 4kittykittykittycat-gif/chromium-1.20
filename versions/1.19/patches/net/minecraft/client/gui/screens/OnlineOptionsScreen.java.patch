@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
+@@ -10,3 +10,3 @@
+ 	public OnlineOptionsScreen(Screen v0, Options v1) {
+-		super(v0, v1, Component.translatable("options.online.title"), new OptionInstance[]{v1.realmsNotifications(), v1.allowServerListing()});
++		super(v0, v1, Component.translatable("options.online.title"), new OptionInstance[]{v1.allowServerListing()});
+ 	}

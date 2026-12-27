@@ -424,4 +424,6 @@ for x, y in (('"textures/entity/player/" + file', '"textures/entity/" + file'), 
     s = s.replace(x, y)
 f.write_text(s)
 
+edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("new OptionInstance[]{v1.realmsNotifications(), v1.allowServerListing()}", "new OptionInstance[]{v1.allowServerListing()}"))  # no notifications from Mojang's Realms
+
 finish()

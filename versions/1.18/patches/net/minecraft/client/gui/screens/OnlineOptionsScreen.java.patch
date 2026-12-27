@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
+@@ -9,3 +9,3 @@
+ public class OnlineOptionsScreen extends SimpleOptionsSubScreen {
+-	private static final Option[] ONLINE_OPTIONS = new Option[]{Option.REALMS_NOTIFICATIONS, Option.ALLOW_SERVER_LISTING};
++	private static final Option[] ONLINE_OPTIONS = new Option[]{Option.ALLOW_SERVER_LISTING};
+ 
