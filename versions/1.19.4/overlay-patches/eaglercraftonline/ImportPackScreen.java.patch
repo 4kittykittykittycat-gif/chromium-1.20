@@ -1,0 +1,13 @@
+--- a/eaglercraftonline/ImportPackScreen.java
++++ b/eaglercraftonline/ImportPackScreen.java
+@@ -66,6 +66,7 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+-		super.render(g, mouseX, mouseY, partial);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partial) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mouseX, mouseY, partial);
+ 		g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
+-		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.20.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
++		g.drawCenteredString(this.font, "Pick the .zip file of a pack for 1.19.4.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
+ 	}

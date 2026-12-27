@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/RealmGuard.java
++++ b/eaglercraftonline/RealmGuard.java
+@@ -138,3 +138,3 @@
+ 	private static boolean registered(ServerPlayer p) {
+-		return accounts(p.level().getServer()).entries.containsKey(name(p).toLowerCase());
++		return accounts(p.level.getServer()).entries.containsKey(name(p).toLowerCase());
+ 	}
+@@ -218,3 +218,3 @@
+ 		String name = name(p).toLowerCase();
+-		Accounts acc = accounts(p.level().getServer());
++		Accounts acc = accounts(p.level.getServer());
+ 		boolean in = authed.contains(p.getUUID());
+@@ -275,3 +275,3 @@
+ 	private static void hostCommand(ServerPlayer host, String[] a) {
+-		MinecraftServer server = host.level().getServer();
++		MinecraftServer server = host.level.getServer();
+ 		Accounts acc = accounts(server);

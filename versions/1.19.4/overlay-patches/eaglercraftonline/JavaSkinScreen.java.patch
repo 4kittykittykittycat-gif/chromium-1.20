@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/JavaSkinScreen.java
++++ b/eaglercraftonline/JavaSkinScreen.java
+@@ -127,4 +127,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mx, int my, float a) {
+-		super.render(g, mx, my, a);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float a) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mx, my, a);
+ 		int y = this.height / 2 - 30;

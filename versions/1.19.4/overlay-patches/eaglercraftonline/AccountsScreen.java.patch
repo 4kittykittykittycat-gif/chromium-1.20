@@ -1,0 +1,26 @@
+--- a/eaglercraftonline/AccountsScreen.java
++++ b/eaglercraftonline/AccountsScreen.java
+@@ -88,4 +88,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mx, int my, float pt) {
+-		super.render(g, mx, my, pt);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mx, my, pt);
+ 		int cx = this.width / 2;
+@@ -152,4 +153,5 @@
+ 		@Override
+-		public void render(GuiGraphics g, int mx, int my, float pt) {
+-			super.render(g, mx, my, pt);
++		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++			GuiGraphics g = new GuiGraphics(poses);
++			super.render(g.pose(), mx, my, pt);
+ 			int cx = this.width / 2, cy = this.height / 2;
+@@ -218,4 +220,5 @@
+ 		@Override
+-		public void render(GuiGraphics g, int mx, int my, float pt) {
+-			super.render(g, mx, my, pt);
++		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++			GuiGraphics g = new GuiGraphics(poses);
++			super.render(g.pose(), mx, my, pt);
+ 			int cx = this.width / 2, cy = this.height / 2;

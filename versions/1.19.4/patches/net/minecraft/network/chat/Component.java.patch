@@ -1,0 +1,82 @@
+--- a/net/minecraft/network/chat/Component.java
++++ b/net/minecraft/network/chat/Component.java
+@@ -18,3 +18,2 @@
+ import java.io.StringReader;
+-import java.lang.reflect.Field;
+ import java.lang.reflect.Type;
+@@ -192,22 +191,2 @@
+ 		});
+-		private static final Field JSON_READER_POS = Util.make(() -> {
+-			try {
+-				new JsonReader(new StringReader(""));
+-				Field vw0 = JsonReader.class.getDeclaredField("pos");
+-				vw0.setAccessible(true);
+-				return vw0;
+-			} catch (NoSuchFieldException var1) {
+-				throw new IllegalStateException("Couldn't get field 'pos' for JsonReader", var1);
+-			}
+-		});
+-		private static final Field JSON_READER_LINESTART = Util.make(() -> {
+-			try {
+-				new JsonReader(new StringReader(""));
+-				Field vw0 = JsonReader.class.getDeclaredField("lineStart");
+-				vw0.setAccessible(true);
+-				return vw0;
+-			} catch (NoSuchFieldException var1) {
+-				throw new IllegalStateException("Couldn't get field 'lineStart' for JsonReader", var1);
+-			}
+-		});
+ 
+@@ -437,6 +416,8 @@
+ 			try {
+-				JsonReader vw1 = new JsonReader(new StringReader(vw0.getRemaining()));
++				String text = vw0.getRemaining();
++				int length = jsonLength(text);
++				JsonReader vw1 = new JsonReader(new StringReader(text.substring(0, length)));
+ 				vw1.setLenient(false);
+ 				MutableComponent vw2 = GSON.getAdapter(MutableComponent.class).read(vw1);
+-				vw0.setCursor(vw0.getCursor() + getPos(vw1));
++				vw0.setCursor(vw0.getCursor() + length);
+ 				return vw2;
+@@ -447,8 +428,36 @@
+ 
+-		private static int getPos(JsonReader vw0) {
+-			try {
+-				return JSON_READER_POS.getInt(vw0) - JSON_READER_LINESTART.getInt(vw0) + 1;
+-			} catch (IllegalAccessException var2) {
+-				throw new IllegalStateException("Couldn't read position of JsonReader", var2);
++		/** Length of the first JSON value in the text, including spaces before it. */
++		private static int jsonLength(String text) {
++			int i = 0;
++			while (i < text.length() && Character.isWhitespace(text.charAt(i))) {
++				i++;
++			}
++
++			int depth = 0;
++			boolean quoted = false;
++			for (; i < text.length(); i++) {
++				char c = text.charAt(i);
++				if (quoted) {
++					if (c == '\\') {
++						i++;
++					} else if (c == '"') {
++						quoted = false;
++						if (depth == 0) {
++							return i + 1;
++						}
++					}
++				} else if (c == '"') {
++					quoted = true;
++				} else if (c == '{' || c == '[') {
++					depth++;
++				} else if (c == '}' || c == ']') {
++					if (--depth <= 0) {
++						return depth < 0 ? i : i + 1;
++					}
++				} else if (depth == 0 && (Character.isWhitespace(c) || c == ',')) {
++					return i;
++				}
+ 			}
++
++			return Math.min(i, text.length());
+ 		}

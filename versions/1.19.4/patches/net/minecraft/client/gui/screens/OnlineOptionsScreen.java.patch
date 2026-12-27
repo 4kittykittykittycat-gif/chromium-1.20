@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OnlineOptionsScreen.java
+@@ -21,3 +21,2 @@
+ 		List<OptionInstance<?>> v3 = Lists.newArrayList();
+-		v3.add(v2.realmsNotifications());
+ 		v3.add(v2.allowServerListing());

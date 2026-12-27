@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""1.19.4: all edits of 1.20 (edits_120.py), except where the game is different. Those are here.
+The big difference: there is no GuiGraphics yet, a screen draws with a PoseStack. Our own screens keep GuiGraphics,
+versions/1.19.4/overlay has a small one that hands everything to the older methods.
+
+Usage: python3 -I scripts/edits_1194.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+MENU = "net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();\n"
+
+
+def pose(s):
+    """Methods the game calls get a PoseStack, and make the GuiGraphics that the rest of the method uses."""
+    s = re.sub(r"(\n(\t+)(?:public|protected) void (?:render|renderWidget|renderBackground)\()GuiGraphics (\w+)([^)]*\) \{\n)",
+               r"\1com.mojang.blaze3d.vertex.PoseStack poses\4\2" + "\t" + r"GuiGraphics \3 = new GuiGraphics(poses);\n", s)
+    s = re.sub(r"\b((?:super|this|this\.text)\.(?:render|renderWidget|renderBackground|renderDirtBackground|renderCentered)\()(g|graphics)\b", r"\1\2.pose()", s)
+    return s
+
+
+begin()
+
+other(MC, "		if (v10 < 260) {\n", swap(("v10", "v9")))
+other(MC, "	private void onGameLoadFinished(", lambda o, n: (
+    "			this.reloadStateTracker.finishReload();\n		}), false));\n", "			this.reloadStateTracker.finishReload();\n			" + MENU + "		}), false));\n"))
+other(MC, "			&& !this.singleplayerServer.isPublished();\n		if (this.pause != v11)", swap(("v11", "v10")))
+other("net/minecraft/client/gui/screens/TitleScreen", "			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v7", swap(("v7", "v8")))
+other("net/minecraft/client/player/LocalPlayer", "		if (this.level().hasChunkAt(", swap(("this.level()", "this.level")))
+other("net/minecraft/server/players/PlayerList", "		this.broadcastSystemMessage(v18", swap(("v18", "v17")))
+other("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen", "v0.drawCenteredString(this.font, this.title", swap(("v0.drawCenteredString(this.font", "drawCenteredString(v0, this.font")))
+other("net/minecraft/client/gui/screens/packs/PackSelectionScreen", "		v0.drawCenteredString(this.font, DRAG_AND_DROP", swap(("v0.drawCenteredString(this.font", "drawCenteredString(v0, this.font")))
+other("net/minecraft/server/level/ChunkMap", "v1.<Either>thenApplyAsync(", swap(("v1.<", "v2.<")))
+other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();\n		if (Minecraft.ON_OSX) {\n			MacosUtil", lambda o, n: (
+    "		RenderSystem.assertInInitPhase();\n\n		try (MemoryStack v2 = MemoryStack.stackPush()) {\n			IntBuffer v3 = v2.mallocInt(1);\n			IntBuffer v4 = v2.mallocInt(1);\n			IntBuffer v5 = v2.mallocInt(1);\n			Buffer v6 = GLFWImage",
+    "		RenderSystem.assertInInitPhase();\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return;\n		}\n\n		try (MemoryStack v2 = MemoryStack.stackPush()) {\n			IntBuffer v3 = v2.mallocInt(1);\n			IntBuffer v4 = v2.mallocInt(1);\n			IntBuffer v5 = v2.mallocInt(1);\n			Buffer v6 = GLFWImage"))
+other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphics v0", swap(("GuiGraphics", "PoseStack")))
+
+base("1.20")
+
+# --- our own screens and the lines "Top servers" and "Your servers"
+f = R / "net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java"
+f.write_text(pose(f.read_text()).replace("import net.minecraft.client.Minecraft;\n", "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.gui.GuiGraphics;\n", 1))
+for f in OURS.rglob("*.java"):
+    s = f.read_text()
+    if "GuiGraphics" in s and f.name != "GuiGraphics.java":
+        f.write_text(pose(s))
+
+# --- chat keys: this page has none of Mojang's keys to check them with. Since 1.20 the game leaves them out then, here it would leave the server.
+edit("net/minecraft/util/SignatureValidator",
+     ("	static SignatureValidator from(ServicesKeyInfo v0) {\n		return ", "	@javax.annotation.Nullable\n	static SignatureValidator from(@javax.annotation.Nullable ServicesKeyInfo v0) {\n		return v0 == null ? null : "))
+edit("net/minecraft/client/multiplayer/ClientPacketListener",
+     ("		RemoteChatSession.Data v3 = v0.chatSession();\n		if (v3 != null) {\n", "		RemoteChatSession.Data v3 = v0.chatSession();\n		if (v3 != null && this.minecraft.getServiceSignatureValidator() != null) {\n"))
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("					SignatureValidator v4 = this.server.getServiceSignatureValidator();\n", "					SignatureValidator v4 = this.server.getServiceSignatureValidator();\n					if (v4 == null) {\n						return;\n					}\n\n"))
+ours("com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService",
+     ("	public ServicesKeySet getServicesKeySet() {\n		return ServicesKeySet.EMPTY;", "	@Nullable\n	public ServicesKeyInfo getServicesKey() {\n		return null;"))
+
+# --- small differences for our own files
+edit("net/minecraft/world/entity/Entity", ("if (this.level().isClientSide && this.isControlledByLocalInstance() && !eaglercraftonline", "if (this.level.isClientSide && this.isControlledByLocalInstance() && !eaglercraftonline"))
+for name in ("eaglercraftonline/RealmGuard", "eaglercraftonline/LandAhead"):
+    f = OURS / (name + ".java")
+    f.write_text(re.sub(r"\b(p|host|who)\.level\(\)", r"\1.level", f.read_text()))
+f = OURS / "net/minecraft/client/gui/components/TestView.java"
+f.write_text(f.read_text().replace("mc.player.onGround()", "mc.player.isOnGround()").replace("v.onGround()", "v.isOnGround()"))
+ours("eaglercraftonline/RealmsScreen", ("ServerAddress.parseString(addr), data, false);", "ServerAddress.parseString(addr), data);"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("saves.resolveSibling(\"backups\"),\n			LevelStorageSource.parseValidator(Path.of(\"allowed_symlinks.txt\")), DataFixers", "saves.resolveSibling(\"backups\"), DataFixers"))
+ours("net/minecraft/client/main/WebMain", ("new GameConfig.QuickPlayData(null, null, null, null)", "new GameConfig.ServerData(null, 0)"))
+edit("net/minecraft/client/gui/screens/TitleScreen", ("			v0.drawCenteredString(this.font, \"Current Account", "			drawCenteredString(v0, this.font, \"Current Account"))
+
+# --- our own files, where they say which version this is
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.20", "1.19.4"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20"', '"made_in_1.19.4"'))
+
+finish()

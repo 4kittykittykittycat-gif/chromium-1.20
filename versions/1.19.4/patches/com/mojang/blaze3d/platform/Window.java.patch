@@ -1,0 +1,37 @@
+--- a/com/mojang/blaze3d/platform/Window.java
++++ b/com/mojang/blaze3d/platform/Window.java
+@@ -10,3 +10,2 @@
+ import java.util.Optional;
+-import java.util.Locale.Category;
+ import java.util.function.BiConsumer;
+@@ -96,6 +95,3 @@
+ 		GLFW.glfwMakeContextCurrent(this.window);
+-		Locale v10 = Locale.getDefault(Category.FORMAT);
+-		Locale.setDefault(Category.FORMAT, Locale.ROOT);
+ 		GL.createCapabilities();
+-		Locale.setDefault(Category.FORMAT, v10);
+ 		this.setMode();
+@@ -134,2 +130,5 @@
+ 		RenderSystem.assertInInitPhase();
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return;
++		}
+ 
+@@ -318,2 +317,7 @@
+ 		RenderSystem.assertInInitPhase();
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			this.fullscreen = this.actuallyFullscreen = false;
++			return;
++		}
++
+ 		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;
+@@ -353,3 +357,3 @@
+ 	public void toggleFullScreen() {
+-		this.fullscreen = !this.fullscreen;
++		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen.run();
+ 	}
+@@ -409,3 +413,3 @@
+ 	public boolean isFullscreen() {
+-		return this.fullscreen;
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen.getAsBoolean();
+ 	}

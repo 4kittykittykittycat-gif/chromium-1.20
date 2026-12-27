@@ -1,0 +1,67 @@
+--- a/net/minecraft/client/server/IntegratedServer.java
++++ b/net/minecraft/client/server/IntegratedServer.java
+@@ -46,5 +46,5 @@
+ 	) {
+-		super(v0, v2, v3, v4, v1.getProxy(), v1.getFixerUpper(), v5, v6);
+-		this.setSingleplayerProfile(v1.getUser().getGameProfile());
+-		this.setDemo(v1.isDemo());
++		super(v0, v2, v3, v4, java.net.Proxy.NO_PROXY, net.minecraft.util.datafix.DataFixers.getDataFixer(), v5, v6);
++		this.setSingleplayerProfile(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner());
++		this.setUUID(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner().getId());
+ 		this.setPlayerList(new IntegratedPlayerList(this, this.registries(), this.playerDataStorage));
+@@ -70,3 +70,3 @@
+ 		boolean v1 = this.paused;
+-		this.paused = Minecraft.getInstance().isPaused();
++		this.paused = net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.isPaused();
+ 		ProfilerFiller v2 = this.getProfiler();
+@@ -79,3 +79,3 @@
+ 
+-		boolean v3 = Minecraft.getInstance().getConnection() != null;
++		boolean v3 = this.getPlayerCount() > 0;
+ 		if (v3 && this.paused) {
+@@ -88,3 +88,3 @@
+ 			super.tickServer(v0);
+-			int v4 = Math.max(2, this.minecraft.options.renderDistance().get());
++			int v4 = Math.max(2, net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.renderDistance());
+ 			if (v4 != this.getPlayerList().getViewDistance()) {
+@@ -94,3 +94,3 @@
+ 
+-			int v5 = Math.max(2, this.minecraft.options.simulationDistance().get());
++			int v5 = Math.max(2, net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.simulationDistance());
+ 			if (v5 != this.previousSimulationDistance) {
+@@ -121,3 +121,3 @@
+ 	public File getServerDirectory() {
+-		return this.minecraft.gameDirectory;
++		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.directory();
+ 	}
+@@ -141,3 +141,3 @@
+ 	public void onServerCrash(CrashReport v0) {
+-		this.minecraft.delayCrashRaw(v0);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.crashed(v0);
+ 	}
+@@ -148,3 +148,2 @@
+ 		v0.setDetail("Is Modded", () -> this.getModdedStatus().fullDescription());
+-		v0.setDetail("Launched Version", this.minecraft::getLaunchedVersion);
+ 		return v0;
+@@ -154,3 +153,3 @@
+ 	public ModCheck getModdedStatus() {
+-		return Minecraft.checkModStatus().merge(super.getModdedStatus());
++		return super.getModdedStatus();
+ 	}
+@@ -159,2 +158,6 @@
+ 	public boolean publishServer(@Nullable GameType v0, boolean v1, int v2) {
++		if (this.minecraft == null) {
++			return false; // a browser can't open a port, Realms do this
++		}
++
+ 		try {
+@@ -254,3 +257,3 @@
+ 	public int getScaledTrackingDistance(int v0) {
+-		return (int)(this.minecraft.options.entityDistanceScaling().get() * v0);
++		return (int)(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.entityScale() * v0);
+ 	}
+@@ -259,3 +262,3 @@
+ 	public boolean forceSynchronousWrites() {
+-		return this.minecraft.options.syncWrites;
++		return false;
+ 	}

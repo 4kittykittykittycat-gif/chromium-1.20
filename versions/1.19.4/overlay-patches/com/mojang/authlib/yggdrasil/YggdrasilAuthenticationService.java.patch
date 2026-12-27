@@ -1,0 +1,10 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -63,4 +63,5 @@
+ 
+-	public ServicesKeySet getServicesKeySet() {
+-		return ServicesKeySet.EMPTY;
++	@Nullable
++	public ServicesKeyInfo getServicesKey() {
++		return null;
+ 	}

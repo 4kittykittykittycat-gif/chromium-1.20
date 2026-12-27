@@ -1,0 +1,13 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -102,3 +102,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.20";
++	private static final String MADE_HERE = "made_in_1.19.4";
+ 	private static boolean madeHere;
+@@ -277,4 +277,3 @@
+ 		madeHere = Files.exists(saves.resolve(level).resolve(MADE_HERE));
+-		LevelStorageSource source = new LevelStorageSource(saves, saves.resolveSibling("backups"),
+-			LevelStorageSource.parseValidator(Path.of("allowed_symlinks.txt")), DataFixers.getDataFixer());
++		LevelStorageSource source = new LevelStorageSource(saves, saves.resolveSibling("backups"), DataFixers.getDataFixer());
+ 		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);

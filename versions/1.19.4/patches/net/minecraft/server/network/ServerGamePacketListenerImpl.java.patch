@@ -1,0 +1,59 @@
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -246,2 +246,3 @@
+ 	public void tick() {
++		eaglercraftonline.RealmGuard.tick(this);
+ 		if (this.ackBlockChangesUpTo > -1) {
+@@ -296,3 +297,3 @@
+ 		long v0 = Util.getMillis();
+-		if (v0 - this.keepAliveTime >= 15000L) {
++		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {
+@@ -734,2 +735,6 @@
+ 	public void handleEditBook(ServerboundEditBookPacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		int v1 = v0.getSlot();
+@@ -1128,2 +1133,3 @@
+ 	public void onDisconnect(Component v0) {
++		eaglercraftonline.RealmGuard.left(this.player);
+ 		this.chatMessageChain.close();
+@@ -1190,2 +1196,6 @@
+ 				this.server.submit(() -> {
++					if (eaglercraftonline.RealmGuard.onChat(this)) {
++						return;
++					}
++
+ 					PlayerChatMessage v2;
+@@ -1217,2 +1227,7 @@
+ 				this.server.submit(() -> {
++					// /register and /login are handled here and never logged
++					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {
++						return;
++					}
++
+ 					this.performChatCommand(v0, v1.get());
+@@ -1224,2 +1239,7 @@
+ 
++	/** Joined from outside, not the player in this browser. */
++	public boolean eoIsGuest() {
++		return !this.connection.isMemoryConnection();
++	}
++
+ 	private void performChatCommand(ServerboundChatCommandPacket v0, LastSeenMessages v1) {
+@@ -1631,2 +1651,6 @@
+ 	public void handleSignUpdate(ServerboundSignUpdatePacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		List<String> v1 = Stream.of(v0.getLines()).map(ChatFormatting::stripFormatting).collect(Collectors.toList());
+@@ -1719,2 +1743,6 @@
+ 					SignatureValidator v4 = this.server.getServiceSignatureValidator();
++					if (v4 == null) {
++						return;
++					}
++
+ 					this.resetPlayerChatState(v1.validate(this.player.getGameProfile(), v4, Duration.ZERO));

@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/RealmHostScreen.java
++++ b/eaglercraftonline/RealmHostScreen.java
+@@ -87,4 +87,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mx, int my, float pt) {
+-		super.render(g, mx, my, pt);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mx, my, pt);
+ 		int cx = this.width / 2, cy = this.height / 2;

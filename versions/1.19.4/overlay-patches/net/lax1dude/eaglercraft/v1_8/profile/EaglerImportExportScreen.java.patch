@@ -1,0 +1,10 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
+@@ -63,4 +63,5 @@
+ 	@Override
+-	public void renderBackground(GuiGraphics graphics) {
+-		this.renderDirtBackground(graphics);
++	public void renderBackground(com.mojang.blaze3d.vertex.PoseStack poses) {
++		GuiGraphics graphics = new GuiGraphics(poses);
++		this.renderDirtBackground(graphics.pose());
+ 	}

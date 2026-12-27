@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/WorkScreen.java
++++ b/eaglercraftonline/WorkScreen.java
+@@ -65,4 +65,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+-		super.render(g, mouseX, mouseY, partial);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partial) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mouseX, mouseY, partial);
+ 		g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);

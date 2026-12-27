@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -37,3 +37,3 @@
+ 					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false),
+-					new GameConfig.QuickPlayData(null, null, null, null));
++					new GameConfig.ServerData(null, 0));
+ 			Thread.currentThread().setName("Render thread");

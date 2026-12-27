@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/gui/components/TestView.java
++++ b/net/minecraft/client/gui/components/TestView.java
+@@ -129,3 +129,3 @@
+ 			b.append(",\"health\":").append(mc.player.getHealth()).append(",\"food\":").append(mc.player.getFoodData().getFoodLevel());
+-			b.append(",\"onGround\":").append(mc.player.onGround()).append(",\"time\":").append(mc.level.getDayTime());
++			b.append(",\"onGround\":").append(mc.player.isOnGround()).append(",\"time\":").append(mc.level.getDayTime());
+ 			b.append(",\"chunks\":").append(mc.level.getChunkSource().getLoadedChunksCount());
+@@ -149,3 +149,3 @@
+ 				b.append(",\"vehicle\":");
+-				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround() + " wall " + v.horizontalCollision
++				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.isOnGround() + " wall " + v.horizontalCollision
+ 					+ " water " + v.isInWater() + " keys " + mc.player.input.up + mc.player.input.getMoveVector().y + " riders " + v.getPassengers().size() + " removed " + v.isRemoved()

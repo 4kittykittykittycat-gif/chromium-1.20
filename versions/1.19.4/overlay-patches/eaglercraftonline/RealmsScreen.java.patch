@@ -1,0 +1,29 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -87,3 +87,3 @@
+ 		ServerData data = new ServerData("Realm " + code.toLowerCase(), addr, false);
+-		ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(addr), data, false);
++		ConnectScreen.startConnecting(back, Minecraft.getInstance(), ServerAddress.parseString(addr), data);
+ 	}
+@@ -102,4 +102,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mx, int my, float pt) {
+-		super.render(g, mx, my, pt);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mx, my, pt);
+ 		int cx = this.width / 2;
+@@ -209,3 +210,4 @@
+ 		@Override
+-		public void render(GuiGraphics g, int index, int top, int left, int rowWidth, int rowHeight, int mx, int my, boolean hovered, float pt) {
++		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int index, int top, int left, int rowWidth, int rowHeight, int mx, int my, boolean hovered, float pt) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			Font font = RealmsScreen.this.font;
+@@ -289,4 +291,5 @@
+ 		@Override
+-		public void render(GuiGraphics g, int mx, int my, float pt) {
+-			super.render(g, mx, my, pt);
++		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++			GuiGraphics g = new GuiGraphics(poses);
++			super.render(g.pose(), mx, my, pt);
+ 			int cx = this.width / 2, cy = this.height / 2;

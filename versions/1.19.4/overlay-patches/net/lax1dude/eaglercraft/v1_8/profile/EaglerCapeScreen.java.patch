@@ -1,0 +1,11 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
+@@ -125,5 +125,6 @@
+ 	@Override
+-	public void renderBackground(GuiGraphics graphics) {
++	public void renderBackground(com.mojang.blaze3d.vertex.PoseStack poses) {
++		GuiGraphics graphics = new GuiGraphics(poses);
+ 		// upstream edit cape screen uses the classic tiled dirt background
+-		this.renderDirtBackground(graphics);
++		this.renderDirtBackground(graphics.pose());
+ 	}

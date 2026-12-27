@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/LandAhead.java
++++ b/eaglercraftonline/LandAhead.java
+@@ -22,3 +22,3 @@
+ 		double side = who.getBbWidth() / 2.0 + 1.0;
+-		return isThere(who.level(), x + Math.copySign(side, way.x), z + Math.copySign(side, way.z));
++		return isThere(who.level, x + Math.copySign(side, way.x), z + Math.copySign(side, way.z));
+ 	}
