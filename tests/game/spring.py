@@ -49,9 +49,7 @@ def t_spring(g):
         return worn, f"harness {worn}, riding {up}"
 
     def window():
-        g.command('/dialog show @s {type:"minecraft:multi_action",title:"A window",body:{type:"minecraft:plain_message",contents:"Hello from the test"},'
-                  'inputs:[{type:"minecraft:text",key:"name",label:"Name"},{type:"minecraft:boolean",key:"yes",label:"Really"},{type:"minecraft:number_range",key:"n",label:"Number",start:0,end:10}],'
-                  'actions:[{label:"Send",action:{type:"minecraft:run_command",command:"/say from the window"}},{label:"Leave"}]}')
+        g.command('/dialog show @s {type:multi_action,title:Window,body:{type:plain_message,contents:Hello},inputs:[{type:text,key:a,label:Name},{type:boolean,key:b,label:Really},{type:number_range,key:c,label:Number,start:0,end:9}],actions:[{label:Send},{label:Leave}]}')  # chat takes 256 letters
         s = g.until("the window", lambda s: "Dialog" in s["screen"], 25)
         g.pg.wait_for_timeout(500)
         g.shot("spring-window-open")
