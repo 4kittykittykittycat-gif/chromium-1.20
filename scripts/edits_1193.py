@@ -74,6 +74,7 @@ s, n = re.subn(r"TinyFileDialogs\.tinyfd_openFileDialog\([^;]*\);", "null;", s)
 s, m = re.subn(r"(this\.importSettingsButton\.visible = )[^;]+;", r"\1false;", s)
 if n != 1 or m < 1:
     sys.exit(f"WorldGenSettingsComponent {n} {m}")
+s = s.replace("return v0.unwrapKey().map(v0x -> Component.translatable(", "return v0.unwrapKey().<Component>map(v0x -> Component.translatable(")  # decompiler: generics
 f.write_text(s.replace("import org.lwjgl.util.tinyfd.TinyFileDialogs;\n", ""))
 edit("net/minecraft/network/Connection",
      ("	public static Connection connectToLocalServer(", """	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {

@@ -9,6 +9,11 @@
 -						String v3x = TinyFileDialogs.tinyfd_openFileDialog(SELECT_FILE_PROMPT.getString(), null, null, null, false);
 +						String v3x = null;
  						if (v3x != null) {
+@@ -172,3 +171,3 @@
+ 	private static Component describePreset(Holder<WorldPreset> v0) {
+-		return v0.unwrapKey().map(v0x -> Component.translatable(v0x.location().toLanguageKey("generator"))).orElse(CUSTOM_WORLD_DESCRIPTION);
++		return v0.unwrapKey().<Component>map(v0x -> Component.translatable(v0x.location().toLanguageKey("generator"))).orElse(CUSTOM_WORLD_DESCRIPTION);
+ 	}
 @@ -244,3 +243,3 @@
  			this.customizeTypeButton.visible = v0 && PresetEditor.EDITORS.containsKey(this.preset.flatMap(Holder::unwrapKey));
 -			this.importSettingsButton.visible = v0;
