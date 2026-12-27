@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
++++ b/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
+@@ -388,3 +388,3 @@
+ 							SectionRenderDispatcher.SectionBuffers vw3 = this.getBuffers(vw1);
+-							if (vw3 != null && !SectionRenderDispatcher.this.closed) {
++							if (vw3 != null && !SectionRenderDispatcher.this.closed && vw0.byteBuffer().remaining() == vw3.getIndexCount() * vw3.getIndexType().bytes) {
+ 								if (vw3.indexBuffer == null) {

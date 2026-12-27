@@ -62,6 +62,10 @@ skip('ours("eaglercraftonline/AccountsScreen", *FLAT', 'ours("eaglercraftonline/
 
 base("1.21.6")
 
+# water that was sorted for land that is rebuilt already (B-806). Too long a list would even stop the game here
+edit("net/minecraft/client/renderer/chunk/SectionRenderDispatcher", ("							if (vw3 != null && !SectionRenderDispatcher.this.closed) {\n								if (vw3.indexBuffer == null) {\n",
+    "							if (vw3 != null && !SectionRenderDispatcher.this.closed && vw0.byteBuffer().remaining() == vw3.getIndexCount() * vw3.getIndexType().bytes) {\n								if (vw3.indexBuffer == null) {\n"))
+
 # only what WebGL has: no other ways to do the same thing, no names for a debugger
 GL = "com/mojang/blaze3d/opengl/"
 edit(GL + "GlDebugLabel", ("return new GlDebugLabel.Core();", "return new GlDebugLabel.Empty();"), ("return new GlDebugLabel.Ext();", "return new GlDebugLabel.Empty();"))
