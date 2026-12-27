@@ -1,0 +1,59 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
+@@ -36,9 +36,9 @@
+ 
+-	private static final Component USERNAME_LABEL = Component.translatableWithFallback("editProfile.username", "Username");
+-	private static final Component SKIN_LABEL = Component.translatableWithFallback("editProfile.playerSkin", "Player Skin");
+-	private static final Component ADD_SKIN = Component.translatableWithFallback("editProfile.addSkin", "Add Skin");
+-	private static final Component CLEAR_SKINS = Component.translatableWithFallback("editProfile.clearSkin", "Clear List");
+-	private static final Component MODEL_QUESTION = Component.translatableWithFallback("editProfile.steveOrAlex", "What type of model is your skin for?");
+-	private static final Component MODEL_STEVE = Component.translatableWithFallback("editProfile.modelSteve", "Steve (Classic)");
+-	private static final Component MODEL_ALEX = Component.translatableWithFallback("editProfile.modelAlex", "Alex (Slim)");
++	private static final Component USERNAME_LABEL = eaglercraftonline.Words.or("editProfile.username", "Username");
++	private static final Component SKIN_LABEL = eaglercraftonline.Words.or("editProfile.playerSkin", "Player Skin");
++	private static final Component ADD_SKIN = eaglercraftonline.Words.or("editProfile.addSkin", "Add Skin");
++	private static final Component CLEAR_SKINS = eaglercraftonline.Words.or("editProfile.clearSkin", "Clear List");
++	private static final Component MODEL_QUESTION = eaglercraftonline.Words.or("editProfile.steveOrAlex", "What type of model is your skin for?");
++	private static final Component MODEL_STEVE = eaglercraftonline.Words.or("editProfile.modelSteve", "Steve (Classic)");
++	private static final Component MODEL_ALEX = eaglercraftonline.Words.or("editProfile.modelAlex", "Alex (Slim)");
+ 
+@@ -60,3 +60,3 @@
+ 	public EaglerProfileScreen(Screen parent) {
+-		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
++		super(eaglercraftonline.Words.or("editProfile.title", "Edit Profile"));
+ 		this.parent = parent;
+@@ -139,3 +139,3 @@
+ 			DefaultSkins skin = DefaultSkins.defaultSkinsMap[i];
+-			names.add(Component.translatableWithFallback("eagler.skin." + skin.id, skin.name).getString());
++			names.add(eaglercraftonline.Words.or("eagler.skin." + skin.id, skin.name).getString());
+ 		}
+@@ -181,3 +181,3 @@
+ 		if(!EagRuntime.getConfiguration().isDemo()) {
+-			Component importExportText = Component.translatableWithFallback("editProfile.importExport", "Import/Export")
++			Component importExportText = eaglercraftonline.Words.or("editProfile.importExport", "Import/Export")
+ 					.withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xCCCCCC));
+@@ -194,3 +194,3 @@
+ 
+-		Component capesText = Component.translatableWithFallback("editProfile.capes", "Capes")
++		Component capesText = eaglercraftonline.Words.or("editProfile.capes", "Capes")
+ 				.withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xA0A0A0));
+@@ -294,3 +294,3 @@
+ 			modelButton.visible = selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size();
+-			modelButton.setMessage(Component.translatableWithFallback("editProfile.model", "Model: %s",
++			modelButton.setMessage(eaglercraftonline.Words.or("editProfile.model", "Model: %s",
+ 					selectedModel() == SkinModel.ALEX ? MODEL_ALEX : MODEL_STEVE));
+@@ -353,3 +353,3 @@
+ 		// upstream edit profile screen uses the classic tiled dirt background
+-		this.renderDirtBackground(graphics.pose());
++		this.renderDirtBackground(0);
+ 	}
+@@ -398,3 +398,3 @@
+ 		if(loadedSkin == null) {
+-			EagRuntime.showPopup(Component.translatableWithFallback("editProfile.skin.invalidFormat",
++			EagRuntime.showPopup(eaglercraftonline.Words.or("editProfile.skin.invalidFormat",
+ 					"The selected file '%s' is not a supported format!", result.fileName).getString());
+@@ -411,3 +411,3 @@
+ 		if(!isModern) {
+-			EagRuntime.showPopup(Component.translatableWithFallback("editProfile.skin.invalidSize",
++			EagRuntime.showPopup(eaglercraftonline.Words.or("editProfile.skin.invalidSize",
+ 					"The selected image '%s' is not the right size!\nEaglercraft only supports 64x32 or 64x64 skins",

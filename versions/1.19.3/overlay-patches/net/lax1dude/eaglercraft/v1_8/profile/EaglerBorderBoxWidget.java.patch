@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerBorderBoxWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerBorderBoxWidget.java
+@@ -21,3 +21,3 @@
+ 	@Override
+-	public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
++	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
+ 		GuiGraphics graphics = new GuiGraphics(poses);

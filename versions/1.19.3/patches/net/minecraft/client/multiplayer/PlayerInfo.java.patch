@@ -1,0 +1,41 @@
+--- a/net/minecraft/client/multiplayer/PlayerInfo.java
++++ b/net/minecraft/client/multiplayer/PlayerInfo.java
+@@ -91,3 +91,12 @@
+ 
++	private boolean eoIsMe() {
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && this.profile.getId() != null && (this.profile.getId().equals(Minecraft.getInstance().getUser().getProfileId())
++			|| Minecraft.getInstance().getConnection() != null && this.profile.getId().equals(Minecraft.getInstance().getConnection().getLocalGameProfile().getId())); // servers may give another id
++	}
++
+ 	public String getModelName() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().model().id();
++		}
++
+ 		return this.skinModel == null ? DefaultPlayerSkin.getSkinModelName(this.profile.getId()) : this.skinModel;
+@@ -96,2 +105,6 @@
+ 	public ResourceLocation getSkinLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().texture();
++		}
++
+ 		this.registerTextures();
+@@ -102,2 +115,6 @@
+ 	public ResourceLocation getCapeLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().capeTexture();
++		}
++
+ 		this.registerTextures();
+@@ -108,2 +125,6 @@
+ 	public ResourceLocation getElytraLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().elytraTexture();
++		}
++
+ 		this.registerTextures();
+@@ -129,3 +150,3 @@
+ 					}
+-				}, true);
++				}, !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()); // signatures can't be checked here, and a skin is only a picture
+ 			}

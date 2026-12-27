@@ -1,0 +1,32 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerImportExportScreen.java
+@@ -28,3 +28,3 @@
+ 	public EaglerImportExportScreen(Screen back) {
+-		super(Component.translatableWithFallback("settingsBackup.importExport.title", "What do you wanna do?"));
++		super(eaglercraftonline.Words.or("settingsBackup.importExport.title", "What do you wanna do?"));
+ 		this.back = back;
+@@ -38,3 +38,3 @@
+ 		this.addRenderableWidget(Button.builder(
+-				Component.translatableWithFallback("settingsBackup.importExport.import", "Import Profile and Settings..."),
++				eaglercraftonline.Words.or("settingsBackup.importExport.import", "Import Profile and Settings..."),
+ 				btn -> {
+@@ -45,3 +45,3 @@
+ 		this.addRenderableWidget(Button.builder(
+-				Component.translatableWithFallback("settingsBackup.importExport.export", "Export Profile and Settings..."),
++				eaglercraftonline.Words.or("settingsBackup.importExport.export", "Export Profile and Settings..."),
+ 				btn -> {
+@@ -52,3 +52,3 @@
+ 						EagRuntime.debugPrintStackTrace(ex);
+-						EagRuntime.showPopup(Component.translatableWithFallback("settingsBackup.importExport.exportFailed",
++						EagRuntime.showPopup(eaglercraftonline.Words.or("settingsBackup.importExport.exportFailed",
+ 								"Export Failed!\nCould not compile EPK").getString());
+@@ -65,3 +65,3 @@
+ 		GuiGraphics graphics = new GuiGraphics(poses);
+-		this.renderDirtBackground(graphics.pose());
++		this.renderDirtBackground(0);
+ 	}
+@@ -82,3 +82,3 @@
+ 					EagRuntime.debugPrintStackTrace(ex);
+-					EagRuntime.showPopup(Component.translatableWithFallback("settingsBackup.importExport.importFailed",
++					EagRuntime.showPopup(eaglercraftonline.Words.or("settingsBackup.importExport.importFailed",
+ 							"Import Failed!\nCould not load EPK: %s", ex.getMessage()).getString());

@@ -1,0 +1,7 @@
+--- a/com/mojang/realmsclient/util/RealmsPersistence.java
++++ b/com/mojang/realmsclient/util/RealmsPersistence.java
+@@ -36,3 +36,3 @@
+ 			}
+-		} catch (FileNotFoundException var3) {
++		} catch (FileNotFoundException | java.nio.file.NoSuchFileException var3) {
+ 		} catch (Exception var4) {

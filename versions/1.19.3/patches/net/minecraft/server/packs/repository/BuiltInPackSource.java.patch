@@ -1,0 +1,16 @@
+--- a/net/minecraft/server/packs/repository/BuiltInPackSource.java
++++ b/net/minecraft/server/packs/repository/BuiltInPackSource.java
+@@ -64,2 +64,13 @@
+ 	protected void populatePackList(BiConsumer<String, Function<String, Pack>> v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			Map<String, byte[]> files = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier.get();
++			String folder = this.packType.getDirectory() + "/" + this.packDir.getNamespace() + "/" + this.packDir.getPath() + "/";
++			for (String name : net.minecraft.server.packs.AssetMapPack.packsBelow(files, folder)) {
++				PackResources pack = new net.minecraft.server.packs.AssetMapPack(null, java.util.Set.of("minecraft"), files, folder + name + "/", name);
++				v0.accept(name, id -> this.createBuiltinPack(id, x -> pack, this.getPackTitle(id)));
++			}
++
++			return;
++		}
++
+ 		this.vanillaPack.listRawPaths(this.packType, this.packDir, v1 -> this.discoverPacksInPath(v1, v0));

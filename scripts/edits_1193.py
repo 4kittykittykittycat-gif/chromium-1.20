@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""1.19.3: all edits of 1.19.4 (edits_1194.py), except where the game is different. Those are here.
+
+Usage: python3 -I scripts/edits_1193.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+TITLE = "net/minecraft/client/gui/screens/TitleScreen"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+
+begin()
+
+other("net/minecraft/util/datafix/DataFixTypes", "	public <T> Dynamic<T> update(", None)  # the library itself does nothing for current data
+other(MC, "		if (v9 < 260) {\n", swap(("v9", "v10")))
+other(MC, "			&& !this.singleplayerServer.isPublished();\n		if (this.pause != v10)", swap(("v10", "v11")))
+other(TITLE, "		if (this.realmsNotificationsScreen == null) {\n", lambda o, n: (
+    "		if (this.minecraft.options.realmsNotifications().get() && this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", n))
+other(TITLE, "			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v8", swap(("v8", "v11"), ("| v6", "| v9")))
+other("net/minecraft/client/Options", "	public boolean onboardAccessibility = true;", None)
+other("net/minecraft/client/Options", "		if (!v3.equals(v1)) {\n", None)  # that check is in OptionsScreen here
+other("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen", "		v5.arrangeElements();\n", lambda o, n: (
+    "		this.selectButton = this.addRenderableWidget(\n", "		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));\n		this.selectButton = this.addRenderableWidget(\n"))
+other("net/minecraft/client/gui/screens/worldselection/SelectWorldScreen", "		this.updateButtonStatus(false, false);", swap(("updateButtonStatus(false, false)", "updateButtonStatus(false)")))
+other("net/minecraft/client/gui/screens/packs/PackSelectionScreen", "		this.watcher = PackSelectionScreen.Watcher.create(v2);", swap(("create(v2)", "create(v3)")))
+
+
+def edit_world(o, n):
+    name = """			this.renameButton = this.addRenderableWidget(Button.builder(Component.translatable("selectWorld.edit.save"), v0x -> this.onRename()).bounds(this.width / 2 - 100, this.height / 4 + 144 + 5, 98, 20).build());
+			LevelSummary eoSummary = this.levelAccess.getSummary();
+			this.nameEdit = new EditBox(this.font, this.width / 2 - 100, 38, 200, 20, Component.translatable("selectWorld.enterName"));
+			this.nameEdit.setValue(eoSummary == null ? "" : eoSummary.getLevelName());
+			this.nameEdit.setResponder(v0x -> this.renameButton.active = !v0x.trim().isEmpty());
+			this.addWidget(this.nameEdit);
+"""
+    return swap(("			this.addRenderableWidget(this.renameButton);\n", name), ("			v2.active = ", "			v0.active = "))(o, n)
+
+
+other("net/minecraft/client/gui/screens/worldselection/EditWorldScreen", "		this.addRenderableWidget(\n			Button.builder(\n", edit_world)
+skip('cut("net/minecraft/server/MinecraftServer"', 'for name, kind, way in (("Connection"')
+
+base("1.19.4")
+
+edit("net/minecraft/client/gui/screens/OptionsScreen", ("		if (!v3.equals(v1)) {\n", "		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of(\"vanilla\")))) {\n"))
+
+# --- server icon files need Java's image library. Realm pictures come from the world icon instead.
+f = R / "net/minecraft/server/MinecraftServer.java"
+s = f.read_text()
+a = s.index("		Optional<File> v1 = Optional.of(this.getFile(\"server-icon.png\"))")
+s = s[:a] + s[s.index("\n	}\n\n", a) + 1:]
+f.write_text("\n".join(l for l in s.split("\n") if not l.startswith(("import java.awt.", "import javax.imageio."))))
+
+# --- Netty finds out which messages a step handles through generics, which TeaVM doesn't keep
+for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketEncoder", "Packet", "Outbound"), ("Varint21LengthFieldPrepender", "ByteBuf", "Outbound"),
+                        ("CipherEncoder", "ByteBuf", "Outbound"), ("CompressionEncoder", "ByteBuf", "Outbound"), ("CipherDecoder", "ByteBuf", "Inbound")):
+    f = R / "net/minecraft/network" / (name + ".java")
+    s = f.read_text().rstrip()
+    f.write_text(s[:-1] + f"""
+	@Override
+	public boolean accept{way}Message(Object v0) {{
+		return v0 instanceof {kind};
+	}}
+}}
+""")
+
+edit("net/minecraft/network/Connection",
+     ("	public static Connection connectToLocalServer(", """	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
+		v0.addLast("splitter", new Varint21FrameDecoder())
+			.addLast("decoder", new PacketDecoder(v1))
+			.addLast("prepender", new Varint21LengthFieldPrepender())
+			.addLast("encoder", new PacketEncoder(v1.getOpposite()));
+	}
+
+	public static Connection connectToLocalServer("""))
+edit("net/minecraft/client/gui/components/AbstractWidget",
+     ("	public boolean isHoveredOrFocused() {\n", "	public boolean isHovered() {\n		return this.isHovered;\n	}\n\n	public boolean isHoveredOrFocused() {\n"))
+
+# --- widgets draw in renderButton here, a dirt background has a number, and there are no texts with a fallback yet
+for f in OURS.rglob("*.java"):
+    s = t = f.read_text()
+    s = s.replace("public void renderWidget(com.mojang.blaze3d.vertex.PoseStack ", "public void renderButton(com.mojang.blaze3d.vertex.PoseStack ")
+    s = s.replace("Component.translatableWithFallback(", "eaglercraftonline.Words.or(").replace("this.renderDirtBackground(graphics.pose());", "this.renderDirtBackground(0);")
+    s = s.replace("CommonComponents.GUI_CONTINUE", 'Component.literal("Continue")').replace("CommonComponents.GUI_TO_TITLE", 'Component.translatable("gui.toTitle")')
+    if s != t:
+        f.write_text(s)
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",
+     ("	public ComponentPath nextFocusPath(FocusNavigationEvent event) {\n		return null;", "	public boolean changeFocus(boolean forward) {\n		return false;"),
+     ("import net.minecraft.client.gui.ComponentPath;\n", ""), ("import net.minecraft.client.gui.navigation.FocusNavigationEvent;\n", ""))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerDefaultUsernameNoteScreen",
+     ("MultiLineTextWidget line = new MultiLineTextWidget(text, this.font).setMaxWidth(this.width - 8).setCentered(true);", "FocusableTextWidget line = new FocusableTextWidget(this.width - 8, text, this.font);"),
+     ("import net.minecraft.client.gui.components.MultiLineTextWidget;", "import net.minecraft.client.gui.components.FocusableTextWidget;"))
+
+# --- our own files, where they say which version this is
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.19.4", "1.19.3"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.4"', '"made_in_1.19.3"'))
+
+finish()

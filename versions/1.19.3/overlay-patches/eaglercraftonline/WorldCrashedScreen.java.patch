@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/WorldCrashedScreen.java
++++ b/eaglercraftonline/WorldCrashedScreen.java
+@@ -43,3 +43,3 @@
+ 		}).bounds(this.width / 2 - 154, this.height - 40, 150, 20).build());
+-		this.addRenderableWidget(Button.builder(CommonComponents.GUI_TO_TITLE, b -> this.onClose()).bounds(this.width / 2 + 4, this.height - 40, 150, 20).build());
++		this.addRenderableWidget(Button.builder(Component.translatable("gui.toTitle"), b -> this.onClose()).bounds(this.width / 2 + 4, this.height - 40, 150, 20).build());
+ 	}

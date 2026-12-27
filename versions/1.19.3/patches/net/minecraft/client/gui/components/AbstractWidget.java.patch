@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/AbstractWidget.java
++++ b/net/minecraft/client/gui/components/AbstractWidget.java
+@@ -191,2 +191,6 @@
+ 
++	public boolean isHovered() {
++		return this.isHovered;
++	}
++
+ 	public boolean isHoveredOrFocused() {

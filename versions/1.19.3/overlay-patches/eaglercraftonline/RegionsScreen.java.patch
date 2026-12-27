@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/RegionsScreen.java
++++ b/eaglercraftonline/RegionsScreen.java
+@@ -113,3 +113,3 @@
+ 		@Override
+-		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
+ 			GuiGraphics g = new GuiGraphics(poses);
+@@ -153,3 +153,3 @@
+ 		@Override
+-		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
++		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
+ 			GuiGraphics g = new GuiGraphics(poses);
