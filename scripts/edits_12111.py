@@ -63,6 +63,7 @@ f.write_text(s.replace("import oshi.SystemInfo;\n", "").replace("import oshi.har
 edit("com/mojang/blaze3d/systems/RenderSystem",
      ("		DEVICE = new GlDevice(v0, v1, v2, v3, v4);\n", "		DEVICE = new eaglercraftonline.gpu.WebDevice(v3);\n"),
      ("import com.mojang.blaze3d.opengl.GlDevice;\n", ""))
+gone("com/mojang/blaze3d/vertex/VertexBuffer", "				RenderSystem.assertOnRenderThread();\n				GlStateManager._glBindBuffer(34963")  # B-806: a sorted list belongs to its land since 1.21.5
 gone("com/mojang/blaze3d/platform/NativeImage", "		GlStateManager._getTexImage(")
 skip('edit("com/mojang/blaze3d/platform/GlStateManager"')
 

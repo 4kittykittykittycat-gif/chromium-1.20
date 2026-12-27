@@ -49,10 +49,13 @@ def serve(folder, version, before, commands, java=None, wait=20):
 
 
 old = WORK / "old"
-serve(old, "1.20.4", ["gamerule doMobSpawning false", "setworldspawn 0 150 0", "forceload add -16 -16 31 31"],
+serve(old, "1.20.4", ["gamerule doMobSpawning false", "setworldspawn 0 150 0", "gamerule spawnRadius 0", "forceload add -16 -16 31 31"],
       ["fill -5 149 -5 5 149 5 stone",
        "setblock 0 150 2 chest{Items:[{Slot:0b,id:\"minecraft:diamond_sword\",Count:1b,tag:{Damage:7,Enchantments:[{id:\"minecraft:sharpness\",lvl:5s}],display:{Name:'\"Old\"'}}},"
-       "{Slot:1b,id:\"minecraft:potion\",Count:1b,tag:{Potion:\"minecraft:swiftness\"}},{Slot:2b,id:\"minecraft:bread\",Count:9b}]}", "save-all flush"])
+       "{Slot:1b,id:\"minecraft:potion\",Count:1b,tag:{Potion:\"minecraft:swiftness\"}},{Slot:2b,id:\"minecraft:bread\",Count:9b}]}",
+       "summon wolf 3 150 3 {NoAI:1b,Tags:[old],PersistenceRequired:1b}", "save-all flush"])
+subprocess.run([sys.executable, "-I", str(ROOT / "scripts/dev/chunks.py"), str(old / "world"), "5"])
+sys.stdout.flush()
 ask = ["data get block 0 150 2 Items"]
 for name in ("original", "with ours"):
     here = WORK / name.replace(" ", "-")

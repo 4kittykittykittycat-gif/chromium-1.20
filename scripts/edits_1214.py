@@ -21,6 +21,10 @@ other("net/minecraft/world/level/chunk/ChunkGeneratorStructureState", "						},\
 
 other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
 
+GL = "				GlStateManager._glBindBuffer(34963, this.indexBufferId);\n				RenderSystem.glBufferData(34963, v0.byteBuffer(), this.usage.id);\n"
+other("com/mojang/blaze3d/vertex/VertexBuffer", "				RenderSystem.assertOnRenderThread();\n				GlStateManager._glBindBuffer(34963", swap(("break label40;", "break label46;"),
+    (GL, "				if (this.indexBuffer != null) {\n					this.indexBuffer.close();\n				}\n\n				this.indexBuffer = new GpuBuffer(BufferType.INDICES, this.usage, v0.byteBuffer());\n")))
+
 # --- Minecraft
 other(MC, "		this.window.updateDisplay();\n", swap(("this.window.updateDisplay();", "this.window.updateDisplay(this.tracyFrameCapture);")))
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("this.timer.", "this.deltaTracker.")))

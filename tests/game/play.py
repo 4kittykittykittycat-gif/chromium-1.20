@@ -712,7 +712,7 @@ def t_save(g):
     new_world(g, "Keep")
     g.pg.wait_for_timeout(5000)
     g.command("/fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 stone")  # the spawn can be on a tree
-    g.command("/fill ~-3 ~ ~-3 ~3 ~2 ~3 air")  # or in snow
+    g.command("/fill ~-3 ~ ~-3 ~3 ~3 ~3 air")  # or inside of a bush, where no block fits in front of the player
     hit = put_block(g, "gold_block")
     check("a block to look for", hit.startswith("gold_block"), hit)
     began, n = time.time(), g.state()["saves"]
