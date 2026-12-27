@@ -5,3 +5,7 @@
 -				.sorted(Comparator.comparing(Entry::getIntValue).reversed())
 +				.sorted(Comparator.<Entry<String>>comparingInt(Entry::getIntValue).reversed())
  				.limit(5L)
+@@ -1589,2 +1589,3 @@
+ 		this.server.managedBlock(() -> {
++			this.chunkSource.pollTask();
+ 			this.entityManager.processPendingLoads();

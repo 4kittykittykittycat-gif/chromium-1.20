@@ -114,9 +114,16 @@ other("net/minecraft/server/level/ChunkMap", "			this.visibleChunkMap.values().f
     "			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));\n\n			for (ChunkHolder v4 : eoAll) {\n				this.saveChunkIfNeeded(v4, v3);\n"))
 other("net/minecraft/server/level/ChunkMap", "|| this.toDrop.size() > 2000)", None)  # chunks to unload don't pile up any more
 
+# whoever joins waits for the land and the mobs around them. The game only works on land while its tick isn't late, and here nothing else says
+# that it must: in Java a joining player is a task, here the packet is read by the world itself. A late world waited forever (B-902)
+WAIT = ("		this.server.managedBlock(() -> {\n			this.entityManager.processPendingLoads();\n",
+        "		this.server.managedBlock(() -> {\n			this.chunkSource.pollTask();\n			this.entityManager.processPendingLoads();\n")
+
 other("net/minecraft/world/entity/Entity", "	public void move(MoverType v0, Vec3 v1) {", swap(("isControlledByLocalInstance()", "isLocalInstanceAuthoritative()")))
 
 base("1.21.1")
+
+edit("net/minecraft/server/level/ServerLevel", WAIT)
 
 prepare("com/mojang/blaze3d/platform/GLX", "		GlDebug.enableDebugCallback(\n", "")
 

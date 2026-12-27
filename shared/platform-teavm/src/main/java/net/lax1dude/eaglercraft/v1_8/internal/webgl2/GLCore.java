@@ -793,6 +793,11 @@ public class GLCore {
 		gl().disableVertexAttribArray(i);
 	}
 
+	public static void glDrawArrays(int mode, int first, int count) {
+		drawCalls++;
+		gl().drawArrays(mode, first, count);
+	}
+
 	public static void glDrawElements(int mode, int count, int type, long offset) {
 		drawCalls++;
 		if (!logicOp) {

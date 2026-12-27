@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/opengl/DirectStateAccess.java
++++ b/com/mojang/blaze3d/opengl/DirectStateAccess.java
+@@ -10,3 +10,3 @@
+ 			v1.add("GL_ARB_direct_state_access");
+-			return new DirectStateAccess.Core();
++			return new DirectStateAccess.Emulated();
+ 		} else {

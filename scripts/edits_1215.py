@@ -31,6 +31,7 @@ skip('edit("com/mojang/blaze3d/systems/RenderSystem",\n     ("		DEVICE')
 skip('ours("net/lax1dude/eaglercraft/v1_8/gpu/')
 
 # --- places as they were before 1.21.6
+skip('edit("net/minecraft/server/level/ServerLevel", WAIT)')  # this wait came with 1.21.6
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("if (!v11 && this.pause) {", "this.deltaTracker.updatePauseState(this.pause);")))
 other("net/minecraft/server/players/PlayerList", "			this.broadcastSystemMessage(v22", swap(("			this.broadcast", "		this.broadcast"), ("v22", "v21"), ("			eaglercraftonline", "		eaglercraftonline")))
 
@@ -59,6 +60,15 @@ skip('edit(SCREENS + "inventory/InventoryScreen"')  # drawn at once, as before: 
 skip('ours("eaglercraftonline/AccountsScreen", *FLAT', 'ours("eaglercraftonline/RealmHostScreen", *FLAT', 'ours(P + "EaglerDropdownWidget", ("			graphics.pose().pushPose();')
 
 base("1.21.6")
+
+# only what WebGL has: no other ways to do the same thing, no names for a debugger
+GL = "com/mojang/blaze3d/opengl/"
+edit(GL + "GlDebugLabel", ("return new GlDebugLabel.Core();", "return new GlDebugLabel.Empty();"), ("return new GlDebugLabel.Ext();", "return new GlDebugLabel.Empty();"))
+edit(GL + "VertexArrayCache", ("return new VertexArrayCache.Separate(v1);", "return new VertexArrayCache.Emulated(v1);"))
+edit(GL + "DirectStateAccess", ("return new DirectStateAccess.Core();", "return new DirectStateAccess.Emulated();"))
+# looks for values in a shader that nobody declared. It takes their number for their place, which is only true on real graphics cards
+edit(GL + "GlProgram", ("		int v8 = GlStateManager.glGetProgrami(this.programId, 35718);\n", "		int v8 = 0;\n"),
+     ('import org.jetbrains.annotations.VisibleForTesting;\n', ""))
 
 shutil.rmtree(OURS / "net/lax1dude/eaglercraft/v1_8/gpu")
 

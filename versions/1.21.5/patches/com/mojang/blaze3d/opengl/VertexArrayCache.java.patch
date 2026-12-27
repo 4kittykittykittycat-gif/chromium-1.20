@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/opengl/VertexArrayCache.java
++++ b/com/mojang/blaze3d/opengl/VertexArrayCache.java
+@@ -16,3 +16,3 @@
+ 			v2.add("GL_ARB_vertex_attrib_binding");
+-			return new VertexArrayCache.Separate(v1);
++			return new VertexArrayCache.Emulated(v1);
+ 		} else {

@@ -1,0 +1,12 @@
+--- a/com/mojang/blaze3d/opengl/GlDebugLabel.java
++++ b/com/mojang/blaze3d/opengl/GlDebugLabel.java
+@@ -34,3 +34,3 @@
+ 				v2.add("GL_KHR_debug");
+-				return new GlDebugLabel.Core();
++				return new GlDebugLabel.Empty();
+ 			}
+@@ -39,3 +39,3 @@
+ 				v2.add("GL_EXT_debug_label");
+-				return new GlDebugLabel.Ext();
++				return new GlDebugLabel.Empty();
+ 			}

@@ -1,12 +1,20 @@
 # Bugs
 
-## B-901 | open | doesn't start | 1.21.8
+## B-902 | open | freeze | 1.21.6, 1.21.7, 1.21.8
+What happens: a world that is opened again stays on the loading screen, and after two minutes the page says that the world stopped. In a realm a guest who joins a busy world would stop it for everybody.
+How to make it happen: open a world again right after leaving it, on a slow machine.
+Found in build: run 52032227400 (1.21.6 SIMPLE), test world
+Real cause (from reading): since 1.21.6 a joining player waits until the mobs around them are loaded. While it waits, the game only works on land if its tick isn't late or if it is inside of a task. In Java packets are tasks. Here the world reads them itself, so a late world waits for land that nobody works on.
+Fix, and commit: the wait works on the land itself (edits_1218.py, WAIT).
+Tested again in build:
+
+## B-901 | fixed | doesn't start | 1.21.8
 What happens: the page says "The browser refused the game file. This is a bug in the build."
 How to make it happen: open the page.
 Found in build: run 51991569156 (1.21.8 SIMPLE)
 Real cause: WebEncoder kept the bound textures in a `WebGLTexture[]`. TeaVM writes a wrong type for arrays of browser objects ("array.set[2] expected type (ref null 11), found externref"), and Chrome refuses the whole file.
 Fix, and commit: it remembers our own WebTexture or WebBuffer.
-Tested again in build:
+Tested again in build: run 52030542262: starts, 32 of 32.
 
 ## B-805 | open | saving | seen in 1.21, can hit all versions
 What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
