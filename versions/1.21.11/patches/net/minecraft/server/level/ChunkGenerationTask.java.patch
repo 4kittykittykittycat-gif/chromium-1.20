@@ -1,0 +1,19 @@
+--- a/net/minecraft/server/level/ChunkGenerationTask.java
++++ b/net/minecraft/server/level/ChunkGenerationTask.java
+@@ -16,2 +16,12 @@
+ public class ChunkGenerationTask {
++	private int eoRuns;
++
++	public String eoState() {
++		int open = 0;
++		for (CompletableFuture<ChunkResult<ChunkAccess>> f : this.scheduledLayer) {
++			open += f.isDone() ? 0 : 1;
++		}
++		return "task for " + this.targetStatus + " at " + this.scheduledStatus + " waits for " + open + " of " + this.scheduledLayer.size() + ", ran " + this.eoRuns + " times" + (this.markedForCancellation ? ", given up" : "") + (this.needsGeneration ? ", generates" : "");
++	}
++
+ 	private final GeneratingChunkMap chunkMap;
+@@ -41,2 +51,3 @@
+ 	public CompletableFuture<?> runUntilWait() {
++		this.eoRuns++;
+ 		while (true) {

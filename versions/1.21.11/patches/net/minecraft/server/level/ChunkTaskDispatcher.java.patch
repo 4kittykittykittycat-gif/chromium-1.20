@@ -1,0 +1,9 @@
+--- a/net/minecraft/server/level/ChunkTaskDispatcher.java
++++ b/net/minecraft/server/level/ChunkTaskDispatcher.java
+@@ -17,2 +17,6 @@
+ public class ChunkTaskDispatcher implements ChunkHolder.LevelChangeListener, AutoCloseable {
++	public String eoState() {
++		return (this.sleeping ? "sleeps" : "works") + ", queue " + (this.queue.hasWork() ? "full" : "empty") + ", dispatcher " + (this.dispatcher.hasWork() ? "full" : "empty");
++	}
++
+ 	public static final int DISPATCHER_PRIORITY_COUNT = 4;
