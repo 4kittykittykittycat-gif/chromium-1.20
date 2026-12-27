@@ -828,3 +828,24 @@ Fix, and commit: a rule is made when it is needed, like in newer versions (edits
 What happens: horses, camels and goats, and before 1.19 paintings, don't work. Never sent to anybody.
 Found by reading the code: the table of entity values was the one of 1.19.4 in all of these.
 Fix, and commit: the table is counted in every version by itself now (scripts/layers.py).
+
+## B-904 | open, can't be fixed here | servers | 1.19.1 and 1.19.2
+What happens: a server that checks accounts and has enforce-secure-profile=true (Mojang's default for these two versions) answers "Missing profile public key" or "Invalid signature".
+Found in build: runs 52186525768 (1.19.2) and 52186537577 (1.19.1)
+Real cause: in these two versions such a server only lets players in who have a chat key signed by Mojang. Our account server doesn't hand these out. Servers with
+enforce-secure-profile=false, servers without account checks and realms work.
+
+## B-905 | testing | lost worlds | 1.19.3 and earlier
+What happens: a saved world can't be opened again: "Connection Lost". The world itself is fine. Never sent to anybody.
+Found in build: run 52186513650 (1.19.3), test "world"
+Real cause: these versions read the player's advancements with a file channel, which browsers don't have.
+Fix, and commit: read like the statistics (edits_1193.py).
+
+## B-906 | testing | visual | 1.19.2 and earlier
+What happens: most default skins in Edit Profile, and so many new players, are pink.
+Found by looking at the pictures of run 52186550504 (1.19). Real cause: seven of the nine default skins came with 1.19.3.
+Fix, and commit: these versions offer their own two, Steve and Alex (edits_1192.py).
+
+## B-907 | testing | small | 1.18.2 and earlier
+What happens: "[Server] maz_35 is cool" from /say has maz_35's logo in front. Found in build: run 52186562095.
+Fix, and commit: the sender comes from the game's own message (edits_1182.py).

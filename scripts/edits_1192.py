@@ -410,4 +410,18 @@ if s.count(a) != 1:
 s = s.replace(a, "	private static final java.util.concurrent.Executor EO_PICTURES = new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(\"Pictures\", 2);\n" + a)
 f.write_text(s)
 
+# --- the game has only two default skins here. The other seven came with 1.19.3 and were pink.
+f = OURS / "net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java"
+s = f.read_text()
+a, b = s.index("	STEVE_WIDE(0"), s.index("	public static final DefaultSkins[] defaultSkinsMap")
+s = s[:a] + """	STEVE_WIDE(0, "Steve", "steve", SkinModel.STEVE),
+	ALEX_SLIM(1, "Alex", "alex", SkinModel.ALEX);
+
+""" + s[b:]
+for x, y in (('"textures/entity/player/" + file', '"textures/entity/" + file'), ("1.20.4's own nine, each for both arm sizes", "this version's own two")):
+    if s.count(x) != 1:
+        sys.exit("DefaultSkins: " + x)
+    s = s.replace(x, y)
+f.write_text(s)
+
 finish()

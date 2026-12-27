@@ -5,6 +5,11 @@
 -	private static final TypeToken<Map<ResourceLocation, AdvancementProgress>> TYPE_TOKEN = new TypeToken<Map<ResourceLocation, AdvancementProgress>>() {};
 +	private static final TypeToken<Map<ResourceLocation, AdvancementProgress>> TYPE_TOKEN = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(Map.class, ResourceLocation.class, AdvancementProgress.class);
  	private final DataFixer dataFixer;
+@@ -136,3 +136,3 @@
+ 		if (this.file.isFile()) {
+-			try (JsonReader v1 = new JsonReader(new StringReader(Files.toString(this.file, StandardCharsets.UTF_8)))) {
++			try (JsonReader v1 = new JsonReader(new StringReader(org.apache.commons.io.FileUtils.readFileToString(this.file, StandardCharsets.UTF_8)))) {
+ 				v1.setLenient(false);
 @@ -186,3 +186,3 @@
  
 -		JsonElement v3 = GSON.toJsonTree(v0);

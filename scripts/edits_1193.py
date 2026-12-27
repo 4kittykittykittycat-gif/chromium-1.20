@@ -112,4 +112,8 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
     ours(name, ("1.19.4", "1.19.3"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.4"', '"made_in_1.19.3"'))
 
+# --- a saved world couldn't be opened again: this way of reading a file needs something browsers don't have. The statistics are read like this too.
+edit("net/minecraft/server/PlayerAdvancements",
+     ("new StringReader(Files.toString(this.file, StandardCharsets.UTF_8))", "new StringReader(org.apache.commons.io.FileUtils.readFileToString(this.file, StandardCharsets.UTF_8))"))
+
 finish()

@@ -1,0 +1,34 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java
+@@ -20,23 +20,7 @@
+ 
+-/** The skins to pick from without a file: 1.20.4's own nine, each for both arm sizes. They come from the game's files. */
++/** The skins to pick from without a file: this version's own two. They come from the game's files. */
+ public enum DefaultSkins {
+ 
+-	STEVE_WIDE(0, "Steve", "wide/steve", SkinModel.STEVE),
+-	STEVE_SLIM(1, "Steve (Slim)", "slim/steve", SkinModel.ALEX),
+-	ALEX_SLIM(2, "Alex", "slim/alex", SkinModel.ALEX),
+-	ALEX_WIDE(3, "Alex (Classic)", "wide/alex", SkinModel.STEVE),
+-	ARI_WIDE(4, "Ari", "wide/ari", SkinModel.STEVE),
+-	ARI_SLIM(5, "Ari (Slim)", "slim/ari", SkinModel.ALEX),
+-	EFE_WIDE(6, "Efe", "wide/efe", SkinModel.STEVE),
+-	EFE_SLIM(7, "Efe (Slim)", "slim/efe", SkinModel.ALEX),
+-	KAI_WIDE(8, "Kai", "wide/kai", SkinModel.STEVE),
+-	KAI_SLIM(9, "Kai (Slim)", "slim/kai", SkinModel.ALEX),
+-	MAKENA_WIDE(10, "Makena", "wide/makena", SkinModel.STEVE),
+-	MAKENA_SLIM(11, "Makena (Slim)", "slim/makena", SkinModel.ALEX),
+-	NOOR_WIDE(12, "Noor", "wide/noor", SkinModel.STEVE),
+-	NOOR_SLIM(13, "Noor (Slim)", "slim/noor", SkinModel.ALEX),
+-	SUNNY_WIDE(14, "Sunny", "wide/sunny", SkinModel.STEVE),
+-	SUNNY_SLIM(15, "Sunny (Slim)", "slim/sunny", SkinModel.ALEX),
+-	ZURI_WIDE(16, "Zuri", "wide/zuri", SkinModel.STEVE),
+-	ZURI_SLIM(17, "Zuri (Slim)", "slim/zuri", SkinModel.ALEX);
++	STEVE_WIDE(0, "Steve", "steve", SkinModel.STEVE),
++	ALEX_SLIM(1, "Alex", "alex", SkinModel.ALEX);
+ 
+@@ -52,3 +36,3 @@
+ 		this.name = name;
+-		this.location = new ResourceLocation("textures/entity/player/" + file + ".png");
++		this.location = new ResourceLocation("textures/entity/" + file + ".png");
+ 		this.model = model;

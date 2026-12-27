@@ -238,4 +238,8 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
     ours(name, ("1.19", "1.18.2"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19"', '"made_in_1.18.2"'))
 
+# --- "[Server] maz_35 is cool" comes without its sender here. The game's own message says who it was, before anybody it is about.
+ours("eaglercraftonline/ChromiumTag",
+     ('t.getKey().equals("chat.type.admin") && t.getArgs()', '(t.getKey().equals("chat.type.admin") || t.getKey().equals("chat.type.announcement") || t.getKey().equals("chat.type.emote")) && t.getArgs()'))
+
 finish()
