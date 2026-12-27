@@ -181,6 +181,15 @@ def t_rules(g):
     g.pg.wait_for_timeout(800)
     g.shot("advancements")
     check("rules: advancements open", True)
+    # the game puts them in a different order every time, so the ones that are done can be outside of the window: drag it around
+    x, y = P.W // 2, P.H // 2
+    for n, dy in enumerate((90, 90, 90, -90, -90, -90, -90, -90, -90)):
+        g.pg.mouse.move(x, y - dy // 2)
+        g.pg.mouse.down()
+        g.pg.mouse.move(x, y + dy // 2, steps=6)
+        g.pg.mouse.up()
+        g.pg.wait_for_timeout(400)
+        g.shot(f"advancements-dragged-{n}")
     g.key("Escape")
     g.screen("", 20)
     # shield: an arrow from the front does nothing

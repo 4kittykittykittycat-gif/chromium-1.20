@@ -84,7 +84,7 @@ From runs 52089529686 (all tests), 52098553391 (long test twice, the finished fi
 |---|---|
 | Commands and Tab | passed (8) |
 | Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (24) |
-| Water, crops, mobs | **failed**: rules: crops grow 4 of 5 have grown |
+| Water, crops, mobs | passed when repeated (run 52116969783, twice 5 of 5 crops); 4 of 5 crops in the first run |
 | 20 ticks a second | passed (3) |
 
 ## Online
