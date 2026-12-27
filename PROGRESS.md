@@ -22,6 +22,7 @@ Chat F:
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
 - First full rounds of all five (runs 51988365624, 51996731589, 51996076037, 51998831770, 51998766171): found the freeze (B-804), two saves at once (B-805) and mistakes in the tests. All five need a new round.
 - Rounds on ba3c222: first halves green in 1.21 (338), 1.21.1 (368), 1.21.2 (368) and 1.21.4 (338). Second halves found water that disappears for a moment (B-806), so they don't count.
+- **1.21 U1 is finished and sent to maz_35 (Dec 27, 06:20): run 52074619558, commit 670ba4a, 889 of 889, pictures looked at.**
 - **1.21.1 U2 is finished and sent to maz_35 (Dec 27, 06:10): runs 52074607780 and 52093849044 (tag, locked file).** U1 is replaced.
 - **B-807 (crash in the Nether and under water) hits every file sent so far. New rounds on 670ba4a: 1.21.1 U2 52074607780, 1.21 U1 52074619558, then 1.21.4 U2, 1.21.3 U1, 1.21.2 U2 (tests + loops). After that 1.21.5 to 1.21.8 on final8 (3922155), then the seven 1.20 versions on branch sound-1.20 (b813078).**
 - 1.21.4 U1 was sent (Dec 27, 02:20) before the cause of that crash was clear. It is replaced by U2.
