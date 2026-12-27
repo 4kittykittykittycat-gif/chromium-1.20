@@ -812,11 +812,6 @@ into(LV + "ChunkGenerationTask", r"public class ChunkGenerationTask[^{]*\{\n", "
 
 """)
 into(LV + "ChunkGenerationTask", r"runUntilWait\(\) \{\n", "		this.eoRuns++;\n")
-into(LV + "ChunkTaskDispatcher", r"public class ChunkTaskDispatcher[^{]*\{\n", """	public String eoState() {
-		return (this.sleeping ? "sleeps" : "works") + ", queue " + (this.queue.hasWork() ? "full" : "empty") + ", dispatcher " + (this.dispatcher.hasWork() ? "full" : "empty");
-	}
-
-""")
 into(MAP, r"public class ChunkMap[^{]*\{\n", """	public void eoStuck() {
 		StringBuilder b = new StringBuilder();
 		int open = 0;
@@ -826,7 +821,7 @@ into(MAP, r"public class ChunkMap[^{]*\{\n", """	public void eoStuck() {
 				b.append("\\n").append(s);
 			}
 		}
-		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), this.worldgenTaskDispatcher.eoState(), this.lightTaskDispatcher.eoState(), this.pendingGenerationTasks.size(), b);
+		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
 	}
 
 """)

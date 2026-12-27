@@ -16,7 +16,7 @@
 +				b.append("\n").append(s);
 +			}
 +		}
-+		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), this.worldgenTaskDispatcher.eoState(), this.lightTaskDispatcher.eoState(), this.pendingGenerationTasks.size(), b);
++		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
 +	}
 +
  	private static final ChunkResult<List<ChunkAccess>> UNLOADED_CHUNK_LIST_RESULT = ChunkResult.error("Unloaded chunks found in range");
