@@ -238,8 +238,14 @@ class Game:
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
         dies = text.startswith("/kill") and "@e" not in text
         own = ("InventoryScreen", "CreativeModeInventoryScreen", "AdvancementsScreen", "SocialInteractionsScreen")
-        s = self.until("none after the command", lambda s: s["screen"] == "" and not s["overlay"] or dies and s["screen"] == "DeathScreen" or s["screen"] in own, 240)
-        if s["screen"] in own and not again_after:  # "Loading terrain" closed the chat while it was typed, and the letters were keys
+        gone = lambda s: s["screen"] == "" and not s["overlay"] or dies and s["screen"] == "DeathScreen" or s["screen"] in own
+        try:
+            s = self.until("none after the command", gone, 240 if again_after else 40, picture=False)
+        except TimeoutError:
+            s = self.state()
+            if s["screen"] != "ChatScreen" or again_after:
+                s = self.until("none after the command", gone, 200)
+        if s["screen"] in (*own, "ChatScreen") and not again_after:  # "Loading terrain" closed the chat while it was typed, and the letters were keys
             print("typed again, the chat was closed:", text[:80], flush=True)
             self.key("Escape")
             self.screen("", 20)
