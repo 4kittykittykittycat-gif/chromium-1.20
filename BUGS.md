@@ -1,6 +1,6 @@
 # Bugs
 
-## B-807 | open | crash | all versions, also 1.20 to 1.20.6
+## B-807 | open | crash | all versions, also 1.20 to 1.20.6 and 1.21.9 to 1.21.11
 What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
 How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
 Found in build: run 52065781409 (1.21, aa9a9b4), test uses.

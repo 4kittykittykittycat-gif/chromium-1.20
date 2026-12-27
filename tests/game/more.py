@@ -12,7 +12,8 @@ def flat(g, size=9):
     w = world(g)
     x, y, z = int(w["x"] // 1), 150, int(w["z"] // 1)
     # by numbers, not by "~": on a slow machine the player is somewhere else when the world gets to it
-    ask(g, f"/fill {x - size} {y - 1} {z - size} {x + size} {y - 1} {z + size} stone", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0", wait=1500)
+    ask(g, f"/fill {x - size} {y - 1} {z - size} {x + size} {y - 1} {z + size} stone", f"/fill {x - size} {y} {z - size} {x + size} {y + 29} {z + size} air",  # some worlds have a mountain here
+        f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0", wait=1500)
     g.until("the player on the floor", lambda s: abs(s["world"]["y"] - y) < 0.1, 60)
     return x, y, z
 
