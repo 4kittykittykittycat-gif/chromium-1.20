@@ -1,0 +1,64 @@
+--- a/net/minecraft/server/packs/FilePackResources.java
++++ b/net/minecraft/server/packs/FilePackResources.java
+@@ -15,4 +15,4 @@
+ import java.util.function.Predicate;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipFile;
++import eaglercraftonline.PackZip;
++import eaglercraftonline.ZipReader;
+ import javax.annotation.Nullable;
+@@ -24,3 +24,3 @@
+ 	@Nullable
+-	private ZipFile zipFile;
++	private PackZip zipFile;
+ 
+@@ -30,5 +30,5 @@
+ 
+-	private ZipFile getOrCreateZipFile() throws IOException {
++	private PackZip getOrCreateZipFile() throws IOException {
+ 		if (this.zipFile == null) {
+-			this.zipFile = new ZipFile(this.file);
++			this.zipFile = new PackZip(this.file);
+ 		}
+@@ -40,4 +40,4 @@
+ 	protected InputStream getResource(String v0) throws IOException {
+-		ZipFile v1 = this.getOrCreateZipFile();
+-		ZipEntry v2 = v1.getEntry(v0);
++		PackZip v1 = this.getOrCreateZipFile();
++		ZipReader.Entry v2 = v1.getEntry(v0);
+ 		if (v2 == null) {
+@@ -45,3 +45,3 @@
+ 		} else {
+-			return v1.getInputStream(v2);
++			return v1.open(v2);
+ 		}
+@@ -60,3 +60,3 @@
+ 	public Set<String> getNamespaces(PackType v0) {
+-		ZipFile v1;
++		PackZip v1;
+ 		try {
+@@ -67,3 +67,3 @@
+ 
+-		Enumeration<? extends ZipEntry> v4 = v1.entries();
++		Enumeration<ZipReader.Entry> v4 = v1.entries();
+ 		Set<String> v5 = Sets.newHashSet();
+@@ -71,3 +71,3 @@
+ 		while (v4.hasMoreElements()) {
+-			ZipEntry v6 = v4.nextElement();
++			ZipReader.Entry v6 = v4.nextElement();
+ 			String v7 = v6.getName();
+@@ -105,3 +105,3 @@
+ 	public Collection<ResourceLocation> getResources(PackType v0, String v1, String v2, int v3, Predicate<String> v4) {
+-		ZipFile v5;
++		PackZip v5;
+ 		try {
+@@ -112,3 +112,3 @@
+ 
+-		Enumeration<? extends ZipEntry> v8 = v5.entries();
++		Enumeration<ZipReader.Entry> v8 = v5.entries();
+ 		List<ResourceLocation> v9 = Lists.newArrayList();
+@@ -118,3 +118,3 @@
+ 		while (v8.hasMoreElements()) {
+-			ZipEntry v12 = v8.nextElement();
++			ZipReader.Entry v12 = v8.nextElement();
+ 			if (!v12.isDirectory()) {

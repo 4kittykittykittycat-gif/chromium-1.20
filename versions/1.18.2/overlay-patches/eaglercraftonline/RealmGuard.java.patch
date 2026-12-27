@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/RealmGuard.java
++++ b/eaglercraftonline/RealmGuard.java
+@@ -134,3 +134,3 @@
+ 	private static void say(ServerPlayer p, String msg, ChatFormatting color) {
+-		p.sendSystemMessage(Component.literal(msg).withStyle(color));
++		p.sendMessage(Component.literal(msg).withStyle(color), net.minecraft.Util.NIL_UUID);
+ 	}
+@@ -279,3 +279,3 @@
+ 		if (sub.equals("bans")) {
+-			host.sendSystemMessage(Component.literal(BAN_LIST_MARKER + String.join(",", acc.banned)));
++			host.sendMessage(Component.literal(BAN_LIST_MARKER + String.join(",", acc.banned)), net.minecraft.Util.NIL_UUID);
+ 			return;

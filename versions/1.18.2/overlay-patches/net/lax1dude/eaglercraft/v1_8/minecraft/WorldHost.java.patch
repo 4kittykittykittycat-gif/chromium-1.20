@@ -1,0 +1,41 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -28,4 +28,2 @@
+ import net.minecraft.server.MinecraftServer;
+-import net.minecraft.server.Services;
+-import net.minecraft.server.WorldLoader;
+ import net.minecraft.server.WorldStem;
+@@ -99,3 +97,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.19";
++	private static final String MADE_HERE = "made_in_1.18.2";
+ 	private static boolean madeHere;
+@@ -278,18 +276,14 @@
+ 			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
+-		WorldLoader.InitConfig config = new WorldLoader.InitConfig(new WorldLoader.PackConfig(packs, access.getDataPacks(), safeMode), Commands.CommandSelection.INTEGRATED, 2);
+-		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldStem.load(config, (files, dataPacks) -> {
+-			net.minecraft.core.RegistryAccess.Writable registries = net.minecraft.core.RegistryAccess.builtinCopy();
+-			net.minecraft.world.level.storage.WorldData d = access.getDataTag(net.minecraft.resources.RegistryOps.createAndLoad(net.minecraft.nbt.NbtOps.INSTANCE, registries, files), dataPacks, registries.allElementsLifecycle());
+-			if (d == null) {
+-				throw new IllegalStateException("Failed to load world");
+-			}
+-
+-			return com.mojang.datafixers.util.Pair.of(d, registries.freeze());
+-		}, Util.backgroundExecutor(), main)).get();
+-		Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), directory());
++		WorldStem stem = WorldStem.load(new WorldStem.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2, safeMode), WorldStem.DataPackConfigSupplier.loadFromWorld(access),
++			WorldStem.WorldDataSupplier.loadFromWorld(access), Util.backgroundExecutor(), Runnable::run).get();
++		stem.updateGlobals();
++		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
++		com.mojang.authlib.minecraft.MinecraftSessionService sessions = auth.createMinecraftSessionService();
++		com.mojang.authlib.GameProfileRepository names = auth.createProfileRepository();
++		GameProfileCache cache = new GameProfileCache(names, new java.io.File(directory(), MinecraftServer.USERID_CACHE_FILE.getName()));
+ 		GameProfileCache.setUsesAuthentication(false);
+ 		server = MinecraftServer.spin(thread -> {
+-			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, services, Progress::new);
+-			services.profileCache().setExecutor(s);
+-			SkullBlockEntity.setup(services, s);
++			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, sessions, names, cache, Progress::new);
++			cache.setExecutor(s);
++			SkullBlockEntity.setup(cache, sessions, s);
+ 			return s;

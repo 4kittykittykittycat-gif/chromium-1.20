@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -83,2 +83,4 @@
+ 
++	private static boolean eoAsked;
++
+ 	public void refreshList(Supplier<String> v0, boolean v1) {
+@@ -99,3 +101,9 @@
+ 		if (this.cachedList.isEmpty()) {
+-			this.minecraft.setScreen(CreateWorldScreen.createFresh(null));
++			if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				this.minecraft.setScreen(CreateWorldScreen.createFresh(null));
++			} else if (!eoAsked) { // Cancel goes to the list, where a world can be imported
++				eoAsked = true;
++				this.minecraft.execute(() -> this.minecraft.setScreen(CreateWorldScreen.createFresh(this.minecraft.screen)));
++			}
++
+ 		} else {

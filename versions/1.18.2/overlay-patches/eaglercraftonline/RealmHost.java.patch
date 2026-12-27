@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmHost.java
++++ b/eaglercraftonline/RealmHost.java
+@@ -162,3 +162,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		if (mc.player != null) mc.player.command("realm " + cmd);
++		if (mc.player != null) mc.player.chat("/realm " + cmd);
+ 	}

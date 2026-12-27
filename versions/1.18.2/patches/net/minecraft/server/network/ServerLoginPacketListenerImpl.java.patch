@@ -1,0 +1,20 @@
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+@@ -148,2 +148,17 @@
+ 		Validate.validState(isValidUsername(this.gameProfile.getName()), "Invalid characters in username");
++		if (!this.connection.isMemoryConnection()) { // a realm guest
++			String v1 = this.gameProfile.getName();
++			Component refused = v1.equalsIgnoreCase(this.server.getSingleplayerName())
++				? Component.literal("That's the host's name. Pick another name to join.")
++				: eaglercraftonline.RealmGuard.refuse(this.server, v1);
++			if (refused != null) {
++				this.disconnect(refused);
++				return;
++			}
++
++			this.gameProfile = new GameProfile(null, v1); // the hub has no accounts to check
++			this.state = ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT;
++			return;
++		}
++
+ 		if (this.server.usesAuthentication() && !this.connection.isMemoryConnection()) {

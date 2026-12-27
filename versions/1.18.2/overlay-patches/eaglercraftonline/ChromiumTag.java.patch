@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -17,3 +17,3 @@
+ import net.minecraft.network.chat.Style;
+-import net.minecraft.network.chat.contents.TranslatableContents;
++import net.minecraft.network.chat.TranslatableComponent;
+ import net.minecraft.resources.ResourceLocation;
+@@ -190,3 +190,3 @@
+ 	private static String sender(Component c) {
+-		if (c.getContents() instanceof TranslatableContents t && t.getKey().equals("chat.type.admin") && t.getArgs().length > 0) {
++		if (c instanceof TranslatableComponent t && t.getKey().equals("chat.type.admin") && t.getArgs().length > 0) {
+ 			Object by = t.getArgs()[0]; // "[Server: Teleported maz_35 to ...]": only who did it
+@@ -203,3 +203,3 @@
+ 		}
+-		if (c.getContents() instanceof TranslatableContents t && !t.getKey().startsWith("chat.type.") && t.getKey().indexOf('.') > 0 && t.getKey().indexOf('%') < 0 && t.getKey().indexOf(' ') < 0) {
++		if (c instanceof TranslatableComponent t && !t.getKey().startsWith("chat.type.") && t.getKey().indexOf('.') > 0 && t.getKey().indexOf('%') < 0 && t.getKey().indexOf(' ') < 0) {
+ 			// the game's own messages: "maz_35 joined the game" is about maz_35, "Teleported maz_35 to ..." isn't

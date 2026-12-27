@@ -1,0 +1,7 @@
+--- a/net/minecraft/server/packs/AssetMapPack.java
++++ b/net/minecraft/server/packs/AssetMapPack.java
+@@ -64,3 +64,3 @@
+ 			if (key.startsWith(prefix) && !key.endsWith(".mcmeta")) {
+-				ResourceLocation id = ResourceLocation.tryBuild(namespace, key.substring(base.length()));
++				ResourceLocation id = ResourceLocation.tryParse(namespace + ":" + key.substring(base.length()));
+ 				if (id != null && filter.test(id)) {

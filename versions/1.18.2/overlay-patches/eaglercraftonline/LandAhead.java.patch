@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/LandAhead.java
++++ b/eaglercraftonline/LandAhead.java
+@@ -26,3 +26,3 @@
+ 	private static boolean isThere(Level level, double x, double z) {
+-		return level.getChunkSource().getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z), false) != null;
++		return level.getChunkSource().getChunk(SectionPos.blockToSectionCoord(net.minecraft.util.Mth.floor(x)), SectionPos.blockToSectionCoord(net.minecraft.util.Mth.floor(z)), false) != null;
+ 	}

@@ -1,0 +1,18 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -62,7 +62,2 @@
+ 
+-	@Nullable
+-	public ServicesKeyInfo getServicesKey() {
+-		return null;
+-	}
+-
+ 	private static UUID offlineId(String name) {
+@@ -139,7 +134,2 @@
+ 		}
+-
+-		@Override
+-		public String getSecurePropertyValue(Property property) {
+-			return property.getValue();
+-		}
+ 	}
