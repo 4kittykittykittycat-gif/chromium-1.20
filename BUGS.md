@@ -1,13 +1,21 @@
 # Bugs
 
-## B-1009 | open | freeze | seen in 1.21.11, the mistake is in all versions
+## B-1010 | open | lost worlds, saving | seen in 1.21.11
+What happens: after a crash the page never says that the world is saved, and after reloading "Failed to load world summary": level.dat is gone. "Attempt to Recover" brings it back.
+How to make it happen: test mousetwo, now and then.
+Found in build: runs 52030936406 and 52051554412 (1.21.11 FULL)
+Real cause, most likely: B-1009. Several threads save at the same time and wait for the same lock; one of the forgotten ones had already moved the old level.dat away.
+Fix, and commit: the one of B-1009.
+Tested again in build:
+
+## B-1009 | fixed | freeze | seen in 1.21.11, the mistake is in all versions
 What happens: a world from 1.20.4 stays on the loading screen: some chunks never get ready. Can hit anything where several threads need the same thing at once.
 How to make it happen: test older in 1.21.11 (5 of 5 rounds).
 Found in build: runs 52016525398 to 52062330125
 Real cause: a mistake in TeaVM 0.13.1. When a lock gets free (TObject.waitForOtherThreads), it wakes the first one in the line and forgets the others: they sleep forever. The converter of old chunks runs
 on four threads that share locks. TeaVM corrected it in a later version, the same way.
 Fix, and commit: our copy of TObject (wasm-toolchain/teavm-eagler-patch/fixes).
-Tested again in build:
+Tested again in build: run 52066372461 (1.21.11): older, rest and ends pass, 49 of 49. The world opens after a few seconds, with sword, potion, bread, sign and wolf.
 
 ## B-1008 | open | freeze | not seen in a game yet, the mistake is in all versions
 What happens: the world waits forever for a chunk and nothing works on it any more: commands get no answer, or a world never leaves the loading screen.
@@ -19,7 +27,7 @@ NOT the cause of the hangs in older, rest and ends: run 52051541689 has the fix 
 Fix, and commit: every complete() runs its own line, as in Java. tests/java/futures: 200,000 random programs do the same as in Java (before: 25,616 different), and Hang goes on.
 Tested again in build:
 
-## B-1007 | open | lost items, world doesn't open | 1.21.11, the mistake is in all versions
+## B-1007 | fixed | lost items, world doesn't open | 1.21.11, the mistake is in all versions
 What happens: a world from Mojang's 1.20.4 stays on the loading screen, and bread in a chest loses its id, so it is gone. Can hit any data that is written with codecs, also new worlds.
 How to make it happen: test older.
 Found in build: run 52016525398 (1.21.11 FULL)
@@ -27,7 +35,7 @@ Real cause: a mistake in TeaVM. After hasNext(), forEachRemaining() of a stream'
 NbtOps does exactly that since 1.21.11 (merge a map: the first entry is lost, here the id; with one entry the chunk never gets ready). In normal Java the same world is converted right, with
 and without our TypeToken (scripts/dev/old_world.py, run 52033389026).
 Fix, and commit: our copy of TeaVM's TSimpleStreamIterator, and TSimpleStreamSpliterator, which said "there was one more" after the last element (the root of B-1001). In wasm-toolchain/teavm-eagler-patch/fixes.
-Tested again in build:
+Tested again in build: run 52066372461 (1.21.11), test older: the bread and everything else in the chest is there.
 
 ## B-1006 | open | visual | 1.21.11
 What happens: letters from a .ttf font of a resource pack show as empty boxes.

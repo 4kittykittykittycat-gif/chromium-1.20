@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   # a push without a build doesn't stop the build that is running
-  group: link-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')) && format('{0}-{1}', github.ref, inputs.version) || github.run_id }}
+  group: link-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[link]')) && format('{0}-{1}-{2}', github.ref, inputs.version, contains(inputs.tests, 'long long')) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
