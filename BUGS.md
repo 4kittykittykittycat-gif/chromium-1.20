@@ -8,7 +8,6 @@ Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the s
 Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). For 1.20 to 1.20.6 on branch sound-1.20 (edits_1204.py), not built yet.
 Tested again in build:
 
-## B-806 | fixed | visual | 1.21 to 1.21.4
 ## B-1010 | open | lost worlds, saving | seen in 1.21.11
 What happens: after a crash the page never says that the world is saved, and after reloading "Failed to load world summary": level.dat is gone. "Attempt to Recover" brings it back.
 How to make it happen: test mousetwo, now and then.
@@ -86,7 +85,7 @@ Fix, and commit: 5 x 5 chunks, as in 26.2 (edits_12111.py). The test waits 5 min
 Tested again in build: run 52000031888 (1.21.11 FULL): a guest joins after 13 s.
 
 
-## B-806 | open | visual | 1.21 to 1.21.4
+## B-806 | fixed | visual | 1.21 to 1.21.4
 What happens: water, ice or colored glass of one piece of land disappears for a moment. The console says "GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size".
 How to make it happen: change blocks near water while moving (tests boat, uses, rules).
 Found in build: runs 52018490779 (1.21) and 52018619872 (1.21.4), by chat H's new check that WebGL refuses nothing
