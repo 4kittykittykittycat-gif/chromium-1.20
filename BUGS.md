@@ -1,8 +1,17 @@
 # Bugs
 
-## B-1008 | open | freeze | seen in 1.21.11, the mistake is in all versions
+## B-1009 | open | freeze | seen in 1.21.11, the mistake is in all versions
+What happens: a world from 1.20.4 stays on the loading screen: some chunks never get ready. Can hit anything where several threads need the same thing at once.
+How to make it happen: test older in 1.21.11 (5 of 5 rounds).
+Found in build: runs 52016525398 to 52062330125
+Real cause: a mistake in TeaVM 0.13.1. When a lock gets free (TObject.waitForOtherThreads), it wakes the first one in the line and forgets the others: they sleep forever. The converter of old chunks runs
+on four threads that share locks. TeaVM corrected it in a later version, the same way.
+Fix, and commit: our copy of TObject (wasm-toolchain/teavm-eagler-patch/fixes).
+Tested again in build:
+
+## B-1008 | open | freeze | not seen in a game yet, the mistake is in all versions
 What happens: the world waits forever for a chunk and nothing works on it any more: commands get no answer, or a world never leaves the loading screen.
-How to make it happen: tests older, rest and ends in 1.21.11.
+How to make it happen: tests/java/futures/Hang.java. It is not what stops older, rest and ends.
 Found in build: runs 52016525398, 52030936406, 52037988153 (1.21.11)
 Real cause: our CompletableFuture had one line for everything that has to run when something is done. An action from that line that waited for another chunk held up the news it was waiting for.
 26.2 had repaired it for several threads, but not for one thread that waits inside of an action. It also ran functions of thenCombine and applyToEither twice when both sides were done.
