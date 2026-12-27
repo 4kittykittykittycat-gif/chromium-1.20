@@ -1,6 +1,25 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -394,2 +394,12 @@
+@@ -105,2 +105,18 @@
+ public class ChunkMap extends ChunkStorage implements ChunkHolder.PlayerProvider, GeneratingChunkMap {
++	{
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.onStuck(this::eoStuck);
++	}
++
++	public void eoStuck() {
++		StringBuilder b = new StringBuilder();
++		int open = 0;
++		for (ChunkHolder v0 : this.updatingChunkMap.values()) {
++			String s = v0.eoStuck();
++			if (s != null && open++ < 60) {
++				b.append("\n").append(s);
++			}
++		}
++		LOGGER.warn("{}: {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", this.level.dimension().identifier(), open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
++	}
++
+ 	private static final ChunkResult<List<ChunkAccess>> UNLOADED_CHUNK_LIST_RESULT = ChunkResult.error("Unloaded chunks found in range");
+@@ -394,2 +410,12 @@
  
 +	private int eoFromPlayers(ChunkHolder v0) {
 +		int v1 = Integer.MAX_VALUE;
@@ -13,7 +32,7 @@
 +	}
 +
  	protected void saveAllChunks(boolean v0) {
-@@ -419,3 +429,7 @@
+@@ -419,3 +445,7 @@
  
 -			for (ChunkHolder v4 : this.visibleChunkMap.values()) {
 +			// what the players are building first: a browser can be closed before all of it is written
@@ -22,12 +41,12 @@
 +
 +			for (ChunkHolder v4 : eoAll) {
  				this.saveChunkIfNeeded(v4, v3);
-@@ -461,3 +475,3 @@
+@@ -461,3 +491,3 @@
  
 -		int v4 = Math.max(0, this.unloadQueue.size() - 2000);
 +		int v4 = Math.max(0, this.unloadQueue.size() - 200);
  
-@@ -690,3 +704,3 @@
+@@ -690,3 +720,3 @@
  	private boolean saveChunkIfNeeded(ChunkHolder v0, long v1) {
 -		if (v0.wasAccessibleSinceLastSave() && v0.isReadyForSaving()) {
 +		if (v0.wasAccessibleSinceLastSave() && (v0.isReadyForSaving() || v0.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).orElse(null) != null)) {

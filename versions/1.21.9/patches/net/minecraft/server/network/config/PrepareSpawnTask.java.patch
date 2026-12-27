@@ -1,16 +1,27 @@
 --- a/net/minecraft/server/network/config/PrepareSpawnTask.java
 +++ b/net/minecraft/server/network/config/PrepareSpawnTask.java
-@@ -134,3 +134,3 @@
+@@ -30,2 +30,3 @@
+ public class PrepareSpawnTask implements ConfigurationTask {
++	private int eoWaited;
+ 	static final Logger LOGGER = LogUtils.getLogger();
+@@ -134,3 +135,3 @@
  					this.chunkLoadCounter
 -						.track(this.spawnLevel, () -> this.chunkLoadFuture = this.spawnLevel.getChunkSource().addTicketAndLoadWithRadius(TicketType.PLAYER_SPAWN, vw1, 3));
 +						.track(this.spawnLevel, () -> this.chunkLoadFuture = this.spawnLevel.getChunkSource().addTicketAndLoadWithRadius(TicketType.PLAYER_SPAWN, vw1, 2));
  					PrepareSpawnTask.this.loadListener.start(LevelLoadListener.Stage.LOAD_PLAYER_CHUNKS, this.chunkLoadCounter.totalChunks());
-@@ -163,3 +163,3 @@
+@@ -142,2 +143,6 @@
+ 				if (!this.chunkLoadFuture.isDone()) {
++					if (++PrepareSpawnTask.this.eoWaited % 1200 == 0) {
++						this.spawnLevel.getChunkSource().chunkMap.eoStuck();
++					}
++
+ 					return null;
+@@ -163,3 +168,3 @@
  		public void keepAlive() {
 -			this.spawnLevel.getChunkSource().addTicketWithRadius(TicketType.PLAYER_SPAWN, new ChunkPos(BlockPos.containing(this.spawnPosition)), 3);
 +			this.spawnLevel.getChunkSource().addTicketWithRadius(TicketType.PLAYER_SPAWN, new ChunkPos(BlockPos.containing(this.spawnPosition)), 2);
  		}
-@@ -168,3 +168,3 @@
+@@ -168,3 +173,3 @@
  			ChunkPos vw2 = new ChunkPos(BlockPos.containing(this.spawnPosition));
 -			this.spawnLevel.waitForEntities(vw2, 3);
 +			this.spawnLevel.waitForEntities(vw2, 2);
