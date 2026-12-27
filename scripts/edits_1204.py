@@ -303,18 +303,16 @@ for old, new in (
         ("	public void handleEditBook(ServerboundEditBookPacket v0) {\n", WAIT),
         ("	public void handleSignUpdate(ServerboundSignUpdatePacket v0) {\n", WAIT),
         ("	public void tick() {\n", "		eaglercraftonline.RealmGuard.tick(this);\n"),
-        ("	public void onDisconnect(Component v0) {\n", "		eaglercraftonline.RealmGuard.left(this.player);\n"),
-        ("			if (v1.isPresent()) {\n				this.server.submit(() -> {\n					PlayerChatMessage v2;\n", None),
-        ("				this.server.submit(() -> {\n					this.performChatCommand(v0, v1.get());\n", None)):
+        ("	public void onDisconnect(Component v0) {\n", "		eaglercraftonline.RealmGuard.left(this.player);\n")):
     if s.count(old) != 1:
         sys.exit("Secure Mode: " + old)
-    if new:
-        s = s.replace(old, old + new)
-s = s.replace("				this.server.submit(() -> {\n					PlayerChatMessage v2;\n",
-              "				this.server.submit(() -> {\n					if (eaglercraftonline.RealmGuard.onChat(this)) {\n						return;\n					}\n\n					PlayerChatMessage v2;\n")
-s = s.replace("				this.server.submit(() -> {\n					this.performChatCommand(v0, v1.get());\n",
-              "				this.server.submit(() -> {\n					// /register and /login are handled here and never logged\n					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {\n						return;\n					}\n\n					this.performChatCommand(v0, v1.get());\n")
+    s = s.replace(old, old + new)
 f.write_text(s)
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("				this.server.submit(() -> {\n					PlayerChatMessage v2;\n",
+      "				this.server.submit(() -> {\n					if (eaglercraftonline.RealmGuard.onChat(this)) {\n						return;\n					}\n\n					PlayerChatMessage v2;\n"),
+     ("				this.server.submit(() -> {\n					this.performChatCommand(v0, v1.get());\n",
+      "				this.server.submit(() -> {\n					// /register and /login are handled here and never logged\n					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {\n						return;\n					}\n\n					this.performChatCommand(v0, v1.get());\n"))
 edit("net/minecraft/server/players/PlayerList",
      ("		this.broadcastSystemMessage(v20.withStyle(ChatFormatting.YELLOW), false);\n", "		this.broadcastSystemMessage(v20.withStyle(ChatFormatting.YELLOW), false);\n		eaglercraftonline.RealmGuard.joined(v1);\n"))
 edit("net/minecraft/server/network/ServerLoginPacketListenerImpl",
@@ -369,14 +367,9 @@ edit("net/minecraft/client/renderer/entity/LivingEntityRenderer",
      ("return Minecraft.renderNames() && v0 != v3.getCameraEntity() && v5", "return Minecraft.renderNames() && (v0 != v3.getCameraEntity() || eaglercraftonline.ChromiumTag.ownHead(v0)) && v5"))
 edit("net/minecraft/client/renderer/entity/EntityRenderDispatcher",
      ("		this.shouldRenderShadow = v0;\n", "		this.shouldRenderShadow = v0;\n		eaglercraftonline.ChromiumTag.picture = !v0;\n"))
-f = R / "net/minecraft/client/multiplayer/chat/ChatListener.java"
-s = f.read_text()
-for a, b in (("addMessage(v3);", "addMessage(eaglercraftonline.ChromiumTag.chat(v3, v1.name()));"), ("addMessage(v2, v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v2, v3), v8, v7);"),
-             ("addMessage(v0.decorate(v10), v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10), v3), v8, v7);"), ("addMessage(v0);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0));")):
-    if s.count(a) != 1:
-        sys.exit("ChatListener: " + a)
-    s = s.replace(a, b)
-f.write_text(s)
+edit("net/minecraft/client/multiplayer/chat/ChatListener",
+     ("addMessage(v3);", "addMessage(eaglercraftonline.ChromiumTag.chat(v3, v1.name()));"), ("addMessage(v2, v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v2, v3), v8, v7);"),
+     ("addMessage(v0.decorate(v10), v8, v7);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10), v3), v8, v7);"), ("addMessage(v0);", "addMessage(eaglercraftonline.ChromiumTag.chat(v0));"))
 edit("net/minecraft/client/multiplayer/ClientPacketListener",
      ("		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());\n",
       "		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {\n			return; // data for Players & Bans\n		}\n\n		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());\n"))

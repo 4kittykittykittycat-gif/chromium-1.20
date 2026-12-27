@@ -67,6 +67,14 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketEncoder", "
 }}
 """)
 
+# --- world settings from a file on the computer: a browser has no such window
+f = R / "net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent.java"
+s = f.read_text()
+s, n = re.subn(r"TinyFileDialogs\.tinyfd_openFileDialog\([^;]*\);", "null;", s)
+s, m = re.subn(r"(this\.importSettingsButton\.visible = )[^;]+;", r"\1false;", s)
+if n != 1 or m < 1:
+    sys.exit(f"WorldGenSettingsComponent {n} {m}")
+f.write_text(s.replace("import org.lwjgl.util.tinyfd.TinyFileDialogs;\n", ""))
 edit("net/minecraft/network/Connection",
      ("	public static Connection connectToLocalServer(", """	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
 		v0.addLast("splitter", new Varint21FrameDecoder())
