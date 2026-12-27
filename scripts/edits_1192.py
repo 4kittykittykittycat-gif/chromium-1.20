@@ -398,4 +398,16 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.3"', '
 edit("net/minecraft/client/Minecraft",
      ('\t\t\t\tInputStream v9 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/icon_16x16.png"));\n\t\t\t\tInputStream v10 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/icon_32x32.png"));\n\t\t\t\tthis.window.setIcon(v9, v10);\n', ""))
 
+# --- four of these wait at the same time for their pictures. In the game's own pool of four nobody would be left to load them.
+f = R / "net/minecraft/client/renderer/texture/TextureAtlas.java"
+s = f.read_text()
+if s.count("Util.backgroundExecutor()") != 2:
+    sys.exit("TextureAtlas: other places")
+s = s.replace("Util.backgroundExecutor()", "EO_PICTURES")
+a = "	private static final Logger LOGGER = "
+if s.count(a) != 1:
+    sys.exit("TextureAtlas: LOGGER")
+s = s.replace(a, "	private static final java.util.concurrent.Executor EO_PICTURES = new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(\"Pictures\", 2);\n" + a)
+f.write_text(s)
+
 finish()

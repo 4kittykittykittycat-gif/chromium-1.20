@@ -1,6 +1,20 @@
 --- a/net/minecraft/client/renderer/texture/TextureAtlas.java
 +++ b/net/minecraft/client/renderer/texture/TextureAtlas.java
-@@ -222,2 +222,6 @@
+@@ -36,2 +36,3 @@
+ public class TextureAtlas extends AbstractTexture implements Tickable {
++	private static final java.util.concurrent.Executor EO_PICTURES = new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor("Pictures", 2);
+ 	private static final Logger LOGGER = LogUtils.getLogger();
+@@ -168,3 +169,3 @@
+ 					v3.add(v8);
+-				}, Util.backgroundExecutor()));
++				}, EO_PICTURES));
+ 			}
+@@ -189,3 +190,3 @@
+ 					}
+-				}, Util.backgroundExecutor()));
++				}, EO_PICTURES));
+ 			}
+@@ -222,2 +223,6 @@
  	public void cycleAnimationFrames() {
 +		if (this.location == LOCATION_BLOCKS && net.minecraft.client.Minecraft.getInstance().level == null) {
 +			return; // no blocks in the menu
