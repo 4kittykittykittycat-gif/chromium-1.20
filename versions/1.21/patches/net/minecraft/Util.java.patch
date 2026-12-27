@@ -19,6 +19,11 @@
 +		}
 +
  		AtomicInteger v2 = new AtomicInteger(1);
+@@ -677,3 +685,3 @@
+ 
+-	public static boolean safeReplaceOrMoveFile(Path v0, Path v1, Path v2, boolean v3) {
++	public static synchronized boolean safeReplaceOrMoveFile(Path v0, Path v1, Path v2, boolean v3) {
+ 		if (Files.exists(v0) && !runWithRetries(10, "create backup " + v2, createDeleter(v2), createRenamer(v0, v2), createFileCreatedCheck(v2))) {
 @@ -967,2 +975,7 @@
  		public void openUri(URI vw0) {
 +			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {

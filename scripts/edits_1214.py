@@ -19,6 +19,8 @@ for kind in ("makeExecutor(String v0)", "makeIoExecutor(String v0, boolean v1)")
         ("private static ExecutorService make", "private static TracingExecutor make"), ("return new " + HOSTED + "GreenExecutor(v0, 4);", "return new TracingExecutor(new " + HOSTED + "GreenExecutor(v0, 4));")))
 other("net/minecraft/world/level/chunk/ChunkGeneratorStructureState", "						},\n						Util.backgroundExecutor()\n", swap(("Util.backgroundExecutor()", 'Util.backgroundExecutor().forName("structureRings")')))
 
+other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
+
 # --- Minecraft
 other(MC, "		this.window.updateDisplay();\n", swap(("this.window.updateDisplay();", "this.window.updateDisplay(this.tracyFrameCapture);")))
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("this.timer.", "this.deltaTracker.")))
@@ -79,7 +81,8 @@ ours("com/mojang/blaze3d/platform/MacosUtil", ("public class MacosUtil {\n", "pu
 ours("com/mojang/blaze3d/font/TrueTypeGlyphProvider", ("this.width, this.height, false, true);", "this.width, this.height, true);"))
 ours("net/minecraft/server/packs/AssetMapPack", ("import net.minecraft.server.packs.metadata.MetadataSectionSerializer;", "import net.minecraft.server.packs.metadata.MetadataSectionType;"), ("getMetadataSection(MetadataSectionSerializer<T> serializer)", "getMetadataSection(MetadataSectionType<T> serializer)"))
 ours("net/minecraft/client/sounds/SoundEngineExecutor", ("	protected Runnable wrapRunnable(", "	public Runnable wrapRunnable("))
-ours("net/minecraft/client/main/WebMain", ('"release", false, false)', '"release", false, false, false)'))
+ours("net/minecraft/client/main/WebMain", ('"release", false, false)', '"release", false, false, false)'),
+     ("			Bootstrap.bootStrap();\n", "			Bootstrap.bootStrap();\n			net.minecraft.client.ClientBootstrap.bootstrap(); // B-802: without it every item is purple and black\n"))
 ours("net/minecraft/client/gui/components/TestView", ("mc.player.input.up +", "mc.player.input.keyPresses.forward() +"), ("net.minecraft.world.entity.vehicle.Boat boat", "net.minecraft.world.entity.vehicle.AbstractBoat boat"))
 ours(P + "minecraft/WorldClient", ("mc.tell(() -> {", "mc.schedule(() -> {"), ("getToasts()", "getToastManager()"))
 ours(P + "minecraft/WorldHost", ("registryOrThrow(Registries.LEVEL_STEM)", "lookupOrThrow(Registries.LEVEL_STEM)"), ('"made_in_1.21"', '"made_in_1.21.4"'))

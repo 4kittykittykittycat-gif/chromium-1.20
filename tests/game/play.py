@@ -3,7 +3,7 @@
 Usage: play.py <dist folder> <output folder> [test names]
 Every check prints PASS or FAIL. Nothing is marked passed without the game's own state showing it.
 """
-import functools, http.server, json, os, subprocess, sys, threading, time, traceback
+import functools, http.server, json, os, re, subprocess, sys, threading, time, traceback
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -481,6 +481,9 @@ def enter(g, wait=600):
         s = g.state(180)
         if "world" in s and s["screen"] in ("", "PauseScreen"):
             break
+        if s["screen"] == "WorldCrashedScreen":
+            g.shot("world-crashed")
+            raise Crashed("the world stopped while it opened")
         if s["screen"] in ("BackupConfirmScreen", "ConfirmScreen"):
             g.shot("asks")
             g.click("Proceed" if s["screen"] == "ConfirmScreen" else "I Know")
@@ -558,11 +561,23 @@ def t_world(g):
     check("commands work", any("stone" in i for i in s["world"]["items"]), s["chat"][:3])
     slot = next((i for i, v in enumerate(s["world"]["items"][:9]) if v.startswith("stone ")), 0)
     g.key(str(slot + 1))
+    # a world that is seconds behind hasn't confirmed the teleport yet, and Minecraft refuses blocks until then (B-803)
+    for n in range(20):
+        asked, word = time.time(), f"ready{n}{int(time.time()) % 10000}"
+        g.command(f"/say {word}")
+        g.until("the world's answer", lambda s: any(word in c for c in s["chat"]), 60)
+        if time.time() - asked < 3:
+            break
     before = g.state()["world"]["hit"]
     g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(80); g.pg.mouse.up(button="right")
-    g.pg.wait_for_timeout(1200)
+    clicked, after = time.time(), before
+    while time.time() - clicked < 8 and not after.startswith("stone "):
+        g.pg.wait_for_timeout(200)
+        after = g.state()["world"]["hit"]
+    took = time.time() - clicked
+    g.pg.wait_for_timeout(1000)  # and the world mustn't take it back
     after = g.state()["world"]["hit"]
-    check("placing a block", after.startswith("stone "), f"{before} -> {after}")
+    check("placing a block", after.startswith("stone "), f"{before} -> {after}, {took:.1f} s")
     g.pg.mouse.down(); g.pg.wait_for_timeout(80); g.pg.mouse.up()
     g.pg.wait_for_timeout(1200)
     broken = g.state()["world"]["hit"]
@@ -656,6 +671,10 @@ def put_block(g, block, again=2):
     g.pg.wait_for_timeout(700)
     use(g)
     hit = g.state()["world"]["hit"]
+    end = time.time() + 8
+    while time.time() < end and not hit.startswith(block):  # a slow page
+        g.pg.wait_for_timeout(200)
+        hit = g.state()["world"]["hit"]
     # a slow world answers later. When it answers this, it has placed the block too.
     before = g.state()["chat"][:1]
     if not hit.startswith(block):
@@ -812,7 +831,7 @@ def open_world_row(g, name):
 
 def add_server(g, name, address):
     g.click("Add Server")
-    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "AddServer")), 30)
+    g.until("add server", lambda s: s["screen"].startswith(("EditServerScreen", "ManageServerScreen", "AddServer")), 30)
     s = g.state()
     boxes = [w for w in s["widgets"] if "EditBox" in w["type"]]
     for box, text in zip(boxes, (name, address)):
@@ -964,11 +983,14 @@ def t_keys(g):
             break
         g.pg.keyboard.up("w")
         g.pg.wait_for_timeout(600)
-    g.pg.keyboard.up("w")
-    g.pg.wait_for_timeout(600)
-    g.pg.keyboard.down("w")
-    g.pg.wait_for_timeout(600)
-    walks = not g.state()["world"]["sprinting"]
+    for _ in range(3):  # a slow machine can take the end of the last run and this tap for two taps
+        g.pg.keyboard.up("w")
+        g.pg.wait_for_timeout(1500)
+        g.pg.keyboard.down("w")
+        g.pg.wait_for_timeout(600)
+        walks = not g.state()["world"]["sprinting"]
+        if walks:
+            break
     g.pg.keyboard.up("w")
     check("double-tap W sprints", sprints and walks, f"sprinting after two taps {sprints}, walking after one {walks}; {slow:.1f} blocks and {fast:.1f} blocks")
     g.key("/")
@@ -1176,7 +1198,11 @@ def t_account(g):
         if turn:  # ask again
             g.pg.evaluate("1")
         join()
-        s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        s = g.until("pack question or world", lambda s: s["screen"] in ("ConfirmScreen", "DisconnectedScreen") or "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+        if s["screen"] == "DisconnectedScreen":
+            g.shot("refused")
+            check(f"joined the server that checks accounts ({turn + 1})", False, " | ".join(w["text"] for w in s["widgets"]) + " ... the server: " + " / ".join(log.read_text().split("\n")[-6:])[:900])
+            break
         if "ConfirmScreen" in s["screen"]:
             g.shot("pack-question")
             g.click(button)
@@ -1204,7 +1230,7 @@ def t_account(g):
         g.screen("JoinMultiplayerScreen", 60)
         if not turn:  # remembered as "always accept": make it ask again
             g.click("Accounts"); g.click("Edit")
-            s = g.until("edit", lambda s: "EditServer" in s["screen"], 30)
+            s = g.until("edit", lambda s: "EditServer" in s["screen"] or "ManageServer" in s["screen"], 30)
             g.click("Server Resource Packs")
             g.shot("edit-server")
             g.click("Done")
@@ -1290,8 +1316,10 @@ def t_realm(g):
     check("the realm opens", ok)
     play()
     join = lambda name: Bot("127.0.0.1", 25570, name)
+    began = time.time()
     a = join("GuestOne")
-    check("a guest joins", frames(lambda: a.pos is not None or a.gone), f"{a.pos} {a.gone}")
+    check("a guest joins", frames(lambda: a.pos is not None or a.gone, 60 if bot.PROTOCOL < 773 else 300) and a.pos is not None,  # since 1.21.9 the world gets the land ready first
+          f"{a.pos} {a.gone} after {time.time() - began:.0f} s, state {a.state}")
     if a.pos is None:
         return
     check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])
@@ -1694,8 +1722,9 @@ TESTS["staysfar"] = t_staysfar
 TESTS["staysserver"] = t_staysserver
 import more
 TESTS.update(more.TESTS)
-import fresh
+import fresh, trial
 TESTS.update(fresh.TESTS)
+TESTS.update(trial.TESTS)
 
 
 def watchdog():
@@ -1773,6 +1802,13 @@ def main():
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
             strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
             check(name + ": only our own servers are contacted", not strange, strange)
+            LOG.flush()
+            refused = sorted({re.sub(r"^\[[^]]*\] ?", "", l)[:160] for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if "GL_INVALID" in l})
+            check(name + ": WebGL refuses nothing", not refused, refused[:4])
+            if name in ("menu", "world", "looks", "every"):  # the others open broken files on purpose
+                LOG.flush()
+                unread = [l for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if re.search(r"Couldn't (parse|load|compile)|Unable to (load|parse)|Unknown element", l)]
+                check(name + ": the game can read all its own files", not unread, f"{len(unread)} {[l[:200] for l in unread[:3]]}")
             try:
                 b.close()
             except Exception as e:

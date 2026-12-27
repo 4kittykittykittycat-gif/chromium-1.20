@@ -6,6 +6,8 @@
 | G | 1.21.8, 1.21.7, 1.21.6, 1.21.5 | `port-1.21.8` | B-901 on |
 | H | 1.21.11, 1.21.10, 1.21.9 | `port-1.21.11` | B-1001 on |
 
+- **Changed Dec 26, 18:10 (maz_35): Chat F also takes G's four versions (1.21.8, 1.21.7, 1.21.6, 1.21.5), after its own five. Chat G stays off. H keeps 1.21.11, 1.21.10, 1.21.9.**
+- **Changed Dec 26, 13:42 (maz_35, to save usage): G pauses.** Order: 1.21, 1.21.1, 1.21.4 (F) and 1.21.11, 1.21.10, 1.21.9 (H) first. G goes on when those six are finished, at the latest on Dec 28 in the evening. Its 1.21.8 already fits with a renderer of its own (branch `port-1.21.8`), so it carries on there and only merges the `shared:` commits. F does 1.21.3 and 1.21.2 after 1.21.4.
 - G and H start their branch from `port-1.21` (workflows and tests know 1.21 there). `main` stays as it is until versions are finished.
 - 1.21.5 and later have Mojang's new renderer (`GpuDevice`, `RenderPipeline`): take the graphics from 26.2, everything else from here.
 - Fixes for everybody are commits that start with `shared:`. Look at the other two branches for them before every full build.
@@ -18,6 +20,8 @@ Chat F:
 - 1.21: run 51986730926 (SIMPLE, menu world) 28 of 28 at the first try. Run 51988365624: FULL, all tests.
 - 1.21.1: run 51988368702 (SIMPLE, menu world server) 41 of 41.
 - 1.21.4, 1.21.3, 1.21.2: 0 errors in the quick check. 1.21.4's first link stopped on `FileUpload.upload` (fixed).
+- First full rounds of all five (runs 51988365624, 51996731589, 51996076037, 51998831770, 51998766171): found the freeze (B-804), two saves at once (B-805) and mistakes in the tests. All five need a new round.
+- Final rounds with everything fixed (commit ba3c222, FULL, all tests, long twice), from Dec 26, 17:31 Panama time: 1.21 run 52018490779, 1.21.4 run 52018619872, 1.21.3 run 52020503589, 1.21.1 run 52020553736, 1.21.2 as soon as a build has linked. Freeze check: run 52016677564.
 
 # 1.21.8, 1.21.7, 1.21.6, 1.21.5 (Chat G)
 

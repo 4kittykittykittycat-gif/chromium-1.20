@@ -1,12 +1,53 @@
 # Bugs
 
-## B-801 | open | visual | 1.21.2 and later
+## B-805 | open | saving | seen in 1.21, can hit all versions
+What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
+How to make it happen: leave a world while an automatic save writes the players.
+Found in build: run 51988365624 (1.21 FULL), test mousetwo
+Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
+Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other. Commit ba3c222.
+Tested again in build:
+
+## B-804 | fixed, watch it | freeze | seen in 1.21.1, can hit all versions
+What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.
+How to make it happen: test long. 2 of 3 rounds of flying in 1.21.1, none of 26 in 1.21, 1.21.2 and 1.21.4.
+Found in build: run 51996731589 (1.21.1 FULL)
+Real cause: everything the world said or heard came exactly 45.0 seconds apart, which is 900 ticks, our automatic save. So the world ticked on, but nobody else in its thread got a turn except while it was saving. It only gave turns when it had nothing to do (`waitForTasks`). When its work waits for a background task and it keeps asking, it always has something to do. In Java the others have processor cores of their own. Which work it was isn't known yet, the log says it from now on ("No rest for").
+Seen in the log since: under a pile of land and light work the world goes up to two minutes without a rest on the slow test machine. No single piece of work hangs. That others starved meanwhile fits, but the exact start of the standstill was never caught.
+Fix, and commit: GreenExecutor.breathe(): the others get a turn at least every 25 ms, between two pieces of work and at the start of every wait.
+Tested again in build: run 52016677564 (1.21.1 FULL): test long four times, 534 passed, 0 failed.
+
+## B-803 | not a bug, most likely | test | seen in 1.21.3, now and then in 1.20
+What happens: a block that was just placed shows for a moment, then the world takes it back.
+How to make it happen: on the test machine, 2 of 4 rounds of test world in 1.21.3, only right after a teleport in a world that was 9 seconds behind ("Can't keep up").
+Found in build: runs 51991169319 and 51994010510
+Real cause: Minecraft refuses blocks while a teleport isn't confirmed (`awaitingPositionFromClient`). A world that catches up sends the teleport again every 20 ticks with a new number, so an answer to an old one doesn't count. Same code as in Java, same thing in 1.20 (test pausesave: "refused by the world").
+Fix, and commit: the test waits until the world answers quickly, then places the block. If one goes missing after that, it's a real bug.
+Tested again in build:
+
+## B-1001 | open | crash | 1.21.6 and later
+What happens: a new world stops while it opens: "Exception chunk generation/loading", NullPointerException in TagValueInput.wrapChild.
+How to make it happen: make a new world. The first finished chunk with an animal in it stops it.
+Found in build: run 51990762250 (1.21.11 SIMPLE)
+Real cause: TeaVM's streams say "there was one more" once too often, after the last one. Our Spliterators.iterator() believed that and gave an empty entry. Guava's Streams.mapWithIndex, with which the game reads lists of animals since 1.21.6, stands on it. 26.2 has the same mistake and goes around it in TagValueInput.
+Fix, and commit: SpliteratorIteratorSupport only counts what really arrives (shared, so all versions get it). Tried in Java with a stream that makes the same mistake.
+Tested again in build:
+
+## B-802 | fixed | visual | 1.21.4 and later
+What happens: every item is purple and black, in the hand, in the inventory and on the ground. All 41 tests passed, only the pictures showed it.
+How to make it happen: open the inventory in 1.21.4.
+Found in build: run 51989896122
+Real cause: the game has a second setup step for the client since 1.21.4 (`ClientBootstrap.bootstrap()`), called in Mojang's own Main. We start the game with WebMain. For every new version, compare Mojang's Main with WebMain.
+Fix, and commit: WebMain calls it too. Test world now fails when the game says that it couldn't read one of its own files.
+Tested again in build: run 51994007943 (1.21.4 SIMPLE, 68 of 68), pictures looked at: items in the hand, in the inventory and on the ground are right.
+
+## B-801 | fixed | visual | 1.21.2 and later
 What happens: not seen, found before the first build. Chrome refuses the shader that makes the light, so every world would be dark or missing.
 How to make it happen: tests/shaders on 1.21.4.
 Found in build: none
 Real cause: `floor(texCoord.x * 16) / 15` mixes decimals and whole numbers. Desktop drivers allow it, WebGL doesn't.
 Fix, and commit: ShaderES writes those numbers as decimals. All 80 shaders compile and 65 programs link, and those of 1.20.4 and 1.21 still do.
-Tested again in build:
+Tested again in build: run 51994007943 (1.21.4 SIMPLE), pictures looked at: day, night, torches and sunrise are right.
 
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.

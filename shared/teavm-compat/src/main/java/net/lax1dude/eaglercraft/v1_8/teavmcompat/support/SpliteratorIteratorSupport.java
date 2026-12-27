@@ -25,7 +25,17 @@ public final class SpliteratorIteratorSupport {
 
 			private void fetch() {
 				if (!fetched) {
-					present = spliterator.tryAdvance(v -> value = v);
+					// TeaVM's streams say "there was one more" once too often, after the last one. Only what really arrives counts (B-1001)
+					present = false;
+					for (int i = 0; i < 100000 && !present; i++) {
+						boolean more = spliterator.tryAdvance(v -> {
+							value = v;
+							present = true;
+						});
+						if (!more) {
+							break;
+						}
+					}
 					fetched = true;
 				}
 			}
@@ -58,7 +68,17 @@ public final class SpliteratorIteratorSupport {
 
 			private void fetch() {
 				if (!fetched) {
-					present = spliterator.tryAdvance((int v) -> value = v);
+					// TeaVM's streams say "there was one more" once too often, after the last one. Only what really arrives counts (B-1001)
+					present = false;
+					for (int i = 0; i < 100000 && !present; i++) {
+						boolean more = spliterator.tryAdvance((int v) -> {
+							value = v;
+							present = true;
+						});
+						if (!more) {
+							break;
+						}
+					}
 					fetched = true;
 				}
 			}

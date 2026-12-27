@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -31,3 +31,2 @@
+ 			Bootstrap.bootStrap();
+-			net.minecraft.client.ClientBootstrap.bootstrap(); // B-802: without it every item is purple and black
+ 			step = "Initializing game";
