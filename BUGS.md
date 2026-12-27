@@ -7,7 +7,7 @@ Real cause: 1.21.5 describes the memory of every piece of land to the graphics c
 Fix, and commit: every buffer keeps its own vertex array, and what is drawn on the fly goes into new memory each time, as in 1.21.4 (edits_1215.py).
 Tested again in build:
 
-## B-902 | fixed, watch it | freeze | 1.21.6, 1.21.7, 1.21.8
+## B-902 | fixed | freeze | 1.21.6, 1.21.7, 1.21.8
 What happens: a world that is opened again stays on the loading screen, and after two minutes the page says that the world stopped. In a realm a guest who joins a busy world would stop it for everybody.
 How to make it happen: open a world again right after leaving it, on a slow machine.
 Found in build: run 52032227400 (1.21.6 SIMPLE), test world
@@ -15,7 +15,7 @@ Real cause (from reading): since 1.21.6 a joining player waits until the mobs ar
 That was only half of it: runs 52043013956 (1.21.8), 52046036203 (1.21.7) and 52046038397 (1.21.6) still stopped, in tests long, turns and accountskin.
 The other half: MinecraftServer.waitForTasks rests until its next tick. If the world is late, that time is negative, the rest returns at once and no other thread gets a turn. The mobs are loaded by those other threads.
 Fix, and commit: the wait works on the land itself (WAIT), and a late world rests by giving the others a turn (both edits_1218.py).
-Tested again in build: runs 52063867844, 52063948672, 52064048346 (stopped early for B-807): 156 worlds opened, none stopped; before, 12 tests of one round did.
+Tested again in build: runs 52063867844, 52063948672, 52064048346 (stopped early for B-807): 156 worlds opened, none stopped; before, 12 tests of one round did. Full rounds 52084277927 (1.21.8) and 52084327914 (1.21.7): all tests, no freeze.
 
 ## B-901 | fixed | doesn't start | 1.21.8
 What happens: the page says "The browser refused the game file. This is a bug in the build."
