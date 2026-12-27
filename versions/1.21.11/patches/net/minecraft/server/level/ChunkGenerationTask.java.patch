@@ -1,6 +1,10 @@
 --- a/net/minecraft/server/level/ChunkGenerationTask.java
 +++ b/net/minecraft/server/level/ChunkGenerationTask.java
-@@ -16,2 +16,12 @@
+@@ -13,5 +13,15 @@
+ import net.minecraft.world.level.chunk.status.ChunkStatus;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
  public class ChunkGenerationTask {
 +	private int eoRuns;
 +

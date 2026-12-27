@@ -1,0 +1,43 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
+@@ -56,2 +56,31 @@
+ 	private static Object lastWork;
++	private static int workThen, saidStuck;
++	private static long lastProgress;
++	private static final List<Runnable> stuck = new ArrayList<>();
++
++	/** Says more when the world stands still. One for each dimension. */
++	public static void onStuck(Runnable report) {
++		if (stuck.size() > 2) {
++			stuck.remove(0);
++		}
++		stuck.add(report);
++	}
++
++	/** At most six times, and only when nearly nothing was done in 15 seconds. */
++	private static void lookForStandstill(long now) {
++		if (stuck.isEmpty()) {
++			return; // not a world
++		}
++		if (lastProgress == 0L || Math.abs(workDone - workThen) > 40) {
++			lastProgress = now;
++			workThen = workDone;
++		} else if (now - lastProgress > 15000L && saidStuck < 6) {
++			saidStuck++;
++			lastProgress = now;
++			LOGGER.warn("The world stands still. The last piece of work: {}, busy {}", lastWork, busy, new Throwable("it is here"));
++			for (Runnable r : new ArrayList<>(stuck)) {
++				r.run();
++			}
++		}
++	}
+ 
+@@ -69,2 +98,3 @@
+ 		}
++		lookForStandstill(now);
+ 		if (lastRest != 0L && now - lastRest > 3000L && now - saidBusy > 10000L) {
+@@ -83,3 +113,3 @@
+ 		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
+-		workDone = 0;
++		lookForStandstill(lastTurn);
+ 		if (busy == 0) {

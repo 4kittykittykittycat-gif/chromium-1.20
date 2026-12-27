@@ -1,6 +1,10 @@
 --- a/net/minecraft/server/level/GenerationChunkHolder.java
 +++ b/net/minecraft/server/level/GenerationChunkHolder.java
-@@ -24,2 +24,17 @@
+@@ -21,5 +21,20 @@
+ import net.minecraft.world.level.chunk.status.ChunkStep;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
  public abstract class GenerationChunkHolder {
 +	/** Null when nothing is open. One sign for each step: - not asked for, ? waits, + done, x given up. */
 +	@Nullable
