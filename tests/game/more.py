@@ -586,7 +586,7 @@ def t_sound(g):
     g.pg.wait_for_timeout(4000)
     flat(g)
     g.pg.wait_for_timeout(3000)
-    ask(g, "/kill @e[type=!player]", "/stopsound @s")
+    ask(g, "/kill @e[type=!player]", "/weather clear", "/stopsound @s")
     g.pg.wait_for_timeout(3000)
     g.pg.evaluate("""(() => { const S = __sound; S.lengths = []; const start = AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start = function (...a) { S.lengths.push(this.buffer ? Math.round(this.buffer.duration * 1000) : 0); return start.apply(this, a); }; })()""")
@@ -595,8 +595,8 @@ def t_sound(g):
         ask(g, "/playsound minecraft:block.note_block.bell master @s", wait=800)
     b = sound()
     lengths = g.pg.evaluate("__sound.lengths")
-    same = max((lengths.count(n) for n in lengths), default=0)  # other sounds of the world can come in between
-    check("sound: a sound is played once", 5 <= same <= 6, f"5 sounds, {b['started'] - a['started']} started, lengths in ms {lengths}")
+    same = {n: lengths.count(n) for n in lengths}  # other sounds of the world can come in between, like rain
+    check("sound: a sound is played once", any(5 <= n <= 6 for n in same.values()), f"5 sounds, {b['started'] - a['started']} started, lengths in ms {lengths}")
     other = g.ctx.new_page()
     other.goto("about:blank")
     other.bring_to_front()
