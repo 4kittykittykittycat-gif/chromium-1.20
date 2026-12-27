@@ -95,6 +95,22 @@ edit("net/minecraft/world/level/chunk/storage/IOWorker",
      ("		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(" + HOSTED + "WorldHost::kept);\n",
       "		int number = " + HOSTED + "WorldHost.keep();\n		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(() -> " + HOSTED + "WorldHost.kept(number));\n"))
 
+# --- B-806: water, ice and glass are sorted again when the player moves. Such a list can arrive after its land was rebuilt: it is for the old
+# land then. Java draws nonsense for a moment, WebGL refuses to draw it at all and the water is gone. The new land brought its own list
+edit("com/mojang/blaze3d/vertex/VertexBuffer", ("""				RenderSystem.assertOnRenderThread();
+				GlStateManager._glBindBuffer(34963, this.indexBufferId);
+				RenderSystem.glBufferData(34963, v0.byteBuffer(), this.usage.id);
+				this.sequentialIndices = null;
+""", """				RenderSystem.assertOnRenderThread();
+				if (this.indexType == null || v0.byteBuffer().remaining() != this.indexCount * this.indexType.bytes) {
+					break label40;
+				}
+
+				GlStateManager._glBindBuffer(34963, this.indexBufferId);
+				RenderSystem.glBufferData(34963, v0.byteBuffer(), this.usage.id);
+				this.sequentialIndices = null;
+"""))
+
 # --- B-804: the world only let the others work when it had nothing to do itself. When its work waits for one of them, and
 # it keeps asking, nobody else gets a turn: no messages, no land, until the next save. Now they get one every 25 ms.
 LOOP = "net/minecraft/util/thread/BlockableEventLoop"

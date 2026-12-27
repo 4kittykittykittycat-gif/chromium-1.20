@@ -121,6 +121,8 @@ WAIT = ("		this.server.managedBlock(() -> {\n			this.entityManager.processPendin
 
 other("net/minecraft/world/entity/Entity", "	public void move(MoverType v0, Vec3 v1) {", swap(("isControlledByLocalInstance()", "isLocalInstanceAuthoritative()")))
 
+skip('edit("com/mojang/blaze3d/vertex/VertexBuffer"')  # land and its sorted water belong together since 1.21.5 (B-806)
+
 base("1.21.1")
 
 edit("net/minecraft/server/level/ServerLevel", WAIT)

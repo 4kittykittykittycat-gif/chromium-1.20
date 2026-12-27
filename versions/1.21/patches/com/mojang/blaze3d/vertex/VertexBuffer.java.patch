@@ -1,0 +1,9 @@
+--- a/com/mojang/blaze3d/vertex/VertexBuffer.java
++++ b/com/mojang/blaze3d/vertex/VertexBuffer.java
+@@ -81,2 +81,6 @@
+ 				RenderSystem.assertOnRenderThread();
++				if (this.indexType == null || v0.byteBuffer().remaining() != this.indexCount * this.indexType.bytes) {
++					break label40;
++				}
++
+ 				GlStateManager._glBindBuffer(34963, this.indexBufferId);
