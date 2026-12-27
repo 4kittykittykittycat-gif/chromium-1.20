@@ -8,6 +8,8 @@ public interface Logger {
 	void debug(String text, Throwable t);
 	void debug(org.apache.logging.log4j.util.Supplier<?> text);
 	void debug(String text, Object... args);
+
+	void debug(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void debug(String text, Object a0);
 	void debug(String text, Object a0, Object a1);
 	void debug(String text, Object a0, Object a1, Object a2);
@@ -27,6 +29,8 @@ public interface Logger {
 	void info(String text, Throwable t);
 	void info(org.apache.logging.log4j.util.Supplier<?> text);
 	void info(String text, Object... args);
+
+	void info(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void info(String text, Object a0);
 	void info(String text, Object a0, Object a1);
 	void info(String text, Object a0, Object a1, Object a2);
@@ -46,6 +50,8 @@ public interface Logger {
 	void warn(String text, Throwable t);
 	void warn(org.apache.logging.log4j.util.Supplier<?> text);
 	void warn(String text, Object... args);
+
+	void warn(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void warn(String text, Object a0);
 	void warn(String text, Object a0, Object a1);
 	void warn(String text, Object a0, Object a1, Object a2);
@@ -65,6 +71,8 @@ public interface Logger {
 	void error(String text, Throwable t);
 	void error(org.apache.logging.log4j.util.Supplier<?> text);
 	void error(String text, Object... args);
+
+	void error(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void error(String text, Object a0);
 	void error(String text, Object a0, Object a1);
 	void error(String text, Object a0, Object a1, Object a2);
@@ -84,6 +92,8 @@ public interface Logger {
 	void fatal(String text, Throwable t);
 	void fatal(org.apache.logging.log4j.util.Supplier<?> text);
 	void fatal(String text, Object... args);
+
+	void fatal(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void fatal(String text, Object a0);
 	void fatal(String text, Object a0, Object a1);
 	void fatal(String text, Object a0, Object a1, Object a2);
@@ -103,6 +113,8 @@ public interface Logger {
 	void trace(String text, Throwable t);
 	void trace(org.apache.logging.log4j.util.Supplier<?> text);
 	void trace(String text, Object... args);
+
+	void trace(String text, org.apache.logging.log4j.util.Supplier<?>... args);
 	void trace(String text, Object a0);
 	void trace(String text, Object a0, Object a1);
 	void trace(String text, Object a0, Object a1, Object a2);

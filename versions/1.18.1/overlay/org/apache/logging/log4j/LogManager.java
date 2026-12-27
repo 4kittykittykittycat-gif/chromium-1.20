@@ -29,6 +29,16 @@ public final class LogManager {
 	private static final class Forward implements Logger {
 		private final org.slf4j.Logger to;
 
+		private static Object[] values(org.apache.logging.log4j.util.Supplier<?>[] args) {
+			Object[] v = new Object[args.length];
+
+			for (int i = 0; i < v.length; i++) {
+				v[i] = args[i].get();
+			}
+
+			return v;
+		}
+
 		Forward(org.slf4j.Logger to) {
 			this.to = to;
 		}
@@ -56,6 +66,11 @@ public final class LogManager {
 		@Override
 		public void debug(org.apache.logging.log4j.util.Supplier<?> text) {
 			this.to.debug(String.valueOf(text.get()));
+		}
+
+		@Override
+		public void debug(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.debug(text, values(args));
 		}
 
 		@Override
@@ -154,6 +169,11 @@ public final class LogManager {
 		}
 
 		@Override
+		public void info(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.info(text, values(args));
+		}
+
+		@Override
 		public void info(String text, Object... args) {
 			this.to.info(text, args);
 		}
@@ -246,6 +266,11 @@ public final class LogManager {
 		@Override
 		public void warn(org.apache.logging.log4j.util.Supplier<?> text) {
 			this.to.warn(String.valueOf(text.get()));
+		}
+
+		@Override
+		public void warn(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.warn(text, values(args));
 		}
 
 		@Override
@@ -344,6 +369,11 @@ public final class LogManager {
 		}
 
 		@Override
+		public void error(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.error(text, values(args));
+		}
+
+		@Override
 		public void error(String text, Object... args) {
 			this.to.error(text, args);
 		}
@@ -439,6 +469,11 @@ public final class LogManager {
 		}
 
 		@Override
+		public void fatal(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.error(text, values(args));
+		}
+
+		@Override
 		public void fatal(String text, Object... args) {
 			this.to.error(text, args);
 		}
@@ -531,6 +566,11 @@ public final class LogManager {
 		@Override
 		public void trace(org.apache.logging.log4j.util.Supplier<?> text) {
 			this.to.trace(String.valueOf(text.get()));
+		}
+
+		@Override
+		public void trace(String text, org.apache.logging.log4j.util.Supplier<?>... args) {
+			this.to.trace(text, values(args));
 		}
 
 		@Override

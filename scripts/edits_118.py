@@ -11,6 +11,7 @@ from layers import *
 
 begin()
 
+other("net/minecraft/Util", "	static {\n		System.setProperty(", None)
 base("1.18.1")
 
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):

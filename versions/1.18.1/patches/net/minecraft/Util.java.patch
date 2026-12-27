@@ -24,7 +24,25 @@
 -		return Util.IdentityStrategy.INSTANCE;
 +		return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
  	}
-@@ -724,2 +732,7 @@
+@@ -670,17 +678,2 @@
+ 
+-	static {
+-		System.setProperty("log4j2.formatMsgNoLookups", "true");
+-		LoggerContext v0 = LoggerContext.getContext(false);
+-		PropertyChangeListener v1 = v1x -> {
+-			Configuration v2 = v0.getConfiguration();
+-			if (v2 != null) {
+-				StrSubstitutor v3 = v2.getStrSubstitutor();
+-				if (v3 != null) {
+-					v3.setVariableResolver(null);
+-				}
+-			}
+-		};
+-		v1.propertyChange(null);
+-		v0.addPropertyChangeListener(v1);
+-	}
+ 
+@@ -724,2 +717,7 @@
  		public void openUrl(URL vw0) {
 +			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {
 +				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink.accept(vw0.toString());

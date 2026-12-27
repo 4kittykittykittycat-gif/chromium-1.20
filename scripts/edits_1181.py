@@ -109,6 +109,10 @@ for a, b in (("new IntegratedServer(thread, null, access, packs, stem, sessions"
     s = s.replace(a, b)
 f.write_text(s)
 
+# --- log4j: the real one isn't in the build (see overlay/org/apache/logging/log4j)
+edit("net/minecraft/Util",
+     ('\tstatic {\n\t\tSystem.setProperty("log4j2.formatMsgNoLookups", "true");\n\t\tLoggerContext v0 = LoggerContext.getContext(false);\n\t\tPropertyChangeListener v1 = v1x -> {\n\t\t\tConfiguration v2 = v0.getConfiguration();\n\t\t\tif (v2 != null) {\n\t\t\t\tStrSubstitutor v3 = v2.getStrSubstitutor();\n\t\t\t\tif (v3 != null) {\n\t\t\t\t\tv3.setVariableResolver(null);\n\t\t\t\t}\n\t\t\t}\n\t\t};\n\t\tv1.propertyChange(null);\n\t\tv0.addPropertyChangeListener(v1);\n\t}\n', ""))
+
 # --- our own files, where they say which version this is
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.18.2", "1.18.1"))
