@@ -63,7 +63,7 @@ def t_spring(g):
     def locator():
         ask(g, "/gamerule locatorBar true", "/gamemode survival", f'/summon armor_stand {x + 0.5} {y} {z + 60} {{NoGravity:1b,Invulnerable:1b,attributes:[{{id:"minecraft:waypoint_transmit_range",base:1000d}}]}}', at + " 0 5", wait=2500)
         told = says(g, "/waypoint list")
-        return "1" in told, told
+        return "waypoint" in told.lower() and "no waypoints" not in told.lower(), told
 
     todo = [("animals of their land", animals), ("new plants", plants)]
     if P.bot.PROTOCOL >= 771:
