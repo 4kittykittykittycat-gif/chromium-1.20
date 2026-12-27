@@ -1,11 +1,11 @@
 # Bugs
 
 ## B-807 | open | crash | all versions, also 1.20 to 1.20.6
-What happens: the game crashes while a sound that starts over and over is played: the air of the Nether, being under water, a minecart, an elytra. "requested new array is too large", in LoopingAudioStream.
-How to make it happen: stay near such a sound until it has started over 13 times.
+What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
+How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
 Found in build: run 52065781409 (1.21, aa9a9b4), test uses.
 Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the sound, also when nothing is missing. Shown with the class itself: 100 KB read 14 times, 1 GB of memory, then the crash. Before that it takes more and more memory.
-Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). 1.20 to 1.20.6 not yet.
+Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). For 1.20 to 1.20.6 on branch sound-1.20 (edits_1204.py), not built yet.
 Tested again in build:
 
 ## B-806 | fixed | visual | 1.21 to 1.21.4
