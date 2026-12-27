@@ -26,14 +26,20 @@ import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
  */
 public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
-	private static final ArrayDeque<Runnable> completionQueue = new ArrayDeque<>();
-	private static boolean drainingCompletions;
+	/** Something that runs when a future is done. What gets done by it goes to the end of the same line, so long chains don't use up the stack. */
+	private interface Action {
+		void run(ArrayDeque<Action> line);
+	}
+
+	/** How many lines are inside of each other. Far below what a browser's stack can take. */
+	private static final int DEEP = 120;
+	private static int depth;
 
 	private boolean done;
 	private boolean cancelled;
 	private T result;
 	private Throwable exception;
-	private List<Runnable> dependents;
+	private List<Action> dependents;
 
 	public TCompletableFuture() {
 	}
@@ -107,7 +113,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 		}
 		int[] remaining = { count };
 		for (TCompletableFuture<?> future : futures) {
-			future.whenDone(() -> {
+			future.whenDone(line -> {
 				if (--remaining[0] == 0) {
 					Throwable failure = null;
 					for (TCompletableFuture<?> f : futures) {
@@ -117,9 +123,9 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 						}
 					}
 					if (failure != null) {
-						all.completeExceptionally(failure);
+						all.fail(failure, line);
 					} else {
-						all.complete(null);
+						all.complete(null, line);
 					}
 				}
 			});
@@ -130,12 +136,12 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	public static TCompletableFuture<Object> anyOf(TCompletableFuture<?>... futures) {
 		TCompletableFuture<Object> any = new TCompletableFuture<>();
 		for (TCompletableFuture<?> future : futures) {
-			future.whenDone(() -> {
+			future.whenDone(line -> {
 				if (!any.done) {
 					if (future.exception != null) {
-						any.completeExceptionally(future.exception);
+						any.fail(future.exception, line);
 					} else {
-						any.complete(future.result);
+						any.complete(future.result, line);
 					}
 				}
 			});
@@ -146,22 +152,31 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	// ------------------------------------------------------------------ completion
 
 	public boolean complete(T value) {
+		return complete(value, null);
+	}
+
+	public boolean completeExceptionally(Throwable ex) {
+		return fail(ex, null);
+	}
+
+	/** With the line of the one who calls, or null to run everything that waits for this before coming back, as Java does. */
+	private boolean complete(T value, ArrayDeque<Action> line) {
 		if (done) {
 			return false;
 		}
 		result = value;
 		done = true;
-		fire();
+		fire(line);
 		return true;
 	}
 
-	public boolean completeExceptionally(Throwable ex) {
+	private boolean fail(Throwable ex, ArrayDeque<Action> line) {
 		if (done) {
 			return false;
 		}
 		exception = ex;
 		done = true;
-		fire();
+		fire(line);
 		return true;
 	}
 
@@ -191,7 +206,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 		boolean wasDone = done;
 		done = true;
 		if (!wasDone) {
-			fire();
+			fire(null);
 		}
 	}
 
@@ -201,7 +216,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 		boolean wasDone = done;
 		done = true;
 		if (!wasDone) {
-			fire();
+			fire(null);
 		}
 	}
 
@@ -312,66 +327,99 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	// ------------------------------------------------------------------ dependents
 
-	private void whenDone(Runnable action) {
-		if (done) {
-			enqueueCompletion(action);
-		} else {
+	private void whenDone(Action action) {
+		whenDone(action, null);
+	}
+
+	private void whenDone(Action action, ArrayDeque<Action> line) {
+		if (!done) {
 			if (dependents == null) {
 				dependents = new ArrayList<>();
 			}
 			dependents.add(action);
+		} else if (line != null) {
+			line.addLast(action);
+		} else {
+			ArrayDeque<Action> own = new ArrayDeque<>();
+			own.addLast(action);
+			drain(own);
 		}
 	}
 
-	private void fire() {
-		if (dependents != null) {
-			List<Runnable> actions = dependents;
-			dependents = null;
-			for (Runnable action : actions) {
-				enqueueCompletion(action);
-			}
+	private void fire(ArrayDeque<Action> line) {
+		List<Action> actions = dependents;
+		if (actions == null) {
+			return;
+		}
+		dependents = null;
+		if (line != null) {
+			line.addAll(actions);
+		} else {
+			drain(new ArrayDeque<>(actions));
 		}
 	}
 
 	/**
-	 * TeaVM executes future dependents on the current JavaScript stack. Long chains
-	 * produced by chunk generation used to recurse until the worker hit the browser's
-	 * call-stack limit. Drain completions iteratively while retaining the observable
-	 * synchronous contract: the outermost complete/attach call still runs every
-	 * dependent before returning.
+	 * Every complete() has its own line and runs it to the end before it comes back. There was one line for everybody once:
+	 * an action that waited for another future held up the news it was waiting for, and the world stood still (B-1007).
 	 */
-	private static void enqueueCompletion(Runnable action) {
-		completionQueue.addLast(action);
-		if (drainingCompletions) {
+	private static void drain(ArrayDeque<Action> line) {
+		if (depth >= DEEP) { // a new thread has an empty stack
+			Thread t = new Thread(() -> drainNow(line), "completions");
+			t.setDaemon(true);
+			t.start();
 			return;
 		}
+		drainNow(line);
+	}
 
-		drainingCompletions = true;
+	private static void drainNow(ArrayDeque<Action> line) {
+		Throwable failure = null;
+		depth++;
 		try {
-			while (!completionQueue.isEmpty()) {
-				completionQueue.removeFirst().run();
+			Action action;
+			while ((action = line.pollFirst()) != null) {
+				try {
+					action.run(line);
+				} catch (Throwable t) { // the others still have to hear that it's done
+					if (failure == null) {
+						failure = t;
+					}
+				}
 			}
-		} catch (Throwable t) {
-			completionQueue.clear();
-			throw t;
 		} finally {
-			drainingCompletions = false;
+			depth--;
+		}
+		if (failure instanceof RuntimeException) {
+			throw (RuntimeException) failure;
+		}
+		if (failure instanceof Error) {
+			throw (Error) failure;
 		}
 	}
 
-	private static void dispatch(Executor executor, Runnable action) {
+	/** An executor that refuses is a failed future, as in Java. */
+	private static void dispatch(Executor executor, TCompletableFuture<?> downstream, Action action, ArrayDeque<Action> line) {
 		if (executor == null) {
-			action.run();
-		} else {
-			executor.execute(action);
+			action.run(line);
+			return;
 		}
+		try {
+			executor.execute(() -> action.run(null));
+		} catch (Throwable t) {
+			downstream.fail(t, line);
+		}
+	}
+
+	private interface Relay<U, T> {
+		void run(TCompletableFuture<U> downstream, TCompletableFuture<T> upstream, ArrayDeque<Action> line);
 	}
 
 	// ------------------------------------------------------------------ stages
 
-	private <U> TCompletableFuture<U> attach(Executor executor, BiConsumer<TCompletableFuture<U>, TCompletableFuture<T>> relay) {
+	private <U> TCompletableFuture<U> attach(Executor executor, Relay<U, T> relay) {
 		TCompletableFuture<U> downstream = new TCompletableFuture<>();
-		whenDone(() -> dispatch(executor, () -> relay.accept(downstream, this)));
+		whenDone(line -> dispatch(executor, downstream, own -> relay.run(downstream, this, own), line));
 		return downstream;
 	}
 
@@ -387,15 +435,15 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	@Override
 	public <U> TCompletableFuture<U> thenApplyAsync(Function<? super T, ? extends U> fn, Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception != null) {
-				downstream.completeExceptionally(upstream.exception);
+				downstream.fail(upstream.exception, line);
 				return;
 			}
 			try {
-				downstream.complete(fn.apply(upstream.result));
+				downstream.complete(fn.apply(upstream.result), line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -412,16 +460,16 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	@Override
 	public TCompletableFuture<Void> thenAcceptAsync(Consumer<? super T> action, Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception != null) {
-				downstream.completeExceptionally(upstream.exception);
+				downstream.fail(upstream.exception, line);
 				return;
 			}
 			try {
 				action.accept(upstream.result);
-				downstream.complete(null);
+				downstream.complete(null, line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -438,16 +486,16 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	@Override
 	public TCompletableFuture<Void> thenRunAsync(Runnable action, Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception != null) {
-				downstream.completeExceptionally(upstream.exception);
+				downstream.fail(upstream.exception, line);
 				return;
 			}
 			try {
 				action.run();
-				downstream.complete(null);
+				downstream.complete(null, line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -469,25 +517,27 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 			BiFunction<? super T, ? super U, ? extends V> fn, Executor executor) {
 		TCompletableFuture<V> downstream = new TCompletableFuture<>();
 		TCompletableFuture<? extends U> otherFuture = other.toCompletableFuture();
-		Runnable tryFire = () -> {
-			if (!done || !otherFuture.isDone() || downstream.done) {
+		boolean[] fired = { false };
+		Action tryFire = line0 -> {
+			if (fired[0] || !done || !otherFuture.done || downstream.done) {
 				return;
 			}
-			dispatch(executor, () -> {
+			fired[0] = true; // when both were done already, the function ran twice
+			dispatch(executor, downstream, line -> {
 				if (exception != null) {
-					downstream.completeExceptionally(exception);
+					downstream.fail(exception, line);
 					return;
 				}
 				if (otherFuture.exception != null) {
-					downstream.completeExceptionally(otherFuture.exception);
+					downstream.fail(otherFuture.exception, line);
 					return;
 				}
 				try {
-					downstream.complete(fn.apply(result, otherFuture.result));
+					downstream.complete(fn.apply(result, otherFuture.result), line);
 				} catch (Throwable t) {
-					downstream.completeExceptionally(t);
+					downstream.fail(t, line);
 				}
-			});
+			}, line0);
 		};
 		whenDone(tryFire);
 		otherFuture.whenDone(tryFire);
@@ -507,22 +557,22 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	@Override
 	public <U> TCompletableFuture<U> thenComposeAsync(Function<? super T, ? extends TCompletionStage<U>> fn,
 			Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception != null) {
-				downstream.completeExceptionally(upstream.exception);
+				downstream.fail(upstream.exception, line);
 				return;
 			}
 			try {
 				TCompletableFuture<U> inner = fn.apply(upstream.result).toCompletableFuture();
-				inner.whenDone(() -> {
+				inner.whenDone(own -> {
 					if (inner.exception != null) {
-						downstream.completeExceptionally(inner.exception);
+						downstream.fail(inner.exception, own);
 					} else {
-						downstream.complete(inner.result);
+						downstream.complete(inner.result, own);
 					}
-				});
+				}, line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -540,11 +590,11 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	@Override
 	public <U> TCompletableFuture<U> handleAsync(BiFunction<? super T, Throwable, ? extends U> fn,
 			Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			try {
-				downstream.complete(fn.apply(upstream.result, upstream.exception));
+				downstream.complete(fn.apply(upstream.result, upstream.exception), line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -562,7 +612,7 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	@Override
 	public TCompletableFuture<T> whenCompleteAsync(BiConsumer<? super T, ? super Throwable> action,
 			Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			Throwable actionFailure = null;
 			try {
 				action.accept(upstream.result, upstream.exception);
@@ -570,26 +620,26 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 				actionFailure = t;
 			}
 			if (upstream.exception != null) {
-				downstream.completeExceptionally(upstream.exception);
+				downstream.fail(upstream.exception, line);
 			} else if (actionFailure != null) {
-				downstream.completeExceptionally(actionFailure);
+				downstream.fail(actionFailure, line);
 			} else {
-				downstream.complete(upstream.result);
+				downstream.complete(upstream.result, line);
 			}
 		});
 	}
 
 	@Override
 	public TCompletableFuture<T> exceptionally(Function<Throwable, ? extends T> fn) {
-		return attach(null, (downstream, upstream) -> {
+		return attach(null, (downstream, upstream, line) -> {
 			if (upstream.exception == null) {
-				downstream.complete(upstream.result);
+				downstream.complete(upstream.result, line);
 				return;
 			}
 			try {
-				downstream.complete(fn.apply(upstream.exception));
+				downstream.complete(fn.apply(upstream.exception), line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -610,8 +660,9 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 		TCompletableFuture<? extends T> otherFuture = other.toCompletableFuture();
 		// Either-semantics: the FIRST of the two sources to complete (normally or
 		// exceptionally) determines the result; the second firing is a no-op.
-		Runnable tryFire = () -> {
-			if (downstream.done) {
+		boolean[] fired = { false };
+		Action tryFire = line0 -> {
+			if (fired[0] || downstream.done) {
 				return;
 			}
 			final Throwable ex;
@@ -625,20 +676,21 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 			} else {
 				return;
 			}
-			dispatch(executor, () -> {
+			fired[0] = true;
+			dispatch(executor, downstream, line -> {
 				if (downstream.done) {
 					return;
 				}
 				if (ex != null) {
-					downstream.completeExceptionally(ex);
+					downstream.fail(ex, line);
 					return;
 				}
 				try {
-					downstream.complete(fn.apply(value));
+					downstream.complete(fn.apply(value), line);
 				} catch (Throwable t) {
-					downstream.completeExceptionally(t);
+					downstream.fail(t, line);
 				}
-			});
+			}, line0);
 		};
 		whenDone(tryFire);
 		otherFuture.whenDone(tryFire);
@@ -652,15 +704,15 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	}
 
 	public TCompletableFuture<T> exceptionallyAsync(Function<Throwable, ? extends T> fn, Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception == null) {
-				downstream.complete(upstream.result);
+				downstream.complete(upstream.result, line);
 				return;
 			}
 			try {
-				downstream.complete(fn.apply(upstream.exception));
+				downstream.complete(fn.apply(upstream.exception), line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}
@@ -675,22 +727,22 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
 	public TCompletableFuture<T> exceptionallyComposeAsync(Function<Throwable, ? extends TCompletionStage<T>> fn,
 			Executor executor) {
-		return attach(executor, (downstream, upstream) -> {
+		return attach(executor, (downstream, upstream, line) -> {
 			if (upstream.exception == null) {
-				downstream.complete(upstream.result);
+				downstream.complete(upstream.result, line);
 				return;
 			}
 			try {
 				TCompletableFuture<T> inner = fn.apply(upstream.exception).toCompletableFuture();
-				inner.whenDone(() -> {
+				inner.whenDone(own -> {
 					if (inner.exception != null) {
-						downstream.completeExceptionally(inner.exception);
+						downstream.fail(inner.exception, own);
 					} else {
-						downstream.complete(inner.result);
+						downstream.complete(inner.result, own);
 					}
-				});
+				}, line);
 			} catch (Throwable t) {
-				downstream.completeExceptionally(t);
+				downstream.fail(t, line);
 			}
 		});
 	}

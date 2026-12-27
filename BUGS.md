@@ -1,5 +1,14 @@
 # Bugs
 
+## B-1008 | open | freeze | seen in 1.21.11, the mistake is in all versions
+What happens: the world waits forever for a chunk and nothing works on it any more: commands get no answer, or a world never leaves the loading screen.
+How to make it happen: tests older, rest and ends in 1.21.11.
+Found in build: runs 52016525398, 52030936406, 52037988153 (1.21.11)
+Real cause: our CompletableFuture had one line for everything that has to run when something is done. An action from that line that waited for another chunk held up the news it was waiting for.
+26.2 had repaired it for several threads, but not for one thread that waits inside of an action. It also ran functions of thenCombine and applyToEither twice when both sides were done.
+Fix, and commit: every complete() runs its own line, as in Java. tests/java/futures: 200,000 random programs do the same as in Java (before: 25,616 different), and Hang goes on.
+Tested again in build:
+
 ## B-1007 | open | lost items, world doesn't open | 1.21.11, the mistake is in all versions
 What happens: a world from Mojang's 1.20.4 stays on the loading screen, and bread in a chest loses its id, so it is gone. Can hit any data that is written with codecs, also new worlds.
 How to make it happen: test older.
