@@ -398,11 +398,12 @@ def settings_in_world(g):
                 g.key("Escape")
                 g.pg.wait_for_timeout(600)
         g.pg.wait_for_timeout(4000)
-        end = time.time() + 40  # Fancy makes all land new, on the test machine a picture can take longer than a second then
-        while g.state()["fps"] == 0 and time.time() < end:
+        end, fps = time.time() + 40, 0  # Fancy makes all land new, on the test machine a picture can take longer than a second then
+        while not fps and time.time() < end:
             g.pg.wait_for_timeout(500)
+            fps = g.state()["fps"]
         g.shot(f"graphics-{graphics}")
-        check("in a world: " + now, g.state()["fps"] > 0 and not g.pg.evaluate("!!window.__stopped"), f"{g.state()['fps']} fps")
+        check("in a world: " + now, fps > 0 and not g.pg.evaluate("!!window.__stopped"), f"{fps} fps")
 
 
 def png(color):
