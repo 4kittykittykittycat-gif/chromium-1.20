@@ -774,13 +774,6 @@ if s.count("FONT.equals(style.getFont())") != 2:
     FAILED.append("ChromiumTag: fake logos")
 f.write_text(s.replace("FONT.equals(style.getFont())", "LOGO_FONT.equals(style.getFont())"))
 
-# --- "@Nullable Outer.Inner" only means the same with the older annotation
-for f in R.rglob("*.java"):
-    old = R.parent.parent / "game/java" / f.relative_to(R)
-    s = f.read_text()
-    if "import org.jspecify.annotations.Nullable;" in s and old.exists() and s != old.read_text():
-        f.write_text(re.sub(r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;", s))
-
 # --- a world that takes long to open says every minute which chunks aren't ready and what they wait for (B-1007)
 def into(name, pattern, new, times=1):
     f = R / (name + ".java")
@@ -843,5 +836,12 @@ into("net/minecraft/server/network/config/PrepareSpawnTask", r"if \(!this\.chunk
 					}
 
 """)
+
+# --- "@Nullable Outer.Inner" only means the same with the older annotation
+for f in R.rglob("*.java"):
+    old = R.parent.parent / "game/java" / f.relative_to(R)
+    s = f.read_text()
+    if "import org.jspecify.annotations.Nullable;" in s and old.exists() and s != old.read_text():
+        f.write_text(re.sub(r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;", s))
 
 finish()
