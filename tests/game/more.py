@@ -256,10 +256,10 @@ def t_looks(g):
     g.pg.wait_for_timeout(2500)
     g.shot("portal")
     # light over a chunk border: torches on both sides at night, then one is broken
-    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {(x // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
+    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {((x + 8) // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
     g.pg.wait_for_timeout(2500)
     g.shot("torches")
-    ask(g, f"/setblock {(x // 16) * 16} {y} {z + 5} air")
+    ask(g, f"/setblock {((x + 8) // 16) * 16} {y} {z + 5} air")
     g.pg.wait_for_timeout(2000)
     g.shot("torch-broken")
     # sky

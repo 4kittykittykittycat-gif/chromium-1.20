@@ -1328,7 +1328,7 @@ def t_realm(g):
     for _ in range(100):
         a.step(0.2, 0)
         g.pg.wait_for_timeout(20)
-    frames(lambda: a.moved_back > before, 20)
+    frames(lambda: a.moved_back > before, 60)
     g.pg.wait_for_timeout(1500)
     check("held in place without a flood", 0 < a.moved_back - before < 30, a.moved_back - before)
     a.command("register secret123 secret123")

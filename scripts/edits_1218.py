@@ -124,6 +124,11 @@ other("net/minecraft/world/entity/Entity", "	public void move(MoverType v0, Vec3
 base("1.21.1")
 
 edit("net/minecraft/server/level/ServerLevel", WAIT)
+# Mojang counts jobs that were called off as if they still had to be done, so "everything is drawn" is never true again
+edit("net/minecraft/client/renderer/chunk/CompileTaskDynamicQueue", ("			if (v7.isCancelled.get()) {\n				v5.remove();\n", "			if (v7.isCancelled.get()) {\n				v5.remove();\n				this.size--;\n"))
+# the world's own way to rest counts as rest too (only for our log)
+edit("net/minecraft/server/MinecraftServer", ('		LockSupport.parkNanos("waiting for tasks", v2);\n', '		LockSupport.parkNanos("waiting for tasks", v2);\n		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.rested();\n'))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor", ("	/** Called between two pieces of work:", "	public static void rested() {\n		lastTurn = lastRest = EagRuntime.steadyTimeMillis();\n		workDone = 0;\n	}\n\n	/** Called between two pieces of work:"))
 
 prepare("com/mojang/blaze3d/platform/GLX", "		GlDebug.enableDebugCallback(\n", "")
 

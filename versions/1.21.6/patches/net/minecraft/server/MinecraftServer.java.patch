@@ -17,12 +17,16 @@
  			var4 = this.saveAllChunks(v0, v1, v2);
 +			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		} finally {
-@@ -849,3 +848,3 @@
+@@ -813,2 +812,3 @@
+ 		LockSupport.parkNanos("waiting for tasks", v2);
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.rested();
+ 		if (v0) {
+@@ -849,3 +849,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		Profiler.get().incrementCounter("runTask");
-@@ -855,18 +854,3 @@
+@@ -855,18 +855,3 @@
  	private Optional<ServerStatus.Favicon> loadStatusIcon() {
 -		Optional<Path> v0 = Optional.of(this.getFile("server-icon.png"))
 -			.filter(v0x -> Files.isRegularFile(v0x))
@@ -42,13 +46,13 @@
 -		});
 +		return Optional.empty();
  	}
-@@ -962,4 +946,3 @@
+@@ -962,4 +947,3 @@
  
 -		int v3 = 300;
 -		return Math.max(100, (int)(v1 * 300.0F));
 +		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment
  	}
-@@ -1201,2 +1184,6 @@
+@@ -1201,2 +1185,6 @@
  	protected void initializeKeyPair() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return;

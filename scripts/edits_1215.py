@@ -32,6 +32,7 @@ skip('ours("net/lax1dude/eaglercraft/v1_8/gpu/')
 
 # --- places as they were before 1.21.6
 skip('edit("net/minecraft/server/level/ServerLevel", WAIT)')  # this wait came with 1.21.6
+skip('edit("net/minecraft/client/renderer/chunk/CompileTaskDynamicQueue"')  # so did the counting
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("if (!v11 && this.pause) {", "this.deltaTracker.updatePauseState(this.pause);")))
 other("net/minecraft/server/players/PlayerList", "			this.broadcastSystemMessage(v22", swap(("			this.broadcast", "		this.broadcast"), ("v22", "v21"), ("			eaglercraftonline", "		eaglercraftonline")))
 
