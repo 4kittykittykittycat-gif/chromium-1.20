@@ -1,0 +1,28 @@
+--- a/com/mojang/blaze3d/opengl/GlBuffer.java
++++ b/com/mojang/blaze3d/opengl/GlBuffer.java
+@@ -48,2 +48,3 @@
+ 			this.closed = true;
++			this.eoDropArray();
+ 			GlStateManager._glDeleteBuffers(this.handle);
+@@ -54,2 +55,21 @@
+ 	}
++
++	int eoArray;
++	com.mojang.blaze3d.vertex.VertexFormat eoFormat;
++
++	void eoDropArray() {
++		if (this.eoArray != 0) {
++			GlStateManager._glBindVertexArray(0);
++			org.lwjgl.opengl.GL30.glDeleteVertexArrays(this.eoArray);
++			this.eoArray = 0;
++			this.eoFormat = null;
++		}
++	}
++
++	/** New content in new memory. Writing over the old one makes the page wait until the card has drawn everything that uses it. */
++	public void eoReplace(ByteBuffer v0) {
++		GlStateManager._glBindBuffer(GlConst.toGl(this.type()), this.handle);
++		GlStateManager._glBufferData(GlConst.toGl(this.type()), v0, GlConst.toGl(this.usage()));
++		this.initialized = true;
++	}
+ 

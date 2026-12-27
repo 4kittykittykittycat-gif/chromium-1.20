@@ -71,6 +71,57 @@ GL = "com/mojang/blaze3d/opengl/"
 edit(GL + "GlDebugLabel", ("return new GlDebugLabel.Core();", "return new GlDebugLabel.Empty();"), ("return new GlDebugLabel.Ext();", "return new GlDebugLabel.Empty();"))
 edit(GL + "VertexArrayCache", ("return new VertexArrayCache.Separate(v1);", "return new VertexArrayCache.Emulated(v1);"))
 edit(GL + "DirectStateAccess", ("return new DirectStateAccess.Core();", "return new DirectStateAccess.Emulated();"))
+# Mojang keeps one vertex array per format and describes every buffer to the card again before each draw, for every piece of land in every frame.
+# As in 1.21.4: every buffer has its own, bound with one call
+edit(GL + "VertexArrayCache", ("""		public void bindVertexArray(VertexFormat vw0, GlBuffer vw1) {
+			VertexArrayCache.VertexArray vw2 = this.cache.get(vw0);
+			if (vw2 == null) {
+				int vw3 = GlStateManager._glGenVertexArrays();
+				GlStateManager._glBindVertexArray(vw3);
+				GlStateManager._glBindBuffer(34962, vw1.handle);
+				setupCombinedAttributes(vw0, true);
+				VertexArrayCache.VertexArray vw4 = new VertexArrayCache.VertexArray(vw3, vw0, vw1);
+				this.debugLabels.applyLabel(vw4);
+				this.cache.put(vw0, vw4);
+""", """		public void bindVertexArray(VertexFormat vw0, GlBuffer vw1) {
+			if (vw1.eoArray != 0 && vw1.eoFormat == vw0) {
+				GlStateManager._glBindVertexArray(vw1.eoArray);
+				return;
+			}
+
+			vw1.eoDropArray();
+			VertexArrayCache.VertexArray vw2 = null;
+			if (vw2 == null) {
+				int vw3 = GlStateManager._glGenVertexArrays();
+				GlStateManager._glBindVertexArray(vw3);
+				GlStateManager._glBindBuffer(34962, vw1.handle);
+				setupCombinedAttributes(vw0, true);
+				VertexArrayCache.VertexArray vw4 = new VertexArrayCache.VertexArray(vw3, vw0, vw1);
+				this.debugLabels.applyLabel(vw4);
+				vw1.eoArray = vw3;
+				vw1.eoFormat = vw0;
+"""))
+edit(GL + "GlBuffer", ("	public static class ReadView", """	int eoArray;
+	com.mojang.blaze3d.vertex.VertexFormat eoFormat;
+
+	void eoDropArray() {
+		if (this.eoArray != 0) {
+			GlStateManager._glBindVertexArray(0);
+			org.lwjgl.opengl.GL30.glDeleteVertexArrays(this.eoArray);
+			this.eoArray = 0;
+			this.eoFormat = null;
+		}
+	}
+
+	/** New content in new memory. Writing over the old one makes the page wait until the card has drawn everything that uses it. */
+	public void eoReplace(ByteBuffer v0) {
+		GlStateManager._glBindBuffer(GlConst.toGl(this.type()), this.handle);
+		GlStateManager._glBufferData(GlConst.toGl(this.type()), v0, GlConst.toGl(this.usage()));
+		this.initialized = true;
+	}
+
+	public static class ReadView"""), ("			this.closed = true;\n", "			this.closed = true;\n			this.eoDropArray();\n"))
+edit("com/mojang/blaze3d/vertex/VertexFormat", *[(f"v2.writeToBuffer(this.immediateDraw{k}Buffer, v0, 0);", f"((com.mojang.blaze3d.opengl.GlBuffer)this.immediateDraw{k}Buffer).eoReplace(v0);") for k in ("Vertex", "Index")])
 # looks for values in a shader that nobody declared. It takes their number for their place, which is only true on real graphics cards
 edit(GL + "GlProgram", ("		int v8 = GlStateManager.glGetProgrami(this.programId, 35718);\n", "		int v8 = 0;\n"),
      ('import org.jetbrains.annotations.VisibleForTesting;\n', ""), ('	@VisibleForTesting\n', ""))
