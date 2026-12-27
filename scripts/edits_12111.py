@@ -828,7 +828,7 @@ into(MAP, r"public class ChunkMap[^{]*\{\n", """	{
 		LOGGER.warn("{}: {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", this.level.dimension().identifier(), open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
 	}
 
-""")
+""".replace("identifier()", "identifier()" if (R / "net/minecraft/resources/Identifier.java").exists() else "location()"))  # 1.21.10 and older call it location
 # the world stands still or runs in circles: where, and which chunks are open
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor", ("""	private static Object lastWork;
 """, """	private static Object lastWork;
