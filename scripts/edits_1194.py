@@ -36,12 +36,18 @@ other("net/minecraft/server/players/PlayerList", "		this.broadcastSystemMessage(
 other("net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen", "v0.drawCenteredString(this.font, this.title", swap(("v0.drawCenteredString(this.font", "drawCenteredString(v0, this.font")))
 other("net/minecraft/client/gui/screens/packs/PackSelectionScreen", "		v0.drawCenteredString(this.font, DRAG_AND_DROP", swap(("v0.drawCenteredString(this.font", "drawCenteredString(v0, this.font")))
 other("net/minecraft/server/level/ChunkMap", "v1.<Either>thenApplyAsync(", swap(("v1.<", "v2.<")))
-other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();\n		if (Minecraft.ON_OSX) {\n			MacosUtil", lambda o, n: (
-    "		RenderSystem.assertInInitPhase();\n\n		try (MemoryStack v2 = MemoryStack.stackPush()) {\n			IntBuffer v3 = v2.mallocInt(1);\n			IntBuffer v4 = v2.mallocInt(1);\n			IntBuffer v5 = v2.mallocInt(1);\n			Buffer v6 = GLFWImage",
-    "		RenderSystem.assertInInitPhase();\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return;\n		}\n\n		try (MemoryStack v2 = MemoryStack.stackPush()) {\n			IntBuffer v3 = v2.mallocInt(1);\n			IntBuffer v4 = v2.mallocInt(1);\n			IntBuffer v5 = v2.mallocInt(1);\n			Buffer v6 = GLFWImage"))
+other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();\n		if (Minecraft.ON_OSX) {\n			MacosUtil", None)
 other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphics v0", swap(("GuiGraphics", "PoseStack")))
 
 base("1.20")
+
+# --- the icon belongs to the browser's tab. Reading one needs a method our stb doesn't have.
+f = R / "com/mojang/blaze3d/platform/Window.java"
+s, n = re.subn(r"(\n\tpublic void setIcon\([^)]*\) \{\n).*?(\n\t\}\n)", r"\1		// nothing to do\2", f.read_text(), flags=re.S)
+s, m = re.subn(r"\n\t@Nullable\n\tprivate ByteBuffer readIconPixels\(.*?\n\t\}\n", "", s, flags=re.S)
+if n != 1 or m != 1:
+    sys.exit(f"Window: icon {n} {m}")
+f.write_text(s)
 
 # --- our own screens and the lines "Top servers" and "Your servers"
 f = R / "net/minecraft/client/gui/screens/multiplayer/ServerSelectionList.java"

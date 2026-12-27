@@ -11,13 +11,63 @@
  		GL.createCapabilities();
 -		Locale.setDefault(Category.FORMAT, v10);
  		this.setMode();
-@@ -134,2 +130,5 @@
- 		RenderSystem.assertInInitPhase();
-+		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-+			return;
-+		}
- 
-@@ -318,2 +317,7 @@
+@@ -133,54 +129,3 @@
+ 	public void setIcon(IoSupplier<InputStream> v0, IoSupplier<InputStream> v1) {
+-		RenderSystem.assertInInitPhase();
+-
+-		try (MemoryStack v2 = MemoryStack.stackPush()) {
+-			IntBuffer v3 = v2.mallocInt(1);
+-			IntBuffer v4 = v2.mallocInt(1);
+-			IntBuffer v5 = v2.mallocInt(1);
+-			Buffer v6 = GLFWImage.malloc(2, v2);
+-			ByteBuffer v7 = this.readIconPixels(v0, v3, v4, v5);
+-			if (v7 == null) {
+-				throw new IllegalStateException("Could not load icon: " + STBImage.stbi_failure_reason());
+-			}
+-
+-			v6.position(0);
+-			v6.width(v3.get(0));
+-			v6.height(v4.get(0));
+-			v6.pixels(v7);
+-			ByteBuffer v8 = this.readIconPixels(v1, v3, v4, v5);
+-			if (v8 == null) {
+-				STBImage.stbi_image_free(v7);
+-				throw new IllegalStateException("Could not load icon: " + STBImage.stbi_failure_reason());
+-			}
+-
+-			v6.position(1);
+-			v6.width(v3.get(0));
+-			v6.height(v4.get(0));
+-			v6.pixels(v8);
+-			v6.position(0);
+-			GLFW.glfwSetWindowIcon(this.window, v6);
+-			STBImage.stbi_image_free(v7);
+-			STBImage.stbi_image_free(v8);
+-		} catch (IOException var12) {
+-			LOGGER.error("Couldn't set icon", (Throwable)var12);
+-		}
+-	}
+-
+-	@Nullable
+-	private ByteBuffer readIconPixels(IoSupplier<InputStream> v0, IntBuffer v1, IntBuffer v2, IntBuffer v3) throws IOException {
+-		RenderSystem.assertInInitPhase();
+-		ByteBuffer v4 = null;
+-
+-		ByteBuffer var7;
+-		try (InputStream v5 = v0.get()) {
+-			v4 = TextureUtil.readResource(v5);
+-			v4.rewind();
+-			var7 = STBImage.stbi_load_from_memory(v4, v1, v2, v3, 0);
+-		} finally {
+-			if (v4 != null) {
+-				MemoryUtil.memFree(v4);
+-			}
+-		}
+-
+-		return var7;
++		// nothing to do
+ 	}
+@@ -318,2 +263,7 @@
  		RenderSystem.assertInInitPhase();
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			this.fullscreen = this.actuallyFullscreen = false;
@@ -25,12 +75,12 @@
 +		}
 +
  		boolean v0 = GLFW.glfwGetWindowMonitor(this.window) != 0L;
-@@ -353,3 +357,3 @@
+@@ -353,3 +303,3 @@
  	public void toggleFullScreen() {
 -		this.fullscreen = !this.fullscreen;
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webToggleFullscreen.run();
  	}
-@@ -409,3 +413,3 @@
+@@ -409,3 +359,3 @@
  	public boolean isFullscreen() {
 -		return this.fullscreen;
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webIsFullscreen.getAsBoolean();
