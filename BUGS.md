@@ -12,7 +12,9 @@ What happens: a world that is opened again stays on the loading screen, and afte
 How to make it happen: open a world again right after leaving it, on a slow machine.
 Found in build: run 52032227400 (1.21.6 SIMPLE), test world
 Real cause (from reading): since 1.21.6 a joining player waits until the mobs around them are loaded. While it waits, the game only works on land if its tick isn't late or if it is inside of a task. In Java packets are tasks. Here the world reads them itself, so a late world waits for land that nobody works on.
-Fix, and commit: the wait works on the land itself (edits_1218.py, WAIT).
+That was only half of it: runs 52043013956 (1.21.8), 52046036203 (1.21.7) and 52046038397 (1.21.6) still stopped, in tests long, turns and accountskin.
+The other half: MinecraftServer.waitForTasks rests until its next tick. If the world is late, that time is negative, the rest returns at once and no other thread gets a turn. The mobs are loaded by those other threads.
+Fix, and commit: the wait works on the land itself (WAIT), and a late world rests by giving the others a turn (both edits_1218.py).
 Tested again in build:
 
 ## B-901 | fixed | doesn't start | 1.21.8

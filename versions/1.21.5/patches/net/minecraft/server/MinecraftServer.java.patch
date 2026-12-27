@@ -17,16 +17,22 @@
  			var4 = this.saveAllChunks(v0, v1, v2);
 +			net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		} finally {
-@@ -812,2 +811,3 @@
- 		LockSupport.parkNanos("waiting for tasks", v2);
-+		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.rested();
+@@ -811,3 +810,8 @@
+ 		long v2 = this.waitingForNextTick ? this.nextTickTimeNanos - Util.getNanos() : 100000L;
+-		LockSupport.parkNanos("waiting for tasks", v2);
++		if (v2 > 100000L) {
++			LockSupport.parkNanos("waiting for tasks", v2);
++			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.rested();
++		} else {
++			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.waitForTasks(() -> this.getPendingTasksCount() > 0);
++		}
  		if (v0) {
-@@ -848,3 +848,3 @@
+@@ -848,3 +852,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		Profiler.get().incrementCounter("runTask");
-@@ -854,18 +854,3 @@
+@@ -854,18 +858,3 @@
  	private Optional<ServerStatus.Favicon> loadStatusIcon() {
 -		Optional<Path> v0 = Optional.of(this.getFile("server-icon.png"))
 -			.filter(v0x -> Files.isRegularFile(v0x))
@@ -46,13 +52,13 @@
 -		});
 +		return Optional.empty();
  	}
-@@ -961,4 +946,3 @@
+@@ -961,4 +950,3 @@
  
 -		int v3 = 300;
 -		return Math.max(100, (int)(v1 * 300.0F));
 +		return Math.max(100, (int)(v1 * 45.0F)); // every 45 seconds instead of 5 minutes: a tab can be gone at any moment
  	}
-@@ -1200,2 +1184,6 @@
+@@ -1200,2 +1188,6 @@
  	protected void initializeKeyPair() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return;
