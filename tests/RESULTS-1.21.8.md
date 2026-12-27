@@ -1,5 +1,7 @@
 # Common-Bugs.md on 1.21.8
 
+**This table is U1 (full round 52084277927). U2 has only one change, the lock of Secure Mode (B-904). On U2 itself run 52120954119 (f251df1): the tests realm, spring and menu, 44 of 44.**
+
 From run 52084277927 (aa84ce4, FULL), test spring again in 52109441553 (87f91a3, same game code) because the test did not expect the window. Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
