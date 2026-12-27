@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/player/LocalPlayer.java
++++ b/net/minecraft/client/player/LocalPlayer.java
+@@ -198,3 +198,5 @@
+ 		this.tickClientLoadTimeout();
+-		if (this.hasClientLoaded()) {
++		if (this.hasClientLoaded()
++			&& (this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
++				|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger())) {
+ 			this.dropSpamThrottler.tick();

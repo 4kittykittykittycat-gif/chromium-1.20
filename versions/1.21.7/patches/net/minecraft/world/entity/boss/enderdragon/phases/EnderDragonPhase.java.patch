@@ -1,0 +1,60 @@
+--- a/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase.java
++++ b/net/minecraft/world/entity/boss/enderdragon/phases/EnderDragonPhase.java
+@@ -2,3 +2,2 @@
+ 
+-import java.lang.reflect.Constructor;
+ import java.util.Arrays;
+@@ -8,13 +7,13 @@
+ 	private static EnderDragonPhase<?>[] phases = new EnderDragonPhase[0];
+-	public static final EnderDragonPhase<DragonHoldingPatternPhase> HOLDING_PATTERN = create(DragonHoldingPatternPhase.class, "HoldingPattern");
+-	public static final EnderDragonPhase<DragonStrafePlayerPhase> STRAFE_PLAYER = create(DragonStrafePlayerPhase.class, "StrafePlayer");
+-	public static final EnderDragonPhase<DragonLandingApproachPhase> LANDING_APPROACH = create(DragonLandingApproachPhase.class, "LandingApproach");
+-	public static final EnderDragonPhase<DragonLandingPhase> LANDING = create(DragonLandingPhase.class, "Landing");
+-	public static final EnderDragonPhase<DragonTakeoffPhase> TAKEOFF = create(DragonTakeoffPhase.class, "Takeoff");
+-	public static final EnderDragonPhase<DragonSittingFlamingPhase> SITTING_FLAMING = create(DragonSittingFlamingPhase.class, "SittingFlaming");
+-	public static final EnderDragonPhase<DragonSittingScanningPhase> SITTING_SCANNING = create(DragonSittingScanningPhase.class, "SittingScanning");
+-	public static final EnderDragonPhase<DragonSittingAttackingPhase> SITTING_ATTACKING = create(DragonSittingAttackingPhase.class, "SittingAttacking");
+-	public static final EnderDragonPhase<DragonChargePlayerPhase> CHARGING_PLAYER = create(DragonChargePlayerPhase.class, "ChargingPlayer");
+-	public static final EnderDragonPhase<DragonDeathPhase> DYING = create(DragonDeathPhase.class, "Dying");
+-	public static final EnderDragonPhase<DragonHoverPhase> HOVERING = create(DragonHoverPhase.class, "Hover");
++	public static final EnderDragonPhase<DragonHoldingPatternPhase> HOLDING_PATTERN = create(DragonHoldingPatternPhase.class, "HoldingPattern", DragonHoldingPatternPhase::new);
++	public static final EnderDragonPhase<DragonStrafePlayerPhase> STRAFE_PLAYER = create(DragonStrafePlayerPhase.class, "StrafePlayer", DragonStrafePlayerPhase::new);
++	public static final EnderDragonPhase<DragonLandingApproachPhase> LANDING_APPROACH = create(DragonLandingApproachPhase.class, "LandingApproach", DragonLandingApproachPhase::new);
++	public static final EnderDragonPhase<DragonLandingPhase> LANDING = create(DragonLandingPhase.class, "Landing", DragonLandingPhase::new);
++	public static final EnderDragonPhase<DragonTakeoffPhase> TAKEOFF = create(DragonTakeoffPhase.class, "Takeoff", DragonTakeoffPhase::new);
++	public static final EnderDragonPhase<DragonSittingFlamingPhase> SITTING_FLAMING = create(DragonSittingFlamingPhase.class, "SittingFlaming", DragonSittingFlamingPhase::new);
++	public static final EnderDragonPhase<DragonSittingScanningPhase> SITTING_SCANNING = create(DragonSittingScanningPhase.class, "SittingScanning", DragonSittingScanningPhase::new);
++	public static final EnderDragonPhase<DragonSittingAttackingPhase> SITTING_ATTACKING = create(DragonSittingAttackingPhase.class, "SittingAttacking", DragonSittingAttackingPhase::new);
++	public static final EnderDragonPhase<DragonChargePlayerPhase> CHARGING_PLAYER = create(DragonChargePlayerPhase.class, "ChargingPlayer", DragonChargePlayerPhase::new);
++	public static final EnderDragonPhase<DragonDeathPhase> DYING = create(DragonDeathPhase.class, "Dying", DragonDeathPhase::new);
++	public static final EnderDragonPhase<DragonHoverPhase> HOVERING = create(DragonHoverPhase.class, "Hover", DragonHoverPhase::new);
+ 	private final Class<? extends DragonPhaseInstance> instanceClass;
+@@ -22,4 +21,6 @@
+ 	private final String name;
++	private final java.util.function.Function<EnderDragon, ? extends DragonPhaseInstance> eoMaker;
+ 
+-	private EnderDragonPhase(int v0, Class<? extends DragonPhaseInstance> v1, String v2) {
++	private EnderDragonPhase(int v0, Class<? extends DragonPhaseInstance> v1, String v2, java.util.function.Function<EnderDragon, ? extends DragonPhaseInstance> maker) {
++		this.eoMaker = maker;
+ 		this.id = v0;
+@@ -30,12 +31,3 @@
+ 	public DragonPhaseInstance createInstance(EnderDragon v0) {
+-		try {
+-			Constructor<? extends DragonPhaseInstance> v1 = this.getConstructor();
+-			return v1.newInstance(v0);
+-		} catch (Exception var3) {
+-			throw new Error(var3);
+-		}
+-	}
+-
+-	protected Constructor<? extends DragonPhaseInstance> getConstructor() throws NoSuchMethodException {
+-		return this.instanceClass.getConstructor(EnderDragon.class);
++		return this.eoMaker.apply(v0);
+ 	}
+@@ -59,4 +51,4 @@
+ 
+-	private static <T extends DragonPhaseInstance> EnderDragonPhase<T> create(Class<T> v0, String v1) {
+-		EnderDragonPhase<T> v2 = new EnderDragonPhase<>(phases.length, v0, v1);
++	private static <T extends DragonPhaseInstance> EnderDragonPhase<T> create(Class<T> v0, String v1, java.util.function.Function<EnderDragon, T> maker) {
++		EnderDragonPhase<T> v2 = new EnderDragonPhase<>(phases.length, v0, v1, maker);
+ 		phases = Arrays.copyOf(phases, phases.length + 1);
