@@ -1,0 +1,9 @@
+--- a/com/mojang/blaze3d/platform/TextureUtil.java
++++ b/com/mojang/blaze3d/platform/TextureUtil.java
+@@ -108,3 +108,5 @@
+ 			v1.rewind();
+-			return MemoryUtil.memASCII(v1, v2);
++			byte[] v3 = new byte[v2];
++			v1.get(v3);
++			return new String(v3, java.nio.charset.StandardCharsets.US_ASCII);
+ 		} catch (IOException var7) {

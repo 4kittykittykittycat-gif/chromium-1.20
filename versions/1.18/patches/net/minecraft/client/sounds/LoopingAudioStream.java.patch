@@ -1,0 +1,19 @@
+--- a/net/minecraft/client/sounds/LoopingAudioStream.java
++++ b/net/minecraft/client/sounds/LoopingAudioStream.java
+@@ -2,3 +2,3 @@
+ 
+-import java.io.BufferedInputStream;
++import java.io.ByteArrayInputStream;
+ import java.io.FilterInputStream;
+@@ -12,3 +12,3 @@
+ 	private AudioStream stream;
+-	private final BufferedInputStream bufferedInputStream;
++	private final ByteArrayInputStream bufferedInputStream;
+ 
+@@ -16,4 +16,4 @@
+ 		this.provider = v0;
+-		this.bufferedInputStream = new BufferedInputStream(v1);
+-		this.bufferedInputStream.mark(Integer.MAX_VALUE);
++		this.bufferedInputStream = new ByteArrayInputStream(v1.readAllBytes());
++		v1.close();
+ 		this.stream = v0.create(new LoopingAudioStream.NoCloseBuffer(this.bufferedInputStream));

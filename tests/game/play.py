@@ -451,14 +451,14 @@ def new_world(g, name, creative=True):
         g.click("Create New World")
         g.screen("CreateWorldScreen", 180)
     g.shot("create")
-    g.click("New World", "EditBox")
+    g.click("New World", "EditBox" if any(w["text"] == "New World" and "EditBox" in w["type"] for w in g.state()["widgets"]) else None)  # before 1.19.4 the box has no name of its own
     g.pg.keyboard.press("Control+a")
     g.pg.keyboard.type(name, delay=20)
     if creative:
         g.click("Game Mode")
         g.click("Game Mode")
     s = g.state()
-    check("world name typed", any(w["text"] == name for w in s["widgets"] if "EditBox" in w["type"]), name)
+    check("world name typed", any(w["text"] == name for w in s["widgets"] if "Button" not in w["type"]), name)
     start = time.time()
     w = None
     try:

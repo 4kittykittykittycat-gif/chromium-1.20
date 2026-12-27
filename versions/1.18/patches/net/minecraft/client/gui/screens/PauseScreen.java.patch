@@ -1,0 +1,59 @@
+--- a/net/minecraft/client/gui/screens/PauseScreen.java
++++ b/net/minecraft/client/gui/screens/PauseScreen.java
+@@ -58,3 +58,2 @@
+ 		);
+-		String v2 = SharedConstants.getCurrentVersion().isStable() ? "https://aka.ms/javafeedback?ref=game" : "https://aka.ms/snapshotfeedback?ref=game";
+ 		this.addRenderableWidget(
+@@ -65,34 +64,2 @@
+ 				20,
+-				new TranslatableComponent("menu.sendFeedback"),
+-				v1x -> this.minecraft.setScreen(new ConfirmLinkScreen(v1xx -> {
+-					if (v1xx) {
+-						Util.getPlatform().openUri(v2);
+-					}
+-
+-					this.minecraft.setScreen(this);
+-				}, v2, true))
+-			)
+-		);
+-		this.addRenderableWidget(
+-			new Button(
+-				this.width / 2 + 4,
+-				this.height / 4 + 72 + -16,
+-				98,
+-				20,
+-				new TranslatableComponent("menu.reportBugs"),
+-				v0x -> this.minecraft.setScreen(new ConfirmLinkScreen(v0xx -> {
+-					if (v0xx) {
+-						Util.getPlatform().openUri("https://aka.ms/snapshotbugs?ref=game");
+-					}
+-
+-					this.minecraft.setScreen(this);
+-				}, "https://aka.ms/snapshotbugs?ref=game", true))
+-			)
+-		);
+-		this.addRenderableWidget(
+-			new Button(
+-				this.width / 2 - 102,
+-				this.height / 4 + 96 + -16,
+-				98,
+-				20,
+ 				new TranslatableComponent("menu.options"),
+@@ -104,12 +71,12 @@
+ 				this.width / 2 + 4,
+-				this.height / 4 + 96 + -16,
++				this.height / 4 + 72 + -16,
+ 				98,
+ 				20,
+-				new TranslatableComponent("menu.shareToLan"),
+-				v0x -> this.minecraft.setScreen(new ShareToLanScreen(this))
++				Component.literal("Realms"),
++				v0x -> this.minecraft.setScreen(new eaglercraftonline.RealmHostScreen(this))
+ 			)
+ 		);
+-		v3.active = this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished();
++		v3.active = this.minecraft.hasSingleplayerServer();
+ 		Component v4 = this.minecraft.isLocalServer() ? new TranslatableComponent("menu.returnToMenu") : new TranslatableComponent("menu.disconnect");
+-		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, v4, v0x -> {
++		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 96 + -16, 204, 20, v4, v0x -> {
+ 			boolean v1x = this.minecraft.isLocalServer();

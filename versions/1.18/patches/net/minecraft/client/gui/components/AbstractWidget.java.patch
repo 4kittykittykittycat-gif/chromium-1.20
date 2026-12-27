@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/gui/components/AbstractWidget.java
++++ b/net/minecraft/client/gui/components/AbstractWidget.java
+@@ -42,2 +42,23 @@
+ 
++	public int getX() {
++		return this.x;
++	}
++
++	public void setX(int v0) {
++		this.x = v0;
++	}
++
++	public int getY() {
++		return this.y;
++	}
++
++	public void setY(int v0) {
++		this.y = v0;
++	}
++
++	public void setPosition(int v0, int v1) {
++		this.x = v0;
++		this.y = v1;
++	}
++
+ 	public int getHeight() {
+@@ -147,2 +168,6 @@
+ 	}
++
++	public boolean isHovered() {
++		return this.isHovered;
++	}
+ 

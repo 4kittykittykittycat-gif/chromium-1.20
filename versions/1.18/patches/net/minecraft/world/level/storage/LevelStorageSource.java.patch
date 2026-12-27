@@ -1,0 +1,20 @@
+--- a/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -82,3 +82,3 @@
+ 		try {
+-			Files.createDirectories(Files.exists(v0) ? v0.toRealPath() : v0);
++			net.minecraft.FileUtil.createDirectoriesSafe(v0);
+ 		} catch (IOException var5) {
+@@ -409,2 +409,7 @@
+ 			String vw0 = LocalDateTime.now().format(LevelStorageSource.FORMATTER) + "_" + this.levelId;
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				return eaglercraftonline.WorldFiles.takeOut(this.levelPath, this.levelId, vw0, vw00 -> {
++				});
++			}
++
+ 			Path vw1 = LevelStorageSource.this.getBackupPath();
+@@ -412,3 +417,3 @@
+ 			try {
+-				Files.createDirectories(Files.exists(vw1) ? vw1.toRealPath() : vw1);
++				net.minecraft.FileUtil.createDirectoriesSafe(vw1);
+ 			} catch (IOException var9) {

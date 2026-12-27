@@ -177,6 +177,10 @@ for a, b in (("Map<ConcentricRingsStructurePlacement, CompletableFuture<List<Chu
     s = s.replace(a, b)
 f.write_text(s)
 
+# --- shader files as text: our LWJGL doesn't have the method that is used here
+edit("com/mojang/blaze3d/platform/TextureUtil",
+     ("			return MemoryUtil.memASCII(v1, v2);\n", "			byte[] v3 = new byte[v2];\n			v1.get(v3);\n			return new String(v3, java.nio.charset.StandardCharsets.US_ASCII);\n"))
+
 # --- decompiler: generics
 edit("net/minecraft/world/level/chunk/ChunkGenerator",
      ("flatMap(v0x -> ((ConfiguredStructureFeature)v0x.value()).biomes().stream())", "flatMap(v0x -> ((ConfiguredStructureFeature<?, ?>)v0x.value()).biomes().stream())"))
