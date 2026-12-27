@@ -6,8 +6,28 @@ from long import ask, close, hold, look, slot, world
 P = sys.modules["__main__"]
 
 
-def flat(g, size=9):
+def to_plains(g):
+    """/fillbiome is new in 1.19.3. Before that the tests that need rain, or no heat, go where plains are."""
+    if P.bot.PROTOCOL >= 761:
+        return
+    said, before = "", g.state()["chat"]
+    g.command("/locate biome minecraft:plains" if P.bot.PROTOCOL >= 759 else "/locatebiome minecraft:plains")
+    end = time.time() + 120
+    while time.time() < end and not (m := re.search(r"\[(-?\d+), *[~\d-]+, *(-?\d+)\]", said)):
+        g.pg.wait_for_timeout(1000)
+        now = g.state()["chat"]
+        said = now[0] if now != before and now else ""
+    P.check("plains are found", m, said[:120])
+    if m:
+        ask(g, "/gamemode creative", f"/tp @s {m[1]} 150 {m[2]}", wait=1500)
+        g.key("Space"); g.key("Space")
+        g.until("chunks", lambda s: "world" in s and s["world"]["chunks"] > 60, 240)
+
+
+def flat(g, size=9, plains=False):
     """A clean stone floor under an open sky, so results don't depend on the seed. Returns where the player stands."""
+    if plains:
+        to_plains(g)
     ask(g, "/gamemode creative", "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/time set noon", "/weather clear")
     w = world(g)
     x, y, z = int(w["x"] // 1), 150, int(w["z"] // 1)
@@ -227,7 +247,7 @@ def t_looks(g):
     g.menu()
     P.new_world(g, "Looks")
     g.pg.wait_for_timeout(4000)
-    x, y, z = flat(g, 12)
+    x, y, z = flat(g, 12, True)
     at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     skin = g.state()["name"]
     # things with a model of their own
@@ -828,7 +848,7 @@ def t_boat(g):
     g.menu()
     P.new_world(g, "Boat")
     g.pg.wait_for_timeout(4000)
-    x, y, z = flat(g, 14)
+    x, y, z = flat(g, 14, True)
     ask(g, f"/fillbiome {x - 14} {y - 4} {z - 14} {x + 14} {y + 4} {z + 14} minecraft:plains", f"/fill {x - 6} {y - 1} {z + 2} {x + 6} {y - 1} {z + 13} water", f"/fill {x - 7} {y - 2} {z + 1} {x + 7} {y - 2} {z + 14} stone")
     g.pg.wait_for_timeout(2000)
     animal = "camel" if P.bot.PROTOCOL >= 763 else "horse"
@@ -1192,7 +1212,7 @@ def every_pack(version):
     if P.bot.PROTOCOL >= 773:
         look["flash"] = "{color:[1.0,1.0,1.0,1.0]}"
     out["particles"] = [f"particle minecraft:{n}{look.get(n, '')} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_crumble", "dust_pillar", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
-    structures = files("data/minecraft/worldgen/structure/")
+    structures = files("data/minecraft/worldgen/structure/") or STRUCTURES[max(k for k in STRUCTURES if k <= P.bot.PROTOCOL)].split()
     pack = {"pack.mcmeta": json.dumps({"pack": {"min_format": 94, "max_format": 94, "description": "everything"} if P.bot.PROTOCOL >= 774 else {"min_format": 88, "max_format": 88, "description": "everything"} if P.bot.PROTOCOL >= 773 else {"pack_format": 81 if P.bot.PROTOCOL >= 772 else 80 if P.bot.PROTOCOL >= 771 else 71 if P.bot.PROTOCOL >= 770 else 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
         pack[f"data/eo/{'function' if P.bot.PROTOCOL >= 767 else 'functions'}/{n}.mcfunction"] = "\n".join(P.words.now(line, P.bot.PROTOCOL) for line in lines)
@@ -1207,8 +1227,46 @@ def bad_lines(since):
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
+# before 1.19.3 the game makes these in its code, so there are no files to read the names from
+STRUCTURES = {
+    757: "pillager_outpost mineshaft mansion jungle_pyramid desert_pyramid igloo ruined_portal shipwreck swamp_hut stronghold monument ocean_ruin fortress endcity buried_treasure village nether_fossil bastion_remnant",
+    758: (OLDER := "pillager_outpost mineshaft mineshaft_mesa mansion jungle_pyramid desert_pyramid igloo shipwreck shipwreck_beached swamp_hut stronghold monument ocean_ruin_cold ocean_ruin_warm fortress nether_fossil "
+                   "end_city buried_treasure bastion_remnant village_plains village_desert village_savanna village_snowy village_taiga ruined_portal ruined_portal_desert ruined_portal_jungle ruined_portal_swamp "
+                   "ruined_portal_mountain ruined_portal_ocean ruined_portal_nether"),
+    759: OLDER + " ancient_city",
+}
+
+
+def find_structures(g, structures):
+    """/place is new in 1.19. Before that: go to the nearest one, and the game builds it on the way."""
+    for n in structures:
+        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n in ("end_city", "endcity") else "overworld"
+        since = log_now()
+        ask(g, f"/execute in minecraft:{where} run tp @s 2000 160 2000 0 50", "/gamemode spectator", wait=500)
+        g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)
+        before, said, m = g.state()["chat"], "", None
+        g.command(f"/locate {n if P.bot.PROTOCOL < 758 else 'minecraft:' + n}")
+        end = time.time() + 300  # a mansion can be far away
+        while time.time() < end and not m:
+            g.pg.wait_for_timeout(1000)
+            now = g.state(300)["chat"]
+            said = now[0] if now and now != before else ""
+            m = re.search(r"\[(-?\d+), *[~\d-]+, *(-?\d+)\]", said)
+            if "not" in said and "find" in said:
+                break
+        if m:
+            ask(g, f"/tp @s {m[1]} {130 if where != 'the_nether' else 90} {int(m[2]) - 25} 0 55", wait=2000)
+            g.until("chunks", lambda s: "world" in s and s["world"]["chunks"] > 60, 300)
+            g.pg.wait_for_timeout(6000)
+        g.shot("structure-" + n)
+        bad = bad_lines(since)
+        P.check(f"every: structure {n}", m and "world" in g.state() and not bad, f"{said[:120]} {bad[:3]}")
+
+
 def build_structures(g, structures):
     """Every structure of the game, far from each other."""
+    if P.bot.PROTOCOL < 759:
+        return find_structures(g, structures)
     check = P.check
     picky = ("desert_pyramid", "swamp_hut", "igloo", "end_city", "jungle_pyramid", "monument", "nether_fossil", "mansion")  # Minecraft itself refuses these where the ground is too low
     for i, n in enumerate(structures):
@@ -1280,7 +1338,7 @@ def t_every(g):
     before = log_now()
     P.open_world_row(g, "Every (1)")
     check("every: all lists are loaded", not log_has("Failed to load function", before), [l[:300] for l in (P.OUT / "console.txt").read_bytes()[before:].decode("utf-8", "replace").split("\n") if "Failed to load function" in l or "Whilst parsing command" in l][:4])  # a list with one wrong word in it does nothing at all
-    x, y, z = flat(g, 22)
+    x, y, z = flat(g, 22, True)
     at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     clear = (f"/fill {x - 14} {y} {z - 4} {x + 14} {y + 3} {z + 20} air", "/kill @e[type=!player]")
     ask(g, "/gamerule sendCommandFeedback true", "/gamerule mobGriefing false", "/gamerule doTileDrops false", "/gamerule commandBlockOutput false", "/difficulty normal")
@@ -1363,7 +1421,7 @@ def t_uses(g):
     g.menu()
     P.new_world(g, "Uses")
     g.pg.wait_for_timeout(4000)
-    x, y, z = flat(g, 20)
+    x, y, z = flat(g, 20, True)
     at = f"/tp @s {x + 0.5} {y} {z + 0.5}"
     ask(g, f"/fillbiome {x - 16} {y - 4} {z - 16} {x + 16} {y + 6} {z + 16} minecraft:plains", "/gamerule doMobSpawning false", "/gamerule doWeatherCycle false", "/time set day", "/gamerule doDaylightCycle false")
 

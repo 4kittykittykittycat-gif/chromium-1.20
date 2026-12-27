@@ -40,6 +40,7 @@ LATER = (
 
 # what came with 1.19.4, 1.20: (up to this protocol, old, new)
 EARLIER = (
+    (760, r"/fillbiome .* minecraft:plains", "/time query day"),  # the tests stand in plains already
     (762, r"\bfront_text:\{messages:\[([^\]]*)\]\}", lambda m: ",".join(f"Text{i + 1}:{t}" for i, t in enumerate(re.findall(r"'[^']*'", m[1])))),
     (761, r"/damage @e\[type=end_crystal,limit=1\] 5", "/execute at @e[type=end_crystal,limit=1] run summon arrow ~ ~4 ~ {Motion:[0.0,-2.0,0.0]}"),
 )

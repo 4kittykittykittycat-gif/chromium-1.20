@@ -178,6 +178,11 @@ for a, b in (("Map<ConcentricRingsStructurePlacement, CompletableFuture<List<Chu
     s = s.replace(a, b)
 f.write_text(s)
 
+# --- the rules for old worlds: all of them ready at the start took 70 s and all of the page's memory. Newer versions make
+# only the one that is needed, when it is needed. The same happens here when nobody runs these tasks.
+edit("net/minecraft/util/datafix/DataFixers",
+     ("		return v0.build(Util.bootstrapExecutor());\n", "		return v0.build(task -> {\n		});\n"))
+
 # --- shader files as text: our LWJGL doesn't have the method that is used here
 edit("com/mojang/blaze3d/platform/TextureUtil",
      ("			return MemoryUtil.memASCII(v1, v2);\n", "			byte[] v3 = new byte[v2];\n			v1.get(v3);\n			return new String(v3, java.nio.charset.StandardCharsets.US_ASCII);\n"))
