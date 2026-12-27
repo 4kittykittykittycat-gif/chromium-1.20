@@ -884,8 +884,8 @@ def t_rest(g):
         "/gamerule doDaylightCycle false", "/time set 14000", f"/setblock {x} {y} {z + 3} gold_block",
         "/execute in minecraft:the_nether run forceload add 0 0", "/execute in minecraft:the_end run forceload add 0 0", wait=2500)
     g.pg.wait_for_timeout(8000)
-    ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 emerald_block", wait=2000)
-    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block", 120), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 emerald_block", 120)}
+    ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 obsidian", wait=2000)
+    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block", 120), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 obsidian", 120)}
     kept = lambda: {"ender chest": passed(g, "/execute if data entity @s EnderItems[{id:'minecraft:emerald',Count:7b}]", 120), "inventory": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:diamond',Count:5b}]", 120),
                     "armor": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:golden_helmet'}]", 120), "level": passed(g, "/execute if data entity @s {XpLevel:12}", 120), "time": g.state()["world"]["time"] % 24000 == 14000}
     before = {**there(), **kept()}
@@ -893,6 +893,8 @@ def t_rest(g):
     ask(g, "/gamemode creative", "/execute in minecraft:the_end run tp @s 3.5 101 3.5", wait=3000)
     g.until("the End", lambda s: "world" in s and "the_end" in s["world"]["dim"], 180)
     g.pg.wait_for_timeout(4000)
+    # obsidian, because a new dragon starts right above this place and breaks nearly everything else
+    print("leaving the End:", there()["end block"], g.state()["world"]["y"])
     P.leave(g)
     g.reload()
     P.open_world(g, "Rest")
