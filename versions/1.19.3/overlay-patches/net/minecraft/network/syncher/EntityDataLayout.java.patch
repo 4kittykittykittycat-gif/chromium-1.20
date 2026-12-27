@@ -1,0 +1,20 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -35,9 +35,4 @@
+ 		COUNTS.put("net.minecraft.world.entity.AreaEffectCloud", 4);
+-		COUNTS.put("net.minecraft.world.entity.Display", 14);
+-		COUNTS.put("net.minecraft.world.entity.Display$BlockDisplay", 1);
+-		COUNTS.put("net.minecraft.world.entity.Display$ItemDisplay", 2);
+-		COUNTS.put("net.minecraft.world.entity.Display$TextDisplay", 5);
+ 		COUNTS.put("net.minecraft.world.entity.Entity", 8);
+ 		COUNTS.put("net.minecraft.world.entity.GlowSquid", 1);
+-		COUNTS.put("net.minecraft.world.entity.Interaction", 3);
+ 		COUNTS.put("net.minecraft.world.entity.LivingEntity", 7);
+@@ -71,6 +66,5 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractChestedHorse", 1);
+-		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractHorse", 1);
++		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractHorse", 2);
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.Horse", 1);
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.Llama", 3);
+-		COUNTS.put("net.minecraft.world.entity.animal.sniffer.Sniffer", 2);
+ 		COUNTS.put("net.minecraft.world.entity.boss.enderdragon.EndCrystal", 2);

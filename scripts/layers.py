@@ -14,7 +14,7 @@ In an edits script (see edits_1201.py):
 
 As a program: layers.py files <version> <folder>   puts all our own files of a version in a folder
 """
-import ast, json, shutil, subprocess, sys
+import ast, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -134,6 +134,27 @@ def base(version):
 def finish():
     if FAILED and not STACK and not LENIENT:
         sys.exit(f"{len(FAILED)} edits don't fit:\n" + "\n".join(FAILED))
+    if not STACK:
+        entity_table()
+
+
+def entity_table():
+    """How many synced values each entity class declares, counted in this version. One wrong number breaks its entities."""
+    f = OURS / "net/minecraft/network/syncher/EntityDataLayout.java"
+    if not f.exists():
+        return
+    counts = {}
+    for j in (R / "net/minecraft").rglob("*.java"):
+        for inner in re.findall(r"SynchedEntityData\s*\.defineId\(\s*([\w.]+)\.class", j.read_text()):
+            name = j.relative_to(R).as_posix()[:-5].replace("/", ".")
+            c = name if inner == j.stem else name + "$" + inner.split(".")[-1]
+            counts[c] = counts.get(c, 0) + 1
+    s = f.read_text()
+    lines = "".join(f'\t\tCOUNTS.put("{c}", {counts[c]});\n' for c in sorted(counts))
+    s, n = re.subn(r"(?:\t\tCOUNTS\.put\(.*\n)+", lambda m: lines, s)
+    if n != 1 or len(counts) < 60:
+        sys.exit(f"EntityDataLayout: {n} tables, {len(counts)} classes")
+    f.write_text(s)
 
 
 def our_files(version, dest):

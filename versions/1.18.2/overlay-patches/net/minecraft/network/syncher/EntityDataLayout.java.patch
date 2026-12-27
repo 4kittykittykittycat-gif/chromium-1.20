@@ -1,0 +1,16 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -61,4 +61,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.axolotl.Axolotl", 3);
+-		COUNTS.put("net.minecraft.world.entity.animal.frog.Frog", 2);
+-		COUNTS.put("net.minecraft.world.entity.animal.goat.Goat", 3);
++		COUNTS.put("net.minecraft.world.entity.animal.goat.Goat", 1);
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractChestedHorse", 1);
+@@ -72,3 +71,2 @@
+ 		COUNTS.put("net.minecraft.world.entity.decoration.ItemFrame", 2);
+-		COUNTS.put("net.minecraft.world.entity.decoration.Painting", 1);
+ 		COUNTS.put("net.minecraft.world.entity.item.FallingBlockEntity", 1);
+@@ -97,3 +95,2 @@
+ 		COUNTS.put("net.minecraft.world.entity.monster.piglin.Piglin", 3);
+-		COUNTS.put("net.minecraft.world.entity.monster.warden.Warden", 1);
+ 		COUNTS.put("net.minecraft.world.entity.npc.AbstractVillager", 1);

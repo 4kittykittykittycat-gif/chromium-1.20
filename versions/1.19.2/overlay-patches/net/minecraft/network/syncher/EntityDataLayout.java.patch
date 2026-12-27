@@ -1,0 +1,6 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -62,3 +62,2 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.axolotl.Axolotl", 3);
+-		COUNTS.put("net.minecraft.world.entity.animal.camel.Camel", 2);
+ 		COUNTS.put("net.minecraft.world.entity.animal.frog.Frog", 2);
