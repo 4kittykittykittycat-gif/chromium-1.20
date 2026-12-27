@@ -715,11 +715,17 @@ def t_save(g):
     g.command("/fill ~-3 ~ ~-3 ~3 ~3 ~3 air")  # or inside of a bush, where no block fits in front of the player
     hit = put_block(g, "gold_block")
     check("a block to look for", hit.startswith("gold_block"), hit)
+    stood = "{x:.2f} {y:.2f} {z:.2f}".format(**g.state()["world"])
     began, n = time.time(), g.state()["saves"]
     g.until("two saves", lambda s: s["saves"] >= n + 2, 400)  # the first one may have begun before the block
     check("saves by itself", True, f"2 saves in {time.time() - began:.0f} s")
     g.reload()  # closes the tab without a word to the game
     s = open_world(g, "Keep")
+    if s["hit"] != hit:  # an animal can push the player aside while the test waits for the saves
+        print(f"     moved from {stood} to {s['x']:.1f} {s['y']:.1f} {s['z']:.1f}")
+        g.command(f"/tp @s {stood} 0 50")
+        g.pg.wait_for_timeout(2500)
+        s = g.state()["world"]
     check("tab closed without saving: the world is still there", s["hit"] == hit, f"{hit} -> {s['hit']}")
 
     # the same world in a second tab
