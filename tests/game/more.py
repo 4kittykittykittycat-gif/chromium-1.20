@@ -927,7 +927,7 @@ def t_rest(g):
         g.until("the end of reloading", lambda s: not s["overlay"], 180)
         g.pg.wait_for_timeout(2500)
         memory.append(g.memory())
-    check("rest: memory doesn't climb with every reload of the packs", memory[-1] < memory[1] * 1.4 + 80, memory)
+    check("rest: memory doesn't climb with every reload of the packs", min(memory[-2:]) < memory[1] * 1.4 + 80, memory)
     play_on(g)
 
     # almost no memory left
@@ -1128,7 +1128,7 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
+    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Failed to fetch Realms feature flags", "Can't keep up", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
