@@ -125,5 +125,5 @@ jobs:
           for r in $RUNS; do
             [[ $r =~ ^[0-9]+$ ]] || exit 1
             gh run download "$r" -R "$GITHUB_REPOSITORY" -p "test-pictures*" -D "$RUNNER_TEMP/p/$r"
-            for d in "$RUNNER_TEMP/p/$r"/*; do python3 -I scripts/dev/sheets.py "$d" "$r-$(basename "$d")"; done
+            for d in "$RUNNER_TEMP/p/$r"/*; do python3 scripts/dev/sheets.py "$d" "$r-$(basename "$d")"; done
           done
