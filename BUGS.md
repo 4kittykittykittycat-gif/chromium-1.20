@@ -1,5 +1,14 @@
 # Bugs
 
+## B-807 | open | crash | all versions, also 1.20 to 1.20.6
+What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
+How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
+Found in build: run 52065781409 (1.21, aa9a9b4), test uses.
+Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the sound, also when nothing is missing. Shown with the class itself: 100 KB read 14 times, 1 GB of memory, then the crash. Before that it takes more and more memory.
+Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). For 1.20 to 1.20.6 on branch sound-1.20 (edits_1204.py), not built yet.
+Tested again in build:
+
+## B-806 | fixed | visual | 1.21 to 1.21.4
 ## B-1010 | open | lost worlds, saving | seen in 1.21.11
 What happens: after a crash the page never says that the world is saved, and after reloading "Failed to load world summary": level.dat is gone. "Attempt to Recover" brings it back.
 How to make it happen: test mousetwo, now and then.
@@ -83,15 +92,15 @@ How to make it happen: change blocks near water while moving (tests boat, uses, 
 Found in build: runs 52018490779 (1.21) and 52018619872 (1.21.4), by chat H's new check that WebGL refuses nothing
 Real cause (from reading): see-through blocks are sorted again when the player moves. If the land is rebuilt at the same moment, the sorted list of the old land can arrive after the new land, and it's too short. Java draws nonsense until the next sort, WebGL draws nothing.
 Fix, and commit: VertexBuffer.uploadIndexBuffer leaves a list out that doesn't have the size of its land. The new land has brought its own.
-Tested again in build:
+Tested again in build: run 52040872143 (1.21.1 FULL), all tests green, not in the log any more.
 
-## B-805 | open | saving | seen in 1.21, can hit all versions
+## B-805 | fixed | saving | seen in 1.21, can hit all versions
 What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
 How to make it happen: leave a world while an automatic save writes the players.
 Found in build: run 51988365624 (1.21 FULL), test mousetwo
 Real cause: leaving and the automatic save write the same player's file from two threads. Our files give the others a turn between two steps, so both were in the middle of renaming it.
 Fix, and commit: Util.safeReplaceOrMoveFile is synchronized: one after the other. Commit ba3c222.
-Tested again in build:
+Tested again in build: run 52040872143 (1.21.1 FULL), all tests green, not in the log any more.
 
 ## B-804 | fixed, watch it | freeze | seen in 1.21.1, can hit all versions
 What happens: after flying over new land the world nearly stops: land doesn't come, crafting gives nothing, a furnace doesn't open, commands are answered after 45 seconds. It stays like that until the world is left.

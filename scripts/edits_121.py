@@ -195,4 +195,11 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
      ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
      ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
 
+# the browser's BufferedInputStream doubles its memory every time a looping sound starts over; after 13 rounds the game crashed (B-807)
+edit("net/minecraft/client/sounds/LoopingAudioStream",
+     ("import java.io.BufferedInputStream;\n", "import java.io.ByteArrayInputStream;\n"),
+     ("	private final BufferedInputStream bufferedInputStream;\n", "	private final ByteArrayInputStream bufferedInputStream;\n"),
+     ("		this.bufferedInputStream = new BufferedInputStream(v1);\n		this.bufferedInputStream.mark(Integer.MAX_VALUE);\n",
+      "		this.bufferedInputStream = new ByteArrayInputStream(v1.readAllBytes());\n		v1.close();\n"))
+
 finish()

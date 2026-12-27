@@ -505,6 +505,55 @@ def t_packs(g):
     check("packs: the game starts with packs turned on", True)
 
 
+def t_loops(g):
+    """A sound that starts over many times (the air of the Nether does). A very short one, so that it takes seconds and not an hour."""
+    check = P.check
+    short = {"replace": True, "sounds": [{"name": "random/click", "stream": True}]}
+    names = [f"ambient.{b}.loop" for b in ("nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas", "underwater")]
+    data = pack(**{"pack.mcmeta": json.dumps({"pack": {"pack_format": 22, "description": "Short sounds"}}), "assets/minecraft/sounds.json": json.dumps({n: short for n in names})})
+    g.pg.add_init_script(SOUND)
+    g.pg.reload()
+    g.menu()
+    g.click("Options")
+    g.screen("OptionsScreen", 60)
+    g.click("Resource Packs")
+    g.screen("PackSelectionScreen", 60)
+    g.pg.wait_for_timeout(1000)
+    with g.pg.expect_file_chooser(timeout=30000) as c:
+        g.click("Import Pack")
+    c.value.set_files({"name": "short.zip", "mimeType": "application/zip", "buffer": data})
+    g.pg.wait_for_timeout(2500)
+    s = g.state()
+    if s["screen"] != "PackSelectionScreen":
+        g.key("Escape")
+        g.pg.wait_for_timeout(1000)
+        s = g.state()
+    w = next(w for w in s["widgets"] if "short.zip" in w["text"])
+    g.aim(*g.point(s, w["x"] + 14, w["y"] + w["h"] / 2))
+    P.use_at(g)
+    g.pg.wait_for_timeout(700)
+    if g.state()["screen"] == "ConfirmScreen":
+        g.click("Yes")
+        g.pg.wait_for_timeout(700)
+    g.key("Escape")
+    g.pg.wait_for_timeout(3000)
+    for _ in range(4):
+        s = g.until("loading", lambda s: not s["overlay"], 240)
+        if s["screen"] == "TitleScreen":
+            break
+        g.key("Escape")
+        g.pg.wait_for_timeout(800)
+    P.new_world(g, "Loops")
+    g.pg.wait_for_timeout(4000)
+    ask(g, "/gamemode creative", "/execute in minecraft:the_nether run tp @s 0 100 0", wait=3000)
+    g.until("the Nether", lambda s: "world" in s and "the_nether" in s["world"]["dim"], 180)
+    a, m = g.pg.evaluate("__sound.started"), g.memory()
+    g.pg.wait_for_timeout(60000)
+    b = g.pg.evaluate("__sound.started")
+    check("loops: a sound may start over again and again", not g.pg.evaluate("!!window.__stopped") and b - a > 40, f"{b - a} pieces of sound in a minute, memory {m} -> {g.memory()}")
+    P.leave(g)
+
+
 def t_storage(g):
     """Blocked storage, a full disk, and a browser that is too old."""
     check = P.check
@@ -690,7 +739,7 @@ def t_again(g):
     check("again: memory doesn't climb with every visit", memory[-1] < memory[2] * 1.15 + 40, memory)
 
 
-TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "again": t_again}
+TESTS = {"rules": t_rules, "looks": t_looks, "settings": t_settings, "packs": t_packs, "storage": t_storage, "sound": t_sound, "loops": t_loops, "again": t_again}
 
 
 def t_mousetwo(g):
@@ -894,8 +943,8 @@ def t_rest(g):
         "/gamerule doDaylightCycle false", "/time set 14000", f"/setblock {x} {y} {z + 3} gold_block",
         "/execute in minecraft:the_nether run forceload add 0 0", "/execute in minecraft:the_end run forceload add 0 0", wait=2500)
     g.pg.wait_for_timeout(8000)
-    ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 emerald_block", wait=2000)
-    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block", 120), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 emerald_block", 120)}
+    ask(g, "/execute in minecraft:the_nether run setblock 3 100 3 diamond_block", "/execute in minecraft:the_end run setblock 3 100 3 obsidian", wait=2000)
+    there = lambda: {"nether block": passed(g, "/execute in minecraft:the_nether if block 3 100 3 diamond_block", 120), "end block": passed(g, "/execute in minecraft:the_end if block 3 100 3 obsidian", 120)}
     kept = lambda: {"ender chest": passed(g, "/execute if data entity @s EnderItems[{id:'minecraft:emerald',Count:7b}]", 120), "inventory": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:diamond',Count:5b}]", 120),
                     "armor": passed(g, "/execute if data entity @s Inventory[{id:'minecraft:golden_helmet'}]", 120), "level": passed(g, "/execute if data entity @s {XpLevel:12}", 120), "time": g.state()["world"]["time"] % 24000 == 14000}
     before = {**there(), **kept()}
@@ -903,6 +952,8 @@ def t_rest(g):
     ask(g, "/gamemode creative", "/execute in minecraft:the_end run tp @s 3.5 101 3.5", wait=3000)
     g.until("the End", lambda s: "world" in s and "the_end" in s["world"]["dim"], 180)
     g.pg.wait_for_timeout(4000)
+    # obsidian, because a new dragon starts right above this place and breaks nearly everything else
+    print("leaving the End:", there()["end block"], g.state()["world"]["y"])
     P.leave(g)
     g.reload()
     P.open_world(g, "Rest")
