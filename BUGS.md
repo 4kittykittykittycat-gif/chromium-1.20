@@ -6,6 +6,7 @@ How to make it happen: tests older, rest and ends in 1.21.11.
 Found in build: runs 52016525398, 52030936406, 52037988153 (1.21.11)
 Real cause: our CompletableFuture had one line for everything that has to run when something is done. An action from that line that waited for another chunk held up the news it was waiting for.
 26.2 had repaired it for several threads, but not for one thread that waits inside of an action. It also ran functions of thenCombine and applyToEither twice when both sides were done.
+NOT the cause of the hangs in older, rest and ends: run 52051541689 has the fix and hangs in the same places. In rest and ends the world runs in circles without doing any work (see the next build's log).
 Fix, and commit: every complete() runs its own line, as in Java. tests/java/futures: 200,000 random programs do the same as in Java (before: 25,616 different), and Hang goes on.
 Tested again in build:
 

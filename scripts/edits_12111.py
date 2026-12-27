@@ -812,7 +812,11 @@ into(LV + "ChunkGenerationTask", r"public class ChunkGenerationTask[^{]*\{\n", "
 
 """)
 into(LV + "ChunkGenerationTask", r"runUntilWait\(\) \{\n", "		this.eoRuns++;\n")
-into(MAP, r"public class ChunkMap[^{]*\{\n", """	public void eoStuck() {
+into(MAP, r"public class ChunkMap[^{]*\{\n", """	{
+		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.onStuck(this::eoStuck);
+	}
+
+	public void eoStuck() {
 		StringBuilder b = new StringBuilder();
 		int open = 0;
 		for (ChunkHolder v0 : this.updatingChunkMap.values()) {
@@ -821,10 +825,54 @@ into(MAP, r"public class ChunkMap[^{]*\{\n", """	public void eoStuck() {
 				b.append("\\n").append(s);
 			}
 		}
-		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
+		LOGGER.warn("{}: {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", this.level.dimension().identifier(), open, this.updatingChunkMap.size(), (this.worldgenTaskDispatcher.hasWork() ? "has work" : "has no work"), (this.lightTaskDispatcher.hasWork() ? "has work" : "has no work"), this.pendingGenerationTasks.size(), b);
 	}
 
 """)
+# the world stands still or runs in circles: where, and which chunks are open
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor", ("""	private static Object lastWork;
+""", """	private static Object lastWork;
+	private static int workThen, saidStuck;
+	private static long lastProgress;
+	private static final List<Runnable> stuck = new ArrayList<>();
+
+	/** Says more when the world stands still. One for each dimension. */
+	public static void onStuck(Runnable report) {
+		if (stuck.size() > 2) {
+			stuck.remove(0);
+		}
+		stuck.add(report);
+	}
+
+	/** At most six times, and only when nearly nothing was done in 15 seconds. */
+	private static void lookForStandstill(long now) {
+		if (stuck.isEmpty()) {
+			return; // not a world
+		}
+		if (lastProgress == 0L || Math.abs(workDone - workThen) > 40) {
+			lastProgress = now;
+			workThen = workDone;
+		} else if (now - lastProgress > 15000L && saidStuck < 6) {
+			saidStuck++;
+			lastProgress = now;
+			LOGGER.warn("The world stands still. The last piece of work: {}, busy {}", lastWork, busy, new Throwable("it is here"));
+			for (Runnable r : new ArrayList<>(stuck)) {
+				r.run();
+			}
+		}
+	}
+"""), ("""		if (now - lastTurn < 25L) {
+			return;
+		}
+""", """		if (now - lastTurn < 25L) {
+			return;
+		}
+		lookForStandstill(now);
+"""), ("""		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
+		workDone = 0;
+""", """		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
+		lookForStandstill(lastTurn);
+"""))
 into("net/minecraft/server/network/config/PrepareSpawnTask", r"public class PrepareSpawnTask[^{]*\{\n", "	private int eoWaited;\n")
 into("net/minecraft/server/network/config/PrepareSpawnTask", r"if \(!this\.chunkLoadFuture\.isDone\(\)\) \{\n", """					if (++PrepareSpawnTask.this.eoWaited % 1200 == 0) {
 						this.spawnLevel.getChunkSource().chunkMap.eoStuck();
