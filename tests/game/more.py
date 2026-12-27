@@ -2290,9 +2290,11 @@ def fake_tab_entries(port, shown):
     def entry(n, text):
         t = string(json.dumps(text)) if PROTOCOL < 765 else b"\x08" + struct.pack(">H", len(text.encode())) + text.encode()
         name = f"!tab-{n}"
+        if PROTOCOL < 761:  # new, no skin, survival, ping, shown as, no chat key
+            return uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes + string(name) + varint(0) + varint(0) + varint(0) + b"\1" + t + (b"\0" if PROTOCOL >= 759 else b"")
         return uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes + string(name) + varint(0) + b"\1" + b"\1" + t  # new, no skin, listed, shown as
 
-    packet = varint(IDS["pos"] - 2) + bytes([1 | 8 | 32]) + varint(len(shown)) + b"".join(entry(n, t) for n, t in enumerate(shown))
+    packet = varint(IDS["pos"] - 2) + (varint(0) if PROTOCOL < 761 else bytes([1 | 8 | 32])) + varint(len(shown)) + b"".join(entry(n, t) for n, t in enumerate(shown))
     packet = b"\0" + packet  # not compressed
     packet = varint(len(packet)) + packet
 

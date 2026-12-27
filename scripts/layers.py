@@ -5,6 +5,7 @@ and only says what is different. Bug fixes in the base then reach every version 
 In an edits script (see edits_1201.py):
     other(file, start of the base's old text, make)  this edit is different here. make(old, new) gives the new pair, None: leave it out
     swap((a, b), ..)                                  ready-made make: the same edit with other words in both texts
+    gone(file, ..)                                    this version doesn't have these files: leave out all their edits
     skip(start)                                       leave out a whole statement of the base's script
     base("1.20.4")                                    run the base's script with these differences
     edit(file, (old, new), ..)                        an edit that only this version needs
@@ -26,7 +27,7 @@ fits = 0
 
 class Layer:
     def __init__(self):
-        self.other, self.skip, self.used = {}, [], set()
+        self.other, self.skip, self.used, self.gone = {}, [], set(), set()
 
 
 def info(version):
@@ -49,6 +50,10 @@ def skip(*starts):
     STACK[-1].skip += starts
 
 
+def gone(*names):
+    STACK[-1].gone.update(names)
+
+
 def swap(*changes):
     def make(o, n):
         for a, b in changes:
@@ -61,6 +66,10 @@ def swap(*changes):
 
 def change(f, label, pairs):
     global fits
+    if not f.exists() and any(label in layer.gone for layer in STACK):
+        for layer in STACK:
+            layer.used.update(k for k in layer.other if k[0] == label)
+        return
     if not f.exists():
         FAILED.append(f"{label}: no such file")
         return

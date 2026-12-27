@@ -375,14 +375,9 @@ edit("net/minecraft/client/multiplayer/ClientPacketListener",
       "		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {\n			return; // data for Players & Bans\n		}\n\n		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());\n"))
 
 # --- pause menu: Realms instead of LAN (a browser can't open a port), no links to Mojang's pages
-s = (R / "net/minecraft/client/gui/screens/PauseScreen.java").read_text()
-a, b = s.index("		v1.addChild(\n			this.openLinkButton(\n				SEND_FEEDBACK"), s.index("		v1.addChild(this.openScreenButton(OPTIONS")
-s = s[:a] + s[b:]
-old = "			v1.addChild(this.openScreenButton(SHARE_TO_LAN, () -> new ShareToLanScreen(this)));"
-if s.count(old) != 1:
-    sys.exit("PauseScreen")
-s = s.replace(old, "			v1.addChild(this.openScreenButton(Component.literal(\"Realms\"), () -> new eaglercraftonline.RealmHostScreen(this)));")
-(R / "net/minecraft/client/gui/screens/PauseScreen.java").write_text(s)
+cut("net/minecraft/client/gui/screens/PauseScreen", "		v1.addChild(\n			this.openLinkButton(\n				SEND_FEEDBACK", "		v1.addChild(this.openScreenButton(OPTIONS", "")
+edit("net/minecraft/client/gui/screens/PauseScreen",
+     ("			v1.addChild(this.openScreenButton(SHARE_TO_LAN, () -> new ShareToLanScreen(this)));", "			v1.addChild(this.openScreenButton(Component.literal(\"Realms\"), () -> new eaglercraftonline.RealmHostScreen(this)));"))
 
 # --- Java servers, through the player's Wisp region
 edit("net/minecraft/client/multiplayer/resolver/ServerNameResolver",

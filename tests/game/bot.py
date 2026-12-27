@@ -18,6 +18,12 @@ IDS = {
     765: dict(alive=0x24, ping=0x33, gone=0x1B, chat=(0x69, 0x1C, 0x37, 0x63, 0x61), pos=0x3E, batch=0x0C, chunk=0x25, s_alive=0x15, s_pong=0x24, s_move=0x17),
     764: dict(alive=0x24, ping=0x33, gone=0x1B, chat=(0x67, 0x1C, 0x37, 0x61, 0x5F), pos=0x3E, batch=0x0C, chunk=0x25, s_alive=0x14, s_pong=0x23, s_move=0x16),
     763: dict(alive=0x23, ping=0x32, gone=0x1A, chat=(0x64, 0x1B, 0x35, 0x5F, 0x5D), pos=0x3C, batch=None, chunk=0x24, s_alive=0x12, s_pong=0x20, s_move=0x14),
+    762: dict(alive=0x23, ping=0x32, gone=0x1A, chat=(0x64, 0x1B, 0x35, 0x5F, 0x5D), pos=0x3C, batch=None, chunk=0x24, s_alive=0x12, s_pong=0x20, s_move=0x14),
+    761: dict(alive=0x1F, ping=0x2E, gone=0x17, chat=(0x60, 0x18, 0x31, 0x5B, 0x59), pos=0x38, batch=None, chunk=0x20, s_alive=0x11, s_pong=0x1F, s_move=0x13, start=0x24, s_about=7),
+    760: dict(alive=0x20, ping=0x2F, gone=0x19, chat=(0x62, 0x33, 0x5D, 0x5B), pos=0x39, batch=None, chunk=0x21, s_alive=0x12, s_pong=0x20, s_move=0x14, start=0x25),
+    759: dict(alive=0x1E, ping=0x2D, gone=0x17, chat=(0x5F, 0x30, 0x5A, 0x58), pos=0x36, batch=None, chunk=0x1F, s_alive=0x11, s_pong=0x1F, s_move=0x13, start=0x23, s_about=7, s_command=3, s_chat=4),
+    758: dict(alive=0x21, ping=0x30, gone=0x1A, chat=(0x0F, 0x5A, 0x58), pos=0x38, batch=None, chunk=0x22, s_alive=0x0F, s_pong=0x1D, s_move=0x11, start=0x26, s_about=5, s_chat=3),
+    757: dict(alive=0x21, ping=0x30, gone=0x1A, chat=(0x0F, 0x5A, 0x58), pos=0x38, batch=None, chunk=0x22, s_alive=0x0F, s_pong=0x1D, s_move=0x11, start=0x26, s_about=5, s_chat=3),
 }[PROTOCOL]
 
 
@@ -75,7 +81,9 @@ class Bot:
         self.sock.settimeout(60)
         self.lock = threading.Lock()
         self.send(0, varint(PROTOCOL) + string(host) + struct.pack(">H", port) + varint(2))
-        self.send(0, string(name) + (b"\1" if PROTOCOL < 764 else b"") + uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes)
+        # before 1.20.2 the id is optional, 1.19 to 1.19.2 have a chat key before it, 1.19 and older have no id
+        self.send(0, string(name) + (b"\0" if 759 <= PROTOCOL <= 760 else b"") + (b"\1" if 760 <= PROTOCOL < 764 else b"")
+                  + (uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes if PROTOCOL >= 760 else b""))
         threading.Thread(target=self.run, daemon=True).start()
 
     def send(self, pid, body=b""):
@@ -154,8 +162,8 @@ class Bot:
             self.send(4, r.take(4))
 
     def play(self, pid, r):
-        if pid == 0x28 and PROTOCOL < 764:  # the world's settings: from here the server knows this is play
-            self.send(8, ABOUT)
+        if pid == IDS.get("start", 0x28) and PROTOCOL < 764:  # the world's settings: from here the server knows this is play
+            self.send(IDS.get("s_about", 8), ABOUT)
         elif pid == IDS["alive"]:
             self.send(IDS["s_alive"], r.take(8))
         elif pid == IDS["ping"]:
@@ -202,9 +210,18 @@ class Bot:
     def command(self, text):
         if PROTOCOL >= 766:
             return self.send(IDS.get("s_command", 4), string(text))
+        now = struct.pack(">qq", int(time.time() * 1000), 0)
+        if PROTOCOL < 759:
+            return self.send(IDS["s_chat"], string("/" + text))
+        if PROTOCOL <= 760:  # no signatures, not previewed, 760: no messages seen
+            return self.send(IDS.get("s_command", 4), string(text) + now + varint(0) + b"\0" + (varint(0) + b"\0" if PROTOCOL == 760 else b""))
         self.send(4, string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + varint(0) + varint(0) + b"\0\0\0")
 
     def chat(self, text):
+        if PROTOCOL < 759:
+            return self.send(IDS["s_chat"], string(text))
+        if PROTOCOL <= 760:
+            return self.send(IDS.get("s_chat", 5), string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + varint(0) + b"\0" + (varint(0) + b"\0" if PROTOCOL == 760 else b""))
         self.send(IDS.get("s_chat", 6 if PROTOCOL >= 766 else 5), string(text) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\0" + varint(0) + b"\0\0\0" + (b"\0" if PROTOCOL >= 770 else b""))
 
     def step(self, dx, dz):
