@@ -26,6 +26,7 @@ GAMERULES = dict(doDaylightCycle="advance_time", doWeatherCycle="advance_weather
 LATER = (
     (768, r"\b(summon |type=)(minecraft:)?boat\b", r"\1oak_boat"),
     (770, r"\bSaddleItem:(\{[^}]*\})", r"equipment:{saddle:\1}"),
+    (770, r"\bbody_armor_item\b", "equipment.body"),
     (770, r"\{levels:(\{[^}]*\})\}", r"\1"),
     (770, r"\.levels\.", "."),
     (770, r"(custom_name=)'\"([^\"]*)\"'", r"\1'\2'"),  # texts are data now, not JSON inside of a text
