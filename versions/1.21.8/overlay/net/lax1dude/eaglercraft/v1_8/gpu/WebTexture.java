@@ -141,7 +141,7 @@ final class WebTexture extends GpuTexture {
 	}
 
 	private void destroy() {
-		this.device.encoder.forgetTexture(this.js);
+		this.device.encoder.forgetTexture(this);
 		this.framebuffers.values().forEach(this.device.gl::deleteFramebuffer);
 		this.framebuffers.clear();
 		this.device.gl.deleteTexture(this.js);

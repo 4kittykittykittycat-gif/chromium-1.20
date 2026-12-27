@@ -40,7 +40,8 @@ final class WebEncoder implements CommandEncoder {
 	private RenderPipeline pipeline;
 	private WebProgram program;
 	private int unit = -1;
-	private final WebGLTexture[] bound = new WebGLTexture[UNITS];
+	/** Whose texture is in every unit: a WebTexture or a WebBuffer. Not the WebGLTexture itself: TeaVM writes a wrong type into arrays of browser objects, and Chrome refuses the whole game (B-901). */
+	private final Object[] bound = new Object[UNITS];
 	private int scissorOn = -1, scissorX, scissorY, scissorW = -1, scissorH;
 	private int viewW = -1, viewH;
 	private int depthTest = -1, depthFunc = -1, depthMask = -1, colorMask = -1, cull = -1, blend = -1, offset = -1;
@@ -140,7 +141,7 @@ final class WebEncoder implements CommandEncoder {
 	}
 
 	/** A texture is gone, and its place may be used by another one. */
-	void forgetTexture(WebGLTexture t) {
+	void forgetTexture(Object t) {
 		for (int i = 0; i < UNITS; i++) {
 			if (this.bound[i] == t) {
 				this.bound[i] = null;
@@ -156,9 +157,9 @@ final class WebEncoder implements CommandEncoder {
 	/** Uploads have a unit of their own, so they never take away what a program uses. */
 	void bindForUpload(WebTexture t) {
 		this.unit(UNITS - 1);
-		if (this.bound[UNITS - 1] != t.js) {
+		if (this.bound[UNITS - 1] != t) {
 			this.gl.bindTexture(t.target, t.js);
-			this.bound[UNITS - 1] = t.js;
+			this.bound[UNITS - 1] = t;
 		}
 	}
 
@@ -296,9 +297,9 @@ final class WebEncoder implements CommandEncoder {
 				}
 
 				this.unit(s.unit());
-				if (this.bound[s.unit()] != t.js) {
+				if (this.bound[s.unit()] != t) {
 					this.gl.bindTexture(t.target, t.js);
-					this.bound[s.unit()] = t.js;
+					this.bound[s.unit()] = t;
 				}
 
 				t.settings(view.baseMipLevel(), view.baseMipLevel() + view.mipLevels() - 1);
@@ -328,12 +329,14 @@ final class WebEncoder implements CommandEncoder {
 		if (buffer.texels == null) {
 			buffer.texels = this.gl.createTexture();
 			buffer.texelRows = (buffer.size() + WebShaders.TEXELS - 1) / WebShaders.TEXELS;
-			this.gl.bindTexture(3553, this.bound[unit] = buffer.texels);
+			this.bound[unit] = buffer;
+			this.gl.bindTexture(3553, buffer.texels);
 			this.gl.texImage2D(3553, 0, internal, WebShaders.TEXELS, buffer.texelRows, 0, format, type, (ArrayBufferView)null);
 			this.gl.texParameteri(3553, 10241, 9728);
 			this.gl.texParameteri(3553, 10240, 9728);
-		} else if (this.bound[unit] != buffer.texels) {
-			this.gl.bindTexture(3553, this.bound[unit] = buffer.texels);
+		} else if (this.bound[unit] != buffer) {
+			this.bound[unit] = buffer;
+			this.gl.bindTexture(3553, buffer.texels);
 		}
 
 		if (buffer.texelsVersion != buffer.version) {
@@ -670,8 +673,9 @@ final class WebEncoder implements CommandEncoder {
 		this.colorMask(true, true);
 		this.forgetProgram();
 		this.unit(0);
-		if (this.bound[0] != t.js) {
-			this.gl.bindTexture(3553, this.bound[0] = t.js);
+		if (this.bound[0] != t) {
+			this.bound[0] = t;
+			this.gl.bindTexture(3553, t.js);
 		}
 
 		t.settings(0, t.getMipLevels() - 1);

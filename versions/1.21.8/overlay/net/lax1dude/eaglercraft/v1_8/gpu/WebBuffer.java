@@ -137,7 +137,7 @@ final class WebBuffer extends GpuBuffer {
 			this.closed = true;
 			this.device.vertexArrays.forget(this);
 			if (this.texels != null) {
-				this.device.encoder.forgetTexture(this.texels);
+				this.device.encoder.forgetTexture(this);
 				this.device.gl.deleteTexture(this.texels);
 			}
 

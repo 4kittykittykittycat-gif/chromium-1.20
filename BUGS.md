@@ -1,5 +1,13 @@
 # Bugs
 
+## B-901 | open | doesn't start | 1.21.8
+What happens: the page says "The browser refused the game file. This is a bug in the build."
+How to make it happen: open the page.
+Found in build: run 51991569156 (1.21.8 SIMPLE)
+Real cause: WebEncoder kept the bound textures in a `WebGLTexture[]`. TeaVM writes a wrong type for arrays of browser objects ("array.set[2] expected type (ref null 11), found externref"), and Chrome refuses the whole file.
+Fix, and commit: it remembers our own WebTexture or WebBuffer.
+Tested again in build:
+
 ## B-805 | open | saving | seen in 1.21, can hit all versions
 What happens: nobody saw anything. The log said "Failed to create backup playerdata/... retrying" ten times and one of two saves of the player was thrown away.
 How to make it happen: leave a world while an automatic save writes the players.
