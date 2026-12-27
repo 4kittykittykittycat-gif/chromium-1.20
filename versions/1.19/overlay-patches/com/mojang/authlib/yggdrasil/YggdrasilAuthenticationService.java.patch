@@ -1,0 +1,11 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -12,3 +12,2 @@
+ import com.mojang.authlib.exceptions.InvalidCredentialsException;
+-import com.mojang.authlib.exceptions.UserBannedException;
+ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+@@ -87,3 +86,3 @@
+ 				case "privileges" -> throw new InsufficientPrivilegesException();
+-				case "banned" -> throw new UserBannedException();
++				case "banned" -> throw new InsufficientPrivilegesException();
+ 				default -> throw new AuthenticationUnavailableException();

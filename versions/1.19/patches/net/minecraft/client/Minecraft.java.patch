@@ -138,7 +138,7 @@
 +		Connection c = net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.connect();
 +		c.setListener(new ClientHandshakePacketListenerImpl(c, this, null, text -> {}));
 +		c.send(new ClientIntentionPacket("local", 0, ConnectionProtocol.LOGIN));
-+		c.send(new ServerboundHelloPacket(this.getUser().getName(), Optional.empty(), Optional.ofNullable(this.getUser().getProfileId())));
++		c.send(new ServerboundHelloPacket(this.getUser().getName(), java.util.Optional.empty()));
 +		this.pendingConnection = c;
 +	}
 +

@@ -3,6 +3,6 @@
 @@ -19,2 +19,5 @@
  			Component v3 = v2x.decorate(v1, v2);
 +			net.minecraft.client.multiplayer.ClientPacketListener v4 = this.minecraft.getConnection();
-+			net.minecraft.client.multiplayer.PlayerInfo v5 = v2 == null || v4 == null ? null : v4.getPlayerInfo(v2.profileId());
++			net.minecraft.client.multiplayer.PlayerInfo v5 = v2 == null || v4 == null ? null : v4.getPlayerInfo(v2.uuid());
 +			v3 = v5 != null ? eaglercraftonline.ChromiumTag.chat(v3, v5) : v2 != null ? eaglercraftonline.ChromiumTag.chat(v3, v2.name()) : eaglercraftonline.ChromiumTag.chat(v3);
  			if (v2 == null) {

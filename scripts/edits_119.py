@@ -17,7 +17,7 @@ begin()
 other(MC, "			this.reloadStateTracker.finishReload();", lambda o, n: (
     "						this.selfTest();\n					}\n\n					this.reloadStateTracker.finishReload();\n",
     "						this.selfTest();\n					}\n\n					this.reloadStateTracker.finishReload();\n					net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();\n"))
-other(MC, "	public void doWorldLoad(", swap(("		this.updateReportEnvironment(ReportEnvironment.local());\n", "")))
+other(MC, "	public void doWorldLoad(", swap(("Optional.empty(), Optional.ofNullable(this.getUser().getProfileId())", "java.util.Optional.empty()"), ("		this.updateReportEnvironment(ReportEnvironment.local());\n", "")))
 other("net/minecraft/client/gui/screens/TitleScreen", 'Component.translatable("menu.online"), v0x -> this.realmsButtonClicked(), v4)', swap((", v4)", ", v3)")))
 other("net/minecraft/client/gui/components/ChatComponent", "	private final List<GuiMessage> allMessages", swap(("List<GuiMessage>", "List<GuiMessage<Component>>")))
 other("net/minecraft/server/players/PlayerList", "		this.broadcastSystemMessage(v17", swap((", false);", ", ChatType.SYSTEM);")))
@@ -57,10 +57,21 @@ base("1.19.1")
 edit("net/minecraft/client/gui/chat/StandardChatListener",
      ("			Component v3 = v2x.decorate(v1, v2);\n", """			Component v3 = v2x.decorate(v1, v2);
 			net.minecraft.client.multiplayer.ClientPacketListener v4 = this.minecraft.getConnection();
-			net.minecraft.client.multiplayer.PlayerInfo v5 = v2 == null || v4 == null ? null : v4.getPlayerInfo(v2.profileId());
+			net.minecraft.client.multiplayer.PlayerInfo v5 = v2 == null || v4 == null ? null : v4.getPlayerInfo(v2.uuid());
 			v3 = v5 != null ? eaglercraftonline.ChromiumTag.chat(v3, v5) : v2 != null ? eaglercraftonline.ChromiumTag.chat(v3, v2.name()) : eaglercraftonline.ChromiumTag.chat(v3);
 """))
 
+edit("net/minecraft/client/User",
+     ("	public String getUuid() {\n", "	@javax.annotation.Nullable\n	public java.util.UUID getProfileId() {\n		return this.getGameProfile().getId();\n	}\n\n	public String getUuid() {\n"))
+ours("com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService",
+     ("import com.mojang.authlib.exceptions.UserBannedException;\n", ""), ("new UserBannedException()", "new InsufficientPrivilegesException()"))
+f = OURS / "eaglercraftonline/EaglercraftOnline.java"
+s = f.read_text()
+if s.count('Component.literal("Continue"), true)') != 2:
+    sys.exit("EaglercraftOnline: AlertScreen")
+f.write_text(s.replace('Component.literal("Continue"), true)', 'Component.literal("Continue"))'))
+ours("eaglercraftonline/RealmHost", ("mc.player.commandUnsigned(", "mc.player.command("))
+ours("net/minecraft/client/gui/components/TestView", ("List<GuiMessage> chat", "List<GuiMessage<net.minecraft.network.chat.Component>> chat"), ("chat.get(i).content()", "chat.get(i).getMessage()"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.19.1", "1.19"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.1"', '"made_in_1.19"'))
