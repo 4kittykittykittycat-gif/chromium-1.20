@@ -8,12 +8,12 @@ Real cause: our guard is put behind a line of Mojang's code that has another wor
 Fix, and commit: edits_1204.py takes both words and stops the build when it finds fewer than 35 places. The test asks the world where the guest is and lets them break a block, before and after login.
 Tested again in build: 52120954119 (1.21.8 U2) and 52120989752 (1.21.7 U2): the guest stays, breaks nothing before login, and the same packet breaks the block after login.
 
-## B-903 | open | speed | 1.21.5
+## B-903 | fixed | speed | 1.21.5
 What happens: fewer frames than 1.21.4 on weak computers. No test showed it, found by reading.
 How to make it happen: look over a lot of land.
 Real cause: 1.21.5 describes the memory of every piece of land to the graphics card again before each draw (about 6 calls each, in every frame), and overwrites memory for mobs, menus and text that the card may still be reading, which makes the page wait. Java's drivers hide both.
 Fix, and commit: every buffer keeps its own vertex array, and what is drawn on the fly goes into new memory each time, as in 1.21.4 (edits_1215.py).
-Tested again in build:
+Tested again in build: 52102776378 and 52129486517 (1.21.5 U1), all tests.
 
 ## B-902 | fixed | freeze | 1.21.6, 1.21.7, 1.21.8
 What happens: a world that is opened again stays on the loading screen, and after two minutes the page says that the world stopped. In a realm a guest who joins a busy world would stop it for everybody.
