@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1007 | open | lost items, world doesn't open | 1.21.11, others not known yet
+What happens: a world from Mojang's 1.20.4 stays on the loading screen for 10 minutes, and the log says that the bread in a chest has no id any more.
+How to make it happen: test older.
+Found in build: run 52016525398 (1.21.11 FULL), before B-804's fix was in.
+Real cause: not known. 1.21.11 has a newer converter library (datafixerupper 9), our TypeToken was made for 6. scripts/dev/old_world.py compares both in normal Java.
+Fix, and commit:
+Tested again in build:
+
 ## B-1006 | open | visual | 1.21.11
 What happens: letters from a .ttf font of a resource pack show as empty boxes.
 Found in build: run 52000031888, in the picture packs-10. No check saw it.
