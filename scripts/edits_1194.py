@@ -89,4 +89,15 @@ for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPac
     ours(name, ("1.20", "1.19.4"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.20"', '"made_in_1.19.4"'))
 
+# --- the reason on this screen isn't a widget here. The tests read it from the page's own view of the screen.
+edit("net/minecraft/client/gui/screens/DisconnectedScreen",
+     ("	private final Component reason;\n", "	public final Component reason;\n"))
+ours("net/minecraft/client/gui/components/TestView",
+     ('		b.append(",\\"widgets\\":[");\n', """		if (s instanceof net.minecraft.client.gui.screens.DisconnectedScreen d) {
+			b.append(",\\"says\\":");
+			text(b, d.reason.getString());
+		}
+		b.append(",\\"widgets\\":[");
+"""))
+
 finish()

@@ -166,7 +166,10 @@ class Game:
             if s["dead"]:
                 raise Crashed("the game crashed")
             if s["s"]:
-                return json.loads(s["s"])
+                s = json.loads(s["s"])
+                if s.get("says"):  # up to 1.19.4 the reason on the "disconnected" screen isn't a widget
+                    s["widgets"].append({"type": "Reason", "text": s["says"], "x": 0, "y": 0, "w": 1, "h": 1, "active": False})
+                return s
             self.pg.wait_for_timeout(30)
         raise Crashed(f"no answer from the game for {wait} s")
 

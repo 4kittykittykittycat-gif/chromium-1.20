@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/DisconnectedScreen.java
++++ b/net/minecraft/client/gui/screens/DisconnectedScreen.java
+@@ -8,3 +8,3 @@
+ public class DisconnectedScreen extends Screen {
+-	private final Component reason;
++	public final Component reason;
+ 	private MultiLineLabel message = MultiLineLabel.EMPTY;
