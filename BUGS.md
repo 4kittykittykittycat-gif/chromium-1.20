@@ -1,5 +1,12 @@
 # Bugs
 
+## B-1006 | open | visual | 1.21.11
+What happens: letters from a .ttf font of a resource pack show as empty boxes.
+Found in build: run 52000031888, in the picture packs-10. No check saw it.
+Real cause: 1.21.11's TextureUtil.readResource gives the file ready to read. Our TrueTypeGlyphProviderDefinition flipped it once more, so it was empty. 1.21.10 and older flip it themselves.
+Fix, and commit: flip only when it isn't yet (edits_12111.py). The test "packs" checks now that the font is read.
+Tested again in build:
+
 ## B-1005 | open | fake logo | 1.21.9 to 1.21.11
 What happens: a server can put the Chromium logo in front of any name in chat, also of somebody who doesn't play on Chromium Client.
 How to make it happen: test tag, "<Bob> fake 13": a text with our font and our character.

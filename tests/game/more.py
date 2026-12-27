@@ -423,6 +423,7 @@ def t_packs(g):
     meta = json.dumps({"pack": {"pack_format": 22, "description": "Pink stone"}})
     ttf = next((f for f in glob.glob("/usr/share/fonts/truetype/**/*.ttf", recursive=True) if "Mono" not in f and "Emoji" not in f), None)
     print("font for the test:", ttf)
+    begin = log_now()
     good = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink, "assets/minecraft/font/test.json": json.dumps({"providers": [{"type": "ttf", "file": "minecraft:test.ttf", "size": 11, "oversample": 4}]}),
                    "assets/minecraft/font/test.ttf": open(ttf, "rb").read() if ttf else b""})
     sick = pack(**{"pack.mcmeta": meta, "assets/minecraft/textures/block/stone.png": pink[:40], "assets/minecraft/blockstates/dirt.json": "{ this is not json",
@@ -489,6 +490,7 @@ def t_packs(g):
     ask(g, '/tellraw @s {"text":"Letters from a ttf font: AaBbGgQq 123","font":"minecraft:test"}')
     g.pg.wait_for_timeout(2000)
     g.shot("world-with-pack")
+    check("packs: the ttf font is read", not log_has("Failed to load builder (minecraft:test", begin) or not ttf)
     from PIL import Image
     r, gr, b = Image.open(io.BytesIO(g.pg.screenshot())).convert("RGB").getpixel((P.W // 2 + 60, P.H // 2 + 70))
     check("packs: the pack's stone is pink", r > gr * 1.3 and b > gr * 1.1, (r, gr, b))

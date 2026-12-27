@@ -314,6 +314,9 @@ other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask
 
 base("1.21.1")
 
+# --- B-1006: 1.21.11 gives the font file ready to read, 1.21.10 and older don't. Flipping it twice leaves nothing
+edit("net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition", ("			v2.flip();\n", "			if (v2.position() > 0) {\n				v2.flip();\n			}\n"))
+
 # ================ after the older edits
 
 edit("net/minecraft/Util",
