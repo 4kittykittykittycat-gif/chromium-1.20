@@ -1763,6 +1763,9 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=freeze_guard, daemon=True).start()
+    unknown = [n for n in WANT if n not in TESTS]
+    if unknown:
+        sys.exit(f"no such test: {unknown}")
     with sync_playwright() as p:
         seen = {}
         for name in WANT or [t for t in TESTS if t not in ("long", "leak", "stays", "staysfar", "staysserver", "turns", "structures")]:
