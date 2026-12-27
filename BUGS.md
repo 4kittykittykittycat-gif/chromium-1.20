@@ -26,6 +26,14 @@ Fix, and commit: it remembers our own WebTexture or WebBuffer.
 Tested again in build: run 52030542262: starts, 32 of 32.
 
 
+## B-807 | open | crash | all versions, also 1.20 to 1.20.6
+What happens: the game crashes while a sound that starts over and over is played: the air of the Nether, being under water, a minecart, an elytra. "requested new array is too large", in LoopingAudioStream.
+How to make it happen: stay near such a sound until it has started over 13 times.
+Found in build: run 52065781409 (1.21, aa9a9b4), test uses.
+Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the sound, also when nothing is missing. Shown with the class itself: 100 KB read 14 times, 1 GB of memory, then the crash. Before that it takes more and more memory.
+Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). 1.20 to 1.20.6 not yet.
+Tested again in build:
+
 ## B-806 | open | visual | 1.21 to 1.21.4
 What happens: water, ice or colored glass of one piece of land disappears for a moment. The console says "GL_INVALID_OPERATION: glDrawElements: Insufficient buffer size".
 How to make it happen: change blocks near water while moving (tests boat, uses, rules).
