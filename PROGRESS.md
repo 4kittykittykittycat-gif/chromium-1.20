@@ -34,6 +34,12 @@ Chat F:
 - **1.21.1 U1 is finished and sent to maz_35 (Dec 27, 00:35): run 52040872143, commit f395591, 899 of 899, all pictures looked at.** Results: tests/RESULTS-1.21.1.md.
 - **Rounds that count, with that fixed:** 1.21 run 52040710379, 1.21.4 run 52040828602, 1.21.1 run 52040872143, 1.21.3 run 52045752246, 1.21.2 run 52045754527.
 
+Chat H (Dec 27, 8:10 AM Panama):
+- 1.21.11: 670 of 672 (52080196120), 1.21.10: 669 of 671 (52089503436), all pictures of both looked at. The fails are the tests: a click while the slow world still moves the player is refused, as in Java
+  (Teleport not confirmed yet); the server list's 9 instead of 10 fps on a slow machine. Those tests play again: 52111722152 (1.21.11), 52111735883 (1.21.10).
+- The advancements screen that shows only a line in 1.21.10 is Minecraft: it keeps the children in a set without order.
+- B-807 (sound), B-1006 (ttf) and B-1010 (world after a crash) are fixed. Long rounds: 52089554132 (1.21.11), 52096623454 (1.21.10), 52098553391 (1.21.9). 1.21.9 halves: 52089529686.
+
 Chat H (Dec 27, 4:55 AM Panama):
 - Final rounds with the sound fix (B-807): 1.21.11 halves 52080196120, long 52089554132; 1.21.10 halves 52089503436; 1.21.9 halves 52089529686. The long rounds of 1.21.10 and 1.21.9 start when these have linked.
 - Long tests on the build before the sound fix (f32b66f): 1.21.11 342 of 342 (52072944367), 1.21.10 312 of 312 (52072991266), 33 minutes twice, memory stays at 465 to 485 MB. 1.21.9 still running (52073037999).
