@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -53,3 +53,3 @@
+ 	private static final Gson GSON = new Gson();
+-	private static final TypeToken<List<String>> RESOURCE_PACK_TYPE = new TypeToken<List<String>>() {};
++	private static final TypeToken<List<String>> RESOURCE_PACK_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
+ 	public static final int RENDER_DISTANCE_TINY = 2;
+@@ -70,5 +70,5 @@
+ 	public float entityDistanceScaling = 1.0F;
+-	public int framerateLimit = 120;
+-	public CloudStatus renderClouds = CloudStatus.FANCY;
+-	public GraphicsStatus graphicsMode = GraphicsStatus.FANCY;
++	public int framerateLimit = 260;
++	public CloudStatus renderClouds = CloudStatus.FAST;
++	public GraphicsStatus graphicsMode = GraphicsStatus.FAST;
+ 	public AmbientOcclusionStatus ambientOcclusion = AmbientOcclusionStatus.MAX;
+@@ -228,4 +228,4 @@
+ 
+-		this.renderDistance = v0.is64Bit() ? 12 : 8;
+-		this.simulationDistance = v0.is64Bit() ? 12 : 8;
++		this.renderDistance = 6;
++		this.simulationDistance = 5;
+ 		this.gamma = 0.5;

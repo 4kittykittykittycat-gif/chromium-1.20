@@ -1,0 +1,36 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -28,3 +28,2 @@
+ import net.minecraft.server.MinecraftServer;
+-import net.minecraft.server.WorldStem;
+ import net.minecraft.server.level.progress.ChunkProgressListener;
+@@ -97,3 +96,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.18.2";
++	private static final String MADE_HERE = "made_in_1.18.1";
+ 	private static boolean madeHere;
+@@ -276,5 +275,16 @@
+ 			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
+-		WorldStem stem = WorldStem.load(new WorldStem.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2, safeMode), WorldStem.DataPackConfigSupplier.loadFromWorld(access),
+-			WorldStem.WorldDataSupplier.loadFromWorld(access), Util.backgroundExecutor(), Runnable::run).get();
+-		stem.updateGlobals();
++		net.minecraft.core.RegistryAccess.RegistryHolder registries = net.minecraft.core.RegistryAccess.builtin();
++		net.minecraft.world.level.DataPackConfig wanted = access.getDataPacks();
++		if (wanted == null) {
++			throw new IllegalStateException("Failed to load data pack config");
++		}
++
++		net.minecraft.world.level.DataPackConfig used = MinecraftServer.configurePackRepository(packs, wanted, safeMode);
++		net.minecraft.server.ServerResources resources = net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), registries, Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), Runnable::run).get();
++		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.createAndLoad(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
++		if (data == null) {
++			throw new IllegalStateException("Failed to load world");
++		}
++
++		resources.updateGlobals();
+ 		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
+@@ -285,3 +295,3 @@
+ 		server = MinecraftServer.spin(thread -> {
+-			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, sessions, names, cache, Progress::new);
++			IntegratedServer s = new IntegratedServer(thread, null, registries, access, packs, resources, data, sessions, names, cache, Progress::new);
+ 			cache.setExecutor(s);
