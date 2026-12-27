@@ -10,17 +10,18 @@ on:
       regen: { description: "yes: run the version's edits on a fresh copy of the game, write the patches and commit them to this branch", default: "" }
       oldworld: { description: "yes: only convert a world of 1.20.4 with Mojang's own server, in normal Java", default: "" }
       pictures: { description: "Numbers of finished test runs: only write their pictures into the log", default: "" }
+      compare: { description: "Another version: only list the names of what differs", default: "" }
 
 permissions:
   contents: read
 
 concurrency:
-  group: compile-${{ github.ref }}-${{ inputs.version }}-${{ inputs.oldworld }}-${{ inputs.pictures }}
+  group: compile-${{ github.ref }}-${{ inputs.version }}-${{ inputs.oldworld }}-${{ inputs.pictures }}-${{ inputs.compare }}
   cancel-in-progress: true
 
 jobs:
   compile:
-    if: inputs.regen != 'yes' && inputs.oldworld != 'yes' && inputs.pictures == ''
+    if: inputs.regen != 'yes' && inputs.oldworld != 'yes' && inputs.pictures == '' && inputs.compare == ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -127,3 +128,20 @@ jobs:
             gh run download "$r" -R "$GITHUB_REPOSITORY" -p "test-pictures*" -D "$RUNNER_TEMP/p/$r"
             for d in "$RUNNER_TEMP/p/$r"/*; do python3 scripts/dev/sheets.py "$d" "$r-$(basename "$d")"; done
           done
+
+  compare:
+    if: inputs.compare != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { A: "${{ inputs.compare }}", B: "${{ inputs.version }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - run: |
+          for v in "$A" "$B"; do
+            [ -f "versions/$v/version.json" ]
+            python3 -I scripts/prepare_game.py "$v" "$RUNNER_TEMP/$v" "$RUNNER_TEMP/$v/game" > /dev/null 2>&1
+          done
+          diff "versions/$A/libraries.txt" "versions/$B/libraries.txt" || true
+          python3 -I scripts/dev/compare_versions.py "$RUNNER_TEMP/$A/game/java" "$RUNNER_TEMP/$B/game/java" net/minecraft/server/level net/minecraft/util/thread net/minecraft/world/level/chunk net/minecraft/world/level/entity net/minecraft/world/level/lighting net/minecraft/world/level/levelgen/structure net/minecraft/world/entity/ai/village/poi net/minecraft/util net/minecraft/nbt net/minecraft/server/network/config
