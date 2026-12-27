@@ -1,0 +1,20 @@
+--- a/net/minecraft/server/level/GenerationChunkHolder.java
++++ b/net/minecraft/server/level/GenerationChunkHolder.java
+@@ -24,2 +24,17 @@
+ public abstract class GenerationChunkHolder {
++	/** Null when nothing is open. One sign for each step: - not asked for, ? waits, + done, x given up. */
++	@Nullable
++	public String eoStuck() {
++		StringBuilder steps = new StringBuilder();
++		for (int i = 0; i < this.futures.length(); i++) {
++			CompletableFuture<ChunkResult<ChunkAccess>> f = this.futures.get(i);
++			steps.append(f == null ? '-' : !f.isDone() ? '?' : f.isCompletedExceptionally() ? '!' : f.join().isSuccess() ? '+' : 'x');
++		}
++		ChunkGenerationTask t = this.task.get();
++		if (t == null && steps.indexOf("?") < 0) {
++			return null;
++		}
++		return this.pos + " level " + this.getTicketLevel() + " queue " + this.getQueueLevel() + " allowed " + this.highestAllowedStatus + " started " + this.startedWork.get() + " on disk " + this.getPersistedStatus() + " " + steps + " " + (t == null ? "no task" : t.eoState());
++	}
++
+ 	private static final List<ChunkStatus> CHUNK_STATUSES = ChunkStatus.getStatusList();
