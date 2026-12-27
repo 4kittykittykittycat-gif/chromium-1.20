@@ -26,6 +26,7 @@ def t_fresh(g):
     check("fresh: nine kinds of wolves", len(there) == 9 and not more.bad_lines(since), f"{there} {more.bad_lines(since)[:3]}")
     ask(g, "/kill @e[type=wolf]")
 
+    worn = "equipment.body" if P.bot.PROTOCOL >= 770 else "body_armor_item"  # 1.21.5 put all equipment in one place
     # wolf armor: put on by hand, colored, takes the hit, comes off with shears
     since = more.log_now()
     ask(g, f"/summon wolf {x + 0.5} {y} {z + 2.5} {{NoAI:1b,Tags:[dog]}}", "/data modify entity @e[tag=dog,limit=1] Owner set from entity @s UUID", "/gamemode survival", "/clear",
@@ -33,15 +34,15 @@ def t_fresh(g):
     g.pg.wait_for_timeout(1500)
     P.use(g)
     g.pg.wait_for_timeout(1500)
-    on = passed(g, "/execute if data entity @e[tag=dog,limit=1] body_armor_item", 30)
+    on = passed(g, f"/execute if data entity @e[tag=dog,limit=1] {worn}", 30)
     g.shot("wolf-armor")
-    check("fresh: wolf armor goes on by hand", on, says(g, "/data get entity @e[tag=dog,limit=1] body_armor_item"))
+    check("fresh: wolf armor goes on by hand", on, says(g, f"/data get entity @e[tag=dog,limit=1] {worn}"))
     ask(g, "/damage @e[tag=dog,limit=1] 5 minecraft:mob_attack", wait=900)
-    check("fresh: the armor takes the hit", passed(g, "/execute if data entity @e[tag=dog,limit=1] body_armor_item.components.\"minecraft:damage\"", 30), says(g, "/data get entity @e[tag=dog,limit=1] body_armor_item"))
+    check("fresh: the armor takes the hit", passed(g, f"/execute if data entity @e[tag=dog,limit=1] {worn}.components.\"minecraft:damage\"", 30), says(g, f"/data get entity @e[tag=dog,limit=1] {worn}"))
     ask(g, "/item replace entity @s weapon.mainhand with shears")
     P.use(g)
     g.pg.wait_for_timeout(1500)
-    check("fresh: shears take the armor off", not passed(g, "/execute if data entity @e[tag=dog,limit=1] body_armor_item", 6))
+    check("fresh: shears take the armor off", not passed(g, f"/execute if data entity @e[tag=dog,limit=1] {worn}", 6))
     check("fresh: wolves without errors", not more.bad_lines(since), more.bad_lines(since)[:3])
     ask(g, "/kill @e[type=!player]", "/clear")
 
