@@ -781,4 +781,67 @@ for f in R.rglob("*.java"):
     if "import org.jspecify.annotations.Nullable;" in s and old.exists() and s != old.read_text():
         f.write_text(re.sub(r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;", s))
 
+# --- a world that takes long to open says every minute which chunks aren't ready and what they wait for (B-1007)
+def into(name, pattern, new, times=1):
+    f = R / (name + ".java")
+    s, n = re.subn(pattern, lambda m: m[0] + new, f.read_text())
+    if n != times:
+        FAILED.append(f"{name}: found {n} times: {pattern[:100]!r}")
+    f.write_text(s)
+
+
+LV = "net/minecraft/server/level/"
+into(LV + "GenerationChunkHolder", r"public abstract class GenerationChunkHolder[^{]*\{\n", """	/** Null when nothing is open. One sign for each step: - not asked for, ? waits, + done, x given up. */
+	@Nullable
+	public String eoStuck() {
+		StringBuilder steps = new StringBuilder();
+		for (int i = 0; i < this.futures.length(); i++) {
+			CompletableFuture<ChunkResult<ChunkAccess>> f = this.futures.get(i);
+			steps.append(f == null ? '-' : !f.isDone() ? '?' : f.isCompletedExceptionally() ? '!' : f.join().isSuccess() ? '+' : 'x');
+		}
+		ChunkGenerationTask t = this.task.get();
+		if (t == null && steps.indexOf("?") < 0) {
+			return null;
+		}
+		return this.pos + " level " + this.getTicketLevel() + " queue " + this.getQueueLevel() + " allowed " + this.highestAllowedStatus + " started " + this.startedWork.get() + " on disk " + this.getPersistedStatus() + " " + steps + " " + (t == null ? "no task" : t.eoState());
+	}
+
+""")
+into(LV + "ChunkGenerationTask", r"public class ChunkGenerationTask[^{]*\{\n", """	private int eoRuns;
+
+	public String eoState() {
+		int open = 0;
+		for (CompletableFuture<ChunkResult<ChunkAccess>> f : this.scheduledLayer) {
+			open += f.isDone() ? 0 : 1;
+		}
+		return "task for " + this.targetStatus + " at " + this.scheduledStatus + " waits for " + open + " of " + this.scheduledLayer.size() + ", ran " + this.eoRuns + " times" + (this.markedForCancellation ? ", given up" : "") + (this.needsGeneration ? ", generates" : "");
+	}
+
+""")
+into(LV + "ChunkGenerationTask", r"runUntilWait\(\) \{\n", "		this.eoRuns++;\n")
+into(LV + "ChunkTaskDispatcher", r"public class ChunkTaskDispatcher[^{]*\{\n", """	public String eoState() {
+		return (this.sleeping ? "sleeps" : "works") + ", queue " + (this.queue.hasWork() ? "full" : "empty") + ", dispatcher " + (this.dispatcher.hasWork() ? "full" : "empty");
+	}
+
+""")
+into(MAP, r"public class ChunkMap[^{]*\{\n", """	public void eoStuck() {
+		StringBuilder b = new StringBuilder();
+		int open = 0;
+		for (ChunkHolder v0 : this.updatingChunkMap.values()) {
+			String s = v0.eoStuck();
+			if (s != null && open++ < 60) {
+				b.append("\\n").append(s);
+			}
+		}
+		LOGGER.warn("The world isn't open yet. {} of {} chunks aren't ready. Making land {}. Light {}. Not started {}{}", open, this.updatingChunkMap.size(), this.worldgenTaskDispatcher.eoState(), this.lightTaskDispatcher.eoState(), this.pendingGenerationTasks.size(), b);
+	}
+
+""")
+into("net/minecraft/server/network/config/PrepareSpawnTask", r"public class PrepareSpawnTask[^{]*\{\n", "	private int eoWaited;\n")
+into("net/minecraft/server/network/config/PrepareSpawnTask", r"if \(!this\.chunkLoadFuture\.isDone\(\)\) \{\n", """					if (++PrepareSpawnTask.this.eoWaited % 1200 == 0) {
+						this.spawnLevel.getChunkSource().chunkMap.eoStuck();
+					}
+
+""")
+
 finish()
