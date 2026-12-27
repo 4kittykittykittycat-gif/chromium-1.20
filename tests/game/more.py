@@ -1087,6 +1087,8 @@ def every_pack(version):
     later = re.compile(r"chiseled_copper|copper_(grate|bulb|door|trapdoor)|^crafter|tuff_(slab|stairs|wall|brick)|polished_tuff|chiseled_tuff|^trial_|breeze|wind_charge|gust|heavy_core|^vault|bogged|^ominous|^infested|^oozing|^weaving|wind_charged|^mace$|^flow_|^guster_|^raid_omen$")  # only with the 1.21 experiment
     if P.bot.PROTOCOL >= 767:
         later = re.compile(r"(?!)")  # 1.21 has all of it
+    if P.bot.PROTOCOL == 768:
+        later = re.compile(r"pale_(?!yellow)|creaking")  # only with the experiment of 1.21.2 and 1.21.3
     of = lambda kind: sorted(k.split(".")[2] for k in names if k.startswith(kind + ".minecraft.") and k.count(".") == 2 and not later.search(k.split(".")[2]))
     files = lambda folder: sorted(n[len(folder):-5] for n in jar.namelist() if n.startswith(folder) and n.endswith(".json") and not later.search(n[len(folder):-5]))
     out = {}
@@ -1123,7 +1125,7 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
+    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Tried to load a block entity for block", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
