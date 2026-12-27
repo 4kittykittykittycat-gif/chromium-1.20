@@ -1,6 +1,6 @@
 """Converts a world of Mojang's 1.20.4 with Mojang's own server of the version given, in normal Java: once as it is,
 once with our TypeToken in front. Shows what the chest has then, complaints, and which types the converter compares.
-Usage: old_world.py <version> <work folder>. Runs on GitHub only."""
+Usage: old_world.py <version> <work folder>. Runs only on GitHub."""
 import glob, os, re, shutil, signal, subprocess, sys, time, zipfile
 from pathlib import Path
 
