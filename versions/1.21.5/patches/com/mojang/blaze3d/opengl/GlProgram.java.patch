@@ -9,3 +9,7 @@
 -		int v8 = GlStateManager.glGetProgrami(this.programId, 35718);
 +		int v8 = 0;
  
+@@ -294,3 +293,2 @@
+ 
+-	@VisibleForTesting
+ 	public int getProgramId() {

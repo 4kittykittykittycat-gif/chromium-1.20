@@ -68,7 +68,7 @@ edit(GL + "VertexArrayCache", ("return new VertexArrayCache.Separate(v1);", "ret
 edit(GL + "DirectStateAccess", ("return new DirectStateAccess.Core();", "return new DirectStateAccess.Emulated();"))
 # looks for values in a shader that nobody declared. It takes their number for their place, which is only true on real graphics cards
 edit(GL + "GlProgram", ("		int v8 = GlStateManager.glGetProgrami(this.programId, 35718);\n", "		int v8 = 0;\n"),
-     ('import org.jetbrains.annotations.VisibleForTesting;\n', ""))
+     ('import org.jetbrains.annotations.VisibleForTesting;\n', ""), ('	@VisibleForTesting\n', ""))
 
 shutil.rmtree(OURS / "net/lax1dude/eaglercraft/v1_8/gpu")
 
