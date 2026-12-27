@@ -1,0 +1,42 @@
+--- a/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java
++++ b/net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider.java
+@@ -20,7 +20,4 @@
+ import org.slf4j.Logger;
+-import oshi.SystemInfo;
+-import oshi.hardware.CentralProcessor;
+ 
+ public class ServerMetricsSamplersProvider implements MetricsSamplerProvider {
+-	private static final Logger LOGGER = LogUtils.getLogger();
+ 	private final Set<MetricSampler> samplers = new ObjectOpenHashSet<>();
+@@ -38,9 +35,2 @@
+ 
+-		try {
+-			ServerMetricsSamplersProvider.CpuStats v1 = new ServerMetricsSamplersProvider.CpuStats();
+-			IntStream.range(0, v1.nrOfCpus).mapToObj(v1x -> MetricSampler.create("cpu#" + v1x, MetricCategory.CPU, () -> v1.loadForCpu(v1))).forEach(v0::add);
+-		} catch (Throwable var2) {
+-			LOGGER.warn("Failed to query cpu, no cpu stats will be recorded", var2);
+-		}
+-
+ 		v0.add(
+@@ -78,21 +68,3 @@
+ 
+-	static class CpuStats {
+-		private final SystemInfo systemInfo = new SystemInfo();
+-		private final CentralProcessor processor = this.systemInfo.getHardware().getProcessor();
+-		public final int nrOfCpus = this.processor.getLogicalProcessorCount();
+-		private long[][] previousCpuLoadTick = this.processor.getProcessorCpuLoadTicks();
+-		private double[] currentLoad = this.processor.getProcessorCpuLoadBetweenTicks(this.previousCpuLoadTick);
+-		private long lastPollMs;
+-
+-		public double loadForCpu(int vw0) {
+-			long vw1 = System.currentTimeMillis();
+-			if (this.lastPollMs == 0L || this.lastPollMs + 501L < vw1) {
+-				this.currentLoad = this.processor.getProcessorCpuLoadBetweenTicks(this.previousCpuLoadTick);
+-				this.previousCpuLoadTick = this.processor.getProcessorCpuLoadTicks();
+-				this.lastPollMs = vw1;
+-			}
+ 
+-			return this.currentLoad[vw0] * 100.0;
+-		}
+-	}
+ }

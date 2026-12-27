@@ -1,0 +1,171 @@
+--- a/net/minecraft/world/level/chunk/ChunkGenerator.java
++++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
+@@ -96,3 +96,3 @@
+ 	private final Map<Structure, List<StructurePlacement>> placementsForStructure = new Object2ObjectOpenHashMap<>();
+-	private final Map<ConcentricRingsStructurePlacement, CompletableFuture<List<ChunkPos>>> ringPositions = new Object2ObjectArrayMap<>();
++	private final Map<ConcentricRingsStructurePlacement, ChunkGenerator.EoRings> ringPositions = new Object2ObjectArrayMap<>();
+ 	private boolean hasGeneratedPositions;
+@@ -139,51 +139,104 @@
+ 
+-	private CompletableFuture<List<ChunkPos>> generateRingPositions(Holder<StructureSet> v0, RandomState v1, ConcentricRingsStructurePlacement v2) {
+-		return v2.count() == 0
+-			? CompletableFuture.completedFuture(List.of())
+-			: CompletableFuture.supplyAsync(
+-				Util.wrapThreadWithTaskName(
+-					"placement calculation",
+-					() -> {
+-						Stopwatch v3 = Stopwatch.createStarted(Util.TICKER);
+-						List<ChunkPos> v4 = new ArrayList<>();
+-						int v5 = v2.distance();
+-						int v6 = v2.count();
+-						int v7 = v2.spread();
+-						HolderSet<Biome> v8 = v2.preferredBiomes();
+-						RandomSource v9 = RandomSource.create();
+-						v9.setSeed(this instanceof FlatLevelSource ? 0L : v1.legacyLevelSeed());
+-						double v10 = v9.nextDouble() * Math.PI * 2.0;
+-						int v11 = 0;
+-						int v12 = 0;
+-
+-						for (int v13 = 0; v13 < v6; v13++) {
+-							double v14 = 4 * v5 + v5 * v12 * 6 + (v9.nextDouble() - 0.5) * (v5 * 2.5);
+-							int v15 = (int)Math.round(Math.cos(v10) * v14);
+-							int v16 = (int)Math.round(Math.sin(v10) * v14);
+-							Pair<BlockPos, Holder<Biome>> v17 = this.biomeSource
+-								.findBiomeHorizontal(SectionPos.sectionToBlockCoord(v15, 8), 0, SectionPos.sectionToBlockCoord(v16, 8), 112, v8::contains, v9, v1.sampler());
+-							if (v17 != null) {
+-								BlockPos v18 = v17.getFirst();
+-								v15 = SectionPos.blockToSectionCoord(v18.getX());
+-								v16 = SectionPos.blockToSectionCoord(v18.getZ());
+-							}
++	private ChunkGenerator.EoRings generateRingPositions(Holder<StructureSet> v0, RandomState v1, ConcentricRingsStructurePlacement v2) {
++		return new ChunkGenerator.EoRings(this, v1, v2);
++	}
+ 
+-							v4.add(new ChunkPos(v15, v16));
+-							v10 += (Math.PI * 2) / v7;
+-							if (++v11 == v7) {
+-								v12++;
+-								v11 = 0;
+-								v7 += 2 * v7 / (v12 + 1);
+-								v7 = Math.min(v7, v6 - v13);
+-								v10 += v9.nextDouble() * Math.PI * 2.0;
+-							}
+-						}
++	/** The strongholds of a world, made ring by ring. */
++	private static final class EoRings {
++		private final ChunkGenerator generator;
++		private final RandomState state;
++		private final HolderSet<Biome> biomes;
++		private final RandomSource random = RandomSource.create();
++		private final int distance;
++		private final int count;
++		private final List<ChunkPos> done = new ArrayList<>();
++		private int inRing;
++		private int ring;
++		private int made;
++		private double angle;
++
++		EoRings(ChunkGenerator v0, RandomState v1, ConcentricRingsStructurePlacement v2) {
++			this.generator = v0;
++			this.state = v1;
++			this.biomes = v2.preferredBiomes();
++			this.distance = v2.distance();
++			this.count = v2.count();
++			this.inRing = v2.spread();
++			this.random.setSeed(v0 instanceof FlatLevelSource ? 0L : v1.legacyLevelSeed());
++			this.angle = this.random.nextDouble() * Math.PI * 2.0;
++		}
++
++		/** No stronghold that isn't made yet can be closer to the middle than this, in chunks. A biome search moves one by at most 8 along x and z. */
++		private double nextFrom() {
++			return this.done.size() >= this.count ? Double.MAX_VALUE : 4 * this.distance + this.distance * this.ring * 6 - this.distance * 1.25 - 13.0;
++		}
++
++		private void make() {
++			double v14 = 4 * this.distance + this.distance * this.ring * 6 + (this.random.nextDouble() - 0.5) * (this.distance * 2.5);
++			int v15 = (int)Math.round(Math.cos(this.angle) * v14);
++			int v16 = (int)Math.round(Math.sin(this.angle) * v14);
++			Pair<BlockPos, Holder<Biome>> v17 = this.generator.biomeSource
++				.findBiomeHorizontal(SectionPos.sectionToBlockCoord(v15, 8), 0, SectionPos.sectionToBlockCoord(v16, 8), 112, this.biomes::contains, this.random, this.state.sampler());
++			if (v17 != null) {
++				v15 = SectionPos.blockToSectionCoord(v17.getFirst().getX());
++				v16 = SectionPos.blockToSectionCoord(v17.getFirst().getZ());
++			}
++
++			int v13 = this.done.size();
++			this.done.add(new ChunkPos(v15, v16));
++			this.angle += (Math.PI * 2) / this.inRing;
++			if (++this.made == this.inRing) {
++				this.ring++;
++				this.made = 0;
++				this.inRing += 2 * this.inRing / (this.ring + 1);
++				this.inRing = Math.min(this.inRing, this.count - v13);
++				this.angle += this.random.nextDouble() * Math.PI * 2.0;
++			}
++		}
++
++		synchronized List<ChunkPos> all() {
++			while (this.done.size() < this.count) {
++				this.make();
++			}
++
++			return List.copyOf(this.done);
++		}
++
++		synchronized boolean isOne(int x, int z) {
++			double from = Math.hypot(x, z);
++			while (this.nextFrom() <= from) {
++				this.make();
++			}
++
++			return this.done.contains(new ChunkPos(x, z));
++		}
++
++		/** Every one that can be the nearest. */
++		synchronized List<ChunkPos> near(double x, double z) {
++			double from = Math.hypot(x, z), nearest = Double.MAX_VALUE;
++			for (ChunkPos p : this.done) {
++				nearest = Math.min(nearest, Math.hypot(p.x - x, p.z - z));
++			}
++
++			while (this.nextFrom() - from <= nearest) {
++				this.make();
++				ChunkPos p = this.done.get(this.done.size() - 1);
++				nearest = Math.min(nearest, Math.hypot(p.x - x, p.z - z));
++			}
++
++			return List.copyOf(this.done);
++		}
++	}
+ 
+-						double v19 = v3.stop().elapsed(TimeUnit.MILLISECONDS) / 1000.0;
+-						LOGGER.debug("Calculation for {} took {}s", v0, v19);
+-						return v4;
+-					}
+-				),
+-				Util.backgroundExecutor()
+-			);
++	/** Is there one exactly in this chunk? */
++	public boolean eoIsRing(ConcentricRingsStructurePlacement v0, RandomState v1, int x, int z) {
++		this.ensureStructuresGenerated(v1);
++		ChunkGenerator.EoRings v2 = this.ringPositions.get(v0);
++		return v2 != null && v2.isOne(x, z);
++	}
++
++	private List<ChunkPos> eoNearest(ConcentricRingsStructurePlacement v0, RandomState v1, BlockPos from) {
++		this.ensureStructuresGenerated(v1);
++		ChunkGenerator.EoRings v2 = this.ringPositions.get(v0);
++		return v2 == null ? null : v2.near(from.getX() / 16.0, from.getZ() / 16.0);
+ 	}
+@@ -276,3 +329,3 @@
+ 	) {
+-		List<ChunkPos> v6 = this.getRingPositionsFor(v5, v1.getChunkSource().randomState());
++		List<ChunkPos> v6 = this.eoNearest(v5, v1.getChunkSource().randomState(), v3);
+ 		if (v6 == null) {
+@@ -659,4 +712,4 @@
+ 		this.ensureStructuresGenerated(v1);
+-		CompletableFuture<List<ChunkPos>> v2 = this.ringPositions.get(v0);
+-		return v2 != null ? v2.join() : null;
++		ChunkGenerator.EoRings v2 = this.ringPositions.get(v0);
++		return v2 != null ? v2.all() : null;
+ 	}

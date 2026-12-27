@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldGenSettingsComponent.java
+@@ -37,3 +37,2 @@
+ import net.minecraft.world.level.levelgen.presets.WorldPresets;
+-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+ import org.slf4j.Logger;
+@@ -122,3 +121,3 @@
+ 		this.importSettingsButton = v0.addRenderableWidget(new Button(v3, 185, 150, 20, Component.translatable("selectWorld.import_worldgen_settings"), v2x -> {
+-			String v3x = TinyFileDialogs.tinyfd_openFileDialog(SELECT_FILE_PROMPT.getString(), null, null, null, false);
++			String v3x = null;
+ 			if (v3x != null) {
+@@ -159,3 +158,3 @@
+ 	private static Component describePreset(Holder<WorldPreset> v0) {
+-		return v0.unwrapKey().map(v0x -> Component.translatable(v0x.location().toLanguageKey("generator"))).orElse(CUSTOM_WORLD_DESCRIPTION);
++		return v0.unwrapKey().<Component>map(v0x -> Component.translatable(v0x.location().toLanguageKey("generator"))).orElse(CUSTOM_WORLD_DESCRIPTION);
+ 	}
+@@ -222,3 +221,3 @@
+ 			this.customizeTypeButton.visible = v0 && PresetEditor.EDITORS.containsKey(this.preset.flatMap(Holder::unwrapKey));
+-			this.importSettingsButton.visible = v0;
++			this.importSettingsButton.visible = false;
+ 		}

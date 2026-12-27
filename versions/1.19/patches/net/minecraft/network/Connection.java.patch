@@ -1,0 +1,36 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -263,3 +263,3 @@
+ 	public boolean isMemoryConnection() {
+-		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
++		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
+ 	}
+@@ -276,2 +276,10 @@
+ 		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.connect(v0, pipeline -> {
++				Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND);
++				pipeline.addLast("packet_handler", v2);
++			}).syncUninterruptibly();
++			return v2;
++		}
++
+ 		Class<? extends SocketChannel> v3;
+@@ -313,2 +321,9 @@
+ 
++	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
++		v0.addLast("splitter", new Varint21FrameDecoder())
++			.addLast("decoder", new PacketDecoder(v1))
++			.addLast("prepender", new Varint21LengthFieldPrepender())
++			.addLast("encoder", new PacketEncoder(v1.getOpposite()));
++	}
++
+ 	public static Connection connectToLocalServer(SocketAddress v0) {
+@@ -412,2 +427,7 @@
+ 	}
++
++	@Override
++	public boolean acceptInboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

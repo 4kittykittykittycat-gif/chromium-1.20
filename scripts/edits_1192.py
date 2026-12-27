@@ -143,7 +143,7 @@ f = R / "net/minecraft/client/gui/screens/PauseScreen.java"
 s = f.read_text()
 a, b = s.index("		String v2 = SharedConstants.getCurrentVersion().isStable() ?"), s.index("		v3.active = !SharedConstants.getCurrentVersion()")
 b = s.index("\n", b) + 1
-if s.count("this.height / 4 + 96 + -16") != 3 or s.count("this.height / 4 + 120 + -16") != 1:
+if s.count("this.height / 4 + 96 + -16") not in (2, 3) or s.count("this.height / 4 + 120 + -16") != 1:
     sys.exit("PauseScreen: other places")
 s = (s[:a] + s[b:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16").replace("this.height / 4 + 120 + -16", "this.height / 4 + 96 + -16")
 f.write_text(s)

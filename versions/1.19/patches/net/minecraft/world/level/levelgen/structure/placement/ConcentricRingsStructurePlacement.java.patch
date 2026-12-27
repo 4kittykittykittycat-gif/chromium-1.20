@@ -1,0 +1,8 @@
+--- a/net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement.java
++++ b/net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement.java
+@@ -84,4 +84,3 @@
+ 	protected boolean isPlacementChunk(ChunkGenerator v0, RandomState v1, long v2, int v3, int v4) {
+-		List<ChunkPos> v5 = v0.getRingPositionsFor(this, v1);
+-		return v5 == null ? false : v5.contains(new ChunkPos(v3, v4));
++		return v0.eoIsRing(this, v1, v3, v4);
+ 	}

@@ -290,7 +290,8 @@ s = f.read_text()
 SAME = "		PacketUtils.ensureRunningOnSameThread(v0, this, this.player." + ("serverLevel" if "serverLevel()" in s else "getLevel") + "());\n"  # its name before 1.20: getLevel (B-904)
 WAIT = "		if (eaglercraftonline.RealmGuard.blocked(this.player)) {\n			return; // Secure Mode: log in first\n		}\n\n"
 parts = s.split(SAME)
-FREE = ("handleAcceptTeleportPacket", "handleClientInformation", "handleChatSessionUpdate", "handleChunkBatchReceived", "handleClientCommand", "handleMovePlayer")
+FREE = ("handleAcceptTeleportPacket", "handleClientInformation", "handleChatSessionUpdate", "handleChunkBatchReceived", "handleClientCommand", "handleMovePlayer",
+        "handleChatCommand", "handleChat")  # 1.19 and older: /register and /login come in here, see onCommand
 if len(parts) < 33 or not re.search(r"void handleMovePlayer\(ServerboundMovePlayerPacket v0\) \{\n" + re.escape(SAME), s):
     sys.exit(f"Secure Mode: only {len(parts) - 1} places where a guest who hasn't logged in is stopped")
 out = parts[0]

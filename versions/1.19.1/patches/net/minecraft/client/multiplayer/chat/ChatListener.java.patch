@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/multiplayer/chat/ChatListener.java
++++ b/net/minecraft/client/multiplayer/chat/ChatListener.java
+@@ -178,3 +178,3 @@
+ 			if (v9.isEmpty()) {
+-				this.minecraft.gui.getChat().addMessage(v2, v8, v7);
++				this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v2, v3), v8, v7);
+ 				this.narrateChatMessage(v0, v1.serverContent());
+@@ -183,3 +183,3 @@
+ 				if (v10 != null) {
+-					this.minecraft.gui.getChat().addMessage(v0.decorate(v10), v8, v7);
++					this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v0.decorate(v10), v3), v8, v7);
+ 					this.narrateChatMessage(v0, v10);
+@@ -197,3 +197,3 @@
+ 	boolean processNonPlayerChatMessage(ChatType.Bound v0, PlayerChatMessage v1, Component v2) {
+-		this.minecraft.gui.getChat().addMessage(v2);
++		this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v2, v0.name()));
+ 		this.narrateChatMessage(v0, v1.serverContent());
+@@ -266,3 +266,3 @@
+ 			} else {
+-				this.minecraft.gui.getChat().addMessage(v0);
++				this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v0));
+ 				this.logSystemMessage(v0, Instant.now());
