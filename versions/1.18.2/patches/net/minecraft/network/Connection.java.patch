@@ -1,5 +1,10 @@
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
+@@ -126,3 +126,3 @@
+ 					if (v2) {
+-						LOGGER.debug("Failed to sent packet", v1);
++						LOGGER.error("The connection stops because of an error", v1);
+ 						ConnectionProtocol v4 = this.getCurrentProtocol();
 @@ -264,3 +264,3 @@
  	public boolean isMemoryConnection() {
 -		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;

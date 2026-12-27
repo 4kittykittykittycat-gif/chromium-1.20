@@ -1602,7 +1602,7 @@ def t_screens(g):
     names = [w["text"] for w in s["widgets"] if w["text"]]
     check("no telemetry in Options", not any("telemetry" in n.lower() for n in names), names)
     for name, expect in (("Skin Customization", "Skin"), ("Music & Sounds", "Sound"), ("Video Settings", "Video"), ("Controls", "Control"), ("Language", "Language"),
-                         ("Chat Settings", "Chat"), ("Resource Packs", "Pack"), ("Accessibility Settings", "Accessibility"), ("Online", "Online"), ("Credits", "Credits")):
+                         ("Chat Settings", "Chat"), ("Resource Packs", "Pack"), ("Accessibility Settings", "Accessibility"), ("Online", "Online")) + ((("Credits", "Credits"),) if bot.PROTOCOL >= 762 else ()):
         visit("Options " + name, name, expect, 2500 if name == "Language" else 700, where="OptionsScreen")
     g.click("Controls")
     g.until("controls", lambda s: s["screen"] == "ControlsScreen", 30)

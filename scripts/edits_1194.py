@@ -41,6 +41,10 @@ other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphic
 
 base("1.20")
 
+# --- packets are handled inside the connection here, so an error in the game's own handling only closed the connection. Say it.
+edit("net/minecraft/network/Connection",
+     ('						LOGGER.debug("Failed to sent packet", v1);\n', '						LOGGER.error("The connection stops because of an error", v1);\n'))
+
 # --- the icon belongs to the browser's tab. Reading one needs a method our stb doesn't have.
 f = R / "com/mojang/blaze3d/platform/Window.java"
 s, n = re.subn(r"(\n\tpublic void setIcon\([^)]*\) \{\n).*?(\n\t\}\n)", r"\1		// nothing to do\2", f.read_text(), flags=re.S)

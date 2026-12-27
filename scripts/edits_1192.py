@@ -99,6 +99,7 @@ skip('cut("net/minecraft/client/gui/screens/PauseScreen"',
 
 other("net/minecraft/world/level/storage/LevelStorageSource", "			} catch (IOException var17) {\n", None)  # it says so by itself here
 
+other("net/minecraft/client/Minecraft", '				this.window.setIcon(this.getIconFile("icons"', None)
 base("1.19.3")
 
 # --- the game's own files come from the page's asset map (AssetMapPack in this version's overlay)
@@ -392,5 +393,9 @@ f.write_text(s)
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.19.3", "1.19.2"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.3"', '"made_in_1.19.2"'))
+
+# --- no icon files in the page
+edit("net/minecraft/client/Minecraft",
+     ('\t\t\t\tInputStream v9 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/icon_16x16.png"));\n\t\t\t\tInputStream v10 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/icon_32x32.png"));\n\t\t\t\tthis.window.setIcon(v9, v10);\n', ""))
 
 finish()

@@ -47,6 +47,10 @@ base("1.19.4")
 
 edit("net/minecraft/client/gui/screens/OptionsScreen", ("		if (!v3.equals(v1)) {\n", "		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of(\"vanilla\")))) {\n"))
 
+# --- the icon belongs to the browser's tab, and the files for it aren't in the page
+edit("net/minecraft/client/Minecraft",
+     ('				this.window.setIcon(this.getIconFile("icons", "icon_16x16.png"), this.getIconFile("icons", "icon_32x32.png"));\n', ""))
+
 # --- server icon files need Java's image library. Realm pictures come from the world icon instead.
 f = R / "net/minecraft/server/MinecraftServer.java"
 s = f.read_text()
