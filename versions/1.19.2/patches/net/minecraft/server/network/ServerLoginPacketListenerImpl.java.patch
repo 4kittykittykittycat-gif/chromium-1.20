@@ -1,0 +1,26 @@
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+@@ -164,3 +164,5 @@
+ 	private static ProfilePublicKey validatePublicKey(@Nullable ProfilePublicKey.Data v0, UUID v1, SignatureValidator v2, boolean v3) throws ProfilePublicKey.ValidationException {
+-		if (v0 == null) {
++		if (v2 == null) {
++			return null;
++		} else if (v0 == null) {
+ 			if (v3) {
+@@ -181,2 +183,16 @@
+ 		GameProfile v1 = this.server.getSingleplayerProfile();
++		if (!this.connection.isMemoryConnection()) { // a realm guest
++			Component refused = v1 != null && v0.name().equalsIgnoreCase(v1.getName())
++				? Component.literal("That's the host's name. Pick another name to join.")
++				: eaglercraftonline.RealmGuard.refuse(this.server, v0.name());
++			if (refused != null) {
++				this.disconnect(refused);
++				return;
++			}
++
++			this.gameProfile = new GameProfile(null, v0.name());
++			this.state = ServerLoginPacketListenerImpl.State.READY_TO_ACCEPT; // the hub has no accounts to check
++			return;
++		}
++
+ 		if (v1 != null && v0.name().equalsIgnoreCase(v1.getName())) {

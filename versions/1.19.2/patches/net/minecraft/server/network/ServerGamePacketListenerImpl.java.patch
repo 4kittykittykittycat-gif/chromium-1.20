@@ -1,0 +1,309 @@
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -249,2 +249,3 @@
+ 	public void tick() {
++		eaglercraftonline.RealmGuard.tick(this);
+ 		if (this.ackBlockChangesUpTo > -1) {
+@@ -299,3 +300,3 @@
+ 		long v0 = Util.getMillis();
+-		if (v0 - this.keepAliveTime >= 15000L) {
++		if (v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {
+@@ -374,2 +375,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.setPlayerInput(v0.getXxa(), v0.getZza(), v0.isJumping(), v0.isShiftKeyDown());
+@@ -392,2 +397,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (containsInvalidValues(v0.getX(), v0.getY(), v0.getZ(), v0.getYRot(), v0.getXRot())) {
+@@ -486,2 +495,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.server.getRecipeManager().byKey(v0.getRecipe()).ifPresent(this.player.getRecipeBook()::removeHighlight);
+@@ -492,2 +505,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.getRecipeBook().setBookSetting(v0.getBookType(), v0.isOpen(), v0.isFiltering());
+@@ -498,2 +515,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (v0.getAction() == ServerboundSeenAdvancementsPacket.Action.OPENED_TAB) {
+@@ -510,2 +531,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		StringReader v1 = new StringReader(v0.getCommand());
+@@ -526,2 +551,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (!this.server.isCommandBlockEnabled()) {
+@@ -580,2 +609,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (!this.server.isCommandBlockEnabled()) {
+@@ -602,2 +635,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.getInventory().pickSlot(v0.getSlot());
+@@ -615,2 +652,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.containerMenu instanceof AnvilMenu v1) {
+@@ -631,2 +672,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.containerMenu instanceof BeaconMenu v1) {
+@@ -644,2 +689,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.canUseGameMasterBlocks()) {
+@@ -696,2 +745,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.canUseGameMasterBlocks()) {
+@@ -714,2 +767,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.canUseGameMasterBlocks()) {
+@@ -725,2 +782,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		int v1 = v0.getItem();
+@@ -739,2 +800,6 @@
+ 	public void handleEditBook(ServerboundEditBookPacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		int v1 = v0.getSlot();
+@@ -809,2 +874,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.hasPermissions(2)) {
+@@ -821,2 +890,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.hasPermissions(2)) {
+@@ -831,2 +904,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.holdStill(this)) {
++			return; // Secure Mode: stay put until logged in
++		}
++
+ 		if (containsInvalidValues(v0.getX(0.0), v0.getY(0.0), v0.getZ(0.0), v0.getYRot(0.0F), v0.getXRot(0.0F))) {
+@@ -994,2 +1071,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		BlockPos v1 = v0.getPos();
+@@ -1045,2 +1126,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.connection.ackBlockChangesUpTo(v0.getSequence());
+@@ -1088,2 +1173,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.ackBlockChangesUpTo(v0.getSequence());
+@@ -1104,2 +1193,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.isSpectator()) {
+@@ -1118,2 +1211,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (v0.getAction() == ServerboundResourcePackPacket.Action.DECLINED && this.server.isResourcePackRequired()) {
+@@ -1127,2 +1224,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		Entity v1 = this.player.getVehicle();
+@@ -1139,2 +1240,3 @@
+ 	public void onDisconnect(Component v0) {
++		eaglercraftonline.RealmGuard.left(this.player);
+ 		LOGGER.info("{} lost connection: {}", this.player.getName().getString(), v0.getString());
+@@ -1180,2 +1282,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (v0.getSlot() >= 0 && v0.getSlot() < Inventory.getSelectionSize()) {
+@@ -1199,2 +1305,6 @@
+ 				this.server.submit(() -> {
++					if (eaglercraftonline.RealmGuard.onChat(this)) {
++						return;
++					}
++
+ 					PlayerChatMessage v1 = this.getSignedMessage(v0);
+@@ -1223,2 +1333,7 @@
+ 				this.server.submit(() -> {
++					// /register and /login are handled here and never logged
++					if (eaglercraftonline.RealmGuard.onCommand(this, v0.command())) {
++						return;
++					}
++
+ 					this.performChatCommand(v0);
+@@ -1230,2 +1345,7 @@
+ 
++	/** Joined from outside, not the player in this browser. */
++	public boolean eoIsGuest() {
++		return !this.connection.isMemoryConnection();
++	}
++
+ 	private void performChatCommand(ServerboundChatCommandPacket v0) {
+@@ -1370,3 +1490,3 @@
+ 	public void handleChatPreview(ServerboundChatPreviewPacket v0) {
+-		if (this.handlesPreviewRequests()) {
++		if (this.handlesPreviewRequests() && !eaglercraftonline.RealmGuard.blocked(this.player)) {
+ 			this.chatPreviewThrottler.schedule(() -> {
+@@ -1453,2 +1573,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.resetLastActionTime();
+@@ -1460,2 +1584,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.resetLastActionTime();
+@@ -1532,2 +1660,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		ServerLevel v1 = this.player.getLevel();
+@@ -1609,2 +1741,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.doCloseContainer();
+@@ -1615,2 +1751,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.resetLastActionTime();
+@@ -1649,2 +1789,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.resetLastActionTime();
+@@ -1665,2 +1809,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.resetLastActionTime();
+@@ -1681,2 +1829,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.gameMode.isCreative()) {
+@@ -1709,2 +1861,6 @@
+ 	public void handleSignUpdate(ServerboundSignUpdatePacket v0) {
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		List<String> v1 = Stream.of(v0.getLines()).map(ChatFormatting::stripFormatting).collect(Collectors.toList());
+@@ -1756,2 +1912,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		this.player.getAbilities().flying = v0.isFlying() && this.player.getAbilities().mayfly;
+@@ -1772,2 +1932,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.hasPermissions(2) || this.isSingleplayerOwner()) {
+@@ -1780,2 +1944,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.player.getLevel());
++		if (eaglercraftonline.RealmGuard.blocked(this.player)) {
++			return; // Secure Mode: log in first
++		}
++
+ 		if (this.player.hasPermissions(2) || this.isSingleplayerOwner()) {

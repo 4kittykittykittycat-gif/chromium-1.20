@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -143,2 +143,6 @@
+ 
++	public static Component chat(Component c, net.minecraft.client.multiplayer.PlayerInfo sender) {
++		return chat(c, sender == null ? null : sender.getProfile());
++	}
++
+ 	/** A chat line without a signature: the server only says what to show as the sender's name. */

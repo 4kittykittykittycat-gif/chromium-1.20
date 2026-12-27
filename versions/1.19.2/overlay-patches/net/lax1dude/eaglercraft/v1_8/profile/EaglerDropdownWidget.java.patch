@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
+@@ -249,3 +249,3 @@
+ 	@Override
+-	protected void updateWidgetNarration(NarrationElementOutput output) {
++	public void updateNarration(NarrationElementOutput output) {
+ 	}

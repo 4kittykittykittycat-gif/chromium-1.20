@@ -1,0 +1,7 @@
+--- a/net/minecraft/util/DirectoryLock.java
++++ b/net/minecraft/util/DirectoryLock.java
+@@ -22,3 +22,3 @@
+ 		if (!Files.isDirectory(v0)) {
+-			Files.createDirectories(v0);
++			net.minecraft.FileUtil.createDirectoriesSafe(v0);
+ 		}

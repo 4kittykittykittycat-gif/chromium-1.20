@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerBorderBoxWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerBorderBoxWidget.java
+@@ -30,3 +30,3 @@
+ 	@Override
+-	protected void updateWidgetNarration(NarrationElementOutput output) {
++	public void updateNarration(NarrationElementOutput output) {
+ 	}

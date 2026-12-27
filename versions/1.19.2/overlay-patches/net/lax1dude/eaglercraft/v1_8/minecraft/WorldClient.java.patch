@@ -1,0 +1,12 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -14,3 +14,3 @@
+ import net.minecraft.client.gui.components.toasts.SystemToast;
+-import net.minecraft.core.registries.BuiltInRegistries;
++import net.minecraft.core.Registry;
+ import net.minecraft.network.Connection;
+@@ -230,3 +230,3 @@
+ 				int status = Integer.parseInt(a[3]);
+-				progress.onStatusChange(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])), status < 0 ? null : BuiltInRegistries.CHUNK_STATUS.byId(status));
++				progress.onStatusChange(new ChunkPos(Integer.parseInt(a[1]), Integer.parseInt(a[2])), status < 0 ? null : Registry.CHUNK_STATUS.byId(status));
+ 			}

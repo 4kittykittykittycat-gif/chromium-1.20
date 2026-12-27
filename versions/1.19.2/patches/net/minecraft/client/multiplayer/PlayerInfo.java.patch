@@ -1,0 +1,51 @@
+--- a/net/minecraft/client/multiplayer/PlayerInfo.java
++++ b/net/minecraft/client/multiplayer/PlayerInfo.java
+@@ -50,3 +50,3 @@
+ 			ProfilePublicKey.Data v4 = v0.getProfilePublicKey();
+-			if (v4 != null) {
++			if (v4 != null && v1 != null) {
+ 				v3 = ProfilePublicKey.createValidated(v1, this.profile.getId(), v4, ProfilePublicKey.EXPIRY_GRACE_PERIOD);
+@@ -58,3 +58,3 @@
+ 		this.profilePublicKey = v3;
+-		this.messageValidator = SignedMessageValidator.create(v3, v2);
++		this.messageValidator = SignedMessageValidator.create(v3, v2 && v1 != null);
+ 	}
+@@ -99,3 +99,12 @@
+ 
++	private boolean eoIsMe() {
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && this.profile.getId() != null && (this.profile.getId().equals(Minecraft.getInstance().getUser().getProfileId())
++			|| Minecraft.getInstance().getConnection() != null && this.profile.getId().equals(Minecraft.getInstance().getConnection().getLocalGameProfile().getId())); // servers may give another id
++	}
++
+ 	public String getModelName() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().model().id();
++		}
++
+ 		return this.skinModel == null ? DefaultPlayerSkin.getSkinModelName(this.profile.getId()) : this.skinModel;
+@@ -104,2 +113,6 @@
+ 	public ResourceLocation getSkinLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().texture();
++		}
++
+ 		this.registerTextures();
+@@ -110,2 +123,6 @@
+ 	public ResourceLocation getCapeLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().capeTexture();
++		}
++
+ 		this.registerTextures();
+@@ -116,2 +133,6 @@
+ 	public ResourceLocation getElytraLocation() {
++		if (this.eoIsMe()) {
++			return net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getPlayerSkin().elytraTexture();
++		}
++
+ 		this.registerTextures();
+@@ -137,3 +158,3 @@
+ 					}
+-				}, true);
++				}, !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()); // signatures can't be checked here, and a skin is only a picture
+ 			}

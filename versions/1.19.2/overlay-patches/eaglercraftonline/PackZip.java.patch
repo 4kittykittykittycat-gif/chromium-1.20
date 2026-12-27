@@ -1,0 +1,13 @@
+--- a/eaglercraftonline/PackZip.java
++++ b/eaglercraftonline/PackZip.java
+@@ -13,3 +13,2 @@
+ import javax.annotation.Nullable;
+-import net.minecraft.server.packs.resources.IoSupplier;
+ 
+@@ -52,4 +51,4 @@
+ 
+-	public IoSupplier<InputStream> open(ZipReader.Entry e) {
+-		return () -> new ByteArrayInputStream(this.reader.read(e));
++	public InputStream open(ZipReader.Entry e) throws IOException {
++		return new ByteArrayInputStream(this.reader.read(e));
+ 	}

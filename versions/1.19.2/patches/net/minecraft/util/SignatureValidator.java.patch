@@ -1,0 +1,10 @@
+--- a/net/minecraft/util/SignatureValidator.java
++++ b/net/minecraft/util/SignatureValidator.java
+@@ -37,4 +37,5 @@
+ 
+-	static SignatureValidator from(ServicesKeyInfo v0) {
+-		return (v1, v2) -> {
++	@javax.annotation.Nullable
++	static SignatureValidator from(@javax.annotation.Nullable ServicesKeyInfo v0) {
++		return v0 == null ? null : (v1, v2) -> {
+ 			Signature v3 = v0.signature();

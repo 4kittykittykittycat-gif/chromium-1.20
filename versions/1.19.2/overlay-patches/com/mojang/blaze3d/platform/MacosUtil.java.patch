@@ -1,0 +1,11 @@
+--- a/com/mojang/blaze3d/platform/MacosUtil.java
++++ b/com/mojang/blaze3d/platform/MacosUtil.java
+@@ -3,3 +3,2 @@
+ import java.io.InputStream;
+-import net.minecraft.server.packs.resources.IoSupplier;
+ 
+@@ -13,3 +12,3 @@
+ 
+-	public static void loadIcon(IoSupplier<InputStream> icon) {
++	public static void loadIcon(InputStream icon) {
+ 	}

@@ -1,0 +1,13 @@
+--- a/eaglercraftonline/JavaSkinScreen.java
++++ b/eaglercraftonline/JavaSkinScreen.java
+@@ -39,5 +39,8 @@
+ 		box.setMaxLength(16);
+-		box.setHint(Component.literal("Java username"));
++		box.setSuggestion(this.name.isEmpty() ? "Java username" : null);
+ 		box.setValue(this.name);
+-		box.setResponder(s -> this.name = s);
++		box.setResponder(s -> {
++			this.name = s;
++			box.setSuggestion(s.isEmpty() ? "Java username" : null);
++		});
+ 		this.setInitialFocus(box);
