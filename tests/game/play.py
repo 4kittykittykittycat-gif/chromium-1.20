@@ -675,7 +675,7 @@ def put_block(g, block, again=2):
     g.command("/tp @s ~ ~ ~ 0 50")
     g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
     g.pg.wait_for_timeout(700)
-    before = g.state()
+    was = g.state()
     use(g)
     hit = g.state()["world"]["hit"]
     end = time.time() + 8
@@ -686,7 +686,7 @@ def put_block(g, block, again=2):
     before = g.state()["chat"][:1]
     if not hit.startswith(block):
         g.shot("nothing-placed")
-        print(f"     the click placed nothing: mouse held {before['grabbed']}, screen {before['screen']!r}, looked at {before['world']['hit']}, now {hit}", flush=True)
+        print(f"     the click placed nothing: mouse held {was['grabbed']}, screen {was['screen']!r}, looked at {was['world']['hit']}, now {hit}", flush=True)
     g.command("/time query day")
     g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
     g.pg.wait_for_timeout(500)
@@ -809,6 +809,7 @@ def t_save(g):
     check("the imported world opens and is the same", s["hit"] == hit, f"{hit} -> {s['hit']}")
 
     # F3 and C for ten seconds is Minecraft's own way to try a crash
+    g.command("/tp @s ~ ~ ~-1.5 0 50")  # room for a third block
     hit = put_block(g, "emerald_block")
     g.pg.keyboard.down("F3")
     g.pg.keyboard.down("c")
