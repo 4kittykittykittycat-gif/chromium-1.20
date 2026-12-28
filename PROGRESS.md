@@ -12,6 +12,7 @@
 | 1.20.2 | **finished**, U2, run 51578337461 (long twice), test hopper again in 51615380328, `tests/RESULTS-1.20.2.md` | Chat E, branch `port-1.20.2` |
 | 1.20 | **finished**, U2, run 51548727010 (861 of 861, long twice), `tests/RESULTS-1.20.md` | Chat E, branch `port-1.20.2` |
 | 1.17.1 | **finished** (Dec 28, 4:40 AM), U1, run 52241901994 (FULL, 853 of 855, long twice); the other two were a wrong word in the test, passed in 52264156087 on the same game code. `tests/RESULTS-1.17.1.md`. Speed, Microsoft sign-in and real servers are for maz_35 to test | Chat I, branch `port-1.17` |
+| 1.17 | **finished** (Dec 28, 5 AM), U1, run 52241913749 (FULL, 883 of 885, long twice); the other two were a wrong word in the test, passed in 52266663265 on the same game code. `tests/RESULTS-1.17.md`. Speed, Microsoft sign-in and real servers are for maz_35 to test | Chat I, branch `port-1.17` |
 
 **For Chats D and E:** `main` has a new Chromium tag (B-074: every chat format, singleplayer, no account, own name in F5). Merge `main`, run `scripts/dev/regen.sh` for your versions (tried on Dec 23: 0 errors in 1.20, 1.20.2, 1.20.5 and 1.20.6), and run the new test `tag` on the finished file. Look at its pictures.
 
