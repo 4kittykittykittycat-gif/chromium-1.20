@@ -150,7 +150,7 @@ def play_world(g, survival=True):
     # mobs
     ask(g, f"/setblock {x} {y} {z + 2} air", f"/setblock {x} {y} {z + 1} air", home + " 0 20")
     hold(g, "diamond_sword")
-    for mob in ("zombie", "cow", "sniffer" if P.bot.PROTOCOL >= 763 else "goat"):
+    for mob in ("zombie", "cow", "sniffer" if P.bot.PROTOCOL >= 763 else "goat" if P.bot.PROTOCOL >= 755 else "sheep"):
         ask(g, f"/summon {mob} {x + 0.5} {y} {z + 2.5} {{NoAI:1b}}")
         seen = mob_ahead(g, mob)
         g.shot(mob)
@@ -493,7 +493,7 @@ def t_leak(g):
 
     def mobs():
         for _ in range(8):
-            ask(g, *(f"/summon {m} ~ ~ ~3" for m in ("zombie", "cow", "villager", "sniffer" if P.bot.PROTOCOL >= 763 else "goat", "creeper")))
+            ask(g, *(f"/summon {m} ~ ~ ~3" for m in ("zombie", "cow", "villager", "sniffer" if P.bot.PROTOCOL >= 763 else "goat" if P.bot.PROTOCOL >= 755 else "sheep", "creeper")))
             ask(g, "/kill @e[type=!player]")
 
     def blocks():

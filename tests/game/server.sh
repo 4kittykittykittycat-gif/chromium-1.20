@@ -27,6 +27,6 @@ max-tick-time=-1
 P
 # 1.16 and older are from the time of Java 8, and newer ones close doors that they use. The runner has it already.
 java=java
-case "${GAME_VERSION:-1.20.4}" in 1.16*|1.15*|1.14*) [ -x "${JAVA_HOME_8_X64:-}/bin/java" ] && java=$JAVA_HOME_8_X64/bin/java;; esac
+case "${GAME_VERSION:-1.20.4}" in 1.16*|1.15*|1.14*) java=${JAVA_HOME_8_X64:?Java 8 is missing}/bin/java;; esac
 rm -f in; mkfifo in
 (sleep infinity > in &) ; exec "$java" -Xmx2G -jar server.jar nogui < in

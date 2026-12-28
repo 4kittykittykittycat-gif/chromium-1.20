@@ -1606,11 +1606,13 @@ def t_screens(g):
     names = [w["text"] for w in s["widgets"] if w["text"]]
     check("no telemetry in Options", not any("telemetry" in n.lower() for n in names), names)
     for name, expect in (("Skin Customization", "Skin"), ("Music & Sounds", "Sound"), ("Video Settings", "Video"), ("Controls", "Control"), ("Language", "Language"),
-                         ("Chat Settings", "Chat"), ("Resource Packs", "Pack"), ("Accessibility Settings", "Accessibility"), ("Online", "Online")) + ((("Credits", "Credits"),) if bot.PROTOCOL >= 762 else ()):
+                         ("Chat Settings", "Chat"), ("Resource Packs", "Pack"), ("Accessibility Settings", "Accessibility"))  \
+            + ((("Online", "Online"),) if bot.PROTOCOL >= 757 else ()) + ((("Credits", "Credits"),) if bot.PROTOCOL >= 762 else ()):
         visit("Options " + name, name, expect, 2500 if name == "Language" else 700, where="OptionsScreen")
     g.click("Controls")
     g.until("controls", lambda s: s["screen"] == "ControlsScreen", 30)
-    visit("Key Binds", "Key Binds", "Key", where="ControlsScreen")
+    if bot.PROTOCOL >= 757:  # before 1.18 the keys are on the page Controls itself, and Online is a button for the Realms notifications
+        visit("Key Binds", "Key Binds", "Key", where="ControlsScreen")
     visit("Mouse Settings", "Mouse Settings", "Mouse", where="ControlsScreen")
     g.key("Escape")
     g.screen("OptionsScreen", 30)

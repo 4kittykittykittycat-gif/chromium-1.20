@@ -11,7 +11,7 @@ def to_plains(g):
     if P.bot.PROTOCOL >= 761:
         return
     said, before = "", g.state()["chat"]
-    g.command("/locate biome minecraft:plains" if P.bot.PROTOCOL >= 759 else "/locatebiome minecraft:plains")
+    g.command("/locate biome minecraft:plains" if P.bot.PROTOCOL >= 759 else "/locatebiome minecraft:plains" if P.bot.PROTOCOL >= 735 else "/locate Swamp_Hut")  # 1.15 only finds buildings, and this one is always in a swamp, where it rains too
     end = time.time() + 120
     while time.time() < end and not (m := re.search(r"\[(-?\d+), *[~\d-]+, *(-?\d+)\]", said)):
         g.pg.wait_for_timeout(1000)
@@ -1223,12 +1223,13 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Tried to load a block entity for block", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
+    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Tried to load a block entity for block", "Block-attached entity at invalid position: null", "Failed to create new sound handle")  # the last but one: a painting from /summon, the same in Java. The last: too many sounds at once, 1.17 says it a second time after "Maximum sound pool size"
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
 # before 1.19.3 the game makes these in its code, so there are no files to read the names from
 STRUCTURES = {
+    0: "Pillager_Outpost Mineshaft Mansion Jungle_Pyramid Desert_Pyramid Igloo Shipwreck Swamp_Hut Stronghold Monument Ocean_Ruin Fortress EndCity Buried_Treasure Village",
     735: "pillager_outpost mineshaft mansion jungle_pyramid desert_pyramid igloo ruined_portal shipwreck swamp_hut stronghold monument ocean_ruin fortress endcity buried_treasure village nether_fossil bastion_remnant",
     758: (OLDER := "pillager_outpost mineshaft mineshaft_mesa mansion jungle_pyramid desert_pyramid igloo shipwreck shipwreck_beached swamp_hut stronghold monument ocean_ruin_cold ocean_ruin_warm fortress nether_fossil "
                    "end_city buried_treasure bastion_remnant village_plains village_desert village_savanna village_snowy village_taiga ruined_portal ruined_portal_desert ruined_portal_jungle ruined_portal_swamp "
@@ -1240,7 +1241,7 @@ STRUCTURES = {
 def find_structures(g, structures):
     """/place is new in 1.19. Before that: go to the nearest one, and the game builds it on the way."""
     for n in structures:
-        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether") else "the_end" if n in ("end_city", "endcity") else "overworld"
+        where = "the_nether" if n in ("bastion_remnant", "fortress", "nether_fossil", "ruined_portal_nether", "Fortress") else "the_end" if n in ("end_city", "endcity", "EndCity") else "overworld"
         since = log_now()
         ask(g, f"/execute in minecraft:{where} run tp @s 2000 160 2000 0 50", "/gamemode spectator", wait=500)
         g.until("chunks", lambda s: "world" in s and where in s["world"]["dim"] and s["world"]["chunks"] > 60, 240)

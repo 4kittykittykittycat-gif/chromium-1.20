@@ -43,8 +43,13 @@ jobs:
           echo "GAME_VERSION=$v" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_gameVersion=$v" >> "$GITHUB_ENV"
       - run: bash ci/swap.sh
+      # Mojang's servers of 1.16 and older need Java 8 in the tests, and the runners don't have it any more. The last one is the one in use.
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "25" }
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            25
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/cache@v4
         with:
