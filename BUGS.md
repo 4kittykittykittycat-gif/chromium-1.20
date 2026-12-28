@@ -976,3 +976,9 @@ What happens: "Saving world" for more than 400 seconds after leaving a world. Ho
 Found in build: run 52288181260 (1.16.1, FULL).
 Real cause: not known. The world waits for a chunk of the overworld that is still being made. Either that is much work on a slow machine (like B-614) or it never ends. The regular save one second earlier was complete, apart from chunks that were still being made.
 Fix, and commit: none for the cause. From 1.16.5 on down the log now says every 15 s which chunk and which step it waits for, and when nothing at all has moved for a minute, the world is closed without that chunk (edits_1165.py).
+
+## B-1216 | testing | visual | 1.16.1 and 1.16
+What happens: in Options, Resource Packs, the entry "Default" has a gray picture instead of the grass block, and it is red as if it were made for another version. Packs that are switched on lose their picture too. How to make it happen: open the screen.
+Found in build: run 52347081440 (1.16.1, FULL), pictures of screens.
+Real cause: two. The picture: the fix for B-1210 reads the packs again, that closes the old ones, and the list still showed the old ones. The red: Mojang's list of extra files is the same for all of 1.16 and names format 6, 1.16 and 1.16.1 expect 5 (so Java shows it red too).
+Fix, and commit: the list takes the new entries (edits_1161.py), and the format comes from the jar (make_assets.py).

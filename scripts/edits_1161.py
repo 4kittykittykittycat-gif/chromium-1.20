@@ -27,6 +27,13 @@ other(PACKS, "		this.watcher = ", None)
 base("1.16.2")
 
 # back from "Import Pack": the new one is in the list. 1.16.2 looks by itself
+# reading the packs again closes the old ones, and then they have no picture any more: the chosen ones have to be the new ones too (B-1216)
+edit("net/minecraft/client/gui/screens/packs/PackSelectionModel", ("		this.repository.reload();\n", """		this.repository.reload();
+		this.selected.replaceAll(v0 -> {
+			T v1 = this.repository.getPack(v0.getId());
+			return v1 == null ? v0 : v1;
+		});
+"""))
 edit(PACKS, ("		this.children.add(this.selectedPackList);\n		this.populateLists();\n", "		this.children.add(this.selectedPackList);\n		this.model.findNewPacks();\n		this.populateLists();\n"))
 
 # news about a chunk that isn't there any more: Minecraft forgot to look (B-1207)

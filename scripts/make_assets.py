@@ -6,7 +6,7 @@ Writes <output>/assets and <output>/sounds. Music and records are left out (430 
 Sounds are packed smaller with ffmpeg when it is there (107 MB are too much for one page).
 Results are Mojang's files: never commit or publish them.
 """
-import hashlib, json, os, shutil, subprocess, sys, threading, urllib.request
+import hashlib, json, os, shutil, subprocess, sys, threading, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -75,6 +75,15 @@ for v in chain:
         shutil.copytree(extra, out / "assets/assets", dirs_exist_ok=True)
 with ThreadPoolExecutor(16) as pool:
     sizes = list(pool.map(get, [i for i in objects.items() if wanted(i[0])]))
+# All of 1.16 share one list of extra files, and it names the pack format of the last one. With that, 1.16 and 1.16.1 show their own
+# default pack in red, as made for a newer version (B-1216). The right number is in the jar.
+own = json.loads(zipfile.ZipFile(cache / "dl" / "client.jar").read("version.json")).get("pack_version")
+f = out / "assets/pack.mcmeta"
+if isinstance(own, int) and f.exists():
+    pack = json.loads(f.read_text())
+    if pack.get("pack", {}).get("pack_format", own) != own:
+        pack["pack"]["pack_format"] = own
+        f.write_text(json.dumps(pack))
 # the list of sounds must not name music that isn't there, or the game writes a warning for each file
 f = out / "assets/assets/minecraft/sounds.json"
 sounds = json.loads(f.read_text())

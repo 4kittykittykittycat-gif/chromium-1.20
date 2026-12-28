@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/packs/PackSelectionModel.java
++++ b/net/minecraft/client/gui/screens/packs/PackSelectionModel.java
+@@ -52,2 +52,6 @@
+ 		this.repository.reload();
++		this.selected.replaceAll(v0 -> {
++			T v1 = this.repository.getPack(v0.getId());
++			return v1 == null ? v0 : v1;
++		});
+ 		this.unselected.clear();

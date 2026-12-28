@@ -68,7 +68,7 @@ other("net/minecraft/server/players/PlayerList", "		this.broadcastMessage(v17.wi
 other(MSERVER, "CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList", None)
 
 # --- saving: IOWorker is a class of our own here (overlay), with the same words as in 1.16
-gone(IO, "net/minecraft/world/level/storage/PrimaryLevelData", "net/minecraft/client/sounds/LoopingAudioStream", SCREENS + "packs/PackSelectionScreen", SCREENS + "packs/TransferableSelectionList",
+gone(IO, "net/minecraft/world/level/storage/PrimaryLevelData", "net/minecraft/client/sounds/LoopingAudioStream", SCREENS + "packs/PackSelectionScreen", SCREENS + "packs/PackSelectionModel", SCREENS + "packs/TransferableSelectionList",
      "net/minecraft/server/packs/VanillaPackResources")
 (R / (IO + ".java")).unlink()
 skip('for name in ("net/minecraft/util/DirectoryLock"')
