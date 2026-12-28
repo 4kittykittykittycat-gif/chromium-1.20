@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/main/GameConfig.java
++++ b/net/minecraft/client/main/GameConfig.java
+@@ -41,2 +41,7 @@
+ 		public AssetIndex getAssetIndex() {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++				return new AssetIndex() {
++				};
++			}
++
+ 			return (AssetIndex)(this.assetIndex == null ? new DirectAssetIndex(this.assetDirectory) : new AssetIndex(this.assetDirectory, this.assetIndex));

@@ -1,0 +1,10 @@
+--- a/com/mojang/blaze3d/platform/GlStateManager.java
++++ b/com/mojang/blaze3d/platform/GlStateManager.java
+@@ -40,2 +40,7 @@
+ 	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();
++
++	static {
++		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set
++	}
++
+ 	private static final GlStateManager.ScissorState SCISSOR = new GlStateManager.ScissorState();

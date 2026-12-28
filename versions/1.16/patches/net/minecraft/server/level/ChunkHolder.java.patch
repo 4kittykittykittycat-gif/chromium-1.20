@@ -1,0 +1,12 @@
+--- a/net/minecraft/server/level/ChunkHolder.java
++++ b/net/minecraft/server/level/ChunkHolder.java
+@@ -91,2 +91,9 @@
+ 
++	/** 1.18.2 has this. */
++	@Nullable
++	public LevelChunk getFullChunk() {
++		Either<LevelChunk, ChunkHolder.ChunkLoadingFailure> v0 = this.getFullChunkFuture().getNow(null);
++		return v0 == null ? null : v0.left().orElse(null);
++	}
++
+ 	public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getFullChunkFuture() {

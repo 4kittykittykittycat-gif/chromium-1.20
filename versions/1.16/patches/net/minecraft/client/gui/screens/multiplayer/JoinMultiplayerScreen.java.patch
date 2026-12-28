@@ -1,0 +1,60 @@
+--- a/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
++++ b/net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen.java
+@@ -55,4 +55,6 @@
+ 			try {
+-				this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);
+-				this.lanServerDetector.start();
++				if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++					this.lanServerDetector = new LanServerDetection.LanServerDetector(this.lanServerList);
++					this.lanServerDetector.start();
++				}
+ 			} catch (Exception var2) {
+@@ -66,6 +68,7 @@
+ 		this.children.add(this.serverSelectionList);
+-		this.selectButton = this.addButton(
++		this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));
++		this.selectButton = this.addRenderableWidget(
+ 			new Button(this.width / 2 - 154, this.height - 52, 100, 20, new TranslatableComponent("selectServer.select"), v0 -> this.joinSelectedServer())
+ 		);
+-		this.addButton(new Button(this.width / 2 - 50, this.height - 52, 100, 20, new TranslatableComponent("selectServer.direct"), v0 -> {
++		this.addRenderableWidget(new Button(this.width / 2 - 50, this.height - 52, 100, 20, new TranslatableComponent("selectServer.direct"), v0 -> {
+ 			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", false);
+@@ -73,3 +76,3 @@
+ 		}));
+-		this.addButton(new Button(this.width / 2 + 4 + 50, this.height - 52, 100, 20, new TranslatableComponent("selectServer.add"), v0 -> {
++		this.addRenderableWidget(new Button(this.width / 2 + 4 + 50, this.height - 52, 100, 20, new TranslatableComponent("selectServer.add"), v0 -> {
+ 			this.editingServer = new ServerData(I18n.get("selectServer.defaultName"), "", false);
+@@ -77,3 +80,3 @@
+ 		}));
+-		this.editButton = this.addButton(new Button(this.width / 2 - 154, this.height - 28, 70, 20, new TranslatableComponent("selectServer.edit"), v0 -> {
++		this.editButton = this.addRenderableWidget(new Button(this.width / 2 - 154, this.height - 28, 70, 20, new TranslatableComponent("selectServer.edit"), v0 -> {
+ 			ServerSelectionList.Entry v1 = this.serverSelectionList.getSelected();
+@@ -86,3 +89,3 @@
+ 		}));
+-		this.deleteButton = this.addButton(new Button(this.width / 2 - 74, this.height - 28, 70, 20, new TranslatableComponent("selectServer.delete"), v0 -> {
++		this.deleteButton = this.addRenderableWidget(new Button(this.width / 2 - 74, this.height - 28, 70, 20, new TranslatableComponent("selectServer.delete"), v0 -> {
+ 			ServerSelectionList.Entry v1 = this.serverSelectionList.getSelected();
+@@ -99,4 +102,4 @@
+ 		}));
+-		this.addButton(new Button(this.width / 2 + 4, this.height - 28, 70, 20, new TranslatableComponent("selectServer.refresh"), v0 -> this.refreshServerList()));
+-		this.addButton(new Button(this.width / 2 + 4 + 76, this.height - 28, 75, 20, CommonComponents.GUI_CANCEL, v0 -> this.minecraft.setScreen(this.lastScreen)));
++		this.addRenderableWidget(new Button(this.width / 2 + 4, this.height - 28, 70, 20, new TranslatableComponent("selectServer.refresh"), v0 -> this.refreshServerList()));
++		this.addRenderableWidget(new Button(this.width / 2 + 4 + 76, this.height - 28, 75, 20, CommonComponents.GUI_CANCEL, v0 -> this.minecraft.setScreen(this.lastScreen)));
+ 		this.onSelectedChange();
+@@ -113,2 +116,3 @@
+ 
++		this.serverSelectionList.eoTick();
+ 		this.pinger.tick();
+@@ -200,3 +204,3 @@
+ 		this.serverSelectionList.render(v0, v1, v2, v3);
+-		this.drawCenteredString(v0, this.font, this.title, this.width / 2, 20, 16777215);
++		this.drawCenteredString(v0, this.font, this.title, Math.max(this.width / 2, 152 + this.font.width(this.title) / 2), 20, 16777215); // next to the Regions chip, not under it
+ 		super.render(v0, v1, v2, v3);
+@@ -231,5 +235,5 @@
+ 		ServerSelectionList.Entry v0 = this.serverSelectionList.getSelected();
+-		if (v0 != null && !(v0 instanceof ServerSelectionList.LANHeader)) {
++		if (v0 != null && !(v0 instanceof ServerSelectionList.LANHeader) && !(v0 instanceof ServerSelectionList.EoHeader)) {
+ 			this.selectButton.active = true;
+-			if (v0 instanceof ServerSelectionList.OnlineServerEntry) {
++			if (v0 instanceof ServerSelectionList.OnlineServerEntry v1 && !v1.pinned) {
+ 				this.editButton.active = true;

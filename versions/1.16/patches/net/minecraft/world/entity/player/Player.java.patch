@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -146,2 +146,10 @@
+ 	public final Abilities abilities = new Abilities();
++
++	public Abilities getAbilities() {
++		return this.abilities;
++	}
++
++	public Inventory getInventory() {
++		return this.inventory;
++	}
+ 	public int experienceLevel;

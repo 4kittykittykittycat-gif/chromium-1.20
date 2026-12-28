@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -124,3 +124,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		return e == mc.player && !picture && !mc.options.getCameraType().isFirstPerson();
++		return e == mc.player && !picture && !(mc.options.thirdPersonView == 0);
+ 	}

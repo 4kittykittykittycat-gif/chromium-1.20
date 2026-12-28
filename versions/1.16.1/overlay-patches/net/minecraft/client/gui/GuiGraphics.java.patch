@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -8,3 +8,2 @@
+ import net.minecraft.resources.ResourceLocation;
+-import net.minecraft.util.FormattedCharSequence;
+ 
+@@ -35,3 +34,3 @@
+ 	public int drawString(Font font, String text, int x, int y, int color) {
+-		GuiComponent.drawString(this.pose, font, text, x, y, color);
++		font.drawShadow(this.pose, text, x, y, color);
+ 		return x + font.width(text);
+@@ -40,7 +39,2 @@
+ 	public int drawString(Font font, Component text, int x, int y, int color) {
+-		GuiComponent.drawString(this.pose, font, text, x, y, color);
+-		return x + font.width(text);
+-	}
+-
+-	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color) {
+ 		font.drawShadow(this.pose, text, x, y, color);
+@@ -49,2 +43,3 @@
+ 
++
+ 	public int drawString(Font font, String text, int x, int y, int color, boolean shadow) {
+@@ -54,3 +49,3 @@
+ 	public void drawCenteredString(Font font, String text, int x, int y, int color) {
+-		GuiComponent.drawCenteredString(this.pose, font, text, x, y, color);
++		font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color);
+ 	}
+@@ -58,3 +53,3 @@
+ 	public void drawCenteredString(Font font, Component text, int x, int y, int color) {
+-		GuiComponent.drawCenteredString(this.pose, font, text, x, y, color);
++		font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color);
+ 	}

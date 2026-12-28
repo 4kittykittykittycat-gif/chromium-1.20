@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java
++++ b/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java
+@@ -49,2 +49,6 @@
+ 	public static class PackEntry extends ObjectSelectionList.Entry<TransferableSelectionList.PackEntry> {
++		@Override
++		public net.minecraft.network.chat.Component getNarration() {
++			return new net.minecraft.network.chat.TranslatableComponent("narrator.select", this.pack.getTitle());
++		}
+ 		private TransferableSelectionList parent;

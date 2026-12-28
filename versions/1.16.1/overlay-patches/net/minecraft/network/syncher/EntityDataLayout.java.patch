@@ -1,0 +1,8 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -89,4 +89,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.monster.hoglin.Hoglin", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.piglin.AbstractPiglin", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.piglin.Piglin", 3);
++		COUNTS.put("net.minecraft.world.entity.monster.piglin.Piglin", 4);
+ 		COUNTS.put("net.minecraft.world.entity.npc.AbstractVillager", 1);

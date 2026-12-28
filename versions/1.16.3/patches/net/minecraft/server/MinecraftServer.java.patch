@@ -1,0 +1,61 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -15,3 +15,2 @@
+ import it.unimi.dsi.fastutil.longs.LongIterator;
+-import java.awt.image.BufferedImage;
+ import java.io.File;
+@@ -51,3 +50,2 @@
+ import javax.annotation.Nullable;
+-import javax.imageio.ImageIO;
+ import net.minecraft.CrashReport;
+@@ -462,5 +460,5 @@
+ 		this.nextTickTime = Util.getMillis();
+-		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 11, Unit.INSTANCE);
++		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 2, Unit.INSTANCE);
+ 
+-		while (v3.getTickingGenerated() != 441) {
++		while (v3.getTickingGenerated() < 9) {
+ 			this.nextTickTime = Util.getMillis() + 10L;
+@@ -536,2 +534,3 @@
+ 		this.storageSource.saveDataTag(this.registryHolder, this.worldData, this.getPlayerList().getSingleplayerData());
++		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
+ 		return v3;
+@@ -718,3 +717,3 @@
+ 
+-	protected void doRunTask(TickTask v0) {
++	public void doRunTask(TickTask v0) {
+ 		this.getProfiler().incrementCounter("runTask");
+@@ -724,23 +723,2 @@
+ 	private void updateStatusIcon(ServerStatus v0) {
+-		File v1 = this.getFile("server-icon.png");
+-		if (!v1.exists()) {
+-			v1 = this.storageSource.getIconFile();
+-		}
+-
+-		if (v1.isFile()) {
+-			ByteBuf v2 = Unpooled.buffer();
+-
+-			try {
+-				BufferedImage v3 = ImageIO.read(v1);
+-				Validate.validState(v3.getWidth() == 64, "Must be 64 pixels wide");
+-				Validate.validState(v3.getHeight() == 64, "Must be 64 pixels high");
+-				ImageIO.write(v3, "PNG", new ByteBufOutputStream(v2));
+-				ByteBuffer v4 = Base64.getEncoder().encode(v2.nioBuffer());
+-				v0.setFavicon("data:image/png;base64," + StandardCharsets.UTF_8.decode(v4));
+-			} catch (Exception var9) {
+-				LOGGER.error("Couldn't load server icon", (Throwable)var9);
+-			} finally {
+-				v2.release();
+-			}
+-		}
+ 	}
+@@ -784,3 +762,3 @@
+ 
+-		if (this.tickCount % 6000 == 0) {
++		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
+ 			LOGGER.debug("Autosave started");
+@@ -1253,3 +1231,3 @@
+ 	public CompletableFuture<Void> reloadResources(Collection<String> v0) {
+-		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList>supplyAsync(
++		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
+ 				() -> v0.stream().map(this.packRepository::getPack).filter(Objects::nonNull).map(Pack::open).collect(ImmutableList.toImmutableList()), this

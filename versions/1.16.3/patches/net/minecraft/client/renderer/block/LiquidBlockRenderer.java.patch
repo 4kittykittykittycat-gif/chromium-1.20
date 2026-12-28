@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/block/LiquidBlockRenderer.java
++++ b/net/minecraft/client/renderer/block/LiquidBlockRenderer.java
+@@ -71,2 +71,7 @@
+ 		TextureAtlasSprite[] v5 = v4 ? this.lavaIcons : this.waterIcons;
++
++		for (TextureAtlasSprite sprite : v5) {
++			sprite.eoUse();
++		}
++
+ 		BlockState v6 = v0.getBlockState(v1);

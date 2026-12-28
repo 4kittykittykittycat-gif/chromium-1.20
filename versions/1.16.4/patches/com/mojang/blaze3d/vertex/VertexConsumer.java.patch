@@ -1,0 +1,6 @@
+--- a/com/mojang/blaze3d/vertex/VertexConsumer.java
++++ b/com/mojang/blaze3d/vertex/VertexConsumer.java
+@@ -59,2 +59,3 @@
+ 	default void putBulkData(PoseStack.Pose v0, BakedQuad v1, float[] v2, float v3, float v4, float v5, int[] v6, int v7, boolean v8) {
++		v1.eoUse();
+ 		int[] v9 = v1.getVertices();

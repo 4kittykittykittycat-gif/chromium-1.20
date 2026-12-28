@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/gui/components/Button.java
++++ b/net/minecraft/client/gui/components/Button.java
+@@ -38,2 +38,30 @@
+ 
++	public static Button.Builder builder(Component text, Button.OnPress press) {
++		return new Button.Builder(text, press);
++	}
++
++	/** Ours, like the one of 1.19.3. */
++	public static final class Builder {
++		private final Component text;
++		private final Button.OnPress press;
++		private int x, y, width = 150, height = 20;
++
++		Builder(Component text, Button.OnPress press) {
++			this.text = text;
++			this.press = press;
++		}
++
++		public Button.Builder bounds(int x, int y, int width, int height) {
++			this.x = x;
++			this.y = y;
++			this.width = width;
++			this.height = height;
++			return this;
++		}
++
++		public Button build() {
++			return new Button(this.x, this.y, this.width, this.height, this.text, this.press);
++		}
++	}
++
+ 	public interface OnPress {

@@ -1,0 +1,31 @@
+--- a/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
++++ b/com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService.java
+@@ -10,3 +10,2 @@
+ import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
+-import com.mojang.authlib.exceptions.InsufficientPrivilegesException;
+ import com.mojang.authlib.exceptions.InvalidCredentialsException;
+@@ -14,4 +13,2 @@
+ import com.mojang.authlib.minecraft.MinecraftSessionService;
+-import com.mojang.authlib.minecraft.OfflineSocialInteractions;
+-import com.mojang.authlib.minecraft.SocialInteractionsService;
+ import com.mojang.authlib.properties.Property;
+@@ -41,2 +38,6 @@
+ 
++	public YggdrasilAuthenticationService(Proxy proxy, String clientToken) {
++		super(proxy);
++	}
++
+ 	public MinecraftSessionService createMinecraftSessionService() {
+@@ -59,5 +60,2 @@
+ 
+-	public SocialInteractionsService createSocialInteractionsService(String accessToken) throws AuthenticationException {
+-		return new OfflineSocialInteractions();
+-	}
+ 
+@@ -81,4 +79,4 @@
+ 				case "signin" -> throw new InvalidCredentialsException("This server needs a Microsoft account");
+-				case "privileges" -> throw new InsufficientPrivilegesException();
+-				case "banned" -> throw new InsufficientPrivilegesException();
++				case "privileges" -> throw new AuthenticationException("This account may not play online");
++				case "banned" -> throw new AuthenticationException("This account is banned from playing online");
+ 				default -> throw new AuthenticationUnavailableException();

@@ -1,0 +1,17 @@
+--- a/com/mojang/blaze3d/platform/GLX.java
++++ b/com/mojang/blaze3d/platform/GLX.java
+@@ -24,4 +24,2 @@
+ import org.lwjgl.opengl.GLCapabilities;
+-import oshi.SystemInfo;
+-import oshi.hardware.Processor;
+ 
+@@ -111,8 +109,3 @@
+ 
+-		try {
+-			Processor[] v3 = new SystemInfo().getHardware().getProcessors();
+-			cpuInfo = String.format("%dx %s", v3.length, v3[0]).replaceAll("\\s+", " ");
+-		} catch (Throwable var4) {
+-		}
+-
++		cpuInfo = "Browser";
+ 		GlDebug.enableDebugCallback(v0, v1);

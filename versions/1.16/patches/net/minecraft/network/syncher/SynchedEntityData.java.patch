@@ -1,0 +1,28 @@
+--- a/net/minecraft/network/syncher/SynchedEntityData.java
++++ b/net/minecraft/network/syncher/SynchedEntityData.java
+@@ -46,20 +46,3 @@
+ 
+-		int v3;
+-		if (ENTITY_ID_POOL.containsKey(v0)) {
+-			v3 = ENTITY_ID_POOL.get(v0) + 1;
+-		} else {
+-			int v4 = 0;
+-			Class<?> v5 = v0;
+-
+-			while (v5 != Entity.class) {
+-				v5 = v5.getSuperclass();
+-				if (ENTITY_ID_POOL.containsKey(v5)) {
+-					v4 = ENTITY_ID_POOL.get(v5) + 1;
+-					break;
+-				}
+-			}
+-
+-			v3 = v4;
+-		}
+-
++		int v3 = EntityDataLayout.next(v0);
+ 		if (v3 > 254) {
+@@ -67,3 +50,2 @@
+ 		} else {
+-			ENTITY_ID_POOL.put(v0, v3);
+ 			return v1.createAccessor(v3);

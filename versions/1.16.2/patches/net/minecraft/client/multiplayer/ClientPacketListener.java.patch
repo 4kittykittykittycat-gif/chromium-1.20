@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -847,2 +847,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.minecraft);
++		if (eaglercraftonline.RealmHost.onSystemChat(v0.getMessage())) {
++			return; // data for Players & Bans
++		}
++
+ 		this.minecraft.gui.handleChat(v0.getType(), v0.getMessage(), v0.getSender());

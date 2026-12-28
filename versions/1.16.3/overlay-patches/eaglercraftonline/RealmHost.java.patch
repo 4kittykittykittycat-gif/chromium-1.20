@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmHost.java
++++ b/eaglercraftonline/RealmHost.java
+@@ -61,3 +61,3 @@
+ 		GameType gt = mc.gameMode.getPlayerMode();
+-		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineRealmHost", (makePublic ? "1" : "0") + "|" + SharedConstants.getProtocolVersion() + "|"
++		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineRealmHost", (makePublic ? "1" : "0") + "|" + SharedConstants.getCurrentVersion().getProtocolVersion() + "|"
+ 				+ SharedConstants.getCurrentVersion().getName() + "|" + gt.getName() + "|8|" + (secureMode ? "1" : "0"));

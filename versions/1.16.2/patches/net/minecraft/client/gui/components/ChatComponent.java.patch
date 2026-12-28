@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/components/ChatComponent.java
++++ b/net/minecraft/client/gui/components/ChatComponent.java
+@@ -26,3 +26,3 @@
+ 	private final List<String> recentChat = Lists.newArrayList();
+-	private final List<GuiMessage<Component>> allMessages = Lists.newArrayList();
++	final List<GuiMessage<Component>> allMessages = Lists.newArrayList();
+ 	private final List<GuiMessage<FormattedCharSequence>> trimmedMessages = Lists.newArrayList();

@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/gui/screens/ConnectScreen.java
++++ b/net/minecraft/client/gui/screens/ConnectScreen.java
+@@ -51,2 +51,9 @@
+ 
++	/** 1.17 has this. */
++	public static void startConnecting(Screen v0, Minecraft v1, ServerAddress v2, ServerData v3) {
++		ConnectScreen v4 = new ConnectScreen(v0, v1, v2.getHost(), v2.getPort());
++		v1.setCurrentServer(v3);
++		v1.setScreen(v4);
++	}
++
+ 	private void connect(final String v0, final int v1) {
+@@ -63,4 +70,3 @@
+ 
+-					vw0 = InetAddress.getByName(v0);
+-					ConnectScreen.this.connection = Connection.connectToServer(vw0, v1, ConnectScreen.this.minecraft.options.useNativeTransport());
++					ConnectScreen.this.connection = Connection.connectToServer(net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.find(v0, v1), false);
+ 					ConnectScreen.this.connection

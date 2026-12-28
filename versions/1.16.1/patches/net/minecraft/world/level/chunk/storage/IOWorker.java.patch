@@ -1,0 +1,51 @@
+--- a/net/minecraft/world/level/chunk/storage/IOWorker.java
++++ b/net/minecraft/world/level/chunk/storage/IOWorker.java
+@@ -31,3 +31,17 @@
+ 
++	private long eoLastKept = System.currentTimeMillis();
++	private static final java.util.Set<IOWorker> OPEN = new java.util.LinkedHashSet<>();
++
++	/** Writes every open world file that changed to the browser's storage, after what is still waiting. */
++	public static void eoKeepAll() {
++		java.util.List<CompletableFuture<Void>> all = new java.util.ArrayList<>();
++		for (IOWorker worker : java.util.List.copyOf(OPEN)) {
++			all.add(worker.synchronize(true));
++		}
++
++		CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).thenRun(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost::kept);
++	}
++
+ 	protected IOWorker(File v0, boolean v1, String v2) {
++		OPEN.add(this);
+ 		this.storage = new RegionFileStorage(v0, v1);
+@@ -72,2 +86,7 @@
+ 
++	/** 1.17.1 has this. */
++	public CompletableFuture<Void> synchronize(boolean v0) {
++		return this.synchronize();
++	}
++
+ 	public CompletableFuture<Void> synchronize() {
+@@ -83,2 +102,3 @@
+ 				LOGGER.warn("Failed to synchronized chunks", (Throwable)var2);
++				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var2);
+ 				return Either.right(var2);
+@@ -116,4 +136,10 @@
+ 			v1.result.complete(null);
++			long now = System.currentTimeMillis();
++			if (now - this.eoLastKept > 5000L) {
++				this.storage.flush();
++				this.eoLastKept = System.currentTimeMillis();
++			}
+ 		} catch (Exception var4) {
+ 			LOGGER.error("Failed to store chunk {}", v0, var4);
++			net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var4);
+ 			v1.result.completeExceptionally(var4);
+@@ -125,2 +151,3 @@
+ 		if (this.shutdownRequested.compareAndSet(false, true)) {
++			OPEN.remove(this);
+ 			CompletableFuture<Unit> v0 = this.mailbox.ask(v0x -> new StrictQueue.IntRunnable(IOWorker.Priority.HIGH.ordinal(), () -> v0x.tell(Unit.INSTANCE)));
+@@ -145,2 +172,3 @@
+ 				LOGGER.error("Failed to close storage", (Throwable)var3);
++				net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.notSaved(var3);
+ 			}

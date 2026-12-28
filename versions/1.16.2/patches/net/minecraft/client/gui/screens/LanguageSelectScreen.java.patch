@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/LanguageSelectScreen.java
++++ b/net/minecraft/client/gui/screens/LanguageSelectScreen.java
+@@ -111,2 +111,6 @@
+ 		public class Entry extends ObjectSelectionList.Entry<LanguageSelectScreen.LanguageSelectionList.Entry> {
++			@Override
++			public net.minecraft.network.chat.Component getNarration() {
++				return new net.minecraft.network.chat.TranslatableComponent("narrator.select", this.language.toString());
++			}
+ 			private final LanguageInfo language;

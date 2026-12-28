@@ -1,0 +1,44 @@
+--- a/net/minecraft/client/gui/components/AbstractWidget.java
++++ b/net/minecraft/client/gui/components/AbstractWidget.java
+@@ -43,2 +43,23 @@
+ 
++	public int getX() {
++		return this.x;
++	}
++
++	public void setX(int v0) {
++		this.x = v0;
++	}
++
++	public int getY() {
++		return this.y;
++	}
++
++	public void setY(int v0) {
++		this.y = v0;
++	}
++
++	public void setPosition(int v0, int v1) {
++		this.x = v0;
++		this.y = v1;
++	}
++
+ 	public int getHeight() {
+@@ -170,2 +191,17 @@
+ 	}
++
++	/** 1.18 has this. isHovered() says the same here. */
++	public boolean isHoveredOrFocused() {
++		return this.isHovered();
++	}
++
++	public boolean isActive() {
++		return this.visible && this.active;
++	}
++
++	public void updateNarration(net.minecraft.client.gui.narration.NarrationElementOutput v0) {
++	}
++
++	protected void defaultButtonNarrationText(net.minecraft.client.gui.narration.NarrationElementOutput v0) {
++	}
+ 

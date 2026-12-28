@@ -1,0 +1,17 @@
+--- a/net/minecraft/network/chat/Style.java
++++ b/net/minecraft/network/chat/Style.java
+@@ -120,2 +120,14 @@
+ 
++	public Style withColor(int v0) {
++		return this.withColor(TextColor.fromRgb(v0));
++	}
++
++	public Style withStrikethrough(Boolean v0) {
++		return new Style(this.color, this.bold, this.italic, this.underlined, v0, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);
++	}
++
++	public Style withObfuscated(Boolean v0) {
++		return new Style(this.color, this.bold, this.italic, this.underlined, this.strikethrough, v0, this.clickEvent, this.hoverEvent, this.insertion, this.font);
++	}
++
+ 	public Style withColor(@Nullable ChatFormatting v0) {
