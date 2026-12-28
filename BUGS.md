@@ -869,5 +869,7 @@ Fix, and commit: the player is held at the edge of the finished land until it's 
 and has the fix too.
 
 ## B-911 | open | small | 1.19.4
-- **B-912** 1.18 and 1.18.1: the world can stop forever while new land is made (no command, no block, no dimension change works any more). Mojang's code finishes new land inside the queue that the land itself waits for. Carried back from 1.18.2, where Mojang does it after the queue. Seen in test long (1.18, 1.18.1) and turns (1.18). Testing.
 What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
+
+## B-912 | testing | big | 1.18.1, 1.18
+What happens: 1.18 and 1.18.1: the world can stop forever while new land is made (no command, no block, no dimension change works any more). Mojang's code finishes new land inside the queue that the land itself waits for. Carried back from 1.18.2, where Mojang does it after the queue. Seen in test long (1.18, 1.18.1) and turns (1.18).
