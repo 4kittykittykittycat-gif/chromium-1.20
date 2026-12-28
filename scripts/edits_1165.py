@@ -88,6 +88,7 @@ edit("net/minecraft/client/renderer/block/model/BakedQuad", ("	public int[] getV
 
 # --- the old OpenGL
 edit("com/mojang/blaze3d/platform/GlStateManager",
+     ("MATRIX_BUFFER = GLX.make(MemoryUtil.memAllocFloat(16), v0 -> DebugMemoryUntracker.untrack(MemoryUtil.memAddress(v0)));", "MATRIX_BUFFER = MemoryTracker.createFloatBuffer(16);"),
      ("	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n", "	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n\n	static {\n		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set\n	}\n\n"))
 
 edit("com/mojang/blaze3d/vertex/BufferUploader",

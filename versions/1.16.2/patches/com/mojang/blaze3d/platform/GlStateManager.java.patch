@@ -1,5 +1,10 @@
 --- a/com/mojang/blaze3d/platform/GlStateManager.java
 +++ b/com/mojang/blaze3d/platform/GlStateManager.java
+@@ -25,3 +25,3 @@
+ public class GlStateManager {
+-	private static final FloatBuffer MATRIX_BUFFER = GLX.make(MemoryUtil.memAllocFloat(16), v0 -> DebugMemoryUntracker.untrack(MemoryUtil.memAddress(v0)));
++	private static final FloatBuffer MATRIX_BUFFER = MemoryTracker.createFloatBuffer(16);
+ 	private static final GlStateManager.AlphaState ALPHA_TEST = new GlStateManager.AlphaState();
 @@ -40,2 +40,7 @@
  	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();
 +
