@@ -27,12 +27,9 @@ public final class FixedFunction implements GLCore.Legacy {
 
 	private static final int UNITS = FixedShaders.UNITS, ALL_UNITS = 12;
 
-	/** Called by everything in GL11 and GL13 that only exists for old versions. */
-	public static void init() {
-		GLCore.legacy = IT;
-	}
-
+	/** Made at the first call of something in GL11 or GL13 that only old versions use. From then on GLCore tells it about every state. */
 	private FixedFunction() {
+		GLCore.legacy = this;
 		for (int i = 0; i < ALL_UNITS; i++) {
 			env[i] = FixedShaders.newEnv();
 			texture[i] = new Stack(4);
