@@ -86,6 +86,13 @@ public final class GreenExecutor extends AbstractExecutorService {
 	}
 
 	/** Lets everybody else go first: other threads, and what the browser has for us, like files. (Thread.yield does nothing here.) */
+	/** Once per tick: a world that is always late never waits for anything, and then nobody read what the player typed and clicked. */
+	public static void letOthers() {
+		turn();
+		round++;
+		turns++;
+	}
+
 	private static void turn() {
 		try {
 			Thread.sleep(0L);

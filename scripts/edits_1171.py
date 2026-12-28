@@ -96,6 +96,11 @@ edit("net/minecraft/server/level/ServerChunkCache",
 			(eoChunk.isPresent() ? eoChunk : v2.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left()).ifPresent(v1);
 """))
 
+# --- a world that is too slow for 20 ticks a second never had time left, so it never let the thread work that brings the player's keys and clicks and
+# takes the answers away: up to 90 s without an answer (B-1211). Now it does once per tick
+edit("net/minecraft/server/MinecraftServer",
+     ("	protected void waitUntilNextTick() {\n", "	protected void waitUntilNextTick() {\n		" + HOSTED + "GreenExecutor.letOthers();\n"))
+
 # --- in Java an error in a packet that waited for the game's thread is written down and the game goes on. Here most packets are handled at once, and the
 # same error cut the connection to the player's own world (B-1207). Now both do the same; an error before that point still ends the connection, like in Java
 edit("net/minecraft/network/protocol/PacketUtils",
