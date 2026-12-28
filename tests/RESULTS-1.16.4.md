@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.16.4
 
-From U1: run 52288156309 (FULL, commit 04404c2). Storage test again after correcting the test, same game code: run 52314381506. Made by `tests/game/report.py`.
+From U2: run 52341501815 (FULL, commit f581571). Long test twice again after correcting the test, same game code: run 52368635697, and the file comes from that run. Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -105,4 +105,4 @@ From U1: run 52288156309 (FULL, commit 04404c2). Storage test again after correc
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-556 of 557 checks passed.
+556 of 556 checks passed.
