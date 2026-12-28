@@ -41,6 +41,20 @@ public class GLCore {
 	protected GLCore() {
 	}
 
+	/** What versions before 1.17 need on top, see FixedFunction. Null in all others, so that none of it is in their build. */
+	interface Legacy {
+		void cap(int cap, boolean on);
+
+		void used();
+
+		void deleted(ArrayList<FixedFunction.Shape> shapes);
+	}
+
+	static Legacy legacy;
+	/** The game's own shader that is in use, or 0. */
+	static int program;
+	static int viewWidth, viewHeight;
+
 	private static final class Table<T> {
 		private final ArrayList<T> items = new ArrayList<>();
 		private final ArrayList<Integer> free = new ArrayList<>();
@@ -74,7 +88,8 @@ public class GLCore {
 	}
 
 	/** Minecraft makes 100,000 buffers when a world opens and fills a few thousand, so the browser's part is made at the first use. */
-	private static final class Buf {
+	static final class Buf {
+		ArrayList<FixedFunction.Shape> shapes;
 		WebGLBuffer js;
 		/** How many vertex arrays use this as their index buffer. */
 		int uses;
@@ -121,7 +136,7 @@ public class GLCore {
 	}
 
 	private static final Tex[] bound = new Tex[32];
-	private static int unit;
+	static int unit;
 
 	private static final class Shad {
 		WebGLShader js;
@@ -151,7 +166,7 @@ public class GLCore {
 	}
 
 	private static WebGL2RenderingContextExt gl;
-	private static Buf arrayBuffer;
+	static Buf arrayBuffer;
 	/** Index buffer binding belongs to the vertex array, as in GL. */
 	private static final Vao noVao = new Vao();
 	private static Vao vao = noVao;
@@ -159,7 +174,7 @@ public class GLCore {
 	private static int unpackRowLength, unpackSkipRows, unpackSkipPixels, unpackAlignment = 4;
 	private static int proxyWidth;
 	private static int maxTextureSize;
-	private static boolean logicOp;
+	static boolean logicOp;
 	private static int blendSrcRGB = 1, blendDstRGB = 0, blendSrcA = 1, blendDstA = 0;
 	private static boolean blendOn;
 	private static WebGLFramebuffer readFbo;
@@ -190,6 +205,9 @@ public class GLCore {
 	}
 
 	public static void glEnable(int cap) {
+		if (legacy != null) {
+			legacy.cap(cap, true);
+		}
 		if (cap == GL_COLOR_LOGIC_OP) {
 			logicOp = true;
 		} else if (supported(cap)) {
@@ -201,6 +219,9 @@ public class GLCore {
 	}
 
 	public static void glDisable(int cap) {
+		if (legacy != null) {
+			legacy.cap(cap, false);
+		}
 		if (cap == GL_COLOR_LOGIC_OP) {
 			logicOp = false;
 		} else if (supported(cap)) {
@@ -235,6 +256,24 @@ public class GLCore {
 		gl().blendFuncSeparate(s, d, sa, da);
 	}
 
+	public static void glBlendColor(float r, float g, float b, float a) {
+		gl().blendColor(r, g, b, a);
+	}
+
+	/** Selected text, see glDrawElements. */
+	static void invertOn() {
+		gl().enable(3042);
+		gl.blendColor(0.0F, 0.0F, 1.0F, 0.0F);
+		gl.blendFuncSeparate(775, 32769, 0, 1);
+	}
+
+	static void invertOff() {
+		gl.blendFuncSeparate(blendSrcRGB, blendDstRGB, blendSrcA, blendDstA);
+		if (!blendOn) {
+			gl.disable(3042);
+		}
+	}
+
 	public static void glBlendEquation(int mode) {
 		gl().blendEquation(mode);
 	}
@@ -252,6 +291,8 @@ public class GLCore {
 	}
 
 	public static void glViewport(int x, int y, int w, int h) {
+		viewWidth = Math.max(1, w);
+		viewHeight = Math.max(1, h);
 		gl().viewport(x, y, Math.max(0, w), Math.max(0, h));
 	}
 
@@ -453,7 +494,7 @@ public class GLCore {
 		return f == GL_LUMINANCE ? GL_RED : f == GL_LUMINANCE_ALPHA ? GL_RG : f;
 	}
 
-	private static Uint8Array bytes(ByteBuffer b) {
+	static Uint8Array bytes(ByteBuffer b) {
 		Int8Array i = Int8Array.fromJavaBuffer(b);
 		return Uint8Array.create(i.getBuffer(), i.getByteOffset(), i.getLength());
 	}
@@ -632,6 +673,9 @@ public class GLCore {
 					}
 				}
 			}
+			if (b.shapes != null && legacy != null) {
+				legacy.deleted(b.shapes);
+			}
 			if (b.js != null) {
 				gl().deleteBuffer(b.js);
 			}
@@ -782,6 +826,13 @@ public class GLCore {
 		gl().shaderSource(s.js, s.source);
 	}
 
+	/** 1.16.5 and older. */
+	public static void glShaderSource(int shader, CharSequence text) {
+		Shad s = shaders.get(shader);
+		s.source = ShaderES.translate(text.toString(), s.fragment);
+		gl().shaderSource(s.js, s.source);
+	}
+
 	public static void glCompileShader(int shader) {
 		gl().compileShader(shaders.get(shader).js);
 	}
@@ -820,6 +871,9 @@ public class GLCore {
 	}
 
 	public static void glLinkProgram(int p) {
+		if (legacy != null) {
+			gl().bindAttribLocation(programs.get(p), 0, "Position"); // the first vertex array is the position, see FixedFunction
+		}
 		forgetUniforms(p); // linking moves them
 		gl().linkProgram(programs.get(p));
 	}
@@ -835,6 +889,13 @@ public class GLCore {
 	}
 
 	public static void glUseProgram(int p) {
+		program = p;
+		if (legacy != null) {
+			legacy.used();
+			if (p == 0) {
+				return; // the next draw brings its own
+			}
+		}
 		gl().useProgram(programs.get(p));
 	}
 

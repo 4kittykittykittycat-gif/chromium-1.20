@@ -43,9 +43,32 @@ public final class ShaderES {
 		return out.append(s, at, s.length()).toString();
 	}
 
+	private static final Pattern EXTENSION = Pattern.compile("(?m)^[ \\t]*#extension[^\\n]*$");
+	private static final Pattern OLD = Pattern.compile("\\b(attribute|varying|gl_FragColor|texture2D)\\b");
+
+	/** GLSL 1.10 and 1.20, for the pictures of 1.16.5 and older that go over the whole screen. */
+	private static String fromOld(String s, boolean fragment) {
+		Matcher m = OLD.matcher(s);
+		StringBuilder out = new StringBuilder(s.length() + 64);
+		int at = 0;
+		while (m.find()) {
+			out.append(s, at, m.start()).append(switch (m.group(1)) {
+				case "attribute" -> "in";
+				case "varying" -> fragment ? "in" : "out";
+				case "gl_FragColor" -> "eoColor";
+				default -> "texture";
+			});
+			at = m.end();
+		}
+		return (fragment ? "out vec4 eoColor;\n" : "") + out.append(s, at, s.length());
+	}
+
 	public static String translate(String source, boolean fragment) {
 		String s = VERSION.matcher(source).replaceAll("");
 		s = LINE.matcher(s).replaceAll("");
+		if (OLD.matcher(s).find()) {
+			s = fromOld(EXTENSION.matcher(s).replaceAll(""), fragment);
+		}
 		if (!fragment) {
 			s = fill(IVEC_IN, s, "in ivec2 ", ";", null);
 		}
