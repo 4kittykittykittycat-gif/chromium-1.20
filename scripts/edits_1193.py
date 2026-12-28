@@ -121,4 +121,48 @@ edit("com/mojang/blaze3d/platform/TextureUtil",
      ('\t\tByteBuffer v3;\n\t\tif (v0 instanceof FileInputStream v1) {\n\t\t\tFileChannel v2 = v1.getChannel();\n\t\t\tv3 = MemoryUtil.memAlloc((int)v2.size() + 1);\n\n\t\t\twhile (v2.read(v3) != -1) {\n\t\t\t}\n\t\t} else {\n\t\t\tv3 = MemoryUtil.memAlloc(8192);\n\t\t\tReadableByteChannel v5 = Channels.newChannel(v0);\n\n\t\t\twhile (v5.read(v3) != -1) {\n\t\t\t\tif (v3.remaining() == 0) {\n\t\t\t\t\tv3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n',
       '\t\tByteBuffer v3 = MemoryUtil.memAlloc(8192);\n\t\tReadableByteChannel v5 = Channels.newChannel(v0);\n\n\t\twhile (v5.read(v3) != -1) {\n\t\t\tif (v3.remaining() == 0) {\n\t\t\t\tv3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);\n\t\t\t}\n\t\t}\n'))
 
+# --- somebody who flies faster than land can be made: the world stopped for some seconds at every chunk on the way and never caught up
+# (B-910). Making land is slower in these versions than in later ones. Now the player is held at the edge until the land is there, like
+# big servers do it, and the world goes on.
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("""					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot()));
+					if (this.player.isPassenger()) {
+""", """					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot()));
+					if (!this.player.isPassenger() && !this.eoLandReady(this.player, v2, v4)) {
+						this.player.setYRot(v5);
+						this.player.setXRot(v6);
+						if (v0.hasPosition()) { // the camera stays free
+							this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), v5, v6,
+								java.util.EnumSet.of(ClientboundPlayerPositionPacket.RelativeArgument.Y_ROT, ClientboundPlayerPositionPacket.RelativeArgument.X_ROT));
+						}
+						return;
+					}
+
+					if (this.player.isPassenger()) {
+"""),
+     ("""				double v11 = v6 - this.vehicleFirstGoodX;
+""", """				if (!this.eoLandReady(v1, v6, v8)) {
+					this.connection.send(new ClientboundMoveVehiclePacket(v1));
+					return;
+				}
+
+				double v11 = v6 - this.vehicleFirstGoodX;
+"""),
+     ("	private static boolean containsInvalidValues(", """	/** Is all land there between where somebody is and where they want to go? Never waits for it. */
+	private boolean eoLandReady(Entity who, double x, double z) {
+		double r = who.getBbWidth() / 2.0 + 0.01;
+		net.minecraft.server.level.ServerChunkCache chunks = this.player.getLevel().getChunkSource();
+		for (int cx = Mth.floor(Math.min(who.getX(), x) - r) >> 4, ex = Mth.floor(Math.max(who.getX(), x) + r) >> 4; cx <= ex; cx++) {
+			for (int cz = Mth.floor(Math.min(who.getZ(), z) - r) >> 4, ez = Mth.floor(Math.max(who.getZ(), z) + r) >> 4; cz <= ez; cz++) {
+				if (chunks.getChunkNow(cx, cz) == null) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	private static boolean containsInvalidValues("""))
+
 finish()
