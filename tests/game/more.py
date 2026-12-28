@@ -1279,6 +1279,10 @@ def find_structures(g, structures):
         if m:
             ask(g, f"/tp @s {m[1]} {130 if where != 'the_nether' else 90} {int(m[2]) - 25} 0 55", wait=2000)
             g.until("chunks", lambda s: "world" in s and s["world"]["chunks"] > 60, 300)
+            try:  # so that the picture shows it; the chunks counted above can still be those of the last place
+                g.until("the land is drawn", lambda s: s["world"]["sections"] > 25, 90, picture=False)
+            except TimeoutError:
+                print("no land in the picture of", n, flush=True)
             g.pg.wait_for_timeout(6000)
         g.shot("structure-" + n)
         bad = bad_lines(since)
