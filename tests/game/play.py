@@ -1214,6 +1214,12 @@ def t_account(g):
             g.shot("refused")
             check(f"joined the server that checks accounts ({turn + 1})", False, " | ".join(w["text"] for w in s["widgets"]) + " ... the server: " + " / ".join(log.read_text().split("\n")[-6:])[:900])
             break
+        if s["screen"] == "":  # older games show the world first, and the question right after it
+            for _ in range(20):
+                g.pg.wait_for_timeout(500)
+                s = g.state()
+                if "ConfirmScreen" in s["screen"]:
+                    break
         if "ConfirmScreen" in s["screen"]:
             g.shot("pack-question")
             g.click(button)
@@ -1254,6 +1260,12 @@ def t_account(g):
     g.pg.wait_for_timeout(3000)
     join()
     s = g.until("pack question or world", lambda s: "ConfirmScreen" in s["screen"] or ("world" in s and s["screen"] == ""), 120)
+    if s["screen"] == "":
+        for _ in range(20):
+            g.pg.wait_for_timeout(500)
+            s = g.state()
+            if "ConfirmScreen" in s["screen"]:
+                break
     if "ConfirmScreen" in s["screen"]:
         g.click("Yes")
     enter(g, 180)
