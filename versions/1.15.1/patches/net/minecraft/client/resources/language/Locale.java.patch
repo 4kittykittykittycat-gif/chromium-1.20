@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/resources/language/Locale.java
++++ b/net/minecraft/client/resources/language/Locale.java
+@@ -64,3 +64,3 @@
+ 		for (Entry<String, JsonElement> v3 : v2.entrySet()) {
+-			String v4 = UNSUPPORTED_FORMAT_PATTERN.matcher(GsonHelper.convertToString(v3.getValue(), v3.getKey())).replaceAll("%$1s");
++			String v4 = net.minecraft.locale.Language.plainFormats(GsonHelper.convertToString(v3.getValue(), v3.getKey()));
+ 			this.storage.put(v3.getKey(), v4);

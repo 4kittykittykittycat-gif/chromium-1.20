@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/gui/font/FontManager.java
 +++ b/net/minecraft/client/gui/font/FontManager.java
-@@ -109,2 +109,7 @@
+@@ -4,2 +4,3 @@
+ import com.google.common.collect.Maps;
++import com.google.common.collect.Sets;
+ import com.google.gson.Gson;
+@@ -109,2 +110,7 @@
  
 +			List<GlyphProvider> eoLogos = vw3.remove(new ResourceLocation("chromium_logo")), eoNormal = vw3.get(Minecraft.DEFAULT_FONT);
 +			if (eoLogos != null && eoNormal != null) {
@@ -8,3 +12,9 @@
 +			}
 +
  			vw1.endTick();
+@@ -116,4 +122,3 @@
+ 			vw2.push("reloading");
+-			Stream.concat(FontManager.this.fonts.keySet().stream(), vw0.keySet().stream())
+-				.distinct()
++			Sets.union(new java.util.HashSet<>(FontManager.this.fonts.keySet()), vw0.keySet())
+ 				.forEach(

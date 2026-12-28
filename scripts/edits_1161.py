@@ -27,6 +27,10 @@ other(PACKS, "		this.watcher = ", None)
 base("1.16.2")
 
 edit(GENERATOR, ("v0.getGenerationSettings().isValidStart(StructureFeature.STRONGHOLD)", "v0.isValidStart(StructureFeature.STRONGHOLD)"), ("112, this.biomes::contains, this.random", "112, this.biomes, this.random"))
+# --- what a list is made of isn't kept in the browser, like in Options and SoundManager
+edit("net/minecraft/server/players/GameProfileCache",
+     ("new TypeToken<List<GameProfileCache.GameProfileInfo>>() {}", "net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, GameProfileCache.GameProfileInfo.class)"))
+
 # --- a browser has only the common parent of these errors
 f = R / "net/minecraft/util/Crypt.java"
 s = f.read_text()

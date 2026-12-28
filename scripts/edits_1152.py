@@ -87,6 +87,7 @@ other("net/minecraft/client/renderer/entity/EntityRenderer", "			this.renderName
 # --- files, texts and settings
 other("net/minecraft/locale/Language", "	public static void loadFromJson(", None)
 other("net/minecraft/client/Options", "new TypeToken<List<String>>() {}", None)
+other("net/minecraft/server/players/GameProfileCache", "new TypeToken<List<GameProfileCache.GameProfileInfo>>() {}", None)
 other("net/minecraft/client/sounds/SoundManager", "new TypeToken<Map<String, SoundEventRegistration>>() {}", None)
 other("net/minecraft/client/Options", "public GraphicsStatus graphicsMode = ", lambda o, n: ("public boolean fancyGraphics = true;", "public boolean fancyGraphics = false;"))
 other("net/minecraft/network/chat/Component", "public interface Component extends Message, FormattedText {\n", lambda o, n: (
@@ -245,11 +246,19 @@ for name in (LIST, "net/minecraft/client/gui/components/Button", "net/minecraft/
     f.write_text(s)
 text = script("1.20.4").read_text()
 a = text.index("	private static String plainFormats(")
-edit("net/minecraft/locale/Language", ("	public static Language getInstance() {\n", text[a:text.index("\n	}\n", a) + 3].replace("\\\\", "\\") + "\n	public static Language getInstance() {\n"))
+edit("net/minecraft/locale/Language", ("	public static Language getInstance() {\n", text[a:text.index("\n	}\n", a) + 3].replace("\\\\", "\\").replace("private static", "public static") + "\n	public static Language getInstance() {\n"))
+
+edit("net/minecraft/client/resources/language/Locale",
+     ('UNSUPPORTED_FORMAT_PATTERN.matcher(GsonHelper.convertToString(v3.getValue(), v3.getKey())).replaceAll("%$1s")', "net.minecraft.locale.Language.plainFormats(GsonHelper.convertToString(v3.getValue(), v3.getKey()))"))
 
 # the tag's pictures are characters of a font of their own. Texts can't say which font they want here, so the normal one gets them too
 edit("net/minecraft/client/gui/font/FontManager",
      ("			vw1.endTick();\n			return vw3;\n", "			List<GlyphProvider> eoLogos = vw3.remove(new ResourceLocation(\"chromium_logo\")), eoNormal = vw3.get(Minecraft.DEFAULT_FONT);\n			if (eoLogos != null && eoNormal != null) {\n				eoNormal.addAll(1, eoLogos.subList(1, eoLogos.size()));\n			}\n\n			vw1.endTick();\n			return vw3;\n"))
+
+# TeaVM's distinct() forgets what it had when a concat goes on to its second half. The fonts were turned around twice, and every letter was a box
+edit("net/minecraft/client/gui/font/FontManager",
+     ("			Stream.concat(FontManager.this.fonts.keySet().stream(), vw0.keySet().stream())\n				.distinct()\n", "			Sets.union(new java.util.HashSet<>(FontManager.this.fonts.keySet()), vw0.keySet())\n"),
+     ("import com.google.common.collect.Maps;\n", "import com.google.common.collect.Maps;\nimport com.google.common.collect.Sets;\n"))
 
 # --- our own files
 for f in OURS.rglob("*.java"):

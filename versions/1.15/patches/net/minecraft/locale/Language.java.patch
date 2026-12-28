@@ -12,7 +12,7 @@
  				this.storage.put(v3.getKey(), v4);
 @@ -42,2 +42,18 @@
  
-+	private static String plainFormats(String text) {
++	public static String plainFormats(String text) {
 +		if (text.indexOf('%') < 0) {
 +			return text;
 +		}
