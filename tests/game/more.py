@@ -1223,7 +1223,7 @@ def bad_lines(since):
     """What the game itself wrote as an error."""
     P.LOG.flush()
     text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
-    known = ("Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Tried to load a block entity for block", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
+    known = ("Couldn't set icon", "icons/icon_16x16.png", "Display entityNot a string", "Unable to play empty", "Missing sound", "Failed to load resource", "Can't keep up", "Tried to load a block entity for block", "Block-attached entity at invalid position: null")  # the last: a painting from /summon, the same in Java
     return sorted({re.sub(r"\d{2,}", "#", l)[:220] for l in text.split("\n") if ("/ERROR]" in l or "PAGEERR" in l or "Failed to handle" in l or re.search(r"/WARN\].*(xception|rror|ailed)", l)) and not any(k in l for k in known)})
 
 
@@ -1639,7 +1639,17 @@ def t_uses(g):
         ask(g, f"/tp @s {x + 0.5} {y + 1} {z + 3.5}", wait=100)
         g.until("the Nether", lambda s: "world" in s and "nether" in s["world"]["dim"] and s["screen"] == "", 180)
         g.pg.wait_for_timeout(4000)
-        there = passed(g, "/execute at @s if block ~ ~ ~ nether_portal") or passed(g, "/execute at @s positioned ~ ~1 ~ if block ~ ~ ~ nether_portal")
+        if P.bot.PROTOCOL >= 763:
+            there = passed(g, "/execute at @s if block ~ ~ ~ nether_portal") or passed(g, "/execute at @s positioned ~ ~1 ~ if block ~ ~ ~ nether_portal")
+        else:  # before 1.20 the game closes the chat of somebody who stands in a portal: walk out of it first
+            for way, ms in (("w", 500), ("s", 1200), ("a", 1500), ("d", 2500)):
+                g.pg.keyboard.down(way); g.pg.wait_for_timeout(ms); g.pg.keyboard.up(way)
+                g.pg.wait_for_timeout(1500)
+                g.key("t"); g.pg.wait_for_timeout(800)
+                if g.state()["screen"] == "ChatScreen":
+                    g.key("Escape")
+                    break
+            there = "illed" in says(g, "/execute at @s run fill ~-5 ~-5 ~-5 ~5 ~5 ~5 air replace nether_portal", 2500)
         g.shot("in-the-nether")
         ask(g, f"/execute in minecraft:overworld run {at[1:]} 0 20")
         g.until("the overworld", lambda s: "world" in s and "overworld" in s["world"]["dim"] and s["screen"] == "", 180)
