@@ -502,7 +502,7 @@ def t_packs(g):
         g.key("Escape")
         g.pg.wait_for_timeout(3000)
         s = g.until("loading the pack", lambda s: not s["overlay"], 240)
-        check(f"packs: {name} loads and the game goes on", log_has("file/" + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
+        check(f"packs: {name} loads and the game goes on", log_has(("file/" if P.bot.PROTOCOL >= 761 else ", ") + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
         back()
     P.new_world(g, "Packs")
     g.pg.wait_for_timeout(4000)
@@ -1636,7 +1636,7 @@ def t_uses(g):
         P.use(g)
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
         g.shot("portal-lit")
-        ask(g, f"/tp @s {x + 0.5} {y + 1} {z + 3.5}", wait=100)
+        g.command(f"/tp @s {x + 0.5} {y + 1} {z + 3.5}")  # nothing more in chat: before 1.20 it closes in a portal
         since = time.time()
         g.until("the Nether", lambda s: "world" in s and "nether" in s["world"]["dim"] and s["screen"] == "", 180)
         print(f"portal: in the Nether after {time.time() - since:.0f} s", flush=True)
