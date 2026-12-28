@@ -89,6 +89,13 @@ def log_has(text, since=0):
     return text.encode() in (P.OUT / "console.txt").read_bytes()[since:]
 
 
+def pack_was_loaded(name, since):
+    """The game says which packs it loads: "file/pink.zip" since 1.18, only "pink.zip" before."""
+    P.LOG.flush()
+    text = (P.OUT / "console.txt").read_bytes()[since:].decode("utf-8", "replace")
+    return any("Reloading ResourceManager" in line and re.search(r"[ /]" + re.escape(name), line) for line in text.split("\n"))
+
+
 def log_now():
     P.LOG.flush()
     return (P.OUT / "console.txt").stat().st_size
@@ -511,7 +518,7 @@ def t_packs(g):
         use_packs(g)
         g.pg.wait_for_timeout(3000)
         s = g.until("loading the pack", lambda s: not s["overlay"], 240)
-        check(f"packs: {name} loads and the game goes on", log_has(("file/" if P.bot.PROTOCOL >= 757 else "Default, " if "broken" in name else "broken-inside.zip, ") + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
+        check(f"packs: {name} loads and the game goes on", pack_was_loaded(name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
         back()
     P.new_world(g, "Packs")
     g.pg.wait_for_timeout(4000)
