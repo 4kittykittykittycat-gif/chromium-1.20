@@ -1983,7 +1983,8 @@ def t_accountskin(g):
 
     # a skin and a name of our own first
     profile()
-    pick(3)
+    few = P.bot.PROTOCOL < 761  # only Steve and Alex before 1.19.3, so there is no fourth or seventh row to pick
+    pick(0 if few else 3)
     mine = field()
     before = wears("own-skin")
     check("skin: before signing in it's the player's own", before < 0.01 and "Add Skin" in texts() and "Clear List" in texts(), f"{before:.3f}")
@@ -2079,7 +2080,7 @@ def t_accountskin(g):
     here = lambda name: (g.shot(name), P.OUT / f"{g.name}-{g.shots:02}-{name}.png")[1]
     back = here("own-skin-again")
     check("skin 5: it's the same skin as before the account", differs(own, back) < 0.15, f"{differs(own, back):.3f}")
-    pick(6)
+    pick(1 if few else 6)
     picked = here("picked-another")
     check("skin 5: another skin can be picked", differs(back, picked) > 0.05, f"{differs(back, picked):.3f}")
     close()
