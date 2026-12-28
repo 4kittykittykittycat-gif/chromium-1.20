@@ -1,0 +1,26 @@
+--- a/com/mojang/blaze3d/vertex/BufferBuilder.java
++++ b/com/mojang/blaze3d/vertex/BufferBuilder.java
+@@ -70,2 +70,8 @@
+ 
++	private static void eoCopy(FloatBuffer from, FloatBuffer to) {
++		while (from.hasRemaining()) {
++			to.put(from.get());
++		}
++	}
++
+ 	public void sortQuads(float v0, float v1, float v2) {
+@@ -96,3 +102,3 @@
+ 				((Buffer)v10).clear();
+-				v10.put(v3);
++				eoCopy(v3, v10);
+ 				int v13 = v12;
+@@ -103,3 +109,3 @@
+ 					this.limitToVertex(v3, v13);
+-					v3.put(v15);
++					eoCopy(v15, v3);
+ 					v9.set(v13);
+@@ -110,3 +116,3 @@
+ 				((Buffer)v10).flip();
+-				v3.put(v10);
++				eoCopy(v10, v3);
+ 			}

@@ -91,6 +91,10 @@ edit("com/mojang/blaze3d/platform/GlStateManager",
      ("MATRIX_BUFFER = GLX.make(MemoryUtil.memAllocFloat(16), v0 -> DebugMemoryUntracker.untrack(MemoryUtil.memAddress(v0)));", "MATRIX_BUFFER = MemoryTracker.createFloatBuffer(16);"),
      ("	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n", "	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n\n	static {\n		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set\n	}\n\n"))
 
+# TeaVM's FloatBuffer.put(FloatBuffer) reads from the place it should write to (B-1201)
+edit("com/mojang/blaze3d/vertex/BufferBuilder",
+     ("				v10.put(v3);\n", "				eoCopy(v3, v10);\n"), ("					v3.put(v15);\n", "					eoCopy(v15, v3);\n"), ("				v3.put(v10);\n", "				eoCopy(v10, v3);\n"),
+     ("	public void sortQuads(float v0, float v1, float v2) {\n", "	private static void eoCopy(FloatBuffer from, FloatBuffer to) {\n		while (from.hasRemaining()) {\n			to.put(from.get());\n		}\n	}\n\n	public void sortQuads(float v0, float v1, float v2) {\n"))
 edit("com/mojang/blaze3d/vertex/BufferUploader",
      ("			v2.setupBufferState(MemoryUtil.memAddress(v0));\n			GlStateManager._drawArrays(v1, 0, v3);\n", "			" + HOSTED + "EaglerHosted.vertices = v0;\n			v2.setupBufferState(0L);\n			GlStateManager._drawArrays(v1, 0, v3);\n"),
      ("import org.lwjgl.system.MemoryUtil;\n", ""))

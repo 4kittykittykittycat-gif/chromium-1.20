@@ -864,3 +864,12 @@ Fix, and commit: TextureUtil reads them as a stream (edits_1193.py).
 What happens: after flying with an elytra and rockets the world stands still for 8 to 11 minutes. It waits about 5 s for every new chunk on the way, and the player flies on meanwhile.
 Found in build: runs 52191277952 (1.19.3) and 52191343794 (1.18), test "uses". 1.20 in a FULL build has no such wait in this test.
 Real cause: not known yet. Minecraft itself waits for land that isn't ready, and these builds are about three times slower than what players get. The FULL rounds decide.
+
+### B-1201 | fixed, not yet tested | crash | 1.16.5 and older
+
+- What happens: the game crashes at the first text it draws, `ArrayIndexOutOfBoundsException` in `BufferBuilder.sortQuads`.
+- How to make it happen: start 1.16.5.
+- Found in build: run 52204770035 (SIMPLE).
+- Real cause: TeaVM 0.13.1, `TFloatBufferOverByteBuffer.putImpl`: the place in the source and the place in the target are exchanged. The buffers for other numbers may have the same mistake.
+- Fix: `edits_1165.py` copies the numbers one by one. TeaVM itself isn't changed, because finished versions are built with it.
+- Tested again in build: not yet.
