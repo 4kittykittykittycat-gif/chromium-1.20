@@ -667,10 +667,18 @@ def use_at(g, button="left"):
     g.pg.mouse.down(button=button); g.pg.wait_for_timeout(70); g.pg.mouse.up(button=button)
 
 
+def answered(g):
+    """Waits until the world has done everything it was told before."""
+    word = f"here{int(time.time() * 1000) % 10000000}"
+    g.command(f"/say {word}")
+    g.until("the world's answer", lambda s: any(word in c for c in s["chat"]), 90)
+
+
 def put_block(g, block, again=2):
     """Places a block in front of the player and says what is there when the world has answered."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
     g.command("/tp @s ~ ~ ~ 0 50")
+    answered(g)  # so the slow world has moved the player before the click, else it refuses it, as in Java
     g.until("the block in the hand", lambda s: any(i.startswith(block + " ") for i in s["world"]["items"]), 30)
     g.pg.wait_for_timeout(700)
     use(g)
@@ -680,11 +688,9 @@ def put_block(g, block, again=2):
         g.pg.wait_for_timeout(200)
         hit = g.state()["world"]["hit"]
     # a slow world answers later. When it answers this, it has placed the block too.
-    before = g.state()["chat"][:1]
     if not hit.startswith(block):
         g.shot("nothing-placed")
-    g.command("/time query day")
-    g.until("the world's answer", lambda s: s["chat"][:1] != before, 60)
+    answered(g)
     g.pg.wait_for_timeout(500)
     now = g.state()["world"]["hit"]
     if now != hit:  # like in Java: a click before a slow world has moved the player is refused, and the block goes away again
