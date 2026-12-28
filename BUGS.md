@@ -860,17 +860,18 @@ Fix, and commit: on the thread that waits for them, like in the page and in newe
 What happens: no pictures in the list of worlds, "Invalid icon for world" in the log. Real cause: files have no channel in a browser, like B-905.
 Fix, and commit: TextureUtil reads them as a stream (edits_1193.py).
 
-## B-910 | testing | freeze | 1.19.3 and earlier, worst on slow computers
+## B-910 | fixed | freeze | 1.19.3 and earlier, worst on slow computers
 What happens: somebody flies fast into new land (elytra, or flying and sprinting). The world stops for about 5 s at every chunk on the way, for minutes in total. Never sent to anybody.
 Found in build: run 52197981648 (1.18.1 FULL), test "long": no land after 180 s. 254 waits, 1.19.4 has 45 in the same test.
 Real cause: a player's move asks for the chunk it leads into, and Minecraft stops the whole world until that one is ready. These versions make land about 25 % slower, so
 flying gets ahead of it, and then every move waits. 1.19 passed the test but waited 203 times (run 52199011924).
 Fix, and commit: the player is held at the edge of the finished land until it's there, the world goes on (eoLandReady in edits_1193.py). 1.19.3 passed with 158 waits (run 52200544429)
 and has the fix too.
-Seen fixed in finished builds: waits in test long 1.19.3 158 -> 49, 1.19 203 -> 57, 1.19.2 59, 1.19.1 74 (1.19.4: 45). 1.18.2 still had 137, 1.18.1 172, 1.18 149: the check for walls looks one block further than the player and waits there too. 1.18.x now stops one block earlier: testing.
+Seen fixed in finished builds: waits in test long 1.19.3 158 -> 49, 1.19 203 -> 57, 1.19.2 59, 1.19.1 74 (1.19.4: 45). 1.18.2 still had 137, 1.18.1 172, 1.18 149: the check for walls looks one block further than the player and waits there too. 1.18.x now stops one block earlier. Seen in finished builds: 1.18.2 137 -> 23, 1.18.1 172 -> 27, 1.18 149 -> 56.
 
 ## B-911 | open | small | 1.19.4
 What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
 
-## B-912 | testing | big | 1.18.1, 1.18
+## B-912 | fixed | big | 1.18.1, 1.18
 What happens: 1.18 and 1.18.1: the world can stop forever while new land is made (no command, no block, no dimension change works any more). Mojang's code finishes new land inside the queue that the land itself waits for. Carried back from 1.18.2, where Mojang does it after the queue. Seen in test long (1.18, 1.18.1) and turns (1.18).
+Seen fixed in finished builds: test long and turns ran to the end in 1.18 and 1.18.1.
