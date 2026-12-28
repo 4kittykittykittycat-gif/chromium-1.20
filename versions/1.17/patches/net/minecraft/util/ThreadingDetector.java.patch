@@ -1,0 +1,9 @@
+--- a/net/minecraft/util/ThreadingDetector.java
++++ b/net/minecraft/util/ThreadingDetector.java
+@@ -21,5 +21,3 @@
+ 	public static ReportedException makeThreadingException(String v0, @Nullable DebugBuffer<Pair<Thread, StackTraceElement[]>> v1) {
+-		String v2 = Thread.getAllStackTraces()
+-			.keySet()
+-			.stream()
++		String v2 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others
+ 			.filter(Objects::nonNull)

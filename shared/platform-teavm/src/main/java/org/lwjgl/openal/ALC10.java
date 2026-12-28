@@ -17,6 +17,11 @@ public final class ALC10 {
 		return WebAudioAL.ensureContext() ? DEVICE_HANDLE : 0L;
 	}
 
+	/** 1.17.1 and older ask for the default device this way. */
+	public static long alcOpenDevice(java.nio.ByteBuffer deviceSpecifier) {
+		return WebAudioAL.ensureContext() ? DEVICE_HANDLE : 0L;
+	}
+
 	public static boolean alcCloseDevice(long device) {
 		return true;
 	}

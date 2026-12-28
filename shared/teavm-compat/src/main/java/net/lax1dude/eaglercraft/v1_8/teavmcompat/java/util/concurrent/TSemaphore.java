@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.v1_8.teavmcompat.java.util.concurrent;
 
+import java.util.concurrent.TimeUnit;
 import net.lax1dude.eaglercraft.v1_8.teavmcompat.support.Waiting;
 
 /**
@@ -60,6 +61,17 @@ public class TSemaphore {
 			return true;
 		}
 		return false;
+	}
+
+	public boolean tryAcquire(long timeout, TimeUnit unit) throws InterruptedException {
+		long end = System.currentTimeMillis() + unit.toMillis(timeout);
+		for (int round = 0; !tryAcquire(1); round++) {
+			if (System.currentTimeMillis() >= end) {
+				return false;
+			}
+			Waiting.pause(round);
+		}
+		return true;
 	}
 
 	public void release() {
