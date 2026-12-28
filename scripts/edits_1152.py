@@ -366,6 +366,13 @@ for name in (STORAGE, "net/minecraft/world/level/levelgen/structure/templatesyst
     f.write_text(s)
 
 # --- importing resource packs
+entry = "	public static class ResourcePackEntry extends ObjectSelectionList.Entry<ResourcePackList.ResourcePackEntry> {\n"
+edit(SCREENS + "resourcepacks/lists/ResourcePackList", (entry, entry + """		@Override
+		public Component getNarration() {
+			return new TranslatableComponent("narrator.select", this.resourcePack.getTitle());
+		}
+
+"""))
 edit(SCREENS + "resourcepacks/ResourcePackSelectScreen",
      ('				I18n.get("resourcePack.openFolder"),\n				v0x -> Util.getPlatform().openFile(this.minecraft.getResourcePackDirectory())\n', '				"Import Pack",\n				v0x -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.minecraft.getResourcePackDirectory().toPath()))\n'))
 

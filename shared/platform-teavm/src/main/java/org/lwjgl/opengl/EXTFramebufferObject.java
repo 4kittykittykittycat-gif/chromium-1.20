@@ -25,4 +25,24 @@ public class EXTFramebufferObject {
 	public static int glGetFramebufferAttachmentParameteriEXT(int target, int attachment, int name) {
 		return GL30.glGetFramebufferAttachmentParameteri(target, attachment, name);
 	}
+
+	public static int glGenRenderbuffersEXT() {
+		return GL30.glGenRenderbuffers();
+	}
+
+	public static void glBindRenderbufferEXT(int target, int name) {
+		GL30.glBindRenderbuffer(target, name);
+	}
+
+	public static void glRenderbufferStorageEXT(int target, int format, int width, int height) {
+		GL30.glRenderbufferStorage(target, format, width, height);
+	}
+
+	public static void glFramebufferRenderbufferEXT(int target, int attachment, int kind, int name) {
+		GL30.glFramebufferRenderbuffer(target, attachment, kind, name);
+	}
+
+	public static void glDeleteRenderbuffersEXT(int name) {
+		GL30.glDeleteRenderbuffers(name);
+	}
 }

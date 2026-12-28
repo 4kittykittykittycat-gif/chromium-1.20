@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/screens/resourcepacks/lists/ResourcePackList.java
++++ b/net/minecraft/client/gui/screens/resourcepacks/lists/ResourcePackList.java
+@@ -57,2 +57,7 @@
+ 	public static class ResourcePackEntry extends ObjectSelectionList.Entry<ResourcePackList.ResourcePackEntry> {
++		@Override
++		public Component getNarration() {
++			return new TranslatableComponent("narrator.select", this.resourcePack.getTitle());
++		}
++
+ 		private ResourcePackList parent;

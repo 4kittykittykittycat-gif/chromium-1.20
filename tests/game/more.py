@@ -4,6 +4,7 @@ import glob, io, json, re, struct, sys, time, zipfile, zlib
 from long import ask, close, hold, look, slot, world
 
 P = sys.modules["__main__"]
+PACKS = "PackSelectionScreen" if P.bot.PROTOCOL >= 735 else "ResourcePackSelectScreen"  # Resource Packs
 
 
 def to_plains(g):
@@ -262,7 +263,7 @@ def t_looks(g):
         *[f'/summon item_frame {x - 5 + 2 * i} {y + 3} {z + 8} {{Facing:2b,Item:{{id:"minecraft:{n}",Count:1b}}}}' for i, n in enumerate(("diamond_sword", "clock", "red_wool", "blue_wool", "apple"))],
         f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f,0f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f,0f],Glowing:1b,Tags:[b]}}",
         *[f"/item replace entity @e[tag={t}] {where} with {what}" for t, where, what in (
-            ("a", "armor.feet", "netherite_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
+            ("a", "armor.feet", "netherite_boots" if P.bot.PROTOCOL >= 735 else "chainmail_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
             ("a", "weapon.mainhand", "diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}"), ("a", "weapon.offhand", "shield"),
             ("b", "armor.chest", "elytra"), ("b", "armor.head", "leather_helmet{display:{color:255}}"))],
         f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f,0f],Glowing:1b}}", at + " 0 8", wait=400)
@@ -456,7 +457,7 @@ def t_packs(g):
         g.click("Options")
         g.screen("OptionsScreen", 60)
         g.click("Resource Packs")
-        g.screen("PackSelectionScreen", 60)
+        g.screen(PACKS, 60)
         g.pg.wait_for_timeout(1000)
 
     def back():
@@ -476,15 +477,15 @@ def t_packs(g):
         g.shot("import-" + name[:-4])
         for _ in range(3):
             s = g.state()
-            if s["screen"] == "PackSelectionScreen":
+            if s["screen"] == PACKS:
                 break
             g.key("Escape")
             g.pg.wait_for_timeout(1000)
         rows = [w["text"] for w in s["widgets"] if w["text"]]
         fine = name in ("pink.zip", "broken-inside.zip")
-        check(f"packs: {name} is " + ("in the list" if fine else "refused"), any(name in r for r in rows) == fine and s["screen"] == "PackSelectionScreen", rows[:8])
+        check(f"packs: {name} is " + ("in the list" if fine else "refused"), any(name in r for r in rows) == fine and s["screen"] == PACKS, rows[:8])
     for name in ("broken-inside.zip", "pink.zip"):  # after a pack that breaks the shaders, Minecraft turns all of them off
-        if g.state()["screen"] != "PackSelectionScreen":
+        if g.state()["screen"] != PACKS:
             packs()
         s = g.state()
         w = next((w for w in s["widgets"] if name in w["text"]), None)
@@ -533,14 +534,14 @@ def t_loops(g):
     g.click("Options")
     g.screen("OptionsScreen", 60)
     g.click("Resource Packs")
-    g.screen("PackSelectionScreen", 60)
+    g.screen(PACKS, 60)
     g.pg.wait_for_timeout(1000)
     with g.pg.expect_file_chooser(timeout=30000) as c:
         g.click("Import Pack")
     c.value.set_files({"name": "short.zip", "mimeType": "application/zip", "buffer": data})
     g.pg.wait_for_timeout(2500)
     s = g.state()
-    if s["screen"] != "PackSelectionScreen":
+    if s["screen"] != PACKS:
         g.key("Escape")
         g.pg.wait_for_timeout(1000)
         s = g.state()
@@ -561,8 +562,12 @@ def t_loops(g):
         g.pg.wait_for_timeout(800)
     P.new_world(g, "Loops")
     g.pg.wait_for_timeout(4000)
-    ask(g, "/gamemode creative", "/execute in minecraft:the_nether run tp @s 0 100 0", wait=3000)
-    g.until("the Nether", lambda s: "world" in s and "the_nether" in s["world"]["dim"], 180)
+    if P.bot.PROTOCOL >= 735:
+        ask(g, "/gamemode creative", "/execute in minecraft:the_nether run tp @s 0 100 0", wait=3000)
+        g.until("the Nether", lambda s: "world" in s and "the_nether" in s["world"]["dim"], 180)
+    else:  # in 1.15 the air of the Nether makes no sound, but being under water does
+        x, y, z = flat(g)
+        ask(g, "/gamemode creative", f"/fill {x - 3} {y} {z - 3} {x + 3} {y + 5} {z + 3} water", f"/tp @s {x + 0.5} {y} {z + 0.5}", wait=3000)
     a, m = g.pg.evaluate("__sound.started"), g.memory()
     g.pg.wait_for_timeout(60000)
     b = g.pg.evaluate("__sound.started")
@@ -1366,7 +1371,7 @@ def t_every(g):
             ask(g, "/gamemode creative", at)
     # everything that opens a screen
     for block, screen in (("crafting_table", "Crafting"), ("furnace", "Furnace"), ("blast_furnace", "BlastFurnace"), ("smoker", "Smoker"), ("brewing_stand", "BrewingStand"), ("enchanting_table", "Enchantment"),
-                          ("anvil", "Anvil"), ("grindstone", "Grindstone"), ("stonecutter", "Stonecutter"), ("loom", "Loom"), ("cartography_table", "Cartography"), ("smithing_table", "Smithing"), ("beacon", "Beacon"),
+                          ("anvil", "Anvil"), ("grindstone", "Grindstone"), ("stonecutter", "Stonecutter"), ("loom", "Loom"), ("cartography_table", "Cartography"), *((("smithing_table", "Smithing"),) if P.bot.PROTOCOL >= 735 else ()), ("beacon", "Beacon"),
                           ("hopper", "Hopper"), ("dispenser", "Dispenser"), ("chest", "Container"), ("ender_chest", "Container"), ("shulker_box", "ShulkerBox"), ("barrel", "Container"), ("command_block", "CommandBlock"), ("structure_block", "StructureBlock"),
                           ("jigsaw", "JigsawBlock"), ('lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:["p"]}}}}' if P.bot.PROTOCOL >= 770 else 'lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}}' if P.bot.PROTOCOL >= 766 else 'lectern[has_book=true]{Book:{id:"written_book",Count:1b,tag:{title:"T",author:"A",pages:[\'{"text":"p"}\']}}}', "Lectern")):
         since = log_now()
