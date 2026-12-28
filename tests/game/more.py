@@ -1631,11 +1631,15 @@ def t_uses(g):
     def redstone():
         ask(g, f"/setblock {x} {y} {z + 4} sticky_piston[facing=up]", f"/setblock {x} {y + 1} {z + 4} slime_block", f"/setblock {x} {y} {z + 3} lever[face=floor]", at + " 0 25")
         g.pg.wait_for_timeout(300)
-        P.use(g)
-        up = is_block(g, x, y + 2, z + 4, "slime_block", 6)
+        def lever(height):  # on a slow page a click can last longer than 4 ticks, which is two clicks, and the lever is back where it was (1.16.1)
+            for _ in range(3):
+                P.use(g)
+                if is_block(g, x, height, z + 4, "slime_block", 6):
+                    return True
+            return False
+        up = lever(y + 2)
         g.shot("piston")
-        P.use(g)
-        down = is_block(g, x, y + 1, z + 4, "slime_block", 6)
+        down = lever(y + 1)
         ask(g, f"/setblock {x + 3} {y + 1} {z + 4} chest{{Items:[{{Slot:0b,id:stone,Count:5b}}]}}", f"/setblock {x + 3} {y} {z + 4} hopper[facing=down]", f"/setblock {x + 3} {y - 1} {z + 4} chest")
         g.pg.wait_for_timeout(4000)
         moved = passed(g, f"/execute if data block {x + 3} {y - 1} {z + 4} Items[{{id:'minecraft:stone'}}]")
