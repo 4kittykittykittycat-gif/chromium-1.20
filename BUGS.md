@@ -849,3 +849,18 @@ Fix, and commit: these versions offer their own two, Steve and Alex (edits_1192.
 ## B-907 | testing | small | 1.18.2 and earlier
 What happens: "[Server] maz_35 is cool" from /say has maz_35's logo in front. Found in build: run 52186562095.
 Fix, and commit: the sender comes from the game's own message (edits_1182.py).
+
+## B-908 | testing | freeze | 1.18.2 and earlier
+What happens: a world with functions in a data pack never opens ("The world gave no sign of life for 120 seconds").
+Found in build: runs 52191322390, 52191333075, 52191343794, test "every"
+Real cause: the data packs were put to use on the threads of the pool that also loads them.
+Fix, and commit: on the thread that waits for them, like in the page and in newer versions (onThisThread in edits_1182.py).
+
+## B-909 | testing | visual | 1.19.3 and earlier
+What happens: no pictures in the list of worlds, "Invalid icon for world" in the log. Real cause: files have no channel in a browser, like B-905.
+Fix, and commit: TextureUtil reads them as a stream (edits_1193.py).
+
+## B-910 | open, being watched | freeze | 1.18 to 1.19.3, only seen in SIMPLE builds
+What happens: after flying with an elytra and rockets the world stands still for 8 to 11 minutes. It waits about 5 s for every new chunk on the way, and the player flies on meanwhile.
+Found in build: runs 52191277952 (1.19.3) and 52191343794 (1.18), test "uses". 1.20 in a FULL build has no such wait in this test.
+Real cause: not known yet. Minecraft itself waits for land that isn't ready, and these builds are about three times slower than what players get. The FULL rounds decide.
