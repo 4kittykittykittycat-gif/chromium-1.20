@@ -44,8 +44,17 @@
 -					ClassInstanceMultiMap[] var6 = v3.getEntitySections();
 +					ClassInstanceMultiMap<Entity>[] var6 = v3.getEntitySections();
  					int var7 = var6.length;
-@@ -591,3 +611,3 @@
- 			return Either.left(v1x);
+@@ -587,7 +607,8 @@
+ 		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v2 = this.getChunkRangeFuture(v1, 1, v0x -> ChunkStatus.FULL);
+-		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v3 = v2.thenApplyAsync(v0x -> v0x.flatMap(v0xx -> {
+-			LevelChunk v1x = (LevelChunk)v0xx.get(v0xx.size() / 2);
+-			v1x.postProcessGeneration();
+-			return Either.left(v1x);
 -		}), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x)));
-+		}), v1x -> this.mainThreadExecutor.tell(v1x));
++		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v3 = v2.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
++				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
++			)
++			.thenApplyAsync(v0x -> v0x.ifLeft(v0xx -> {
++				v0xx.postProcessGeneration();
++			}), this.mainThreadExecutor);
  		v3.thenAcceptAsync(v1x -> v1x.mapLeft(v1xx -> {

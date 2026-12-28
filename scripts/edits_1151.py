@@ -21,6 +21,7 @@ other(TITLE, "			if (this.minecraft.isProbablyModded()) {\n", lambda o, n: (LINE
 other(SERVER, "return Minecraft.class.getSigners() == null", None)
 other("net/minecraft/server/level/ServerChunkCache", '			v4.incrementCounter("getChunkCacheMiss");\n', lambda o, n: tuple(
     x.replace('			v4.incrementCounter("getChunkCacheMiss");\n', "").replace("v8", "v7") for x in (o, n)))
+other("net/minecraft/server/level/ServerChunkCache", "			this.mainThreadProcessor.managedBlock(v8::isDone);\n			long eoWaited", lambda o, n: tuple(x.replace("v8", "v7") for x in (o, n)))
 base("1.15.2")
 
 edit("com/mojang/blaze3d/platform/NativeImage",
