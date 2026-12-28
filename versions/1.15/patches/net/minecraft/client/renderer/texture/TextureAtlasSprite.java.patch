@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
+@@ -140,3 +140,11 @@
+ 
++	private int eoWorld;
++
++	/** Something in this world shows this texture, so its animation has to move. */
++	public void eoUse() {
++		this.eoWorld = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++	}
++
+ 	public float getU0() {
++		this.eoUse();
+ 		return this.u0;
+@@ -236,2 +244,6 @@
+ 
++	private boolean eoSeen() {
++		return this.eoWorld == net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++	}
++
+ 	public void cycleFrames() {
+@@ -244,8 +256,8 @@
+ 			int v2 = this.metadata.getFrameIndex(this.frame);
+-			if (v0 != v2 && v2 >= 0 && v2 < this.getFrameCount()) {
++			if (v0 != v2 && v2 >= 0 && v2 < this.getFrameCount() && this.eoSeen()) {
+ 				this.upload(v2);
+ 			}
+-		} else if (this.interpolationData != null) {
++		} else if (this.interpolationData != null && this.eoSeen()) {
+ 			if (!RenderSystem.isOnRenderThread()) {
+-				RenderSystem.recordRenderCall(() -> v0x.uploadInterpolatedFrame());
++				RenderSystem.recordRenderCall(() -> this.interpolationData.uploadInterpolatedFrame());
+ 			} else {

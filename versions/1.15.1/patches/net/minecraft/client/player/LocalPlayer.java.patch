@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/player/LocalPlayer.java
++++ b/net/minecraft/client/player/LocalPlayer.java
+@@ -177,3 +177,4 @@
+ 	public void tick() {
+-		if (this.level.hasChunkAt(new BlockPos(this.getX(), 0.0, this.getZ()))) {
++		if (this.level.getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
++			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger()) {
+ 			super.tick();

@@ -1,0 +1,12 @@
+--- a/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -59,3 +59,3 @@
+ 		try {
+-			Files.createDirectories(Files.exists(v0) ? v0.toRealPath() : v0);
++			net.minecraft.FileUtil.createDirectoriesSafe(v0);
+ 		} catch (IOException var5) {
+@@ -257,3 +257,3 @@
+ 		try {
+-			Files.createDirectories(Files.exists(v3) ? v3.toRealPath() : v3);
++			net.minecraft.FileUtil.createDirectoriesSafe(v3);
+ 		} catch (IOException var18) {

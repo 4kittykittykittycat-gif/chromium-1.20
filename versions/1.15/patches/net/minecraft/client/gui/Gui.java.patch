@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/gui/Gui.java
++++ b/net/minecraft/client/gui/Gui.java
+@@ -319,4 +319,3 @@
+ 			v22 = v18.getDisplayObjective(0);
+-			if (!this.minecraft.options.keyPlayerList.isDown()
+-				|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getOnlinePlayers().size() <= 1 && v22 == null) {
++			if (!this.minecraft.options.keyPlayerList.isDown()) {
+ 				this.tabList.setVisible(false);

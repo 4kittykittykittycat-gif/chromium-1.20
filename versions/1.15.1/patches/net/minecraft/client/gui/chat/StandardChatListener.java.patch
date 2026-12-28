@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/chat/StandardChatListener.java
++++ b/net/minecraft/client/gui/chat/StandardChatListener.java
+@@ -15,3 +15,3 @@
+ 	public void handle(ChatType v0, Component v1) {
+-		this.minecraft.gui.getChat().addMessage(v1);
++		this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v1));
+ 	}

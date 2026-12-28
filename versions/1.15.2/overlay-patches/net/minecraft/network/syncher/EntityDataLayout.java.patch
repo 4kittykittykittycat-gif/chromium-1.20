@@ -1,0 +1,33 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -58,3 +58,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.Turtle", 6);
+-		COUNTS.put("net.minecraft.world.entity.animal.Wolf", 3);
++		COUNTS.put("net.minecraft.world.entity.animal.Wolf", 2);
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractChestedHorse", 1);
+@@ -68,2 +68,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.decoration.ItemFrame", 2);
++		COUNTS.put("net.minecraft.world.entity.fishing.FishingHook", 1);
+ 		COUNTS.put("net.minecraft.world.entity.item.FallingBlockEntity", 1);
+@@ -82,10 +83,6 @@
+ 		COUNTS.put("net.minecraft.world.entity.monster.Spider", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.Strider", 3);
+ 		COUNTS.put("net.minecraft.world.entity.monster.Vex", 1);
+ 		COUNTS.put("net.minecraft.world.entity.monster.Witch", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.Zoglin", 1);
+ 		COUNTS.put("net.minecraft.world.entity.monster.Zombie", 3);
+ 		COUNTS.put("net.minecraft.world.entity.monster.ZombieVillager", 2);
+-		COUNTS.put("net.minecraft.world.entity.monster.hoglin.Hoglin", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.piglin.Piglin", 4);
+ 		COUNTS.put("net.minecraft.world.entity.npc.AbstractVillager", 1);
+@@ -93,3 +90,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.player.Player", 6);
+-		COUNTS.put("net.minecraft.world.entity.projectile.AbstractArrow", 2);
++		COUNTS.put("net.minecraft.world.entity.projectile.AbstractArrow", 3);
+ 		COUNTS.put("net.minecraft.world.entity.projectile.Arrow", 1);
+@@ -98,4 +95,4 @@
+ 		COUNTS.put("net.minecraft.world.entity.projectile.FireworkRocketEntity", 3);
+-		COUNTS.put("net.minecraft.world.entity.projectile.FishingHook", 2);
+ 		COUNTS.put("net.minecraft.world.entity.projectile.ThrowableItemProjectile", 1);
++		COUNTS.put("net.minecraft.world.entity.projectile.ThrownPotion", 1);
+ 		COUNTS.put("net.minecraft.world.entity.projectile.ThrownTrident", 2);

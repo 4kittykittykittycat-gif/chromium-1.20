@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/multiplayer/ServerAddress.java
++++ b/net/minecraft/client/multiplayer/ServerAddress.java
+@@ -54,3 +54,3 @@
+ 			int v6 = v1.length > 1 ? parseInt(v1[1], 25565) : 25565;
+-			if (v6 == 25565) {
++			if (v6 == 25565 && !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) { // WispTcp.find does it later, this one may be the thread that draws
+ 				String[] v7 = lookupSrv(v5);

@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/PresetFlatWorldScreen.java
++++ b/net/minecraft/client/gui/screens/PresetFlatWorldScreen.java
+@@ -264,2 +264,6 @@
+ 			@Override
++			public net.minecraft.network.chat.Component getNarration() {
++				return new net.minecraft.network.chat.TranslatableComponent("narrator.select", "");
++			}
++			@Override
+ 			public void render(int vww0, int vww1, int vww2, int vww3, int vww4, int vww5, int vww6, boolean vww7, float vww8) {

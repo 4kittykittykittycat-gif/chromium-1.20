@@ -1,0 +1,22 @@
+--- a/net/minecraft/Util.java
++++ b/net/minecraft/Util.java
+@@ -81,2 +81,6 @@
+ 	private static ExecutorService makeBackgroundExecutor() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor("Main", 4);
++		}
++
+ 		int v0 = Mth.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 7);
+@@ -223,3 +227,3 @@
+ 	public static <K> Strategy<K> identityStrategy() {
+-		return Util.IdentityStrategy.INSTANCE;
++		return (Strategy<K>)Util.IdentityStrategy.INSTANCE;
+ 	}
+@@ -330,2 +334,7 @@
+ 		public void openUrl(URL vw0) {
++			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink != null) {
++				net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webOpenLink.accept(vw0.toString());
++				return;
++			}
++
+ 			try {

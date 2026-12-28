@@ -1,0 +1,58 @@
+--- a/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
++++ b/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
+@@ -43,3 +43,3 @@
+ 		this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
+-		Button v0 = this.addButton(new Button(this.width / 2 - 100, this.height / 4 + 24 + 5, 200, 20, I18n.get("selectWorld.edit.resetIcon"), v0x -> {
++		Button v0 = this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 24 + 5, 200, 20, I18n.get("selectWorld.edit.resetIcon"), v0x -> {
+ 			LevelStorageSource v1x = this.minecraft.getLevelSource();
+@@ -48,3 +48,20 @@
+ 		}));
+-		this.addButton(new Button(this.width / 2 - 100, this.height / 4 + 48 + 5, 200, 20, I18n.get("selectWorld.edit.openFolder"), v0x -> {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			String eo = this.levelId;
++			LevelStorageSource eoSource = this.minecraft.getLevelSource();
++			this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 48 + 5, 200, 20, "Export World", v0x -> this.minecraft.setScreen(new eaglercraftonline.WorkScreen("Exporting World",
++				v1x -> eaglercraftonline.WorldFiles.takeOut(eoSource.getBaseDir().resolve(eo), eo, eo, v1x), () -> this.minecraft.setScreen(this)))));
++			this.renameButton = this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 144 + 5, 98, 20, I18n.get("selectWorld.edit.save"), v0x -> this.onRename()));
++			this.addRenderableWidget(new Button(this.width / 2 + 2, this.height / 4 + 144 + 5, 98, 20, I18n.get("gui.cancel"), v0x -> this.callback.accept(false)));
++			LevelData eoData = eoSource.getDataTagFor(eo);
++			this.nameEdit = new EditBox(this.font, this.width / 2 - 100, 53, 200, 20, I18n.get("selectWorld.enterName"));
++			this.nameEdit.setValue(eoData == null ? "" : eoData.getLevelName());
++			this.nameEdit.setResponder(v0x -> this.renameButton.active = !v0x.trim().isEmpty());
++			this.children.add(this.nameEdit);
++			v0.active = eoSource.getFile(eo, "icon.png").isFile();
++			this.setInitialFocus(this.nameEdit);
++			return;
++		}
++
++		this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 48 + 5, 200, 20, I18n.get("selectWorld.edit.openFolder"), v0x -> {
+ 			LevelStorageSource v1x = this.minecraft.getLevelSource();
+@@ -52,3 +69,3 @@
+ 		}));
+-		this.addButton(new Button(this.width / 2 - 100, this.height / 4 + 72 + 5, 200, 20, I18n.get("selectWorld.edit.backup"), v0x -> {
++		this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 72 + 5, 200, 20, I18n.get("selectWorld.edit.backup"), v0x -> {
+ 			LevelStorageSource v1x = this.minecraft.getLevelSource();
+@@ -57,3 +74,3 @@
+ 		}));
+-		this.addButton(new Button(this.width / 2 - 100, this.height / 4 + 96 + 5, 200, 20, I18n.get("selectWorld.edit.backupFolder"), v0x -> {
++		this.addRenderableWidget(new Button(this.width / 2 - 100, this.height / 4 + 96 + 5, 200, 20, I18n.get("selectWorld.edit.backupFolder"), v0x -> {
+ 			LevelStorageSource v1x = this.minecraft.getLevelSource();
+@@ -62,3 +79,3 @@
+ 			try {
+-				Files.createDirectories(Files.exists(v2x) ? v2x.toRealPath() : v2x);
++				net.minecraft.FileUtil.createDirectoriesSafe(v2x);
+ 			} catch (IOException var5) {
+@@ -69,3 +86,3 @@
+ 		}));
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -85,6 +102,6 @@
+ 		);
+-		this.renameButton = this.addButton(
++		this.renameButton = this.addRenderableWidget(
+ 			new Button(this.width / 2 - 100, this.height / 4 + 144 + 5, 98, 20, I18n.get("selectWorld.edit.save"), v0x -> this.onRename())
+ 		);
+-		this.addButton(new Button(this.width / 2 + 2, this.height / 4 + 144 + 5, 98, 20, I18n.get("gui.cancel"), v0x -> this.callback.accept(false)));
++		this.addRenderableWidget(new Button(this.width / 2 + 2, this.height / 4 + 144 + 5, 98, 20, I18n.get("gui.cancel"), v0x -> this.callback.accept(false)));
+ 		v0.active = this.minecraft.getLevelSource().getFile(this.levelId, "icon.png").isFile();

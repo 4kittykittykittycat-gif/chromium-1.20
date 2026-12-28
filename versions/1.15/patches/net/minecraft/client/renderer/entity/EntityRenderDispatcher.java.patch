@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
++++ b/net/minecraft/client/renderer/entity/EntityRenderDispatcher.java
+@@ -195,3 +195,3 @@
+ 			PlayerRenderer v2 = this.playerRenderers.get(v1);
+-			return v2 != null ? v2 : this.defaultPlayerRenderer;
++			return (EntityRenderer<? super T>)(EntityRenderer<?>)(v2 != null ? v2 : this.defaultPlayerRenderer);
+ 		} else {
+@@ -214,2 +214,3 @@
+ 		this.shouldRenderShadow = v0;
++		eaglercraftonline.ChromiumTag.picture = !v0;
+ 	}

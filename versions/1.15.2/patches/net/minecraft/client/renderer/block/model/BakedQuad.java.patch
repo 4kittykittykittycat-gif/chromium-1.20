@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/block/model/BakedQuad.java
++++ b/net/minecraft/client/renderer/block/model/BakedQuad.java
+@@ -18,2 +18,6 @@
+ 
++	public void eoUse() {
++		this.sprite.eoUse();
++	}
++
+ 	public int[] getVertices() {

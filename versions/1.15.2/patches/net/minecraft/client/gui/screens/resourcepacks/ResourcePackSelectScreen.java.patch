@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/resourcepacks/ResourcePackSelectScreen.java
++++ b/net/minecraft/client/gui/screens/resourcepacks/ResourcePackSelectScreen.java
+@@ -35,4 +35,4 @@
+ 				20,
+-				I18n.get("resourcePack.openFolder"),
+-				v0x -> Util.getPlatform().openFile(this.minecraft.getResourcePackDirectory())
++				"Import Pack",
++				v0x -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.minecraft.getResourcePackDirectory().toPath()))
+ 			)

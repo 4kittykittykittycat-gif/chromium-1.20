@@ -1,0 +1,45 @@
+--- a/net/minecraft/client/gui/components/Button.java
++++ b/net/minecraft/client/gui/components/Button.java
+@@ -2,2 +2,4 @@
+ 
++import javax.annotation.Nullable;
++import net.minecraft.network.chat.Component;
+ public class Button extends AbstractButton {
+@@ -5,2 +7,6 @@
+ 
++	public Button(int v0, int v1, int v2, int v3, net.minecraft.network.chat.Component v4, Button.OnPress v5) {
++		this(v0, v1, v2, v3, v4.getColoredString(), v5);
++	}
++
+ 	public Button(int v0, int v1, int v2, int v3, String v4, Button.OnPress v5) {
+@@ -14,2 +20,30 @@
+ 	}
++
++	public static Button.Builder builder(Component text, Button.OnPress press) {
++		return new Button.Builder(text, press);
++	}
++
++	/** Ours, like the one of 1.19.3. */
++	public static final class Builder {
++		private final Component text;
++		private final Button.OnPress press;
++		private int x, y, width = 150, height = 20;
++
++		Builder(Component text, Button.OnPress press) {
++			this.text = text;
++			this.press = press;
++		}
++
++		public Button.Builder bounds(int x, int y, int width, int height) {
++			this.x = x;
++			this.y = y;
++			this.width = width;
++			this.height = height;
++			return this;
++		}
++
++		public Button build() {
++			return new Button(this.x, this.y, this.width, this.height, this.text, this.press);
++		}
++	}
+ 

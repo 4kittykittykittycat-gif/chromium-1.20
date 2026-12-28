@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/multiplayer/ServerStatusPinger.java
++++ b/net/minecraft/client/multiplayer/ServerStatusPinger.java
+@@ -49,3 +49,3 @@
+ 		ServerAddress v1 = ServerAddress.parseString(v0.ip);
+-		final Connection v2 = Connection.connectToServer(InetAddress.getByName(v1.getHost()), v1.getPort(), false);
++		final Connection v2 = Connection.connectToServer(net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.find(v1.getHost(), v1.getPort()), false);
+ 		this.connections.add(v2);
+@@ -166,2 +166,6 @@
+ 	private void pingLegacyServer(final ServerData v0) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return; // servers from before 1.7 can't be joined anyway
++		}
++
+ 		final ServerAddress v1 = ServerAddress.parseString(v0.ip);

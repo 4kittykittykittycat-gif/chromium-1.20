@@ -1,0 +1,59 @@
+--- a/net/minecraft/client/gui/components/AbstractWidget.java
++++ b/net/minecraft/client/gui/components/AbstractWidget.java
+@@ -39,2 +39,10 @@
+ 
++	public AbstractWidget(int v0, int v1, int v2, int v3, net.minecraft.network.chat.Component v4) {
++		this(v0, v1, v2, v3, v4.getColoredString());
++	}
++
++	public void setMessage(net.minecraft.network.chat.Component v0) {
++		this.setMessage(v0.getColoredString());
++	}
++
+ 	public AbstractWidget(int v0, int v1, int v2, int v3, String v4) {
+@@ -171,2 +179,17 @@
+ 
++	/** 1.18 has this. isHovered() says the same here. */
++	public boolean isHoveredOrFocused() {
++		return this.isHovered();
++	}
++
++	public boolean isActive() {
++		return this.visible && this.active;
++	}
++
++	public void updateNarration(net.minecraft.client.gui.narration.NarrationElementOutput v0) {
++	}
++
++	protected void defaultButtonNarrationText(net.minecraft.client.gui.narration.NarrationElementOutput v0) {
++	}
++
+ 	public boolean isHovered() {
+@@ -200,2 +223,27 @@
+ 	}
++
++	public int getX() {
++		return this.x;
++	}
++
++	public void setX(int v0) {
++		this.x = v0;
++	}
++
++	public int getY() {
++		return this.y;
++	}
++
++	public void setY(int v0) {
++		this.y = v0;
++	}
++
++	public void setPosition(int v0, int v1) {
++		this.x = v0;
++		this.y = v1;
++	}
++
++	public int getHeight() {
++		return this.height;
++	}
+ 

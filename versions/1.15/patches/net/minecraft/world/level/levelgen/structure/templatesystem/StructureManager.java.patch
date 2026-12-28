@@ -1,0 +1,7 @@
+--- a/net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
++++ b/net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager.java
+@@ -125,3 +125,3 @@
+ 				try {
+-					Files.createDirectories(Files.exists(v3) ? v3.toRealPath() : v3);
++					net.minecraft.FileUtil.createDirectoriesSafe(v3);
+ 				} catch (IOException var19) {

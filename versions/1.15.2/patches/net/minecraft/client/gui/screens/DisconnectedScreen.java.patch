@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/DisconnectedScreen.java
++++ b/net/minecraft/client/gui/screens/DisconnectedScreen.java
+@@ -9,3 +9,3 @@
+ public class DisconnectedScreen extends Screen {
+-	private final Component reason;
++	public final Component reason;
+ 	private List<String> lines;

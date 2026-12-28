@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/gui/Font.java
++++ b/net/minecraft/client/gui/Font.java
+@@ -205,2 +205,14 @@
+ 
++	public int width(net.minecraft.network.chat.Component v0) {
++		return this.width(v0.getColoredString());
++	}
++
++	public String plainSubstrByWidth(String v0, int v1) {
++		return this.substrByWidth(v0, v1);
++	}
++
++	public List<String> split(net.minecraft.network.chat.Component v0, int v1) {
++		return this.split(v0.getColoredString(), v1);
++	}
++
+ 	public int width(String v0) {

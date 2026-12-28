@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/EditBox.java
++++ b/net/minecraft/client/gui/components/EditBox.java
+@@ -41,2 +41,6 @@
+ 
++	public EditBox(Font v0, int v1, int v2, int v3, int v4, net.minecraft.network.chat.Component v5) {
++		this(v0, v1, v2, v3, v4, v5.getColoredString());
++	}
++
+ 	public EditBox(Font v0, int v1, int v2, int v3, int v4, String v5) {

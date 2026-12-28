@@ -1,0 +1,9 @@
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -33,5 +33,3 @@
+ 		if (this.lock.isLocked() && !this.lock.isHeldByCurrentThread()) {
+-			String v0 = Thread.getAllStackTraces()
+-				.keySet()
+-				.stream()
++			String v0 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others
+ 				.filter(Objects::nonNull)

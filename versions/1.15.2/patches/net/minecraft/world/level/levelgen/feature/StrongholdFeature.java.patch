@@ -1,0 +1,203 @@
+--- a/net/minecraft/world/level/levelgen/feature/StrongholdFeature.java
++++ b/net/minecraft/world/level/levelgen/feature/StrongholdFeature.java
+@@ -24,5 +24,2 @@
+ public class StrongholdFeature extends StructureFeature<NoneFeatureConfiguration> {
+-	private boolean isSpotSelected;
+-	private ChunkPos[] strongholdPos;
+-	private final List<StructureStart> discoveredStarts = Lists.newArrayList();
+ 	private long currentSeed;
+@@ -35,24 +32,3 @@
+ 	public boolean isFeatureChunk(BiomeManager v0, ChunkGenerator<?> v1, Random v2, int v3, int v4, Biome v5) {
+-		if (this.currentSeed != v1.getSeed()) {
+-			this.reset();
+-		}
+-
+-		if (!this.isSpotSelected) {
+-			this.generatePositions(v1);
+-			this.isSpotSelected = true;
+-		}
+-
+-		for (ChunkPos v6 : this.strongholdPos) {
+-			if (v3 == v6.x && v4 == v6.z) {
+-				return true;
+-			}
+-		}
+-
+-		return false;
+-	}
+-
+-	private void reset() {
+-		this.isSpotSelected = false;
+-		this.strongholdPos = null;
+-		this.discoveredStarts.clear();
++		return this.eoRings(v1).isOne(v3, v4);
+ 	}
+@@ -80,11 +56,2 @@
+ 		} else {
+-			if (this.currentSeed != v0.getSeed()) {
+-				this.reset();
+-			}
+-
+-			if (!this.isSpotSelected) {
+-				this.generatePositions(v1);
+-				this.isSpotSelected = true;
+-			}
+-
+ 			BlockPos v5 = null;
+@@ -93,3 +60,3 @@
+ 
+-			for (ChunkPos v8 : this.strongholdPos) {
++			for (ChunkPos v8 : this.eoRings(v1).near(v2.getX() / 16.0, v2.getZ() / 16.0)) {
+ 				v6.set((v8.x << 4) + 8, 32, (v8.z << 4) + 8);
+@@ -109,9 +76,55 @@
+ 
+-	private void generatePositions(ChunkGenerator<?> v0) {
+-		this.currentSeed = v0.getSeed();
+-		List<Biome> v1 = Lists.newArrayList();
+-
+-		for (Biome v2 : Registry.BIOME) {
+-			if (v2 != null && v0.isBiomeValidStartForStructure(v2, this)) {
+-				v1.add(v2);
++	/** The strongholds of a world, made ring by ring. */
++	private static final class EoRings {
++		private final ChunkGenerator<?> generator;
++		private final List<Biome> biomes = Lists.newArrayList();
++		private final Random random = new Random();
++		private final int distance;
++		private final int count;
++		private final List<ChunkPos> done = Lists.newArrayList();
++		private int inRing;
++		private int ring;
++		private int made;
++		private double angle;
++
++		EoRings(ChunkGenerator<?> v0, StrongholdFeature v2) {
++			this.generator = v0;
++			for (Biome v3 : Registry.BIOME) {
++				if (v3 != null && v0.isBiomeValidStartForStructure(v3, v2)) {
++					this.biomes.add(v3);
++				}
++			}
++
++			this.distance = v0.getSettings().getStrongholdsDistance();
++			this.count = v0.getSettings().getStrongholdsCount();
++			this.inRing = v0.getSettings().getStrongholdsSpread();
++			this.random.setSeed(v0.getSeed());
++			this.angle = this.random.nextDouble() * Math.PI * 2.0;
++		}
++
++		/** No stronghold that isn't made yet can be closer to the middle than this, in chunks. A biome search moves one by at most 8 along x and z. */
++		private double nextFrom() {
++			return this.done.size() >= this.count ? Double.MAX_VALUE : 4 * this.distance + this.distance * this.ring * 6 - this.distance * 1.25 - 13.0;
++		}
++
++		private void make() {
++			double v14 = 4 * this.distance + this.distance * this.ring * 6 + (this.random.nextDouble() - 0.5) * (this.distance * 2.5);
++			int v15 = (int)Math.round(Math.cos(this.angle) * v14);
++			int v16 = (int)Math.round(Math.sin(this.angle) * v14);
++			BlockPos v17 = this.generator.getBiomeSource()
++				.findBiomeHorizontal((v15 << 4) + 8, this.generator.getSeaLevel(), (v16 << 4) + 8, 112, this.biomes, this.random);
++			if (v17 != null) {
++				v15 = v17.getX() >> 4;
++				v16 = v17.getZ() >> 4;
++			}
++
++			int v13 = this.done.size();
++			this.done.add(new ChunkPos(v15, v16));
++			this.angle += (Math.PI * 2) / this.inRing;
++			if (++this.made == this.inRing) {
++				this.ring++;
++				this.made = 0;
++				this.inRing += 2 * this.inRing / (this.ring + 1);
++				this.inRing = Math.min(this.inRing, this.count - v13);
++				this.angle += this.random.nextDouble() * Math.PI * 2.0;
+ 			}
+@@ -119,45 +132,33 @@
+ 
+-		int v3 = v0.getSettings().getStrongholdsDistance();
+-		int v4 = v0.getSettings().getStrongholdsCount();
+-		int v5 = v0.getSettings().getStrongholdsSpread();
+-		this.strongholdPos = new ChunkPos[v4];
+-		int v6 = 0;
+-
+-		for (StructureStart v7 : this.discoveredStarts) {
+-			if (v6 < this.strongholdPos.length) {
+-				this.strongholdPos[v6++] = new ChunkPos(v7.getChunkX(), v7.getChunkZ());
++		synchronized List<ChunkPos> all() {
++			while (this.done.size() < this.count) {
++				this.make();
+ 			}
++
++			return List.copyOf(this.done);
+ 		}
+ 
+-		Random v8 = new Random();
+-		v8.setSeed(v0.getSeed());
+-		double v9 = v8.nextDouble() * Math.PI * 2.0;
+-		int v10 = v6;
+-		if (v6 < this.strongholdPos.length) {
+-			int v11 = 0;
+-			int v12 = 0;
+-
+-			for (int v13 = 0; v13 < this.strongholdPos.length; v13++) {
+-				double v14 = 4 * v3 + v3 * v12 * 6 + (v8.nextDouble() - 0.5) * (v3 * 2.5);
+-				int v15 = (int)Math.round(Math.cos(v9) * v14);
+-				int v16 = (int)Math.round(Math.sin(v9) * v14);
+-				BlockPos v17 = v0.getBiomeSource().findBiomeHorizontal((v15 << 4) + 8, v0.getSeaLevel(), (v16 << 4) + 8, 112, v1, v8);
+-				if (v17 != null) {
+-					v15 = v17.getX() >> 4;
+-					v16 = v17.getZ() >> 4;
+-				}
++		synchronized boolean isOne(int x, int z) {
++			double from = Math.hypot(x, z);
++			while (this.nextFrom() <= from) {
++				this.make();
++			}
+ 
+-				if (v13 >= v10) {
+-					this.strongholdPos[v13] = new ChunkPos(v15, v16);
+-				}
++			return this.done.contains(new ChunkPos(x, z));
++		}
+ 
+-				v9 += (Math.PI * 2) / v5;
+-				if (++v11 == v5) {
+-					v12++;
+-					v11 = 0;
+-					v5 += 2 * v5 / (v12 + 1);
+-					v5 = Math.min(v5, this.strongholdPos.length - v13);
+-					v9 += v8.nextDouble() * Math.PI * 2.0;
+-				}
++		/** Every one that can be the nearest. */
++		synchronized List<ChunkPos> near(double x, double z) {
++			double from = Math.hypot(x, z), nearest = Double.MAX_VALUE;
++			for (ChunkPos p : this.done) {
++				nearest = Math.min(nearest, Math.hypot(p.x - x, p.z - z));
++			}
++
++			while (this.nextFrom() - from <= nearest) {
++				this.make();
++				ChunkPos p = this.done.get(this.done.size() - 1);
++				nearest = Math.min(nearest, Math.hypot(p.x - x, p.z - z));
+ 			}
++
++			return List.copyOf(this.done);
+ 		}
+@@ -165,2 +166,13 @@
+ 
++	private EoRings eoRings;
++
++	private synchronized EoRings eoRings(ChunkGenerator<?> v0) {
++		if (this.eoRings == null || this.currentSeed != v0.getSeed() || this.eoRings.generator != v0) {
++			this.currentSeed = v0.getSeed();
++			this.eoRings = new EoRings(v0, this);
++		}
++
++		return this.eoRings;
++	}
++
+ 	public static class StrongholdStart extends StructureStart {
+@@ -196,3 +208,2 @@
+ 
+-			((StrongholdFeature)this.getFeature()).discoveredStarts.add(this);
+ 		}

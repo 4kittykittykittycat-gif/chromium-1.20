@@ -1,0 +1,70 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -15,4 +15,2 @@
+ import it.unimi.dsi.fastutil.longs.LongIterator;
+-import java.awt.GraphicsEnvironment;
+-import java.awt.image.BufferedImage;
+ import java.io.File;
+@@ -48,3 +46,2 @@
+ import javax.annotation.Nullable;
+-import javax.imageio.ImageIO;
+ import joptsimple.OptionParser;
+@@ -455,5 +452,5 @@
+ 		this.nextTickTime = Util.getMillis();
+-		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 11, Unit.INSTANCE);
++		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 2, Unit.INSTANCE);
+ 
+-		while (v3.getTickingGenerated() != 441) {
++		while (v3.getTickingGenerated() < 9) {
+ 			this.nextTickTime = Util.getMillis() + 10L;
+@@ -532,2 +529,3 @@
+ 		v6.getLevelStorage().saveLevelData(v7, this.getPlayerList().getSingleplayerData());
++		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
+ 		return v3;
+@@ -709,3 +707,3 @@
+ 
+-	protected void doRunTask(TickTask v0) {
++	public void doRunTask(TickTask v0) {
+ 		this.getProfiler().incrementCounter("runTask");
+@@ -715,23 +713,2 @@
+ 	public void updateStatusIcon(ServerStatus v0) {
+-		File v1 = this.getFile("server-icon.png");
+-		if (!v1.exists()) {
+-			v1 = this.getStorageSource().getFile(this.getLevelIdName(), "icon.png");
+-		}
+-
+-		if (v1.isFile()) {
+-			ByteBuf v2 = Unpooled.buffer();
+-
+-			try {
+-				BufferedImage v3 = ImageIO.read(v1);
+-				Validate.validState(v3.getWidth() == 64, "Must be 64 pixels wide");
+-				Validate.validState(v3.getHeight() == 64, "Must be 64 pixels high");
+-				ImageIO.write(v3, "PNG", new ByteBufOutputStream(v2));
+-				ByteBuffer v4 = Base64.getEncoder().encode(v2.nioBuffer());
+-				v0.setFavicon("data:image/png;base64," + StandardCharsets.UTF_8.decode(v4));
+-			} catch (Exception var9) {
+-				LOGGER.error("Couldn't load server icon", (Throwable)var9);
+-			} finally {
+-				v2.release();
+-			}
+-		}
+ 	}
+@@ -775,3 +752,3 @@
+ 
+-		if (this.tickCount % 6000 == 0) {
++		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
+ 			LOGGER.debug("Autosave started");
+@@ -915,3 +892,3 @@
+ 			boolean v27 = !v15.has(v2) && !v15.valuesOf(v14).contains("nogui");
+-			if (v27 && !GraphicsEnvironment.isHeadless()) {
++			if (false) {
+ 				v26.showGui();
+@@ -944,2 +921,7 @@
+ 	}
++
++	/** 1.16 has these. */
++	public ServerLevel overworld() {
++		return this.getLevel(DimensionType.OVERWORLD);
++	}
+ 

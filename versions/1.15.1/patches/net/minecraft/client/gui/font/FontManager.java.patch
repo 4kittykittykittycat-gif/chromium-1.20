@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/font/FontManager.java
++++ b/net/minecraft/client/gui/font/FontManager.java
+@@ -112,2 +112,7 @@
+ 
++			List<GlyphProvider> eoLogos = vw3.remove(new ResourceLocation("chromium_logo")), eoNormal = vw3.get(Minecraft.DEFAULT_FONT);
++			if (eoLogos != null && eoNormal != null) {
++				eoNormal.addAll(1, eoLogos.subList(1, eoLogos.size()));
++			}
++
+ 			vw1.endTick();

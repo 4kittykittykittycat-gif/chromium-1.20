@@ -1,0 +1,7 @@
+--- a/com/mojang/realmsclient/client/FileDownload.java
++++ b/com/mojang/realmsclient/client/FileDownload.java
+@@ -12,3 +12,3 @@
+ 
+-	public void download(WorldDownload world, String name, RealmsDownloadLatestWorldScreen.DownloadStatus status, LevelStorageSource storage) {
++	public void download(WorldDownload world, String name, RealmsDownloadLatestWorldScreen.DownloadStatus status, net.minecraft.realms.RealmsAnvilLevelStorageSource storage) {
+ 	}

@@ -1,0 +1,12 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -149,3 +149,3 @@
+ 		String now = "options\t" + mc.options.renderDistance + "\t" + mc.options.renderDistance + "\t"
+-			+ mc.options.entityDistanceScaling + "\t" + (mc.isPaused() ? 1 : 0);
++			+ 1.0F + "\t" + (mc.isPaused() ? 1 : 0);
+ 		if (!now.equals(lastOptions)) {
+@@ -238,3 +238,3 @@
+ 				org.slf4j.LoggerFactory.getLogger("WorldClient").warn("Your world is NOT being saved: the browser has no space left");
+-				SystemToast.add(Minecraft.getInstance().getToasts(), SystemToast.SystemToastIds.WORLD_ACCESS_FAILURE,
++				SystemToast.addOrUpdate(Minecraft.getInstance().getToasts(), SystemToast.SystemToastIds.PACK_LOAD_FAILURE,
+ 				Component.literal("Your world is NOT being saved"), Component.literal("The browser has no space left. Delete old worlds or free up disk space."));

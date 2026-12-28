@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/chat/TextComponent.java
++++ b/net/minecraft/network/chat/TextComponent.java
+@@ -3,2 +3,7 @@
+ public class TextComponent extends BaseComponent {
++	/** Ours, always a new one: a text can be changed here. */
++	public static Component eoEmpty() {
++		return new TextComponent("");
++	}
++
+ 	private final String text;

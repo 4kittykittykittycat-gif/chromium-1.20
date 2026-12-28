@@ -1,0 +1,9 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerDropdownWidget.java
+@@ -60,4 +60,4 @@
+ 	@Override
+-	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
+-		GuiGraphics graphics = new GuiGraphics(poses);
++	public void renderButton(int mouseX, int mouseY, float a) {
++		GuiGraphics graphics = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 		int x = this.getX();

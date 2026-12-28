@@ -1,0 +1,59 @@
+--- a/net/minecraft/client/server/IntegratedServer.java
++++ b/net/minecraft/client/server/IntegratedServer.java
+@@ -56,6 +56,7 @@
+ 	) {
+-		super(new File(v0.gameDirectory, "saves"), v0.getProxy(), v0.getFixerUpper(), new Commands(false), v4, v5, v6, v7, v8, v1);
+-		this.setSingleplayerName(v0.getUser().getName());
++		super(new File(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.directory(), "saves"), java.net.Proxy.NO_PROXY, net.minecraft.util.datafix.DataFixers.getDataFixer(), new Commands(false), v4, v5, v6, v7, v8, v1);
++		this.setSingleplayerName(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner().getName());
++		this.setUUID(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner().getId());
+ 		this.setLevelName(v2);
+-		this.setDemo(v0.isDemo());
++		
+ 		this.setBonusChest(v3.hasStartingBonusItems());
+@@ -84,3 +85,3 @@
+ 		if (this.getLevel(DimensionType.OVERWORLD).getLevelData().getDifficulty() == null) {
+-			this.setDifficulty(this.minecraft.options.difficulty, true);
++			this.setDifficulty(Difficulty.NORMAL, true);
+ 		}
+@@ -99,3 +100,2 @@
+ 		LOGGER.info("Generating keypair");
+-		this.setKeyPair(Crypt.generateKeyPair());
+ 		this.loadLevel(this.getLevelIdName(), this.getLevelName(), this.settings.getSeed(), this.settings.getLevelType(), this.settings.getLevelTypeOptions());
+@@ -108,3 +108,3 @@
+ 		boolean v1 = this.paused;
+-		this.paused = Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().isPaused();
++		this.paused = this.getPlayerCount() > 0 && net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.isPaused();
+ 		GameProfiler v2 = this.getProfiler();
+@@ -120,3 +120,3 @@
+ 			super.tickServer(v0);
+-			int v3 = Math.max(2, this.minecraft.options.renderDistance + -1);
++			int v3 = Math.max(2, net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.renderDistance() + -1);
+ 			if (v3 != this.getPlayerList().getViewDistance()) {
+@@ -140,3 +140,3 @@
+ 	public Difficulty getDefaultDifficulty() {
+-		return this.minecraft.level.getLevelData().getDifficulty();
++		return this.getLevel(DimensionType.OVERWORLD).getLevelData().getDifficulty();
+ 	}
+@@ -160,3 +160,3 @@
+ 	public File getServerDirectory() {
+-		return this.minecraft.gameDirectory;
++		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.directory();
+ 	}
+@@ -175,3 +175,3 @@
+ 	public void onServerCrash(CrashReport v0) {
+-		this.minecraft.delayCrash(v0);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.crashed(v0);
+ 	}
+@@ -197,3 +197,3 @@
+ 			} else {
+-				return Minecraft.class.getSigners() == null ? Optional.of("Very likely; Jar signature invalidated") : Optional.empty();
++				return Optional.empty();
+ 			}
+@@ -210,2 +210,6 @@
+ 	public boolean publishServer(GameType v0, boolean v1, int v2) {
++		if (this.minecraft == null) {
++			return false; // a browser can't open a port, Realms do this
++		}
++
+ 		try {

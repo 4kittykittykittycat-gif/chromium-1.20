@@ -1,0 +1,35 @@
+--- a/net/minecraft/client/gui/screens/TitleScreen.java
++++ b/net/minecraft/client/gui/screens/TitleScreen.java
+@@ -20,2 +20,3 @@
+ import net.minecraft.client.resources.language.I18n;
++import net.minecraft.network.chat.Component;
+ import net.minecraft.network.chat.TranslatableComponent;
+@@ -118,3 +119,3 @@
+ 		);
+-		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, I18n.get("menu.quit"), v0x -> this.minecraft.stop()));
++		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)));
+ 		this.addButton(
+@@ -136,8 +137,2 @@
+ 		this.minecraft.setConnectedToRealms(false);
+-		if (this.minecraft.options.realmsNotifications && !this.realmsNotificationsInitialized) {
+-			RealmsBridge v2 = new RealmsBridge();
+-			this.realmsNotificationsScreen = v2.getNotificationScreen(this);
+-			this.realmsNotificationsInitialized = true;
+-		}
+-
+ 		if (this.realmsNotificationsEnabled()) {
+@@ -152,3 +147,3 @@
+ 		);
+-		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, I18n.get("menu.online"), v0x -> this.realmsButtonClicked()));
++		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this)));
+ 	}
+@@ -251,2 +246,9 @@
+ 
++			v10 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();
++			if (this.font.width(v10) + this.copyrightWidth + 10 > this.width) { // a small window: both lines have to fit next to each other
++				v10 = v10.replace("Minecraft ", "");
++			}
++
++			this.drawCenteredString(this.font, "Current Account: " + this.minecraft.getUser().getName(), this.width / 2, this.height / 4 + 48 + 72 + 12 + 24, 0xB070C0 | v8);
++
+ 			this.drawString(this.font, v10, 2, this.height - 10, 16777215 | v8);

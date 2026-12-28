@@ -1,0 +1,11 @@
+--- a/eaglercraftonline/Words.java
++++ b/eaglercraftonline/Words.java
+@@ -3,3 +3,2 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.network.chat.MutableComponent;
+ 
+@@ -10,3 +9,3 @@
+ 
+-	public static MutableComponent or(String key, String text, Object... args) {
++	public static Component or(String key, String text, Object... args) {
+ 		for (Object a : args) {

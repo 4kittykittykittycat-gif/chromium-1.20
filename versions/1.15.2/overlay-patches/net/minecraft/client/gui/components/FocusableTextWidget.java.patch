@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/FocusableTextWidget.java
++++ b/net/minecraft/client/gui/components/FocusableTextWidget.java
+@@ -20,4 +20,4 @@
+ 	@Override
+-	public void renderButton(PoseStack pose, int mouseX, int mouseY, float partial) {
+-		this.lines.renderCentered(pose, this.getX() + this.getWidth() / 2, this.getY(), 9, 0xFFFFFF);
++	public void renderButton(int mouseX, int mouseY, float partial) {
++		this.lines.renderCentered(new com.mojang.blaze3d.vertex.PoseStack(), this.getX() + this.getWidth() / 2, this.getY(), 9, 0xFFFFFF);
+ 	}

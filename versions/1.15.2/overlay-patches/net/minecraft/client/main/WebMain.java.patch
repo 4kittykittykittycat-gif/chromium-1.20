@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -35,3 +35,3 @@
+ 					new GameConfig.FolderData(dir, new File(dir, "resourcepacks"), new File(dir, "assets"), null),
+-					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false),
++					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release"),
+ 					new GameConfig.ServerData(null, 0));

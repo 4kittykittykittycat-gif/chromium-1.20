@@ -1,0 +1,10 @@
+--- a/net/minecraft/SharedConstants.java
++++ b/net/minecraft/SharedConstants.java
+@@ -50,2 +50,7 @@
+ 
++	/** 1.17 has this. Here the version is read at the first question. */
++	public static void tryDetectVersion() {
++		getCurrentVersion();
++	}
++
+ 	public static GameVersion getCurrentVersion() {

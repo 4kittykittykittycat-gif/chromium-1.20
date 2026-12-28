@@ -1,0 +1,9 @@
+--- a/net/minecraft/network/protocol/PacketFlow.java
++++ b/net/minecraft/network/protocol/PacketFlow.java
+@@ -5,2 +5,6 @@
+ 	CLIENTBOUND;
++
++	public PacketFlow getOpposite() {
++		return this == CLIENTBOUND ? SERVERBOUND : CLIENTBOUND;
++	}
+ }

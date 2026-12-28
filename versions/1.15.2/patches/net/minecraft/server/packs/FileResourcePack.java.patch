@@ -1,0 +1,64 @@
+--- a/net/minecraft/server/packs/FileResourcePack.java
++++ b/net/minecraft/server/packs/FileResourcePack.java
+@@ -15,4 +15,4 @@
+ import java.util.function.Predicate;
+-import java.util.zip.ZipEntry;
+-import java.util.zip.ZipFile;
++import eaglercraftonline.PackZip;
++import eaglercraftonline.ZipReader;
+ import net.minecraft.resources.ResourceLocation;
+@@ -22,3 +22,3 @@
+ 	public static final Splitter SPLITTER = Splitter.on('/').omitEmptyStrings().limit(3);
+-	private ZipFile zipFile;
++	private PackZip zipFile;
+ 
+@@ -28,5 +28,5 @@
+ 
+-	private ZipFile getOrCreateZipFile() throws IOException {
++	private PackZip getOrCreateZipFile() throws IOException {
+ 		if (this.zipFile == null) {
+-			this.zipFile = new ZipFile(this.file);
++			this.zipFile = new PackZip(this.file);
+ 		}
+@@ -38,4 +38,4 @@
+ 	protected InputStream getResource(String v0) throws IOException {
+-		ZipFile v1 = this.getOrCreateZipFile();
+-		ZipEntry v2 = v1.getEntry(v0);
++		PackZip v1 = this.getOrCreateZipFile();
++		ZipReader.Entry v2 = v1.getEntry(v0);
+ 		if (v2 == null) {
+@@ -43,3 +43,3 @@
+ 		} else {
+-			return v1.getInputStream(v2);
++			return v1.open(v2);
+ 		}
+@@ -58,3 +58,3 @@
+ 	public Set<String> getNamespaces(PackType v0) {
+-		ZipFile v1;
++		PackZip v1;
+ 		try {
+@@ -65,3 +65,3 @@
+ 
+-		Enumeration<? extends ZipEntry> v4 = v1.entries();
++		Enumeration<ZipReader.Entry> v4 = v1.entries();
+ 		Set<String> v5 = Sets.newHashSet();
+@@ -69,3 +69,3 @@
+ 		while (v4.hasMoreElements()) {
+-			ZipEntry v6 = v4.nextElement();
++			ZipReader.Entry v6 = v4.nextElement();
+ 			String v7 = v6.getName();
+@@ -103,3 +103,3 @@
+ 	public Collection<ResourceLocation> getResources(PackType v0, String v1, String v2, int v3, Predicate<String> v4) {
+-		ZipFile v5;
++		PackZip v5;
+ 		try {
+@@ -110,3 +110,3 @@
+ 
+-		Enumeration<? extends ZipEntry> v8 = v5.entries();
++		Enumeration<ZipReader.Entry> v8 = v5.entries();
+ 		List<ResourceLocation> v9 = Lists.newArrayList();
+@@ -116,3 +116,3 @@
+ 		while (v8.hasMoreElements()) {
+-			ZipEntry v12 = v8.nextElement();
++			ZipReader.Entry v12 = v8.nextElement();
+ 			if (!v12.isDirectory()) {

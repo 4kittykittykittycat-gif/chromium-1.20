@@ -1,0 +1,9 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
+@@ -43,4 +43,4 @@
+ 	@Override
+-	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
+-		GuiGraphics g = new GuiGraphics(poses);
++	public void renderButton(int mouseX, int mouseY, float a) {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 		if (!this.dragged) {

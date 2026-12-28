@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -64,5 +64,5 @@
+ 	public int renderDistance = -1;
+-	public int framerateLimit = 120;
+-	public CloudStatus renderClouds = CloudStatus.FANCY;
+-	public boolean fancyGraphics = true;
++	public int framerateLimit = 260;
++	public CloudStatus renderClouds = CloudStatus.FAST;
++	public boolean fancyGraphics = false;
+ 	public AmbientOcclusionStatus ambientOcclusion = AmbientOcclusionStatus.MAX;
+@@ -207,3 +207,3 @@
+ 
+-		this.renderDistance = v0.is64Bit() ? 12 : 8;
++		this.renderDistance = 6;
+ 		this.load();

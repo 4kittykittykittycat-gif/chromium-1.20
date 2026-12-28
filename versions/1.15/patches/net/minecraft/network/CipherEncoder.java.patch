@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/CipherEncoder.java
++++ b/net/minecraft/network/CipherEncoder.java
+@@ -17,2 +17,7 @@
+ 	}
++
++	@Override
++	public boolean acceptOutboundMessage(Object v0) {
++		return v0 instanceof ByteBuf;
++	}
+ }

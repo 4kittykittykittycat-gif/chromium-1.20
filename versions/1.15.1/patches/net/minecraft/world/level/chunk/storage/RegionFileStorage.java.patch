@@ -1,0 +1,17 @@
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -26,3 +26,3 @@
+ 		} else {
+-			if (this.regionCache.size() >= 256) {
++			if (this.regionCache.size() >= 12) {
+ 				this.regionCache.removeLast().close();
+@@ -63,2 +63,9 @@
+ 		}
++	}
++
++	/** Everything that changed goes to the browser's storage. */
++	void eoFlush() throws IOException {
++		for (RegionFile v0 : this.regionCache.values()) {
++			v0.eoFlush();
++		}
+ 	}

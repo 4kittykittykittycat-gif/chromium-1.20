@@ -1,0 +1,40 @@
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -120,3 +120,3 @@
+ 					if (v2) {
+-						LOGGER.debug("Failed to sent packet", v1);
++						LOGGER.error("The connection stops because of an error", v1);
+ 						this.send(new ClientboundDisconnectPacket(v3), v1x -> this.disconnect(v3));
+@@ -247,3 +247,13 @@
+ 	public boolean isMemoryConnection() {
+-		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
++		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
++	}
++
++	/** 1.17 has this. Through the player's Wisp region. */
++	public static Connection connectToServer(java.net.InetSocketAddress v0, boolean v1) {
++		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.connect(v0, pipeline -> {
++			Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND);
++			pipeline.addLast("packet_handler", v2);
++		}).syncUninterruptibly();
++		return v2;
+ 	}
+@@ -289,2 +299,9 @@
+ 
++	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
++		v0.addLast("splitter", new Varint21FrameDecoder())
++			.addLast("decoder", new PacketDecoder(v1))
++			.addLast("prepender", new Varint21LengthFieldPrepender())
++			.addLast("encoder", new PacketEncoder(v1.getOpposite()));
++	}
++
+ 	public static Connection connectToLocalServer(SocketAddress v0) {
+@@ -388,2 +405,7 @@
+ 	}
++
++	@Override
++	public boolean acceptInboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

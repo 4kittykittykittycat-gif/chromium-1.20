@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/gui/components/PlainTextButton.java
++++ b/net/minecraft/client/gui/components/PlainTextButton.java
+@@ -17,5 +17,4 @@
+ 	@Override
+-	public void renderButton(PoseStack pose, int mouseX, int mouseY, float partial) {
+-		Component text = this.isHoveredOrFocused() ? this.getMessage().copy().withStyle(ChatFormatting.UNDERLINE) : this.getMessage();
+-		drawString(pose, this.font, text, this.x, this.y, 0xFFFFFF);
++	public void renderButton(int mouseX, int mouseY, float partial) {
++		this.drawString(this.font, (this.isHoveredOrFocused() ? ChatFormatting.UNDERLINE.toString() : "") + this.getMessage(), this.x, this.y, 0xFFFFFF);
+ 	}

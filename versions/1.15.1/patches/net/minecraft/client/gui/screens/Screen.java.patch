@@ -1,0 +1,56 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -56,2 +56,3 @@
+ 	protected final List<AbstractWidget> buttons = Lists.newArrayList();
++	private final List<net.minecraft.client.gui.components.AbstractSelectionList<?>> eoLists = Lists.newArrayList();
+ 	public boolean passEvents;
+@@ -74,2 +75,10 @@
+ 	public void render(int v0, int v1, float v2) {
++		if (this instanceof eaglercraftonline.OwnScreen) {
++			this.renderBackground();
++		}
++
++		for (net.minecraft.client.gui.components.AbstractSelectionList<?> v4 : this.eoLists) {
++			v4.render(v0, v1, v2);
++		}
++
+ 		for (int v3 = 0; v3 < this.buttons.size(); v3++) {
+@@ -104,2 +113,23 @@
+ 
++	/** 1.17 has these. */
++	protected <T extends GuiEventListener> T addWidget(T v0) {
++		this.children.add(v0);
++		return v0;
++	}
++
++	protected <T extends AbstractWidget> T addRenderableWidget(T v0) {
++		return this.addButton(v0);
++	}
++
++	protected <T extends net.minecraft.client.gui.components.AbstractSelectionList<?>> T addRenderableWidget(T v0) {
++		this.eoLists.add(v0);
++		return this.addWidget(v0);
++	}
++
++	protected void clearWidgets() {
++		this.buttons.clear();
++		this.children.clear();
++		this.eoLists.clear();
++	}
++
+ 	protected <T extends AbstractWidget> T addButton(T v0) {
+@@ -321,4 +351,3 @@
+ 		this.height = v2;
+-		this.buttons.clear();
+-		this.children.clear();
++		this.clearWidgets();
+ 		this.setFocused(null);
+@@ -339,2 +368,8 @@
+ 	}
++
++	protected void rebuildWidgets() {
++		this.clearWidgets();
++		this.setFocused(null);
++		this.init();
++	}
+ 

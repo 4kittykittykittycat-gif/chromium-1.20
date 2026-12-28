@@ -1,0 +1,8 @@
+--- a/net/minecraft/util/datafix/DataFixers.java
++++ b/net/minecraft/util/datafix/DataFixers.java
+@@ -166,3 +166,4 @@
+ 		addFixers(v0);
+-		return v0.build(Util.backgroundExecutor());
++		return v0.build(task -> {
++		});
+ 	}

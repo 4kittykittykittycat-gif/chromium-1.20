@@ -1,0 +1,60 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -4,3 +4,2 @@
+ import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+-import com.mojang.serialization.Dynamic;
+ import io.netty.channel.ChannelPipeline;
+@@ -96,3 +95,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.16";
++	private static final String MADE_HERE = "made_in_1.15.2";
+ 	private static boolean madeHere;
+@@ -285,14 +284,3 @@
+ 		LevelStorageSource source = new LevelStorageSource(saves, saves.resolveSibling("backups"), DataFixers.getDataFixer());
+-		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
+-		PackRepository<net.minecraft.server.packs.repository.Pack> packs = new PackRepository<>(net.minecraft.server.packs.repository.Pack::new, new ServerPacksSource(),
+-			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
+-		net.minecraft.core.RegistryAccess.RegistryHolder registries = net.minecraft.core.RegistryAccess.builtin();
+-		net.minecraft.world.level.DataPackConfig wanted = access.getDataPacks();
+-		if (wanted == null) {
+-			throw new IllegalStateException("Failed to load data pack config");
+-		}
+-
+-		net.minecraft.world.level.DataPackConfig used = MinecraftServer.configurePackRepository(packs, wanted, safeMode);
+-		net.minecraft.server.ServerResources resources = onThisThread(here -> net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), here)).get();
+-		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.create(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
++		net.minecraft.world.level.storage.LevelData data = source.getDataTagFor(level);
+ 		if (data == null) {
+@@ -301,3 +289,7 @@
+ 
+-		resources.updateGlobals();
++		net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(data);
++		if (Files.deleteIfExists(saves.resolve(level).resolve(BONUS))) {
++			settings.enableStartingBonusItems();
++		}
++
+ 		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
+@@ -307,8 +299,17 @@
+ 		GameProfileCache.setUsesAuthentication(false);
+-		server = MinecraftServer.spin(thread -> {
+-			IntegratedServer s = new IntegratedServer(thread, null, registries, access, packs, resources, data, sessions, names, cache, Progress::new);
+-			SkullBlockEntity.setProfileCache(cache);
+-			SkullBlockEntity.setSessionService(sessions);
+-			return s;
+-		});
++		SkullBlockEntity.setProfileCache(cache);
++		SkullBlockEntity.setSessionService(sessions);
++		server = new IntegratedServer(null, level, data.getLevelName(), settings, auth, sessions, names, cache, Progress::new);
++		server.forkAndRun();
++	}
++
++	private static final String BONUS = "eaglercraft_bonus_chest";
++
++	/** The page made this world and the player wants a bonus chest. The world's first file has no place for that. */
++	public static void markBonus(Path world) {
++		try {
++			Files.write(world.resolve(BONUS), new byte[] { 1 });
++		} catch (java.io.IOException e) {
++			LOGGER.warn("No bonus chest: {}", e.toString());
++		}
+ 	}

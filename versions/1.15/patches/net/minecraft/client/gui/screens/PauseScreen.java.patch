@@ -1,0 +1,48 @@
+--- a/net/minecraft/client/gui/screens/PauseScreen.java
++++ b/net/minecraft/client/gui/screens/PauseScreen.java
+@@ -9,2 +9,3 @@
+ import net.minecraft.client.resources.language.I18n;
++import net.minecraft.network.chat.Component;
+ import net.minecraft.network.chat.TranslatableComponent;
+@@ -30,3 +31,3 @@
+ 		int v1 = 98;
+-		this.addButton(new Button(this.width / 2 - 102, this.height / 4 + 24 + -16, 204, 20, I18n.get("menu.returnToGame"), v0x -> {
++		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 24 + -16, 204, 20, I18n.get("menu.returnToGame"), v0x -> {
+ 			this.minecraft.setScreen(null);
+@@ -34,3 +35,3 @@
+ 		}));
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -44,3 +45,3 @@
+ 		);
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -55,3 +56,3 @@
+ 		String v2 = SharedConstants.getCurrentVersion().isStable() ? "https://aka.ms/javafeedback?ref=game" : "https://aka.ms/snapshotfeedback?ref=game";
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -66,3 +67,3 @@
+ 		);
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -77,3 +78,3 @@
+ 		);
+-		this.addButton(
++		this.addRenderableWidget(
+ 			new Button(
+@@ -87,7 +88,7 @@
+ 		);
+-		Button v3 = this.addButton(
+-			new Button(this.width / 2 + 4, this.height / 4 + 96 + -16, 98, 20, I18n.get("menu.shareToLan"), v0x -> this.minecraft.setScreen(new ShareToLanScreen(this)))
++		Button v3 = this.addRenderableWidget(
++			new Button(this.width / 2 + 4, this.height / 4 + 96 + -16, 98, 20, Component.literal("Realms"), v0x -> this.minecraft.setScreen(new eaglercraftonline.RealmHostScreen(this)))
+ 		);
+-		v3.active = this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished();
+-		Button v4 = this.addButton(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
++		v3.active = this.minecraft.hasSingleplayerServer();
++		Button v4 = this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
+ 			boolean v1x = this.minecraft.isLocalServer();

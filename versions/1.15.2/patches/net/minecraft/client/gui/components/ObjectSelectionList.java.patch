@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/ObjectSelectionList.java
++++ b/net/minecraft/client/gui/components/ObjectSelectionList.java
+@@ -28,2 +28,6 @@
+ 	public abstract static class Entry<E extends ObjectSelectionList.Entry<E>> extends AbstractSelectionList.Entry<E> {
++		public net.minecraft.network.chat.Component getNarration() {
++			return net.minecraft.network.chat.TextComponent.eoEmpty();
++		}
++
+ 		@Override

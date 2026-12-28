@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/ImportWorldScreen.java
++++ b/eaglercraftonline/ImportWorldScreen.java
+@@ -42,8 +42,8 @@
+ 	@Override
+-	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partial) {
+-		GuiGraphics g = new GuiGraphics(poses);
+-		super.render(g.pose(), mouseX, mouseY, partial);
++	public void render(int mouseX, int mouseY, float partial) {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
++		super.render(mouseX, mouseY, partial);
+ 		g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 50, 0xFFFFFF);
+ 		g.drawCenteredString(this.font, "Pick the .zip file of a world.", this.width / 2, this.height / 2 - 25, 0xFFFFFF);
+-		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.16 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
++		g.drawCenteredString(this.font, "It can come from here or from Minecraft Java 1.15.2 and older.", this.width / 2, this.height / 2 - 10, 0xA0A0A0);
+ 	}

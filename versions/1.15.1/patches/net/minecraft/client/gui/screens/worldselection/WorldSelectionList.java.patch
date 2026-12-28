@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -66,2 +66,4 @@
+ 
++	private static boolean eoAsked;
++
+ 	public void refreshList(Supplier<String> v0, boolean v1) {
+@@ -142,2 +144,6 @@
+ 	public final class WorldListEntry extends ObjectSelectionList.Entry<WorldSelectionList.WorldListEntry> implements AutoCloseable {
++		@Override
++		public net.minecraft.network.chat.Component getNarration() {
++			return new net.minecraft.network.chat.TranslatableComponent("narrator.select", this.summary.getLevelName());
++		}
+ 		private final Minecraft minecraft;

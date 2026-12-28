@@ -1,0 +1,82 @@
+--- a/eaglercraftonline/ChromiumTag.java
++++ b/eaglercraftonline/ChromiumTag.java
+@@ -15,3 +15,2 @@
+ import net.minecraft.network.chat.HoverEvent;
+-import net.minecraft.network.chat.MutableComponent;
+ import net.minecraft.network.chat.Style;
+@@ -32,5 +31,4 @@
+ 	private static final char OWNER = '\ue100', MEDIA = '\ue101', PLAYER = '\ue102';
+-	private static final ResourceLocation FONT = new ResourceLocation("chromium_logo");
+-	private static final Style LOGO = Style.EMPTY.withFont(FONT).withColor(0xFFFFFF).withItalic(false).withBold(false)
+-			.withUnderlined(false).withStrikethrough(false).withObfuscated(false);
++	private static final Style LOGO = new Style().setColor(net.minecraft.ChatFormatting.WHITE).setItalic(false).setBold(false)
++			.setUnderlined(false).setStrikethrough(false).setObfuscated(false);
+ 	/** Between a name and what it says: "Bob: hi", "Bob » hi", "Bob ➜ hi". */
+@@ -160,2 +158,6 @@
+ 
++	private static void visit(Component c, java.util.function.BiConsumer<Style, String> to) {
++		c.stream().forEach(p -> to.accept(p.getStyle(), p.getContents()));
++	}
++
+ 	/** The text of a line without color codes, and its parts: where each one begins and its style. */
+@@ -169,3 +171,3 @@
+ 			StringBuilder b = new StringBuilder();
+-			c.visit((style, s) -> {
++			visit(c, (style, s) -> {
+ 				styles.add(style);
+@@ -178,4 +180,3 @@
+ 				}
+-				return Optional.empty();
+-			}, Style.EMPTY);
++				});
+ 			this.text = b.toString();
+@@ -287,10 +288,16 @@
+ 		HoverEvent hover = style.getHoverEvent();
+-		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
+-		if (e != null && e.type == EntityType.PLAYER) {
+-			Minecraft mc = Minecraft.getInstance();
+-			PlayerInfo p = mc.getConnection() == null || e.id == null ? null : mc.getConnection().getPlayerInfo(e.id);
+-			if (p != null) return p.getProfile().getName();
+-			List<Component> lines = e.getTooltipLines();
+-			String n = lines.isEmpty() ? "" : new Line(lines.get(0)).text.trim();
+-			if (isName(n)) return n;
++		if (hover != null && hover.getAction() == HoverEvent.Action.SHOW_ENTITY) {
++			try { // {name:'{"text":"Bob"}',type:"minecraft:player",id:"..."}
++				net.minecraft.nbt.CompoundTag e = net.minecraft.nbt.TagParser.parseTag(hover.getValue().getString());
++				if (e.getString("type").endsWith("player")) {
++					Minecraft mc = Minecraft.getInstance();
++					PlayerInfo p = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(java.util.UUID.fromString(e.getString("id")));
++					if (p != null) return p.getProfile().getName();
++					Component name = Component.Serializer.fromJson(e.getString("name"));
++					String n = name == null ? "" : new Line(name).text.trim();
++					if (isName(n)) return n;
++				}
++			} catch (Exception x) {
++				// not in the form the game itself writes
++			}
+ 		}
+@@ -311,12 +318,11 @@
+ 		boolean[] fake = new boolean[1];
+-		c.visit((style, s) -> {
+-			if (FONT.equals(style.getFont())) {
++		visit(c, (style, s) -> {
++			{ // there is one font only, so these are always the logo
+ 				for (int i = 0; i < s.length(); ++i) fake[0] |= isLogo(s.charAt(i));
+ 			}
+-			return Optional.empty();
+-		}, Style.EMPTY);
++		});
+ 		if (!fake[0]) return c;
+-		MutableComponent out = Component.empty();
+-		c.visit((style, s) -> {
+-			if (FONT.equals(style.getFont())) {
++		Component out = Component.empty();
++		visit(c, (style, s) -> {
++			{
+ 				StringBuilder b = new StringBuilder();
+@@ -326,4 +332,3 @@
+ 			out.append(Component.literal(s).setStyle(style));
+-			return Optional.empty();
+-		}, Style.EMPTY);
++		});
+ 		return out;

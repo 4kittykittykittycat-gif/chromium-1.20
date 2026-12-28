@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/components/StringWidget.java
++++ b/net/minecraft/client/gui/components/StringWidget.java
+@@ -24,4 +24,4 @@
+ 	@Override
+-	public void renderButton(PoseStack pose, int mouseX, int mouseY, float partial) {
+-		drawString(pose, this.font, this.getMessage(), this.getX() + (this.left ? 0 : (this.getWidth() - this.font.width(this.getMessage())) / 2), this.getY() + (this.getHeight() - 9) / 2, 0xFFFFFF);
++	public void renderButton(int mouseX, int mouseY, float partial) {
++		this.drawString(this.font, this.getMessage(), this.getX() + (this.left ? 0 : (this.getWidth() - this.font.width(this.getMessage())) / 2), this.getY() + (this.getHeight() - 9) / 2, 0xFFFFFF);
+ 	}

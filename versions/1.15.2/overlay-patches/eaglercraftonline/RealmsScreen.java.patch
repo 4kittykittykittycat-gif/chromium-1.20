@@ -1,0 +1,27 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -102,5 +102,5 @@
+ 	@Override
+-	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
+-		GuiGraphics g = new GuiGraphics(poses);
+-		super.render(g.pose(), mx, my, pt);
++	public void render(int mx, int my, float pt) {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
++		super.render(mx, my, pt);
+ 		int cx = this.width / 2;
+@@ -210,4 +210,4 @@
+ 		@Override
+-		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int index, int top, int left, int rowWidth, int rowHeight, int mx, int my, boolean hovered, float pt) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void render(int index, int top, int left, int rowWidth, int rowHeight, int mx, int my, boolean hovered, float pt) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			Font font = RealmsScreen.this.font;
+@@ -291,5 +291,5 @@
+ 		@Override
+-		public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mx, int my, float pt) {
+-			GuiGraphics g = new GuiGraphics(poses);
+-			super.render(g.pose(), mx, my, pt);
++		public void render(int mx, int my, float pt) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
++			super.render(mx, my, pt);
+ 			int cx = this.width / 2, cy = this.height / 2;

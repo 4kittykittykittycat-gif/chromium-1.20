@@ -1,0 +1,46 @@
+--- a/net/minecraft/server/level/ChunkMap.java
++++ b/net/minecraft/server/level/ChunkMap.java
+@@ -315,2 +315,12 @@
+ 
++	private int eoFromPlayers(ChunkHolder v0) {
++		int v1 = Integer.MAX_VALUE;
++
++		for (ServerPlayer v2 : this.level.players()) {
++			v1 = Math.min(v1, v0.getPos().getChessboardDistance(v2.chunkPosition()));
++		}
++
++		return v1;
++	}
++
+ 	protected void saveAllChunks(boolean v0) {
+@@ -342,4 +352,14 @@
+ 		} else {
+-			this.visibleChunkMap.values().stream().filter(ChunkHolder::wasAccessibleSinceLastSave).forEach(v0x -> {
++			// what the players are building first: a browser can be closed before all of it is written
++			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
++			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
++			eoAll.stream().filter(ChunkHolder::wasAccessibleSinceLastSave).forEach(v0x -> {
+ 				ChunkAccess v1x = v0x.getChunkToSave().getNow(null);
++				if (v1x == null) { // something around it is still being made. A finished chunk can be saved at any time
++					v1x = v0x.getFullChunk();
++					if (v1x == null || v1x.isUnsaved()) {
++						net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.busyChunk(v1x != null);
++					}
++				}
++
+ 				if (v1x instanceof ImposterProtoChunk || v1x instanceof LevelChunk) {
+@@ -367,3 +387,3 @@
+ 
+-		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 2000); v1.remove()) {
++		for (int v2 = 0; v1.hasNext() && (v0.getAsBoolean() || v2 < 200 || this.toDrop.size() > 400); v1.remove()) {
+ 			long v3 = v1.nextLong();
+@@ -379,3 +399,3 @@
+ 		Runnable v5;
+-		while ((v0.getAsBoolean() || this.unloadQueue.size() > 2000) && (v5 = this.unloadQueue.poll()) != null) {
++		while ((v0.getAsBoolean() || this.unloadQueue.size() > 200) && (v5 = this.unloadQueue.poll()) != null) {
+ 			v5.run();
+@@ -559,3 +579,3 @@
+ 					List<Entity> v5 = null;
+-					ClassInstanceMultiMap[] var6 = v3.getEntitySections();
++					ClassInstanceMultiMap<Entity>[] var6 = v3.getEntitySections();
+ 					int var7 = var6.length;
