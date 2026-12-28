@@ -463,5 +463,7 @@ ours("com/mojang/realmsclient/client/FileUpload", ("UploadInfo info, User user, 
 
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.16", "1.15.2"))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",  # 1.15 has its two lights inside. Turned over they come from the front
+     ("straight.setIdentity();\n", "straight.setIdentity();\n		straight.multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, -1.0F, 1.0F));\n"), ("setupLevelDiffuseLighting(one, two, straight)", "setupLevelDiffuseLighting(straight)"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.16"', '"made_in_1.15.2"'))
 finish()

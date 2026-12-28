@@ -266,6 +266,8 @@ ours(DOLL,
      ("models.bakeLayer(ModelLayers.PLAYER), false", "0.0F, false"), ("models.bakeLayer(ModelLayers.PLAYER_SLIM), true", "0.0F, true"),
      ("around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));"), ("around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, 1.0625F, 0.0F));"),
      ("Lighting.setupForEntityInInventory();", "Lighting.setupFor3DItems();"), ("pose.mulPoseMatrix(", "pose.last().pose().multiply("))
+# the light from the front, as in 1.17: with the light for blocks the face is nearly black
+ours(DOLL, ("		g.flush();\n		Lighting.setupFor3DItems();\n		pose.last()", "		g.flush();\n		com.mojang.math.Matrix4f straight = new com.mojang.math.Matrix4f();\n		straight.setIdentity();\n		com.mojang.math.Vector3f one = new com.mojang.math.Vector3f(0.2F, -1.0F, -1.0F), two = new com.mojang.math.Vector3f(-0.2F, -1.0F, 0.0F);\n		one.normalize();\n		two.normalize();\n		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);\n		pose.last()"))
 f = OURS / "net/lax1dude/eaglercraft/v1_8/profile"
 for name in ("EaglerProfileScreen", "EaglerCapeScreen"):
     s = (f / (name + ".java")).read_text()

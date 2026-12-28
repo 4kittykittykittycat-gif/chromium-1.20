@@ -949,3 +949,9 @@ Found in build: test keys in runs 52252029222 (1.16.1), 52233963015 (1.16.5) and
 Real cause: all threads of the world share one. The world lets the others work only when it has time left in a tick. A world that is always a little late never has, and then nobody reads what the page sends or sends anything back.
 Measured on 1.16.1 with two busy processors: 5 to over 90 s before, 4 to 23 s after.
 Fix, and commit: the others get a turn once per tick (GreenExecutor.letOthers, edits_1171.py). Versions from 1.18 on need the same line in MinecraftServer.waitUntilNextTick.
+
+## B-1212 | testing | visual | 1.16.5 and earlier
+What happens: in Edit Profile and Edit Cape the front of the figure is much darker than in 1.17 and later. How to make it happen: Edit Profile.
+Found in build: run 52288144071 (1.16.5, FULL), pictures.
+Real cause: our screen used the light for blocks. Java's own inventory has it too in these versions and stays as it is.
+Fix, and commit: the light comes from the front, like in 1.17 (edits_1165.py, edits_1152.py). The rounds that ran on Dec 28 in the morning (1.16.5, 1.16.4, 1.16.1, 1.15.2) don't have it yet.

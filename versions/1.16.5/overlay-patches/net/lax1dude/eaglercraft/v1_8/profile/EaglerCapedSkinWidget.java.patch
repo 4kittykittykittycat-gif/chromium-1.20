@@ -15,7 +15,7 @@
 +		this.wide = new PlayerModel<>(0.0F, false);
 +		this.slim = new PlayerModel<>(0.0F, true);
  		this.wide.young = false;
-@@ -58,9 +56,9 @@
+@@ -58,9 +56,14 @@
  		Matrix4f around = pose.last().pose();
 -		around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);
 +		around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));
@@ -26,6 +26,11 @@
  		g.flush();
 -		Lighting.setupForEntityInInventory();
 -		pose.mulPoseMatrix(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
-+		Lighting.setupFor3DItems();
++		com.mojang.math.Matrix4f straight = new com.mojang.math.Matrix4f();
++		straight.setIdentity();
++		com.mojang.math.Vector3f one = new com.mojang.math.Vector3f(0.2F, -1.0F, -1.0F), two = new com.mojang.math.Vector3f(-0.2F, -1.0F, 0.0F);
++		one.normalize();
++		two.normalize();
++		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);
 +		pose.last().pose().multiply(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
  		pose.translate(0.0F, -1.5F, 0.0F);
