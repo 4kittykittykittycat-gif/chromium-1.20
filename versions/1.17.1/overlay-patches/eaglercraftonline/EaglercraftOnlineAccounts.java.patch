@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/EaglercraftOnlineAccounts.java
++++ b/eaglercraftonline/EaglercraftOnlineAccounts.java
+@@ -126,3 +126,3 @@
+ 			lastJava = javaUser;
+-			user = new User(name, UndashedUuid.toString(id == null ? net.minecraft.world.entity.player.Player.createPlayerUUID(name) : id), start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType());
++			user = new User(name, UndashedUuid.toString(id == null ? net.minecraft.world.entity.player.Player.createPlayerUUID(name) : id), start.getAccessToken(), "legacy");
+ 		}

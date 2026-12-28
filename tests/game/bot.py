@@ -24,6 +24,7 @@ IDS = {
     759: dict(alive=0x1E, ping=0x2D, gone=0x17, chat=(0x5F, 0x30, 0x5A, 0x58), pos=0x36, batch=None, chunk=0x1F, s_alive=0x11, s_pong=0x1F, s_move=0x13, start=0x23, s_about=7, s_command=3, s_chat=4),
     758: dict(alive=0x21, ping=0x30, gone=0x1A, chat=(0x0F, 0x5A, 0x58), pos=0x38, batch=None, chunk=0x22, s_alive=0x0F, s_pong=0x1D, s_move=0x11, start=0x26, s_about=5, s_chat=3),
     757: dict(alive=0x21, ping=0x30, gone=0x1A, chat=(0x0F, 0x5A, 0x58), pos=0x38, batch=None, chunk=0x22, s_alive=0x0F, s_pong=0x1D, s_move=0x11, start=0x26, s_about=5, s_chat=3),
+    756: dict(alive=0x21, ping=0x30, gone=0x1A, pos=0x38, chunk=0x22, start=0x26, chat=(0x0F, 0x59, 0x57,), batch=None, s_alive=0x0F, s_pong=0x1D, s_move=0x11, s_about=0x05, s_chat=0x03),
 }[PROTOCOL]
 
 
@@ -70,7 +71,7 @@ def words(nbt):
     return " ".join(t.decode("utf8", "replace") for t in re.findall(rb"[\x20-\x7e\xc2-\xf4\x80-\xbf]{2,}", nbt))
 
 
-ABOUT = string("en_us") + bytes([4]) + varint(0) + b"\1" + bytes([127]) + varint(1) + b"\0\1" + (varint(0) if PROTOCOL >= 768 else b"")  # language, view distance and so on
+ABOUT = string("en_us") + bytes([4]) + varint(0) + b"\1" + bytes([127]) + varint(1) + (b"\0\1" if PROTOCOL >= 757 else b"\0" if PROTOCOL >= 755 else b"") + (varint(0) if PROTOCOL >= 768 else b"")  # language, view distance and so on
 
 
 class Bot:

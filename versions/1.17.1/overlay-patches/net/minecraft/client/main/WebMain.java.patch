@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -31,3 +31,3 @@
+ 			step = "Initializing game";
+-			User user = new User(username, net.minecraft.world.entity.player.Player.createPlayerUUID(username).toString(), "0", Optional.empty(), Optional.empty(), User.Type.LEGACY);
++			User user = new User(username, net.minecraft.world.entity.player.Player.createPlayerUUID(username).toString(), "0", "legacy");
+ 			GameConfig config = new GameConfig(new GameConfig.UserData(user, new PropertyMap(), new PropertyMap(), Proxy.NO_PROXY),

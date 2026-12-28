@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/User.java
++++ b/net/minecraft/client/User.java
+@@ -29,2 +29,7 @@
+ 
++	@javax.annotation.Nullable
++	public java.util.UUID getProfileId() {
++		return this.getGameProfile().getId();
++	}
++
+ 	public String getUuid() {

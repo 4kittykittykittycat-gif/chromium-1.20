@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""1.17.1: all edits of 1.18 (edits_118.py), except where the game is different. Those are here.
+
+Usage: python3 -I scripts/edits_1171.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+SCREENS = "net/minecraft/client/gui/screens/"
+SERVER = "net/minecraft/client/server/IntegratedServer"
+IO = "net/minecraft/world/level/chunk/storage/IOWorker"
+CHUNKS = "net/minecraft/server/level/ChunkMap"
+GENERATOR = "net/minecraft/world/level/chunk/ChunkGenerator"
+begin()
+
+# --- screens
+other(SCREENS + "TitleScreen", "			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n				v11", swap(
+    ("Minecraft.checkModStatus().shouldReportAsModified()", "this.minecraft.isProbablyModded()"), ("this.font.width(COPYRIGHT_TEXT)", "this.copyrightWidth")))
+gone(SCREENS + "OnlineOptionsScreen")
+other("net/minecraft/client/gui/components/AbstractWidget", "	public boolean isHoveredOrFocused() {\n", lambda o, n: (
+    "	public boolean isHovered() {\n", "	/** 1.18 has this. isHovered() says the same here. */\n	public boolean isHoveredOrFocused() {\n		return this.isHovered();\n	}\n\n	public boolean isHovered() {\n"))
+other("net/minecraft/client/Options", "		this.simulationDistance = ", None)
+other("com/mojang/blaze3d/platform/GlStateManager", "ON_LINUX = ", None)
+
+# --- the world's server: there is one distance only
+other(SERVER, "			int v4 = Math.max(2, this.minecraft.options.renderDistance", lambda o, n: (
+    "			int v3 = Math.max(2, this.minecraft.options.renderDistance + -1);\n", "			int v3 = Math.max(2, " + HOSTED + "WorldHost.renderDistance() + -1);\n"))
+other(SERVER, "this.minecraft.options.simulationDistance", None)
+other(SERVER, "		this.minecraft.delayCrash(() -> v0);\n", swap(("delayCrash(() -> v0)", "delayCrash(v0)")))
+other(SERVER, "return Minecraft.checkModStatus()", lambda o, n: (
+    'return Minecraft.class.getSigners() == null ? Optional.of("Very likely; Jar signature invalidated") : Optional.empty();', "return Optional.empty();"))
+
+# --- saving
+other(IO, "	protected IOWorker(Path v0", swap(("IOWorker(Path v0", "IOWorker(File v0")))
+other("net/minecraft/server/MinecraftServer", "			var4 = this.saveAllChunks(v0, v1, v2);\n", lambda o, n: (
+    "			LOGGER.info(\"ThreadedAnvilChunkStorage: All dimensions are saved\");\n		}\n\n		return v3;\n",
+    "			LOGGER.info(\"ThreadedAnvilChunkStorage: All dimensions are saved\");\n		}\n\n		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();\n		return v3;\n"))
+other("net/minecraft/server/MinecraftServer", "this.tickCount % 6000 == 0", lambda o, n: (
+    "		if (this.tickCount % 6000 == 0) {\n			LOGGER.debug(\"Autosave started\");\n", "		if (" + n + ") {\n			LOGGER.debug(\"Autosave started\");\n"))
+other(CHUNKS, "			ChunkAccess v1 = v0.getChunkToSave().getNow(null);\n", None)  # both are one place here
+other(CHUNKS, "			this.visibleChunkMap.values().forEach(this::saveChunkIfNeeded);", lambda o, n: (
+    """			this.visibleChunkMap.values().stream().filter(ChunkHolder::wasAccessibleSinceLastSave).forEach(v0x -> {
+				ChunkAccess v1x = v0x.getChunkToSave().getNow(null);
+""", """			// what the players are building first: a browser can be closed before all of it is written
+			java.util.List<ChunkHolder> eoAll = new java.util.ArrayList<>(this.visibleChunkMap.values());
+			eoAll.sort(java.util.Comparator.comparingInt(this::eoFromPlayers));
+			eoAll.stream().filter(ChunkHolder::wasAccessibleSinceLastSave).forEach(v0x -> {
+				ChunkAccess v1x = v0x.getChunkToSave().getNow(null);
+				if (v1x == null) { // something around it is still being made. A finished chunk can be saved at any time
+					v1x = v0x.getFullChunk();
+					if (v1x == null || v1x.isUnsaved()) {
+						""" + HOSTED + """WorldHost.busyChunk(v1x != null);
+					}
+				}
+
+"""))
+other(CHUNKS, "this.unloadQueue.size() - 2000)", lambda o, n: ("this.unloadQueue.size() > 2000)", "this.unloadQueue.size() > 200)"))
+
+# --- strongholds: 1.18 has this question in a method of its own, and the edits there look for it
+f = R / (GENERATOR + ".java")
+s = f.read_text()
+for a, b in (("if (v2.getGenerationSettings().isValidStart(StructureFeature.STRONGHOLD)) {", "if (validStrongholdBiome(v2)) {"),
+             ("	protected abstract Codec<? extends ChunkGenerator> codec();\n", "	private static boolean validStrongholdBiome(Biome v0) {\n		return v0.getGenerationSettings().isValidStart(StructureFeature.STRONGHOLD);\n	}\n\n	protected abstract Codec<? extends ChunkGenerator> codec();\n")):
+    if s.count(a) != 1:
+        sys.exit("ChunkGenerator: " + a)
+    s = s.replace(a, b)
+f.write_text(s)
+
+# the same as in 1.18.2, without RegionFileStorage: that one makes its folder in another way here
+skip('for name in ("net/minecraft/util/DirectoryLock"')
+base("1.18")
+
+for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/storage/LevelStorageSource", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager",
+             SCREENS + "worldselection/EditWorldScreen", SCREENS + "worldselection/CreateWorldScreen"):
+    f = R / (name + ".java")
+    s, n = re.subn(r"\bFiles\.createDirectories\((?:Files\.exists\((\w+)\) \? \1\.toRealPath\(\) : )?([\w.]+)\);", r"net.minecraft.FileUtil.createDirectoriesSafe(\2);", f.read_text())
+    if not n:
+        sys.exit(name + ": makes no folders")
+    f.write_text(s)
+
+edit(GENERATOR, (", this.generator.climateSampler()", ""))
+edit(MC, ("			crash(this.delayedCrash.get());\n", "			crash(this.delayedCrash);\n"))
+edit("net/minecraft/server/MinecraftServer", ('GraphicsEnvironment.isHeadless() ? "headless" : "supported"', '"headless"'))
+edit("net/minecraft/client/multiplayer/ClientPacketListener", ("v0.getEntityIds().forEach(v0x -> ", "v0.getEntityIds().forEach((int v0x) -> "))  # decompiler: which forEach
+edit("net/minecraft/server/network/ServerConnectionListener",
+     ("	final List<Connection> connections = Collections.synchronizedList(Lists.newArrayList());\n", "	final List<Connection> connections = Collections.synchronizedList(Lists.newArrayList());\n\n	/** 1.18 has this. */\n	public List<Connection> getConnections() {\n		return this.connections;\n	}\n"))
+
+# --- our own files
+f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java"
+s = f.read_text()
+if s.count("mc.options.simulationDistance") != 1:
+    sys.exit("WorldClient: simulation distance")
+f.write_text(s.replace("mc.options.simulationDistance", "mc.options.renderDistance"))
+AUTH = "com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService"
+ours(AUTH, ("import com.mojang.authlib.minecraft.UserApiService;\n", "import com.mojang.authlib.minecraft.OfflineSocialInteractions;\nimport com.mojang.authlib.minecraft.SocialInteractionsService;\n"),
+     ("	public UserApiService createUserApiService(String accessToken) throws AuthenticationException {\n		return UserApiService.OFFLINE;", "	public SocialInteractionsService createSocialInteractionsService(String accessToken) throws AuthenticationException {\n		return new OfflineSocialInteractions();"),
+     ("JsonParser.parseString(json)", "new JsonParser().parse(json)"))
+ours("eaglercraftonline/EaglercraftOnlineAccounts", ("start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType())", 'start.getAccessToken(), "legacy")'))
+ours("net/minecraft/client/main/WebMain", ('"0", Optional.empty(), Optional.empty(), User.Type.LEGACY)', '"0", "legacy")'))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("server.saveEverything(true, false, false);", "server.getPlayerList().saveAll();\n						server.saveAllChunks(true, false, false);"),
+     ("			SkullBlockEntity.setup(cache, sessions, s);\n", "			SkullBlockEntity.setProfileCache(cache);\n			SkullBlockEntity.setSessionService(sessions);\n			SkullBlockEntity.setMainThreadExecutor(s);\n"))
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.18", "1.17.1"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.18"', '"made_in_1.17.1"'))
+finish()

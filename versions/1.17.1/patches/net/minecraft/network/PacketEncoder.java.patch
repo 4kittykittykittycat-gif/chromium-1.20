@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/PacketEncoder.java
++++ b/net/minecraft/network/PacketEncoder.java
+@@ -56,2 +56,7 @@
+ 	}
++
++	@Override
++	public boolean acceptOutboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

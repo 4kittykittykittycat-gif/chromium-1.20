@@ -1229,7 +1229,7 @@ def bad_lines(since):
 
 # before 1.19.3 the game makes these in its code, so there are no files to read the names from
 STRUCTURES = {
-    757: "pillager_outpost mineshaft mansion jungle_pyramid desert_pyramid igloo ruined_portal shipwreck swamp_hut stronghold monument ocean_ruin fortress endcity buried_treasure village nether_fossil bastion_remnant",
+    735: "pillager_outpost mineshaft mansion jungle_pyramid desert_pyramid igloo ruined_portal shipwreck swamp_hut stronghold monument ocean_ruin fortress endcity buried_treasure village nether_fossil bastion_remnant",
     758: (OLDER := "pillager_outpost mineshaft mineshaft_mesa mansion jungle_pyramid desert_pyramid igloo shipwreck shipwreck_beached swamp_hut stronghold monument ocean_ruin_cold ocean_ruin_warm fortress nether_fossil "
                    "end_city buried_treasure bastion_remnant village_plains village_desert village_savanna village_snowy village_taiga ruined_portal ruined_portal_desert ruined_portal_jungle ruined_portal_swamp "
                    "ruined_portal_mountain ruined_portal_ocean ruined_portal_nether"),

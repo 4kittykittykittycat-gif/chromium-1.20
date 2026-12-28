@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient.java
+@@ -148,3 +148,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		String now = "options\t" + mc.options.renderDistance + "\t" + mc.options.simulationDistance + "\t"
++		String now = "options\t" + mc.options.renderDistance + "\t" + mc.options.renderDistance + "\t"
+ 			+ mc.options.entityDistanceScaling + "\t" + (mc.isPaused() ? 1 : 0);

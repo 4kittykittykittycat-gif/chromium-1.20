@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
++++ b/net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
+@@ -49,4 +49,4 @@
+ 	private Slot lastClickSlot;
+-	protected int leftPos;
+-	protected int topPos;
++	public int leftPos;
++	public int topPos;
+ 	private boolean isSplittingStack;

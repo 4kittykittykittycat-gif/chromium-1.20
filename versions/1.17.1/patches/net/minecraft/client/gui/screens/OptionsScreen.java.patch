@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/OptionsScreen.java
++++ b/net/minecraft/client/gui/screens/OptionsScreen.java
+@@ -196,3 +196,3 @@
+ 		List<String> v3 = ImmutableList.copyOf(this.options.resourcePacks);
+-		if (!v3.equals(v1)) {
++		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
+ 			this.minecraft.reloadResourcePacks();
