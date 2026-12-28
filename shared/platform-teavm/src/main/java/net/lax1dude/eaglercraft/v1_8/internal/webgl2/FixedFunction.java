@@ -14,7 +14,7 @@ import org.teavm.jso.webgl.WebGLShader;
 import org.teavm.jso.webgl.WebGLUniformLocation;
 import org.teavm.jso.webgl.WebGLVertexArrayObject;
 
-import net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerFakeHeap;
+import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted;
 
 /**
  * The old part of OpenGL, for Minecraft 1.16.5 and older: matrices, fog, light, alpha test, vertices from the game's own memory
@@ -917,8 +917,7 @@ public final class FixedFunction implements GLCore.Legacy {
 		}
 		GLCore.drawCalls++;
 		boolean own = GLCore.program != 0;
-		long base = buffer == null ? pointer[0] : 0L;
-		long layout = layout(base);
+		long layout = layout(0L);
 		WebGLBuffer from;
 		if (buffer != null) {
 			ArrayList<Shape> all = buffer.shapes;
@@ -939,7 +938,9 @@ public final class FixedFunction implements GLCore.Legacy {
 			}
 			from = buffer.js;
 		} else {
-			upload(layout, EaglerFakeHeap.slice(base, (first + count) * stride[0]));
+			ByteBuffer data = EaglerHosted.vertices.duplicate(); // see BufferUploader in edits_1165.py
+			data.limit(data.position() + (first + count) * stride[0]);
+			upload(layout, data);
 			from = streamed;
 			restore();
 		}

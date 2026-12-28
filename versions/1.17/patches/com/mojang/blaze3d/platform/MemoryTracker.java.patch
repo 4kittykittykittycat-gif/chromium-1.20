@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/platform/MemoryTracker.java
++++ b/com/mojang/blaze3d/platform/MemoryTracker.java
+@@ -13,3 +13,3 @@
+ 	public static synchronized ByteBuffer createByteBuffer(int v0) {
+-		return ByteBuffer.allocateDirect(v0).order(ByteOrder.nativeOrder());
++		return ByteBuffer.allocate(v0).order(ByteOrder.nativeOrder());
+ 	}

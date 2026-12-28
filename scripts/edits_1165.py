@@ -90,6 +90,10 @@ edit("net/minecraft/client/renderer/block/model/BakedQuad", ("	public int[] getV
 edit("com/mojang/blaze3d/platform/GlStateManager",
      ("	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n", "	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n\n	static {\n		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set\n	}\n\n"))
 
+edit("com/mojang/blaze3d/vertex/BufferUploader",
+     ("			v2.setupBufferState(MemoryUtil.memAddress(v0));\n			GlStateManager._drawArrays(v1, 0, v3);\n", "			" + HOSTED + "EaglerHosted.vertices = v0;\n			v2.setupBufferState(0L);\n			GlStateManager._drawArrays(v1, 0, v3);\n"),
+     ("import org.lwjgl.system.MemoryUtil;\n", ""))
+
 # --- small differences for our own files: what 1.17 has and they use
 edit(SCREENS + "Screen",
      ("	protected final List<AbstractWidget> buttons = Lists.newArrayList();\n", "	protected final List<AbstractWidget> buttons = Lists.newArrayList();\n	private final List<net.minecraft.client.gui.components.AbstractSelectionList<?>> eoLists = Lists.newArrayList();\n"),
@@ -128,6 +132,7 @@ for name, entry, what in ((SCREENS + "worldselection/WorldSelectionList", "	publ
     edit(name, (entry, entry + SAYS.format(t=entry[:len(entry) - len(entry.lstrip("\t"))], what=what)[1:]))
 edit("net/minecraft/network/chat/Style",
      ("	public Style withColor(@Nullable ChatFormatting v0) {\n", "	public Style withColor(int v0) {\n		return this.withColor(TextColor.fromRgb(v0));\n	}\n\n	public Style withStrikethrough(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, this.underlined, v0, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withObfuscated(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, this.underlined, this.strikethrough, v0, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withColor(@Nullable ChatFormatting v0) {\n"))
+edit("net/minecraft/SharedConstants", ("	public static GameVersion getCurrentVersion() {\n", "	/** 1.17 has this. Here the version is read at the first question. */\n	public static void tryDetectVersion() {\n		getCurrentVersion();\n	}\n\n	public static GameVersion getCurrentVersion() {\n"))
 edit("net/minecraft/network/protocol/PacketFlow",
      ("	CLIENTBOUND;\n", "	CLIENTBOUND;\n\n	public PacketFlow getOpposite() {\n		return this == CLIENTBOUND ? SERVERBOUND : CLIENTBOUND;\n	}\n"))
 edit("net/minecraft/world/entity/Entity",

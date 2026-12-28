@@ -33,6 +33,8 @@ other("net/minecraft/client/multiplayer/ClientPacketListener", "v0.getEntityIds(
 base("1.17.1")
 
 edit(IO, ("	public CompletableFuture<Void> synchronize() {\n", "	/** 1.17.1 has this. */\n	public CompletableFuture<Void> synchronize(boolean v0) {\n		return this.synchronize();\n	}\n\n	public CompletableFuture<Void> synchronize() {\n"))
+# --- a browser has little "direct" memory. Vertices are copied into the graphics card's memory anyway
+edit("com/mojang/blaze3d/platform/MemoryTracker", ("ByteBuffer.allocateDirect(v0)", "ByteBuffer.allocate(v0)"))
 # --- the picture of a world for the list: the page takes it, the world itself is in another thread
 edit(VIEW,
      ("					if (!this.minecraft.getSingleplayerServer().hasWorldScreenshot()) {\n", "					if (" + HOSTED + "WorldClient.active() && !java.nio.file.Files.isRegularFile(" + HOSTED + "WorldClient.icon())) {\n"),
