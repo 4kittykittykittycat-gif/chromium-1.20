@@ -5,7 +5,7 @@
 -	private static final String MADE_HERE = "made_in_1.16.2";
 +	private static final String MADE_HERE = "made_in_1.16.1";
  	private static boolean madeHere;
-@@ -286,3 +286,3 @@
+@@ -289,3 +289,3 @@
  		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
 -		PackRepository packs = new PackRepository(new ServerPacksSource(),
 +		PackRepository<net.minecraft.server.packs.repository.Pack> packs = new PackRepository<>(net.minecraft.server.packs.repository.Pack::new, new ServerPacksSource(),

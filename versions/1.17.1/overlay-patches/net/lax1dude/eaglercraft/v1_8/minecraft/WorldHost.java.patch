@@ -5,13 +5,13 @@
 -	private static final String MADE_HERE = "made_in_1.18";
 +	private static final String MADE_HERE = "made_in_1.17.1";
  	private static boolean madeHere;
-@@ -251,3 +251,4 @@
+@@ -254,3 +254,4 @@
  						askedToSave = true;
 -						server.saveEverything(true, false, false);
 +						server.getPlayerList().saveAll();
 +						server.saveAllChunks(true, false, false);
  					});
-@@ -309,3 +310,5 @@
+@@ -312,3 +313,5 @@
  			cache.setExecutor(s);
 -			SkullBlockEntity.setup(cache, sessions, s);
 +			SkullBlockEntity.setProfileCache(cache);

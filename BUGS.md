@@ -962,3 +962,9 @@ What happens: players and mobs seen from outside (F5) are about half as bright a
 Found in build: run 52288168950 (1.15.2, FULL), pictures, compared with 1.16.1.
 Real cause: FixedFunction counts the values of its matrices, 0 means that a shader has none yet. The one instance was made before the line that sets the counter to 1, so the very first matrix got the number 0 and its direction matrix was never sent: all zeros, no light from the sides. 1.16 loads a new matrix in every frame and doesn't show it.
 Fix, and commit: the counter starts before the instance is made (FixedFunction.java).
+
+## B-1214 | testing | crash | all versions
+What happens: very rarely a world stops while it opens, "NullPointerException: alloc". Opening it again works, nothing is lost. How to make it happen: only by luck, seen once in about 60 openings.
+Found in build: run 52288181260 (1.16.1, FULL), test ends.
+Real cause: the server's thread was still making the class Unpooled (it writes a line to the log meanwhile and so lets others work) when the first packet arrived and used it. In TeaVM other threads see a class that is only half made.
+Fix, and commit: WorldHost makes that class before the server's thread exists (versions/1.20.4/overlay, so all versions get it when they are built again).

@@ -182,6 +182,9 @@ public final class WorldHost {
 
 	/** The worker's main thread. Never returns. */
 	public static void run() throws InterruptedException {
+		// before the server's thread exists: it could still be busy making this class when the first packet comes in here,
+		// and TeaVM shows a half made class to other threads. The world stopped while it opened (B-1214)
+		io.netty.buffer.Unpooled.buffer(1);
 		RealmPeers.setOut((stream, data) -> ServerPlatformSingleplayer.sendDataBatch("g" + stream, data));
 		say("booted");
 		while (true) {
