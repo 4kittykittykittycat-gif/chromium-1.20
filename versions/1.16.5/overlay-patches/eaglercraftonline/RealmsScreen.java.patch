@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmsScreen.java
++++ b/eaglercraftonline/RealmsScreen.java
+@@ -18,3 +18,3 @@
+ import net.minecraft.client.multiplayer.ServerData;
+-import net.minecraft.client.multiplayer.resolver.ServerAddress;
++import net.minecraft.client.multiplayer.ServerAddress;
+ import net.minecraft.client.renderer.texture.DynamicTexture;

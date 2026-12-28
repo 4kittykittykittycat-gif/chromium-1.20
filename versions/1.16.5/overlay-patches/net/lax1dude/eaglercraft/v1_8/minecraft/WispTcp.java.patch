@@ -1,0 +1,39 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WispTcp.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WispTcp.java
+@@ -12,4 +12,2 @@
+ import javax.annotation.Nullable;
+-import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
+-import net.minecraft.client.multiplayer.resolver.ServerAddress;
+ import net.minecraft.network.Connection;
+@@ -103,5 +101,3 @@
+ 	/** Where a server really is. Waits a little, so never call it on the game's own thread. */
+-	public static Optional<ResolvedServerAddress> resolve(ServerAddress asked) {
+-		String host = asked.getHost();
+-		int port = asked.getPort();
++	public static InetSocketAddress find(String host, int port) throws java.net.UnknownHostException {
+ 		if (port == 25565) {
+@@ -119,23 +115,3 @@
+ 		InetSocketAddress address = InetSocketAddress.createUnresolved(host, port);
+-		return Optional.of(new ResolvedServerAddress() {
+-			@Override
+-			public String getHostName() {
+-				return address.getHostString();
+-			}
+-
+-			@Override
+-			public String getHostIp() {
+-				return address.getHostString();
+-			}
+-
+-			@Override
+-			public int getPort() {
+-				return address.getPort();
+-			}
+-
+-			@Override
+-			public InetSocketAddress asInetSocketAddress() {
+-				return address;
+-			}
+-		});
++		return address;
+ 	}

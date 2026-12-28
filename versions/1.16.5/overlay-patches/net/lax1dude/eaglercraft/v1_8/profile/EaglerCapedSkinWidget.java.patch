@@ -1,0 +1,31 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
+@@ -11,4 +11,2 @@
+ import net.minecraft.client.model.PlayerModel;
+-import net.minecraft.client.model.geom.EntityModelSet;
+-import net.minecraft.client.model.geom.ModelLayers;
+ import net.minecraft.client.player.AbstractClientPlayer;
+@@ -34,6 +32,6 @@
+ 
+-	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
++	public EaglerCapedSkinWidget(int width, int height, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
+ 		super(0, 0, width, height, Component.empty());
+-		this.wide = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER), false);
+-		this.slim = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
++		this.wide = new PlayerModel<>(0.0F, false);
++		this.slim = new PlayerModel<>(0.0F, true);
+ 		this.wide.young = false;
+@@ -58,9 +56,9 @@
+ 		Matrix4f around = pose.last().pose();
+-		around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);
++		around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));
+ 		around.multiply(Vector3f.XP.rotationDegrees(this.rotationX));
+-		around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);
++		around.multiply(Matrix4f.createTranslateMatrix(0.0F, 1.0625F, 0.0F));
+ 		pose.mulPose(Vector3f.YP.rotationDegrees(this.rotationY));
+ 		g.flush();
+-		Lighting.setupForEntityInInventory();
+-		pose.mulPoseMatrix(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
++		Lighting.setupFor3DItems();
++		pose.last().pose().multiply(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
+ 		pose.translate(0.0F, -1.5F, 0.0F);

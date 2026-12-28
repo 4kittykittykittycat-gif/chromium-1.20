@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/gui/chat/StandardChatListener.java
++++ b/net/minecraft/client/gui/chat/StandardChatListener.java
+@@ -17,5 +17,7 @@
+ 		if (v0 != ChatType.CHAT) {
+-			this.minecraft.gui.getChat().addMessage(v1);
++			this.minecraft.gui.getChat().addMessage(eaglercraftonline.ChromiumTag.chat(v1));
+ 		} else {
+-			this.minecraft.gui.getChat().enqueueMessage(v1);
++			net.minecraft.client.multiplayer.ClientPacketListener v3 = this.minecraft.getConnection();
++			net.minecraft.client.multiplayer.PlayerInfo v4 = v2 == null || v3 == null ? null : v3.getPlayerInfo(v2);
++			this.minecraft.gui.getChat().enqueueMessage(v4 != null ? eaglercraftonline.ChromiumTag.chat(v1, v4) : eaglercraftonline.ChromiumTag.chat(v1));
+ 		}

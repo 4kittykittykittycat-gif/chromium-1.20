@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -23,3 +23,3 @@
+ 	public static void main(String username) {
+-		SharedConstants.tryDetectVersion();
++		SharedConstants.getCurrentVersion();
+ 		Minecraft game = null;
+@@ -50,3 +50,2 @@
+ 		game.run();
+-		BufferUploader.reset();
+ 		game.stop();

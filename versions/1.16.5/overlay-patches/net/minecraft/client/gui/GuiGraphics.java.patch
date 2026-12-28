@@ -1,0 +1,19 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -5,3 +5,2 @@
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.renderer.GameRenderer;
+ import net.minecraft.client.renderer.MultiBufferSource;
+@@ -46,3 +45,3 @@
+ 	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color) {
+-		GuiComponent.drawString(this.pose, font, text, x, y, color);
++		font.drawShadow(this.pose, text, x, y, color);
+ 		return x + font.width(text);
+@@ -63,5 +62,4 @@
+ 	public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+-		RenderSystem.setShader(GameRenderer::getPositionTexShader);
+-		RenderSystem.setShaderTexture(0, texture);
+-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
++		Minecraft.getInstance().getTextureManager().bind(texture);
++		RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+ 		GuiComponent.blit(this.pose, x, y, u, v, width, height, textureWidth, textureHeight);

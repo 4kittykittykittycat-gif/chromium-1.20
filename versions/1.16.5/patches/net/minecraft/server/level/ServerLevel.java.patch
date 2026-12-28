@@ -1,0 +1,19 @@
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -863,3 +863,3 @@
+ 		this.blockEntitiesToUnload.addAll(v0.getBlockEntities().values());
+-		ClassInstanceMultiMap[] var2 = v0.getEntitySections();
++		ClassInstanceMultiMap<Entity>[] var2 = v0.getEntitySections();
+ 		int var3 = var2.length;
+@@ -1186,4 +1186,4 @@
+ 		this.levelData.setSpawn(v0, v1);
+-		this.getChunkSource().removeRegionTicket(TicketType.START, v2, 11, Unit.INSTANCE);
+-		this.getChunkSource().addRegionTicket(TicketType.START, new ChunkPos(v0), 11, Unit.INSTANCE);
++		this.getChunkSource().removeRegionTicket(TicketType.START, v2, 2, Unit.INSTANCE);
++		this.getChunkSource().addRegionTicket(TicketType.START, new ChunkPos(v0), 2, Unit.INSTANCE);
+ 		this.getServer().getPlayerList().broadcastAll(new ClientboundSetDefaultSpawnPositionPacket(v0, v1));
+@@ -1442,3 +1442,3 @@
+ 				.stream()
+-				.sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
++				.sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>>comparingInt(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())
+ 				.limit(5L)

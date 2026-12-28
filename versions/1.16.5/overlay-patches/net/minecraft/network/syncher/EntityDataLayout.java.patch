@@ -1,0 +1,22 @@
+--- a/net/minecraft/network/syncher/EntityDataLayout.java
++++ b/net/minecraft/network/syncher/EntityDataLayout.java
+@@ -33,6 +33,5 @@
+ 	static {
+-		COUNTS.put("net.minecraft.world.entity.AgeableMob", 1);
++		COUNTS.put("net.minecraft.world.entity.AgableMob", 1);
+ 		COUNTS.put("net.minecraft.world.entity.AreaEffectCloud", 4);
+-		COUNTS.put("net.minecraft.world.entity.Entity", 8);
+-		COUNTS.put("net.minecraft.world.entity.GlowSquid", 1);
++		COUNTS.put("net.minecraft.world.entity.Entity", 7);
+ 		COUNTS.put("net.minecraft.world.entity.LivingEntity", 7);
+@@ -60,4 +59,2 @@
+ 		COUNTS.put("net.minecraft.world.entity.animal.Wolf", 3);
+-		COUNTS.put("net.minecraft.world.entity.animal.axolotl.Axolotl", 3);
+-		COUNTS.put("net.minecraft.world.entity.animal.goat.Goat", 1);
+ 		COUNTS.put("net.minecraft.world.entity.animal.horse.AbstractChestedHorse", 1);
+@@ -81,4 +78,3 @@
+ 		COUNTS.put("net.minecraft.world.entity.monster.Pillager", 1);
+-		COUNTS.put("net.minecraft.world.entity.monster.Shulker", 3);
+-		COUNTS.put("net.minecraft.world.entity.monster.Skeleton", 1);
++		COUNTS.put("net.minecraft.world.entity.monster.Shulker", 4);
+ 		COUNTS.put("net.minecraft.world.entity.monster.Slime", 1);

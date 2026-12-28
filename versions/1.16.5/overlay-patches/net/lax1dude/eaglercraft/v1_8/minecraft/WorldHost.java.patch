@@ -1,0 +1,35 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -96,3 +96,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.17";
++	private static final String MADE_HERE = "made_in_1.16.5";
+ 	private static boolean madeHere;
+@@ -286,3 +286,3 @@
+ 		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
+-		PackRepository packs = new PackRepository(net.minecraft.server.packs.PackType.SERVER_DATA, new ServerPacksSource(),
++		PackRepository packs = new PackRepository(new ServerPacksSource(),
+ 			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
+@@ -295,4 +295,4 @@
+ 		net.minecraft.world.level.DataPackConfig used = MinecraftServer.configurePackRepository(packs, wanted, safeMode);
+-		net.minecraft.server.ServerResources resources = onThisThread(here -> net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), registries, Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), here)).get();
+-		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.createAndLoad(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
++		net.minecraft.server.ServerResources resources = onThisThread(here -> net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), here)).get();
++		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.create(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
+ 		if (data == null) {
+@@ -309,3 +309,2 @@
+ 			IntegratedServer s = new IntegratedServer(thread, null, registries, access, packs, resources, data, sessions, names, cache, Progress::new);
+-			cache.setExecutor(s);
+ 			SkullBlockEntity.setProfileCache(cache);
+@@ -336,2 +335,3 @@
+ 		public void updateSpawnPos(ChunkPos p) {
++			say("begin");
+ 			say("spawn\t" + p.x + "\t" + p.z);
+@@ -345,7 +345,2 @@
+ 		}
+-
+-		@Override
+-		public void start() {
+-			say("begin");
+-		}
+ 

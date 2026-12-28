@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""1.16.5: all edits of 1.17 (edits_117.py), except where the game is different. Those are here.
+It is the first version without shaders of its own: see FixedFunction.java for the old OpenGL.
+
+Usage: python3 -I scripts/edits_1165.py <working copy>/java
+"""
+import re, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from layers import *
+
+MC = "net/minecraft/client/Minecraft"
+HOSTED = "net.lax1dude.eaglercraft.v1_8.minecraft."
+SCREENS = "net/minecraft/client/gui/screens/"
+SPRITE = "net/minecraft/client/renderer/texture/TextureAtlasSprite"
+
+
+def before(name, *pairs):
+    """Other words for the same thing: gives a file the names it has in 1.17, so that the edits below find their places."""
+    f = R / (name + ".java")
+    s = f.read_text()
+    for a, b in pairs:
+        if a not in s:
+            sys.exit(f"{name}: not there: {a[:120]!r}")
+        s = s.replace(a, b)
+    f.write_text(s)
+
+
+ADD = ("this.addButton(", "this.addRenderableWidget(")
+begin()
+
+before("com/mojang/blaze3d/platform/InputConstants", ("glfwRawMouseMotionSupported;", "GLFW_RAW_MOUSE_MOTION_SUPPORTED;"), ("glfwRawMouseMotionSupported =", "GLFW_RAW_MOUSE_MOTION_SUPPORTED ="), ("return glfwRawMouseMotionSupported", "return GLFW_RAW_MOUSE_MOTION_SUPPORTED"))
+before("com/mojang/blaze3d/platform/GLX", ("		try {\n			Processor[]", "		try {\n			CentralProcessor[]"), ("import oshi.hardware.Processor;", "import oshi.hardware.CentralProcessor;"))
+before("com/mojang/blaze3d/platform/TextureUtil", ("		if (v0 instanceof FileInputStream) {\n			FileInputStream v1 = (FileInputStream)v0;\n", "		if (v0 instanceof FileInputStream v1) {\n"))
+before(SCREENS + "multiplayer/JoinMultiplayerScreen", ADD)
+before(SCREENS + "worldselection/EditWorldScreen", ADD)
+before(SCREENS + "PauseScreen", ADD)
+before(SCREENS + "multiplayer/ServerSelectionList", ("this.onlineServers.forEach(this::addEntry);", "this.onlineServers.forEach(v1 -> this.addEntry(v1));"))
+
+other("net/minecraft/Util", ".orElseThrow(", None)
+other(MC, "		if (v7 < Option.FRAMERATE_LIMIT.getMaxValue()) {\n", swap(("v7", "v6")))
+MENU = "						this.selfTest();\n					}\n				}),\n"
+other(MC, "						this.selfTest();\n", lambda o, n: (MENU, MENU.replace("				}),\n", "\n					net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();\n				}),\n")))
+other(MC, "this.<CompletableFuture<Void>>submit(this::reloadResourcePacks)", None)
+other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("this.pause != v8", "this.pause != v7")))
+skip('cut("net/minecraft/SystemReport"', 'cut("net/minecraft/util/profiling/metrics/profiling/ServerMetricsSamplersProvider"', 'for name in ("com/mojang/blaze3d/preprocessor/GlslPreprocessor"')
+other(SCREENS + "TitleScreen", "		if (this.minecraft.options.realmsNotifications", lambda o, n: (
+    "		if (this.minecraft.options.realmsNotifications && !this.realmsNotificationsInitialized) {\n			RealmsBridge v2 = new RealmsBridge();\n			this.realmsNotificationsScreen = v2.getNotificationScreen(this);\n			this.realmsNotificationsInitialized = true;\n		}\n\n", ""))
+other("net/minecraft/client/player/LocalPlayer", "		if (this.level.hasChunkAt(", swap(("this.getBlockX(), this.getBlockZ()", "new BlockPos(this.getX(), 0.0, this.getZ())")))
+other("net/minecraft/server/network/ServerGamePacketListenerImpl", "	private void handleChat(TextFilter", swap(("handleChat(TextFilter.FilteredText v0)", "handleChat(String v0)"), ("v0.getRaw()", "v0")))
+other("net/minecraft/client/server/IntegratedServer", "	public boolean publishServer(", swap(("@Nullable GameType", "GameType")))
+other("net/minecraft/client/gui/Gui", "			if (!this.minecraft.options.keyPlayerList.isDown()", swap(("v25", "v24")))
+gone("net/minecraft/client/multiplayer/resolver/ServerNameResolver", "net/minecraft/util/ThreadingDetector")
+other("net/minecraft/network/Connection", "		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);\n", lambda o, n: (
+    "	public static Connection connectToServer(InetAddress v0, int v1, boolean v2) {\n", """	/** 1.17 has this. Through the player's Wisp region. */
+	public static Connection connectToServer(java.net.InetSocketAddress v0, boolean v1) {
+		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);
+		""" + HOSTED + """WispTcp.connect(v0, pipeline -> {
+			Connection.configureSerialization(pipeline, PacketFlow.CLIENTBOUND);
+			pipeline.addLast("packet_handler", v2);
+		}).syncUninterruptibly();
+		return v2;
+	}
+
+	public static Connection connectToServer(InetAddress v0, int v1, boolean v2) {
+"""))
+other("net/minecraft/client/multiplayer/ServerStatusPinger", "	void pingLegacyServer(", swap(("	void pingLegacyServer(final InetSocketAddress v0, final ServerData v1)", "	private void pingLegacyServer(final ServerData v0)")))
+other("net/minecraft/server/level/ServerLevel", ".sorted(Comparator.comparing(Entry::getIntValue)", None)
+other(SPRITE, "				if (vw1 != vw2) {\n", lambda o, n: (
+    "			if (v0 != v2 && v2 >= 0 && v2 < this.getFrameCount()) {\n", "			if (v0 != v2 && v2 >= 0 && v2 < this.getFrameCount() && this.eoSeen()) {\n"))
+other(SPRITE, "			} else if (this.interpolationData != null) {", lambda o, n: ("		} else if (this.interpolationData != null) {", "		} else if (this.interpolationData != null && this.eoSeen()) {"))
+other(SPRITE, "		int getFrameX(int vw0) {\n", lambda o, n: (
+    "	public void cycleFrames() {\n", "	private boolean eoSeen() {\n		return this.eoWorld == " + HOSTED + "EaglerHosted.world;\n	}\n\n	public void cycleFrames() {\n"))
+other("com/mojang/blaze3d/vertex/VertexConsumer", "		float[] v9 = ", lambda o, n: ("		int[] v9 = v1.getVertices();\n		Vec3i v10 = v1.getDirection().getNormal();\n		Vector3f v11 =", "		v1.eoUse();\n		int[] v9 = v1.getVertices();\n		Vec3i v10 = v1.getDirection().getNormal();\n		Vector3f v11 ="))
+other("net/minecraft/world/level/chunk/storage/IOWorker", '				LOGGER.error("Failed to close storage"', swap(("var2", "var3")))
+other(SCREENS + "packs/PackSelectionScreen", '				new TranslatableComponent("pack.openFolder")', lambda o, n: (
+    '				new TranslatableComponent("pack.openFolder"),\n				v0 -> Util.getPlatform().openFile(this.packDir),\n				(v0, v1, v2, v3) -> this.renderTooltip(v1, DIRECTORY_BUTTON_TOOLTIP, v2, v3)\n',
+    '				Component.literal("Import Pack"),\n				v0 -> this.minecraft.setScreen(new eaglercraftonline.ImportPackScreen(this, this.packDir.toPath()))\n'))
+other("com/mojang/blaze3d/vertex/VertexFormat", "				return (vw0 & 0xFF00)", None)
+other("com/mojang/blaze3d/systems/RenderSystem", "		private VertexFormat.IndexType type", None)
+other("net/minecraft/server/MinecraftServer", "GraphicsEnvironment.isHeadless()", None)
+other("net/minecraft/server/network/ServerConnectionListener", "	final List<Connection> connections", swap(("	final List<Connection> connections", "	private final List<Connection> connections")))
+base("1.17")
+
+edit(SPRITE, ("RenderSystem.recordRenderCall(() -> v0x.uploadInterpolatedFrame());", "RenderSystem.recordRenderCall(() -> this.interpolationData.uploadInterpolatedFrame());"))  # decompiler
+edit("net/minecraft/client/renderer/block/model/BakedQuad", ("	public int[] getVertices() {\n", "	public void eoUse() {\n		this.sprite.eoUse();\n	}\n\n	public int[] getVertices() {\n"))
+
+# --- the old OpenGL
+edit("com/mojang/blaze3d/platform/GlStateManager",
+     ("	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n", "	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n\n	static {\n		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set\n	}\n\n"))
+
+# --- small differences for our own files: what 1.17 has and they use
+edit(SCREENS + "Screen",
+     ("	protected final List<AbstractWidget> buttons = Lists.newArrayList();\n", "	protected final List<AbstractWidget> buttons = Lists.newArrayList();\n	private final List<net.minecraft.client.gui.components.AbstractSelectionList<?>> eoLists = Lists.newArrayList();\n"),
+     ("		for (int v4 = 0; v4 < this.buttons.size(); v4++) {\n", "		for (net.minecraft.client.gui.components.AbstractSelectionList<?> v5 : this.eoLists) {\n			v5.render(v0, v1, v2, v3);\n		}\n\n		for (int v4 = 0; v4 < this.buttons.size(); v4++) {\n"),
+     ("		this.buttons.clear();\n		this.children.clear();\n		this.setFocused(null);\n", "		this.clearWidgets();\n		this.setFocused(null);\n"),
+     ("	@Override\n	protected void rebuildWidgets() {\n", "	protected void rebuildWidgets() {\n"),
+     ("	protected <T extends AbstractWidget> T addButton(T v0) {\n", """	/** 1.17 has these. */
+	protected <T extends AbstractWidget> T addRenderableWidget(T v0) {
+		return this.addButton(v0);
+	}
+
+	protected <T extends net.minecraft.client.gui.components.AbstractSelectionList<?>> T addRenderableWidget(T v0) {
+		this.eoLists.add(v0);
+		return this.addWidget(v0);
+	}
+
+	protected void clearWidgets() {
+		this.buttons.clear();
+		this.children.clear();
+		this.eoLists.clear();
+	}
+
+	protected <T extends AbstractWidget> T addButton(T v0) {
+"""))
+edit("net/minecraft/client/gui/components/AbstractWidget",
+     ("	public boolean isHovered() {\n", "	public boolean isActive() {\n		return this.visible && this.active;\n	}\n\n	public void updateNarration(net.minecraft.client.gui.narration.NarrationElementOutput v0) {\n	}\n\n	protected void defaultButtonNarrationText(net.minecraft.client.gui.narration.NarrationElementOutput v0) {\n	}\n\n	public boolean isHovered() {\n"))
+# what a line of a list says, for the screen reader. Our own lists and the tests read it
+edit("net/minecraft/client/gui/components/ObjectSelectionList",
+     ("extends AbstractSelectionList.Entry<E> {\n", "extends AbstractSelectionList.Entry<E> {\n		public net.minecraft.network.chat.Component getNarration() {\n			return net.minecraft.network.chat.TextComponent.EMPTY;\n		}\n\n"))
+SAYS = "\n{t}	@Override\n{t}	public net.minecraft.network.chat.Component getNarration() {{\n{t}		return new net.minecraft.network.chat.TranslatableComponent(\"narrator.select\", {what});\n{t}	}}\n"
+for name, entry, what in ((SCREENS + "worldselection/WorldSelectionList", "	public final class WorldListEntry extends ObjectSelectionList.Entry<WorldSelectionList.WorldListEntry> implements AutoCloseable {\n", "this.summary.getLevelName()"),
+                          (SCREENS + "multiplayer/ServerSelectionList", "	public class OnlineServerEntry extends ServerSelectionList.Entry {\n", "this.serverData.name"),
+                          (SCREENS + "packs/TransferableSelectionList", "	public static class PackEntry extends ObjectSelectionList.Entry<TransferableSelectionList.PackEntry> {\n", "this.pack.getTitle()"),
+                          (SCREENS + "LanguageSelectScreen", "		public class Entry extends ObjectSelectionList.Entry<LanguageSelectScreen.LanguageSelectionList.Entry> {\n", "this.language.toString()"),
+                          (SCREENS + "PresetFlatWorldScreen", "		public class Entry extends ObjectSelectionList.Entry<PresetFlatWorldScreen.PresetsList.Entry> {\n", "\"\"")):
+    edit(name, (entry, entry + SAYS.format(t=entry[:len(entry) - len(entry.lstrip("\t"))], what=what)[1:]))
+edit("net/minecraft/network/chat/Style",
+     ("	public Style withColor(@Nullable ChatFormatting v0) {\n", "	public Style withColor(int v0) {\n		return this.withColor(TextColor.fromRgb(v0));\n	}\n\n	public Style withStrikethrough(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, this.underlined, v0, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withObfuscated(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, this.underlined, this.strikethrough, v0, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withColor(@Nullable ChatFormatting v0) {\n"))
+edit("net/minecraft/network/protocol/PacketFlow",
+     ("	CLIENTBOUND;\n", "	CLIENTBOUND;\n\n	public PacketFlow getOpposite() {\n		return this == CLIENTBOUND ? SERVERBOUND : CLIENTBOUND;\n	}\n"))
+edit("net/minecraft/world/entity/Entity",
+     ("	public BlockPos blockPosition() {\n", """	public float getYRot() {
+		return this.yRot;
+	}
+
+	public float getXRot() {
+		return this.xRot;
+	}
+
+	public boolean isRemoved() {
+		return this.removed;
+	}
+
+	public int getBlockX() {
+		return Mth.floor(this.getX());
+	}
+
+	public int getBlockZ() {
+		return Mth.floor(this.getZ());
+	}
+
+	public net.minecraft.world.level.ChunkPos chunkPosition() {
+		return new net.minecraft.world.level.ChunkPos(this.blockPosition());
+	}
+
+	public BlockPos blockPosition() {
+"""))
+edit("net/minecraft/world/entity/player/Player",
+     ("	public final Abilities abilities = new Abilities();\n", "	public final Abilities abilities = new Abilities();\n\n	public Abilities getAbilities() {\n		return this.abilities;\n	}\n\n	public Inventory getInventory() {\n		return this.inventory;\n	}\n"))
+edit("net/minecraft/client/renderer/LevelRenderer", ("	protected int countRenderedChunks() {\n", "	public int countRenderedChunks() {\n"))
+edit(SCREENS + "TitleScreen", ("import net.minecraft.network.chat.TranslatableComponent;\n", "import net.minecraft.network.chat.Component;\nimport net.minecraft.network.chat.TranslatableComponent;\n"))
+edit(SCREENS + "PauseScreen", ("import net.minecraft.network.chat.TranslatableComponent;\n", "import net.minecraft.network.chat.Component;\nimport net.minecraft.network.chat.TranslatableComponent;\n"))
+
+# --- decompiler: generics
+edit("net/minecraft/client/renderer/entity/EntityRenderDispatcher", ("			return v2 != null ? v2 : this.defaultPlayerRenderer;\n", "			return (EntityRenderer<? super T>)(EntityRenderer<?>)(v2 != null ? v2 : this.defaultPlayerRenderer);\n"))
+edit("net/minecraft/server/level/ServerLevel",
+     ("		ClassInstanceMultiMap[] var2 = ", "		ClassInstanceMultiMap<Entity>[] var2 = "),
+     (".sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())", ".sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>>comparingInt(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())"))
+edit("net/minecraft/server/level/ChunkMap", ("					ClassInstanceMultiMap[] var6 = ", "					ClassInstanceMultiMap<Entity>[] var6 = "))
+
+edit("net/minecraft/world/level/chunk/ChunkGenerator",
+     ("SectionPos.sectionToBlockCoord(v15, 8), 0, SectionPos.sectionToBlockCoord(v16, 8)", "(v15 << 4) + 8, 0, (v16 << 4) + 8"))
+
+edit("net/minecraft/world/level/chunk/PalettedContainer", ("			String v0 = Thread.getAllStackTraces()\n				.keySet()\n				.stream()\n", "			String v0 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
+
+# --- servers
+edit("net/minecraft/client/multiplayer/ServerAddress",
+     ("			if (v6 == 25565) {\n", "			if (v6 == 25565 && !" + HOSTED + "EaglerHosted.isActive()) { // WispTcp.find does it later, this one may be the thread that draws\n"))
+edit(SCREENS + "ConnectScreen",
+     ("					vw0 = InetAddress.getByName(v0);\n					ConnectScreen.this.connection = Connection.connectToServer(vw0, v1, ConnectScreen.this.minecraft.options.useNativeTransport());\n",
+      "					ConnectScreen.this.connection = Connection.connectToServer(" + HOSTED + "WispTcp.find(v0, v1), false);\n"))
+edit(SCREENS + "ConnectScreen",
+     ("	private void connect(final String v0, final int v1) {\n", """	/** 1.17 has this. */
+	public static void startConnecting(Screen v0, Minecraft v1, ServerAddress v2, ServerData v3) {
+		ConnectScreen v4 = new ConnectScreen(v0, v1, v2.getHost(), v2.getPort());
+		v1.setCurrentServer(v3);
+		v1.setScreen(v4);
+	}
+
+	private void connect(final String v0, final int v1) {
+"""))
+edit("net/minecraft/client/multiplayer/ServerStatusPinger",
+     ("Connection.connectToServer(InetAddress.getByName(v2.getHost()), v2.getPort(), false)", "Connection.connectToServer(" + HOSTED + "WispTcp.find(v2.getHost(), v2.getPort()), false)"))
+
+ours("eaglercraftonline/RealmsScreen", ("import net.minecraft.client.multiplayer.resolver.ServerAddress;", "import net.minecraft.client.multiplayer.ServerAddress;"))
+ours("net/minecraft/client/gui/GuiGraphics",
+     ("		GuiComponent.drawString(this.pose, font, text, x, y, color);\n		return x + font.width(text);\n	}\n\n	public int drawString(Font font, String text, int x, int y, int color, boolean shadow)", "		font.drawShadow(this.pose, text, x, y, color);\n		return x + font.width(text);\n	}\n\n	public int drawString(Font font, String text, int x, int y, int color, boolean shadow)"),
+     ("		RenderSystem.setShader(GameRenderer::getPositionTexShader);\n		RenderSystem.setShaderTexture(0, texture);\n		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);\n", "		Minecraft.getInstance().getTextureManager().bind(texture);\n		RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);\n"),
+     ("import net.minecraft.client.renderer.GameRenderer;\n", ""))
+GUARD = "eaglercraftonline/RealmGuard"
+TITLES = "net.minecraft.network.protocol.game.ClientboundSetTitlesPacket"
+ours(GUARD,
+     *[(f"import net.minecraft.network.protocol.game.{c};\n", "") for c in ("ClientboundClearTitlesPacket", "ClientboundSetSubtitleTextPacket", "ClientboundSetTitleTextPacket", "ClientboundSetTitlesAnimationPacket")],
+     ("		public Accounts() {\n		}\n\n		static Accounts load(CompoundTag tag) {\n			Accounts a = new Accounts();\n", "		public Accounts() {\n			super(\"eaglercraftonline_realm_accounts\");\n		}\n\n		@Override\n		public void load(CompoundTag tag) {\n			Accounts a = this;\n"),
+     ("a.banned.add(banned.getString(i));\n			return a;\n", "a.banned.add(banned.getString(i));\n"),
+     ("Tag.TAG_STRING", "8"), ("computeIfAbsent(Accounts::load, Accounts::new, ", "computeIfAbsent(Accounts::new, "),
+     ("new ClientboundSetTitlesAnimationPacket(", "new " + TITLES + "("), ("new ClientboundSetSubtitleTextPacket(", "new " + TITLES + "(" + TITLES + ".Type.SUBTITLE, "),
+     ("new ClientboundSetTitleTextPacket(", "new " + TITLES + "(" + TITLES + ".Type.TITLE, "), ("new ClientboundClearTitlesPacket(true)", "new " + TITLES + "(" + TITLES + ".Type.RESET, null)"))
+DOLL = "net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget"
+ours(DOLL,
+     ("import net.minecraft.client.model.geom.EntityModelSet;\nimport net.minecraft.client.model.geom.ModelLayers;\n", ""), ("int height, EntityModelSet models, ", "int height, "),
+     ("models.bakeLayer(ModelLayers.PLAYER), false", "0.0F, false"), ("models.bakeLayer(ModelLayers.PLAYER_SLIM), true", "0.0F, true"),
+     ("around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));"), ("around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, 1.0625F, 0.0F));"),
+     ("Lighting.setupForEntityInInventory();", "Lighting.setupFor3DItems();"), ("pose.mulPoseMatrix(", "pose.last().pose().multiply("))
+f = OURS / "net/lax1dude/eaglercraft/v1_8/profile"
+for name in ("EaglerProfileScreen", "EaglerCapeScreen"):
+    s = (f / (name + ".java")).read_text()
+    if "this.minecraft.getEntityModels()," not in s:
+        sys.exit(name + ": the doll")
+    (f / (name + ".java")).write_text(re.sub(r"this\.minecraft\.getEntityModels\(\),\s*", "", s))
+ours("net/minecraft/client/main/WebMain", ("SharedConstants.tryDetectVersion();", "SharedConstants.getCurrentVersion();"), ("		BufferUploader.reset();\n", ""))
+f = OURS / "com/mojang/realmsclient/util/RealmsTextureManager.java"
+f.write_text(f.read_text().replace("RenderSystem.setShaderTexture(0, ", "net.minecraft.client.Minecraft.getInstance().getTextureManager().bind("))
+ours("net/minecraft/client/gui/components/TestView", ("c.getMenu().getCarried()", "mc.player.inventory.getCarried()"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("new PackRepository(net.minecraft.server.packs.PackType.SERVER_DATA, new ServerPacksSource(),", "new PackRepository(new ServerPacksSource(),"),
+     ("ServerResources.loadResources(packs.openAllSelected(), registries, ", "ServerResources.loadResources(packs.openAllSelected(), "),
+     ("RegistryReadOps.createAndLoad(", "RegistryReadOps.create("), ("			cache.setExecutor(s);\n", ""),
+     ('			say("spawn\\t" + p.x + "\\t" + p.z);\n', '			say("begin");\n			say("spawn\\t" + p.x + "\\t" + p.z);\n'),
+     ("		@Override\n		public void start() {\n			say(\"begin\");\n		}\n\n", ""))
+f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WispTcp.java"
+s = f.read_text()
+a = s.index("		return Optional.of(new ResolvedServerAddress() {\n")
+s = s[:a] + "		return address;\n" + s[s.index("\n	}\n", s.index("asInetSocketAddress()")) + 1:]
+for a, b in (("	public static Optional<ResolvedServerAddress> resolve(ServerAddress asked) {\n		String host = asked.getHost();\n		int port = asked.getPort();\n", "	public static InetSocketAddress find(String host, int port) throws java.net.UnknownHostException {\n"),
+             ("import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;\nimport net.minecraft.client.multiplayer.resolver.ServerAddress;\n", "")):
+    if s.count(a) != 1:
+        sys.exit("WispTcp: " + a)
+    s = s.replace(a, b)
+f.write_text(s)
+
+for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
+    ours(name, ("1.17", "1.16.5"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.17"', '"made_in_1.16.5"'))
+finish()

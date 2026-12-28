@@ -5,7 +5,7 @@ from pathlib import Path
 import more
 
 P = sys.modules["__main__"]
-OLD = "1.19.4" if P.bot.PROTOCOL >= 763 else "1.18.2" if P.bot.PROTOCOL >= 759 else "1.17.1"  # an older one than the one that is tested
+OLD = "1.19.4" if P.bot.PROTOCOL >= 763 else "1.18.2" if P.bot.PROTOCOL >= 759 else "1.17.1" if P.bot.PROTOCOL >= 757 else "1.16.5" if P.bot.PROTOCOL >= 755 else "1.15.2" if P.bot.PROTOCOL >= 735 else "1.14.4"  # an older one than the one that is tested
 
 
 def old_world(home):

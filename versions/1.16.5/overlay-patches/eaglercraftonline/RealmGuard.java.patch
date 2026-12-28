@@ -1,0 +1,45 @@
+--- a/eaglercraftonline/RealmGuard.java
++++ b/eaglercraftonline/RealmGuard.java
+@@ -13,6 +13,2 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.network.protocol.game.ClientboundClearTitlesPacket;
+-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+ import net.minecraft.server.MinecraftServer;
+@@ -68,11 +64,12 @@
+ 		public Accounts() {
++			super("eaglercraftonline_realm_accounts");
+ 		}
+ 
+-		static Accounts load(CompoundTag tag) {
+-			Accounts a = new Accounts();
++		@Override
++		public void load(CompoundTag tag) {
++			Accounts a = this;
+ 			CompoundTag accounts = tag.getCompound("accounts");
+ 			for (String name : accounts.getAllKeys()) a.entries.put(name, accounts.getString(name));
+-			ListTag banned = tag.getList("banned", Tag.TAG_STRING);
++			ListTag banned = tag.getList("banned", 8);
+ 			for (int i = 0; i < banned.size(); i++) a.banned.add(banned.getString(i));
+-			return a;
+ 		}
+@@ -104,3 +101,3 @@
+ 	private static Accounts accounts(MinecraftServer server) {
+-		return server.overworld().getDataStorage().computeIfAbsent(Accounts::load, Accounts::new, "eaglercraftonline_realm_accounts");
++		return server.overworld().getDataStorage().computeIfAbsent(Accounts::new, "eaglercraftonline_realm_accounts");
+ 	}
+@@ -150,5 +147,5 @@
+ 		p.setInvulnerable(true);
+-		p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+-		p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(registered(p) ? "/login <password>" : "/register <password> <password>")));
+-		p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Secure realm").withStyle(ChatFormatting.GOLD)));
++		p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesPacket(10, 70, 20));
++		p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesPacket(net.minecraft.network.protocol.game.ClientboundSetTitlesPacket.Type.SUBTITLE, Component.literal(registered(p) ? "/login <password>" : "/register <password> <password>")));
++		p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesPacket(net.minecraft.network.protocol.game.ClientboundSetTitlesPacket.Type.TITLE, Component.literal("Secure realm").withStyle(ChatFormatting.GOLD)));
+ 		prompt(p);
+@@ -327,3 +324,3 @@
+ 		p.setInvulnerable(false);
+-		p.connection.send(new ClientboundClearTitlesPacket(true));
++		p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesPacket(net.minecraft.network.protocol.game.ClientboundSetTitlesPacket.Type.RESET, null));
+ 		say(p, msg, ChatFormatting.GREEN);

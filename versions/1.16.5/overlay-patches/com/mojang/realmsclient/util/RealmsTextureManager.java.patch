@@ -1,0 +1,12 @@
+--- a/com/mojang/realmsclient/util/RealmsTextureManager.java
++++ b/com/mojang/realmsclient/util/RealmsTextureManager.java
+@@ -13,3 +13,3 @@
+ 	public static void bindWorldTemplate(String id, @Nullable String image) {
+-		RenderSystem.setShaderTexture(0, TEMPLATE_ICON);
++		net.minecraft.client.Minecraft.getInstance().getTextureManager().bind(TEMPLATE_ICON);
+ 	}
+@@ -17,3 +17,3 @@
+ 	public static void withBoundFace(String id, Runnable draw) {
+-		RenderSystem.setShaderTexture(0, DefaultPlayerSkin.getDefaultSkin(UUIDTypeAdapter.fromString(id)));
++		net.minecraft.client.Minecraft.getInstance().getTextureManager().bind(DefaultPlayerSkin.getDefaultSkin(UUIDTypeAdapter.fromString(id)));
+ 		draw.run();

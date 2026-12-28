@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -661,6 +661,6 @@
+ 			if (this.chunkRenderDispatcher != null) {
+-				this.chunkRenderDispatcher.dispose();
++				this.chunkRenderDispatcher.blockUntilClear();
++				this.chunkRenderDispatcher.setLevel(null);
+ 			}
+ 
+-			this.chunkRenderDispatcher = null;
+ 			this.globalBlockEntities.clear();
+@@ -738,3 +738,3 @@
+ 
+-	protected int countRenderedChunks() {
++	public int countRenderedChunks() {
+ 		int v0 = 0;
