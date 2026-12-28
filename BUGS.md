@@ -812,19 +812,19 @@ Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
 Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Run 51524902144 (1.20.5 FULL): the same.
 
-## B-901 | testing | crash at the start | 1.19.2 and earlier
+## B-901 | fixed | crash at the start | 1.19.2 and earlier
 What happens: the loading screen stays at about 80 % forever.
 Found in build: run 52179156081 (1.19)
 Real cause: four parts of the game each load a picture atlas in the game's pool of four threads and wait there for smaller tasks in the same pool. Nobody is left to do them.
 Fix, and commit: the pictures load in their own pool (edits_1192.py).
 
-## B-902 | testing | crash at the start | 1.18.2 and earlier
+## B-902 | fixed | crash at the start | 1.18.2 and earlier
 What happens: the page runs out of memory before the menu.
 Found in build: run 52180350532 (1.18.2)
 Real cause: these versions make all rules for converting old worlds at the start. That took 70 s and all of the page's memory.
 Fix, and commit: a rule is made when it is needed, like in newer versions (edits_1182.py).
 
-## B-903 | testing | crash | 1.19.3 and earlier
+## B-903 | fixed | crash | 1.19.3 and earlier
 What happens: horses, camels and goats, and before 1.19 paintings, don't work. Never sent to anybody.
 Found by reading the code: the table of entity values was the one of 1.19.4 in all of these.
 Fix, and commit: the table is counted in every version by itself now (scripts/layers.py).
@@ -835,28 +835,28 @@ Found in build: runs 52186525768 (1.19.2) and 52186537577 (1.19.1)
 Real cause: in these two versions such a server only lets players in who have a chat key signed by Mojang. Our account server doesn't hand these out. Servers with
 enforce-secure-profile=false, servers without account checks and realms work.
 
-## B-905 | testing | lost worlds | 1.19.3 and earlier
+## B-905 | fixed | lost worlds | 1.19.3 and earlier
 What happens: a saved world can't be opened again: "Connection Lost". The world itself is fine. Never sent to anybody.
 Found in build: run 52186513650 (1.19.3), test "world"
 Real cause: these versions read the player's advancements with a file channel, which browsers don't have.
 Fix, and commit: read like the statistics (edits_1193.py).
 
-## B-906 | testing | visual | 1.19.2 and earlier
+## B-906 | fixed | visual | 1.19.2 and earlier
 What happens: most default skins in Edit Profile, and so many new players, are pink.
 Found by looking at the pictures of run 52186550504 (1.19). Real cause: seven of the nine default skins came with 1.19.3.
 Fix, and commit: these versions offer their own two, Steve and Alex (edits_1192.py).
 
-## B-907 | testing | small | 1.18.2 and earlier
+## B-907 | fixed | small | 1.18.2 and earlier
 What happens: "[Server] maz_35 is cool" from /say has maz_35's logo in front. Found in build: run 52186562095.
 Fix, and commit: the sender comes from the game's own message (edits_1182.py).
 
-## B-908 | testing | freeze | 1.18.2 and earlier
+## B-908 | fixed | freeze | 1.18.2 and earlier
 What happens: a world with functions in a data pack never opens ("The world gave no sign of life for 120 seconds").
 Found in build: runs 52191322390, 52191333075, 52191343794, test "every"
 Real cause: the data packs were put to use on the threads of the pool that also loads them.
 Fix, and commit: on the thread that waits for them, like in the page and in newer versions (onThisThread in edits_1182.py).
 
-## B-909 | testing | visual | 1.19.3 and earlier
+## B-909 | fixed | visual | 1.19.3 and earlier
 What happens: no pictures in the list of worlds, "Invalid icon for world" in the log. Real cause: files have no channel in a browser, like B-905.
 Fix, and commit: TextureUtil reads them as a stream (edits_1193.py).
 
