@@ -1,17 +1,26 @@
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
-@@ -140,3 +140,10 @@
+@@ -140,3 +140,18 @@
  			CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> v8 = this.getChunkFutureMainThread(v0, v1, v2, v3);
+-			this.mainThreadProcessor.managedBlock(v8::isDone);
 +			net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.times();
 +			long eoFrom = System.currentTimeMillis();
- 			this.mainThreadProcessor.managedBlock(v8::isDone);
++			long[] eoSaid = {eoFrom + 60000L};
++			this.mainThreadProcessor.managedBlock(() -> {
++				if (!v8.isDone() && System.currentTimeMillis() > eoSaid[0]) {
++					eoSaid[0] = Long.MAX_VALUE;
++					org.slf4j.LoggerFactory.getLogger("World").error("Still waiting for chunk {} {} ({}) in {} after 60 s", v0, v1, v2, this.level.dimension().location(), new Throwable("needed by"));
++				}
++
++				return v8.isDone();
++			});
 +			long eoWaited = System.currentTimeMillis() - eoFrom;
 +			if (eoWaited > 3000L) {
 +				org.slf4j.LoggerFactory.getLogger("World").info("Waited {} ms for chunk {} {} ({}) in {}: {}", eoWaited, v0, v1, v2, this.level.dimension().location(), net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.times(), new Throwable("needed by"));
 +			}
 +
  			ChunkAccess v9 = v8.join().map(v0x -> v0x, v1x -> {
-@@ -514,3 +521,3 @@
+@@ -514,3 +529,3 @@
  		@Override
 -		protected boolean pollTask() {
 +		public boolean pollTask() {

@@ -113,6 +113,37 @@ f.write_text(s)
 edit("net/minecraft/Util",
      ('\tstatic {\n\t\tSystem.setProperty("log4j2.formatMsgNoLookups", "true");\n\t\tLoggerContext v0 = LoggerContext.getContext(false);\n\t\tPropertyChangeListener v1 = v1x -> {\n\t\t\tConfiguration v2 = v0.getConfiguration();\n\t\t\tif (v2 != null) {\n\t\t\t\tStrSubstitutor v3 = v2.getStrSubstitutor();\n\t\t\t\tif (v3 != null) {\n\t\t\t\t\tv3.setVariableResolver(null);\n\t\t\t\t}\n\t\t\t}\n\t\t};\n\t\tv1.propertyChange(null);\n\t\tv0.addPropertyChangeListener(v1);\n\t}\n', ""))
 
+# --- B-912: finishing new land can itself wait for land. 1.18 and 1.18.1 do that inside the queue that would bring it: the world stops
+# forever. 1.18.2 does it after the queue, taken from there.
+edit("net/minecraft/server/level/ChunkMap",
+     ("""v2.thenApplyAsync(v0x -> v0x.flatMap(v0xx -> {
+			LevelChunk v1x = (LevelChunk)v0xx.get(v0xx.size() / 2);
+			v1x.postProcessGeneration();
+			this.level.startTickingChunk(v1x);
+			return Either.left(v1x);
+		}), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x)));
+""", """v2.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
+				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
+			)
+			.thenApplyAsync(v0x -> v0x.ifLeft(v0xx -> {
+				v0xx.postProcessGeneration();
+				this.level.startTickingChunk(v0xx);
+			}), this.mainThreadExecutor);
+"""))
+
+# a wait that doesn't end says so in the log
+edit("net/minecraft/server/level/ServerChunkCache",
+     ("			this.mainThreadProcessor.managedBlock(v8::isDone);\n			long eoWaited", """			long[] eoSaid = {eoFrom + 60000L};
+			this.mainThreadProcessor.managedBlock(() -> {
+				if (!v8.isDone() && System.currentTimeMillis() > eoSaid[0]) {
+					eoSaid[0] = Long.MAX_VALUE;
+					org.slf4j.LoggerFactory.getLogger("World").error("Still waiting for chunk {} {} ({}) in {} after 60 s", v0, v1, v2, this.level.dimension().location(), new Throwable("needed by"));
+				}
+
+				return v8.isDone();
+			});
+			long eoWaited"""))
+
 # --- our own files, where they say which version this is
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.18.2", "1.18.1"))

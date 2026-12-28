@@ -73,6 +73,10 @@ f.write_text(s)
 
 # the same as in 1.18.2, without RegionFileStorage: that one makes its folder in another way here
 skip('for name in ("net/minecraft/util/DirectoryLock"')
+# finishing a chunk waited in the queue for its neighbour, which stood behind it: the world stopped for ever (B-1205, the same as B-912).
+# Like in 1.18.2 it comes after the queue. 1.17.1 has nothing to start there yet
+other("net/minecraft/server/level/ChunkMap", "v2.thenApplyAsync(v0x -> v0x.flatMap(v0xx -> {\n", lambda o, n: (
+    o.replace("			this.level.startTickingChunk(v1x);\n", ""), n.replace("				this.level.startTickingChunk(v0xx);\n", "")))
 base("1.18")
 
 for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/storage/LevelStorageSource", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager",
@@ -85,11 +89,6 @@ for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/stor
 
 edit(GENERATOR, (", this.generator.climateSampler()", ""))
 edit("net/minecraft/util/ThreadingDetector", ("		String v2 = Thread.getAllStackTraces()\n			.keySet()\n			.stream()\n", "		String v2 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
-# --- a finished chunk looks at its neighbours, and waits for one that is just being loaded again. That one stood behind it in the same line, which only
-# goes on when this one is ready: the world stopped for ever, mostly right after a teleport (B-1205). In a line of its own nothing waits in a circle
-edit("net/minecraft/server/level/ChunkMap",
-     ("			v1x.postProcessGeneration();\n			return Either.left(v1x);\n		}), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x)));",
-      "			v1x.postProcessGeneration();\n			return Either.left(v1x);\n		}), v1x -> this.mainThreadExecutor.tell(v1x));"))
 # --- old Minecraft collects facts about the computer every 5 minutes (sending them was already taken out by Mojang). The world's thread has no
 # game window to ask, so every world crashed after 5 minutes (B-1202)
 edit("net/minecraft/world/Snooper", ("	public void prepare() {\n", "	public void prepare() {\n		if (true) {\n			return;\n		}\n\n"),

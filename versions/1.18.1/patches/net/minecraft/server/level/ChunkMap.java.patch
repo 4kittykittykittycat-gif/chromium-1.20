@@ -31,7 +31,23 @@
 -		int v5 = Math.max(0, this.unloadQueue.size() - 2000);
 +		int v5 = Math.max(0, this.unloadQueue.size() - 200);
  
-@@ -658,2 +671,9 @@
+@@ -628,8 +641,9 @@
+ 		CompletableFuture<Either<List<ChunkAccess>, ChunkHolder.ChunkLoadingFailure>> v2 = this.getChunkRangeFuture(v1, 1, v0x -> ChunkStatus.FULL);
+-		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v3 = v2.thenApplyAsync(v0x -> v0x.flatMap(v0xx -> {
+-			LevelChunk v1x = (LevelChunk)v0xx.get(v0xx.size() / 2);
+-			v1x.postProcessGeneration();
+-			this.level.startTickingChunk(v1x);
+-			return Either.left(v1x);
+-		}), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x)));
++		CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> v3 = v2.<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>>thenApplyAsync(
++				v0x -> v0x.mapLeft(v0xx -> (LevelChunk)v0xx.get(v0xx.size() / 2)), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x))
++			)
++			.thenApplyAsync(v0x -> v0x.ifLeft(v0xx -> {
++				v0xx.postProcessGeneration();
++				this.level.startTickingChunk(v0xx);
++			}), this.mainThreadExecutor);
+ 		v3.thenAcceptAsync(v1x -> v1x.ifLeft(v1xx -> {
+@@ -658,2 +672,9 @@
  			ChunkAccess v1 = v0.getChunkToSave().getNow(null);
 +			if (v1 == null) {
 +				v1 = v0.getFullChunk();

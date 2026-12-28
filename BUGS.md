@@ -871,6 +871,9 @@ and has the fix too.
 ## B-911 | open | small | 1.19.4
 What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
 
+## B-912 | testing | big | 1.18.1, 1.18
+What happens: 1.18 and 1.18.1: the world can stop forever while new land is made (no command, no block, no dimension change works any more). Mojang's code finishes new land inside the queue that the land itself waits for. Carried back from 1.18.2, where Mojang does it after the queue. Seen in test long (1.18, 1.18.1) and turns (1.18).
+
 ## B-1201 | testing | crash | 1.16.5 and older
 
 - What happens: the game crashes at the first text it draws, `ArrayIndexOutOfBoundsException` in `BufferBuilder.sortQuads`.
@@ -902,7 +905,7 @@ Fix, and commit: edits_1152.py, without either of the two.
 What happens: the world stands still for ever, commands and blocks do nothing, while the picture goes on. How to make it happen: teleport to the End and back a few times, or far away and back.
 Found in build: runs 52216544393 (1.15.2) and 52216533777 (1.16.5), test turns.
 Real cause: the last step of a chunk (postProcessGeneration) asks for blocks next to it. If that neighbour is being loaded again just then, it waits in the same queue behind the chunk that asks. The game has this in Java too, where it is much rarer.
-Fix, and commit: that step goes straight to the world's thread and not through the queue (edits_1171.py).
+Fix, and commit: that step runs after the queue on the world's thread, like in 1.18.2 (the same as B-912; edits_1171.py).
 
 ## B-1206 | testing | lost worlds | 1.15.2 and earlier
 What happens: the same world can be opened in two browser tabs. The tab that saves last wins, and what was built in the other one is gone. How to make it happen: open a world, open the page in a second tab, open the same world.
