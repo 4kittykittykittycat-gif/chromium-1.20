@@ -91,10 +91,31 @@ edit("com/mojang/blaze3d/platform/GlStateManager",
      ("MATRIX_BUFFER = GLX.make(MemoryUtil.memAllocFloat(16), v0 -> DebugMemoryUntracker.untrack(MemoryUtil.memAddress(v0)));", "MATRIX_BUFFER = MemoryTracker.createFloatBuffer(16);"),
      ("	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n", "	private static final GlStateManager.StencilState STENCIL = new GlStateManager.StencilState();\n\n	static {\n		GL11.glLineWidth(1.0F); // starts FixedFunction, before the first state is set\n	}\n\n"))
 
-# TeaVM's FloatBuffer.put(FloatBuffer) reads from the place it should write to (B-1201)
+# TeaVM's FloatBuffer.put(FloatBuffer) reads from the place it should write to (B-1201). And colors must not go through decimal numbers:
+# white is no valid one and came out blue. So whole quads are moved as whole numbers.
 edit("com/mojang/blaze3d/vertex/BufferBuilder",
-     ("				v10.put(v3);\n", "				eoCopy(v3, v10);\n"), ("					v3.put(v15);\n", "					eoCopy(v15, v3);\n"), ("				v3.put(v10);\n", "				eoCopy(v10, v3);\n"),
-     ("	public void sortQuads(float v0, float v1, float v2) {\n", "	private static void eoCopy(FloatBuffer from, FloatBuffer to) {\n		while (from.hasRemaining()) {\n			to.put(from.get());\n		}\n	}\n\n	public void sortQuads(float v0, float v1, float v2) {\n"))
+     ("		FloatBuffer v10 = MemoryTracker.createFloatBuffer(this.format.getIntegerSize() * 4);\n", ""),
+     ("				this.limitToVertex(v3, v12);\n				((Buffer)v10).clear();\n				v10.put(v3);\n", "				int[] v10 = this.eoQuad(v12);\n"),
+     ("					this.limitToVertex(v3, v14);\n					FloatBuffer v15 = v3.slice();\n					this.limitToVertex(v3, v13);\n					v3.put(v15);\n", "					this.eoQuad(v13, this.eoQuad(v14));\n"),
+     ("				this.limitToVertex(v3, v11);\n				((Buffer)v10).flip();\n				v3.put(v10);\n", "				this.eoQuad(v11, v10);\n"),
+     ("	public void sortQuads(float v0, float v1, float v2) {\n", """	private int[] eoQuad(int quad) {
+		int[] out = new int[this.format.getVertexSize()];
+
+		for (int i = 0; i < out.length; i++) {
+			out[i] = this.buffer.getInt(this.totalRenderedBytes + (quad * out.length + i) * 4);
+		}
+
+		return out;
+	}
+
+	private void eoQuad(int quad, int[] from) {
+		for (int i = 0; i < from.length; i++) {
+			this.buffer.putInt(this.totalRenderedBytes + (quad * from.length + i) * 4, from[i]);
+		}
+	}
+
+	public void sortQuads(float v0, float v1, float v2) {
+"""))
 edit("com/mojang/blaze3d/vertex/BufferUploader",
      ("			v2.setupBufferState(MemoryUtil.memAddress(v0));\n			GlStateManager._drawArrays(v1, 0, v3);\n", "			" + HOSTED + "EaglerHosted.vertices = v0;\n			v2.setupBufferState(0L);\n			GlStateManager._drawArrays(v1, 0, v3);\n"),
      ("import org.lwjgl.system.MemoryUtil;\n", ""))

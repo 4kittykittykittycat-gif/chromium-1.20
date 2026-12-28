@@ -1,26 +1,47 @@
 --- a/com/mojang/blaze3d/vertex/BufferBuilder.java
 +++ b/com/mojang/blaze3d/vertex/BufferBuilder.java
-@@ -70,2 +70,8 @@
+@@ -70,2 +70,18 @@
  
-+	private static void eoCopy(FloatBuffer from, FloatBuffer to) {
-+		while (from.hasRemaining()) {
-+			to.put(from.get());
++	private int[] eoQuad(int quad) {
++		int[] out = new int[this.format.getVertexSize()];
++
++		for (int i = 0; i < out.length; i++) {
++			out[i] = this.buffer.getInt(this.totalRenderedBytes + (quad * out.length + i) * 4);
++		}
++
++		return out;
++	}
++
++	private void eoQuad(int quad, int[] from) {
++		for (int i = 0; i < from.length; i++) {
++			this.buffer.putInt(this.totalRenderedBytes + (quad * from.length + i) * 4, from[i]);
 +		}
 +	}
 +
  	public void sortQuads(float v0, float v1, float v2) {
-@@ -96,3 +102,3 @@
- 				((Buffer)v10).clear();
+@@ -89,3 +105,2 @@
+ 		BitSet v9 = new BitSet();
+-		FloatBuffer v10 = MemoryTracker.createFloatBuffer(this.format.getIntegerSize() * 4);
+ 
+@@ -94,5 +109,3 @@
+ 			if (v12 != v11) {
+-				this.limitToVertex(v3, v12);
+-				((Buffer)v10).clear();
 -				v10.put(v3);
-+				eoCopy(v3, v10);
++				int[] v10 = this.eoQuad(v12);
  				int v13 = v12;
-@@ -103,3 +109,3 @@
- 					this.limitToVertex(v3, v13);
+@@ -100,6 +113,3 @@
+ 				for (int v14 = v7[v12]; v13 != v11; v14 = v7[v14]) {
+-					this.limitToVertex(v3, v14);
+-					FloatBuffer v15 = v3.slice();
+-					this.limitToVertex(v3, v13);
 -					v3.put(v15);
-+					eoCopy(v15, v3);
++					this.eoQuad(v13, this.eoQuad(v14));
  					v9.set(v13);
-@@ -110,3 +116,3 @@
- 				((Buffer)v10).flip();
+@@ -108,5 +118,3 @@
+ 
+-				this.limitToVertex(v3, v11);
+-				((Buffer)v10).flip();
 -				v3.put(v10);
-+				eoCopy(v10, v3);
++				this.eoQuad(v11, v10);
  			}
