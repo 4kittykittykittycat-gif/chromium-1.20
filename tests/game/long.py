@@ -293,11 +293,15 @@ def fly(g):
     for _ in range(6):
         g.command("/tp @s ~ 310 ~ 0 -90")
         g.pg.wait_for_timeout(700)
+        for _ in range(20):  # a slow world teleports later. Whoever is still down there seems to rise afterwards, and that isn't flying (1.16.4)
+            if world(g)["y"] > 200:
+                break
+            g.pg.wait_for_timeout(500)
         g.key(" ", 90)
         g.key(" ", 90)
         high = world(g)["y"]
         g.pg.wait_for_timeout(2500)
-        if world(g)["y"] > high - 2:
+        if high > 200 and world(g)["y"] > high - 2:
             return
     P.check("long: a double tap on Space flies", False)
 
