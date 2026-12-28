@@ -1637,15 +1637,27 @@ def t_uses(g):
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
         g.shot("portal-lit")
         ask(g, f"/tp @s {x + 0.5} {y + 1} {z + 3.5}", wait=100)
+        since = time.time()
         g.until("the Nether", lambda s: "world" in s and "nether" in s["world"]["dim"] and s["screen"] == "", 180)
+        print(f"portal: in the Nether after {time.time() - since:.0f} s", flush=True)
         g.pg.wait_for_timeout(4000)
         if P.bot.PROTOCOL >= 763:
             there = passed(g, "/execute at @s if block ~ ~ ~ nether_portal") or passed(g, "/execute at @s positioned ~ ~1 ~ if block ~ ~ ~ nether_portal")
         else:  # before 1.20 the game closes the chat of somebody who stands in a portal: walk out of it first
-            for way, ms in (("w", 500), ("s", 1200), ("a", 1500), ("d", 2500)):
-                g.pg.keyboard.down(way); g.pg.wait_for_timeout(ms); g.pg.keyboard.up(way)
+            def spot():
+                t = time.time(); st = g.state(); w = st["world"]
+                return w["x"], w["z"], f"{w['x']:.1f} {w['y']:.1f} {w['z']:.1f}, {st.get('fps')} fps, answer after {time.time() - t:.1f} s"
+            print("portal: arrived", spot()[2], flush=True)
+            for way in "wsadws":
+                x0, z0, _ = spot()
+                since = time.time()
+                g.pg.keyboard.down(way)
+                while time.time() - since < 15 and abs(spot()[0] - x0) + abs(spot()[1] - z0) < 1.6:  # a slow page may need long for one step
+                    g.pg.wait_for_timeout(100)
+                g.pg.keyboard.up(way)
                 g.pg.wait_for_timeout(1500)
-                g.key("t"); g.pg.wait_for_timeout(800)
+                print(f"portal: {way} held {time.time() - since:.1f} s:", spot()[2], flush=True)
+                g.key("t"); g.pg.wait_for_timeout(2500)
                 if g.state()["screen"] == "ChatScreen":
                     g.key("Escape")
                     break
