@@ -11,6 +11,8 @@ from layers import *
 
 MC = "net/minecraft/client/Minecraft"
 begin()
+
+other("net/minecraft/client/multiplayer/ProfileKeyPairManager", 'LOGGER.error("Failed to retrieve profile', swap(("var3", "var4")))
 other(MC, "			v1.saveDataTag(v3.registryAccess()", swap(("Services v5", "Services v4")))
 other(MC, "		CompletableFuture<Optional<ProfilePublicKey.Data>> v4 = ", lambda o, n: (
     "		this.clearLevel();\n		this.progressListener.set(null);\n", n[:n.index("		CompletableFuture<")] + "		this.clearLevel();\n		this.progressListener.set(null);\n"))

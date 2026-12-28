@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/multiplayer/ProfileKeyPairManager.java
++++ b/net/minecraft/client/multiplayer/ProfileKeyPairManager.java
+@@ -70,3 +70,3 @@
+ 			} catch (CryptException | MinecraftClientException | IOException var3) {
+-				LOGGER.error("Failed to retrieve profile key pair", (Throwable)var3);
++				LOGGER.debug("No profile key pair");
+ 				this.writeProfileKeyPair(null);

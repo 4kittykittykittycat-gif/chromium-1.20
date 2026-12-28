@@ -426,4 +426,8 @@ f.write_text(s)
 
 edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("new OptionInstance[]{v1.realmsNotifications(), v1.allowServerListing()}", "new OptionInstance[]{v1.allowServerListing()}"))  # no notifications from Mojang's Realms
 
+# --- nobody here has a chat key from Mojang, so that isn't an error
+edit("net/minecraft/client/multiplayer/ProfileKeyPairManager",
+     ('LOGGER.error("Failed to retrieve profile key pair", (Throwable)var3);', 'LOGGER.debug("No profile key pair");'))
+
 finish()
