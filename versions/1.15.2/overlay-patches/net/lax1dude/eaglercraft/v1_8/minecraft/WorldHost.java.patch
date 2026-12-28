@@ -9,7 +9,18 @@
 -	private static final String MADE_HERE = "made_in_1.16";
 +	private static final String MADE_HERE = "made_in_1.15.2";
  	private static boolean madeHere;
-@@ -285,14 +284,3 @@
+@@ -194,2 +193,3 @@
+ 							crashed(CrashReport.forThrowable(t, "Starting the world"));
++							eaglercraftonline.WorldLock.give();
+ 							say("stopped");
+@@ -213,2 +213,3 @@
+ 					saidStopped = true;
++					eaglercraftonline.WorldLock.give();
+ 					say("stopped");
+@@ -283,16 +284,6 @@
+ 	private static void start(Path saves, String level, boolean safeMode) throws Exception {
++		eaglercraftonline.WorldLock.take(saves, level);
+ 		madeHere = Files.exists(saves.resolve(level).resolve(MADE_HERE));
  		LevelStorageSource source = new LevelStorageSource(saves, saves.resolveSibling("backups"), DataFixers.getDataFixer());
 -		LevelStorageSource.LevelStorageAccess access = source.createAccess(level);
 -		PackRepository<net.minecraft.server.packs.repository.Pack> packs = new PackRepository<>(net.minecraft.server.packs.repository.Pack::new, new ServerPacksSource(),
@@ -25,7 +36,7 @@
 -		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.create(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
 +		net.minecraft.world.level.storage.LevelData data = source.getDataTagFor(level);
  		if (data == null) {
-@@ -301,3 +289,7 @@
+@@ -301,3 +292,7 @@
  
 -		resources.updateGlobals();
 +		net.minecraft.world.level.LevelSettings settings = new net.minecraft.world.level.LevelSettings(data);
@@ -34,7 +45,7 @@
 +		}
 +
  		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
-@@ -307,8 +299,17 @@
+@@ -307,8 +302,17 @@
  		GameProfileCache.setUsesAuthentication(false);
 -		server = MinecraftServer.spin(thread -> {
 -			IntegratedServer s = new IntegratedServer(thread, null, registries, access, packs, resources, data, sessions, names, cache, Progress::new);

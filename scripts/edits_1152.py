@@ -263,6 +263,23 @@ if t.count("this.height / 4 + 96 + -16") != 2 or t.count("this.height / 4 + 120 
     sys.exit("PauseScreen: other places")
 f.write_text((t[:i] + t[j:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16").replace("this.height / 4 + 120 + -16", "this.height / 4 + 96 + -16"))
 
+# one world in one tab: the game does it itself since 1.16 (WorldLock)
+edit("net/minecraft/world/level/storage/LevelSummary", ("	private final String levelId;\n", "	public boolean eoLocked;\n	private final String levelId;\n"))
+edit("net/minecraft/world/level/storage/LevelStorageSource",
+     ("						v0.add(new LevelSummary(v4, v3, v6, 0L, v5));\n", """						boolean eoLocked = eaglercraftonline.WorldLock.isTaken(this.baseDir, v3);
+						LevelSummary eoSummary = new LevelSummary(v4, v3, eoLocked ? v6 + " (open in another tab)" : v6, 0L, v5);
+						eoSummary.eoLocked = eoLocked;
+						v0.add(eoSummary);
+"""))
+edit(SCREENS + "worldselection/SelectWorldScreen",
+     ("	public void updateButtonStatus(boolean v0) {\n", "	public void updateButtonStatus(boolean v0) {\n		v0 = v0 && !(this.list != null && this.list.getSelectedOpt().filter(WorldSelectionList.WorldListEntry::eoLocked).isPresent());\n"))
+edit(SCREENS + "worldselection/WorldSelectionList",
+     ("		public void joinWorld() {\n", "		public boolean eoLocked() {\n			return this.summary.eoLocked;\n		}\n\n		public void joinWorld() {\n			if (this.summary.eoLocked) {\n				return;\n			}\n\n"))
+ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
+     ("	private static void start(Path saves, String level, boolean safeMode) throws Exception {\n", "	private static void start(Path saves, String level, boolean safeMode) throws Exception {\n		eaglercraftonline.WorldLock.take(saves, level);\n"),
+     ('					say("stopped");\n				}\n			}\n			long now', '					eaglercraftonline.WorldLock.give();\n					say("stopped");\n				}\n			}\n			long now'),
+     ('							say("stopped");\n						}\n					} else if (m.channel.startsWith("g"))', '							eaglercraftonline.WorldLock.give();\n							say("stopped");\n						}\n					} else if (m.channel.startsWith("g"))'))
+
 # the other list of players: operators, bans, allowed ones
 edit("net/minecraft/server/players/StoredUserList",
      ("Collection<StoredUserEntry<K>> v1 = GsonHelper.fromJson(this.gson, v0, USERLIST_ENTRY_TYPE);", "Collection<StoredUserEntry<K>> v1 = (Collection) net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, StoredUserEntry.class);"))

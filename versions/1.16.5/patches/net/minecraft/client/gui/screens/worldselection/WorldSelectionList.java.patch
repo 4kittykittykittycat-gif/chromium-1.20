@@ -20,6 +20,6 @@
  	public final class WorldListEntry extends ObjectSelectionList.Entry<WorldSelectionList.WorldListEntry> implements AutoCloseable {
 +		@Override
 +		public net.minecraft.network.chat.Component getNarration() {
-+			return new net.minecraft.network.chat.TranslatableComponent("narrator.select", this.summary.getLevelName());
++			return new net.minecraft.network.chat.TranslatableComponent("narrator.select", this.summary.getLevelName() + ", " + this.summary.getWorldVersionName().getString());
 +		}
  		private final Minecraft minecraft;

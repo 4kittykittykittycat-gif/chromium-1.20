@@ -16,3 +16,7 @@
 +		}
 +
  		this.updateButtonStatus(false);
+@@ -123,2 +133,3 @@
+ 	public void updateButtonStatus(boolean v0) {
++		v0 = v0 && !(this.list != null && this.list.getSelectedOpt().filter(WorldSelectionList.WorldListEntry::eoLocked).isPresent());
+ 		this.selectButton.active = v0;

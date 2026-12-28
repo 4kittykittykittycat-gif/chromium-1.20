@@ -168,7 +168,7 @@ edit("net/minecraft/client/gui/components/AbstractWidget",
 edit("net/minecraft/client/gui/components/ObjectSelectionList",
      ("extends AbstractSelectionList.Entry<E> {\n", "extends AbstractSelectionList.Entry<E> {\n		public net.minecraft.network.chat.Component getNarration() {\n			return net.minecraft.network.chat.TextComponent.EMPTY;\n		}\n\n"))
 SAYS = "\n{t}	@Override\n{t}	public net.minecraft.network.chat.Component getNarration() {{\n{t}		return new net.minecraft.network.chat.TranslatableComponent(\"narrator.select\", {what});\n{t}	}}\n"
-for name, entry, what in ((SCREENS + "worldselection/WorldSelectionList", "	public final class WorldListEntry extends ObjectSelectionList.Entry<WorldSelectionList.WorldListEntry> implements AutoCloseable {\n", "this.summary.getLevelName()"),
+for name, entry, what in ((SCREENS + "worldselection/WorldSelectionList", "	public final class WorldListEntry extends ObjectSelectionList.Entry<WorldSelectionList.WorldListEntry> implements AutoCloseable {\n", "this.summary.getLevelName() + \", \" + this.summary.getWorldVersionName().getString()"),
                           (SCREENS + "multiplayer/ServerSelectionList", "	public class OnlineServerEntry extends ServerSelectionList.Entry {\n", "this.serverData.name"),
                           (SCREENS + "packs/TransferableSelectionList", "	public static class PackEntry extends ObjectSelectionList.Entry<TransferableSelectionList.PackEntry> {\n", "this.pack.getTitle()"),
                           (SCREENS + "LanguageSelectScreen", "		public class Entry extends ObjectSelectionList.Entry<LanguageSelectScreen.LanguageSelectionList.Entry> {\n", "this.language.toString()"),

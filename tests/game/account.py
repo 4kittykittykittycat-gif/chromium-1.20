@@ -126,6 +126,26 @@ def start():
 P_760 = json.loads((Path(__file__).resolve().parents[2] / "versions" / os.environ.get("GAME_VERSION", "1.20.4") / "version.json").read_text())["protocol"] == 760
 
 
+def server_jar():
+    """The login library of 1.15 only knows Mojang's address. The test must not go there, so a copy of the server gets this stand-in's address instead."""
+    import re, struct
+    jar = Path(os.environ["SERVER_DIR"], "server.jar")
+    with zipfile.ZipFile(jar) as z:
+        name = "com/mojang/authlib/yggdrasil/YggdrasilMinecraftSessionService.class"
+        old = b"https://sessionserver.mojang.com/session/minecraft/"
+        if name not in z.namelist() or old not in (b := z.read(name)):
+            return jar
+        at = re.compile(rb"\x01(..)(" + re.escape(old) + rb")", re.S)
+        new = b"http://127.0.0.1:8130/session/minecraft/"
+        b = at.sub(lambda m: b"\x01" + struct.pack(">H", struct.unpack(">H", m[1])[0] + len(new) - len(old)) + new, b)
+        out = jar.with_name("server-accounts.jar")
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as o:
+            for i in z.infolist():
+                if not re.fullmatch(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)", i.filename):
+                    o.writestr(i.filename, b if i.filename == name else z.read(i))
+    return out
+
+
 def server(broken=False):
     """A second server of Mojang's, on port 25566, that checks accounts and offers a resource pack."""
     import hashlib
@@ -141,7 +161,7 @@ def server(broken=False):
                           "-Dminecraft.api.auth.host=http://127.0.0.1:8130", "-Dminecraft.api.account.host=http://127.0.0.1:8130",  # 1.20.1 only listens when all four are set
                           "-Dminecraft.api.profiles.host=http://127.0.0.1:8130",  # newer login libraries only listen with this one too
                           
-                          "-jar", str(Path(os.environ["SERVER_DIR"], "server.jar")), "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, text=True)
+                          "-jar", str(server_jar()), "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, text=True)
     log = d / "logs/latest.log"
     time.sleep(3)  # the last one's log is moved away first
     end = time.time() + 180

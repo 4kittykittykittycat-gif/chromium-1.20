@@ -1,0 +1,6 @@
+--- a/net/minecraft/world/level/storage/LevelSummary.java
++++ b/net/minecraft/world/level/storage/LevelSummary.java
+@@ -11,2 +11,3 @@
+ public class LevelSummary implements Comparable<LevelSummary> {
++	public boolean eoLocked;
+ 	private final String levelId;

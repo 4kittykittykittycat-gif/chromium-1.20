@@ -903,3 +903,9 @@ What happens: the world stands still for ever, commands and blocks do nothing, w
 Found in build: runs 52216544393 (1.15.2) and 52216533777 (1.16.5), test turns.
 Real cause: the last step of a chunk (postProcessGeneration) asks for blocks next to it. If that neighbour is being loaded again just then, it waits in the same queue behind the chunk that asks. The game has this in Java too, where it is much rarer.
 Fix, and commit: that step goes straight to the world's thread and not through the queue (edits_1171.py).
+
+## B-1206 | testing | lost worlds | 1.15.2 and earlier
+What happens: the same world can be opened in two browser tabs. The tab that saves last wins, and what was built in the other one is gone. How to make it happen: open a world, open the page in a second tab, open the same world.
+Found in build: run 52216544393 (1.15.2), test save.
+Real cause: Minecraft itself locks a world only since 1.16.
+Fix, and commit: a lock of our own (WorldLock, edits_1152.py). The list says "open in another tab", and the world can't be opened, changed or deleted there.

@@ -134,7 +134,7 @@ def t_rules(g):
     ask(g, f"/setblock {x + 7} {y + 1} {z + 7} glass", f"/summon tnt {x + 7} {y} {z + 6} {{fuse:20}}", wait=1500)
     check("rules: TNT explodes", is_block(g, x + 7, y + 1, z + 7, "air", 20))
     # fireball and lingering potion
-    a = says(g, f"/summon fireball {x} {y + 6} {z + 3} {{power:[0.0,-0.1,0.0]}}")
+    a = says(g, f"/summon fireball {x} {y + 6} {z + 3} {{power:[0.0,-0.1,0.0]{'' if P.bot.PROTOCOL >= 735 else ',direction:[0.0,0.0,0.0]'}}}")
     check("rules: fireball", "Summoned" in a, a)
     ask(g, at + " 0 60", '/item replace entity @s weapon.mainhand with lingering_potion{Potion:"minecraft:strong_swiftness"}')
     g.until("the potion", lambda s: any("lingering" in i for i in s["world"]["items"]), 30)

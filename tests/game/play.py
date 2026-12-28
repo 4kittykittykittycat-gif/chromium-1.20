@@ -1115,7 +1115,7 @@ def t_trouble(g):
             ("server that hangs up", "bye.example.com:25582", 60, ("nothing answered",)),
             ("server that sends garbage", "bad.example.com:25584", 60, ("",)),
             ("server that never answers", "quiet.example.com:25583", 60, ("timed out",))):
-        g.click("Direct Connection")
+        g.click("Direct Connection" if bot.PROTOCOL >= 735 else "Direct Connect")
         s = g.screen("DirectJoinServerScreen", 30)
         box = g.find(s, "", "EditBox")
         g.aim(*g.point(s, box["x"] + 20, box["y"] + 10))

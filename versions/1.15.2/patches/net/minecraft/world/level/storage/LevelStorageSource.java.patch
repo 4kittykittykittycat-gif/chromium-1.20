@@ -5,7 +5,15 @@
 -			Files.createDirectories(Files.exists(v0) ? v0.toRealPath() : v0);
 +			net.minecraft.FileUtil.createDirectoriesSafe(v0);
  		} catch (IOException var5) {
-@@ -257,3 +257,3 @@
+@@ -91,3 +91,6 @@
+ 						long v7 = 0L;
+-						v0.add(new LevelSummary(v4, v3, v6, 0L, v5));
++						boolean eoLocked = eaglercraftonline.WorldLock.isTaken(this.baseDir, v3);
++						LevelSummary eoSummary = new LevelSummary(v4, v3, eoLocked ? v6 + " (open in another tab)" : v6, 0L, v5);
++						eoSummary.eoLocked = eoLocked;
++						v0.add(eoSummary);
+ 					}
+@@ -257,3 +260,3 @@
  		try {
 -			Files.createDirectories(Files.exists(v3) ? v3.toRealPath() : v3);
 +			net.minecraft.FileUtil.createDirectoriesSafe(v3);
