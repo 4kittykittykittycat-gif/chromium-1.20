@@ -888,6 +888,7 @@ What happens: every world stops 5 minutes after it was opened, "The world stoppe
 Found in build: run 52203722585 (1.17.1, FULL), tests long and turns.
 Real cause: every 6000 ticks the old statistics (Snooper) ask the game window for its number, and the world runs in a thread without a window.
 Fix, and commit: no statistics at all (edits_1171.py).
+Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
 
 ## B-1203 | testing | lost worlds | 1.16.1 and earlier
 What happens: a world stops while it starts (1.16.1, 1.16) or when it is opened the second time (1.15.2 and earlier). The world itself is not damaged. How to make it happen: open a world, close it, open it again.
@@ -906,6 +907,7 @@ What happens: the world stands still for ever, commands and blocks do nothing, w
 Found in build: runs 52216544393 (1.15.2) and 52216533777 (1.16.5), test turns.
 Real cause: the last step of a chunk (postProcessGeneration) asks for blocks next to it. If that neighbour is being loaded again just then, it waits in the same queue behind the chunk that asks. The game has this in Java too, where it is much rarer.
 Fix, and commit: that step runs after the queue on the world's thread, like in 1.18.2 (the same as B-912; edits_1171.py).
+Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
 
 ## B-1206 | testing | lost worlds | 1.15.2 and earlier
 What happens: the same world can be opened in two browser tabs. The tab that saves last wins, and what was built in the other one is gone. How to make it happen: open a world, open the page in a second tab, open the same world.
@@ -918,9 +920,11 @@ What happens: "Connection Lost, Internal Exception: NullPointerException" in the
 Found in build: run 52225370452 (1.16.1, SIMPLE), tests long and accountskin.
 Real cause: 1.16.1 and 1.16 use a chunk that is already gone. In Java that error is only written into the log. Here packets are handled at once and not from a queue, so any error in one cut the connection.
 Fix, and commit: 1.16.1 and 1.16 look first, and an error in one packet is written down and the game goes on, like in Java (edits_1171.py, edits_1161.py). Versions from 1.18 on may do the same as before (not looked at here).
+Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
 
 ## B-1208 | testing | crash | 1.17.1 to 1.16
 What happens: thousands of endermen in the End, 1 picture per second, the world is a minute behind. How to make it happen: go to the End, away, and back at once on a slow computer.
 Found in build: run 52225370452 (1.16.1, SIMPLE), test endloop: 2172 things in the End.
 Real cause, as far as I can tell from the code (not seen happening a second time here): mobs come in chunks that tick, but only those in full chunks are counted, and that is one step later. My first fix for B-1205 let the first step overtake the queue and made the gap long.
 Fix, and commit: B-1205 is done like in 1.18.2, and mobs in a chunk that ticks are counted too (edits_1171.py).
+Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
