@@ -21,12 +21,16 @@
  		v6.getLevelStorage().saveLevelData(v7, this.getPlayerList().getSingleplayerData());
 +		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		return v3;
-@@ -709,3 +707,3 @@
+@@ -674,2 +672,3 @@
+ 	protected void waitUntilNextTick() {
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.letOthers();
+ 		this.runAllTasks();
+@@ -709,3 +708,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		this.getProfiler().incrementCounter("runTask");
-@@ -715,23 +713,2 @@
+@@ -715,23 +714,2 @@
  	public void updateStatusIcon(ServerStatus v0) {
 -		File v1 = this.getFile("server-icon.png");
 -		if (!v1.exists()) {
@@ -50,17 +54,17 @@
 -			}
 -		}
  	}
-@@ -775,3 +752,3 @@
+@@ -775,3 +753,3 @@
  
 -		if (this.tickCount % 6000 == 0) {
 +		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
  			LOGGER.debug("Autosave started");
-@@ -915,3 +892,3 @@
+@@ -915,3 +893,3 @@
  			boolean v27 = !v15.has(v2) && !v15.valuesOf(v14).contains("nogui");
 -			if (v27 && !GraphicsEnvironment.isHeadless()) {
 +			if (false) {
  				v26.showGui();
-@@ -944,2 +921,7 @@
+@@ -944,2 +922,7 @@
  	}
 +
 +	/** 1.16 has these. */

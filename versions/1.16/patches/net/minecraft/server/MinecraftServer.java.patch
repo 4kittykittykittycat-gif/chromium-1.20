@@ -20,12 +20,16 @@
  		this.storageSource.saveDataTag(this.registryHolder, this.worldData, this.getPlayerList().getSingleplayerData());
 +		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		return v3;
-@@ -725,3 +724,3 @@
+@@ -690,2 +689,3 @@
+ 	protected void waitUntilNextTick() {
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.letOthers();
+ 		this.runAllTasks();
+@@ -725,3 +725,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		this.getProfiler().incrementCounter("runTask");
-@@ -731,23 +730,2 @@
+@@ -731,23 +731,2 @@
  	private void updateStatusIcon(ServerStatus v0) {
 -		File v1 = this.getFile("server-icon.png");
 -		if (!v1.exists()) {
@@ -49,12 +53,12 @@
 -			}
 -		}
  	}
-@@ -791,3 +769,3 @@
+@@ -791,3 +770,3 @@
  
 -		if (this.tickCount % 6000 == 0) {
 +		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
  			LOGGER.debug("Autosave started");
-@@ -1258,3 +1236,3 @@
+@@ -1258,3 +1237,3 @@
  	public CompletableFuture<Void> reloadResources(Collection<String> v0) {
 -		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList>supplyAsync(
 +		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(

@@ -942,3 +942,10 @@ What happens: a pack that was just imported is not in the list, only after leavi
 Found in build: run 52252029222 (1.16.1, SIMPLE), test loops.
 Real cause: these versions read the folder only when the screen is made.
 Fix, and commit: the screen looks again when you come back to it (edits_1161.py).
+
+## B-1211 | testing | freeze | 1.17.1 and earlier, and by its code every version of this project
+What happens: on a slow computer the player's own world does not react for a long time: commands, clicks and new land come up to 90 seconds late, while the picture is fluent. How to make it happen: a world that needs more than 50 ms per tick (new land, a slow processor).
+Found in build: test keys in runs 52252029222 (1.16.1), 52233963015 (1.16.5) and 52202217027 (1.17), all SIMPLE.
+Real cause: all threads of the world share one. The world lets the others work only when it has time left in a tick. A world that is always a little late never has, and then nobody reads what the page sends or sends anything back.
+Measured on 1.16.1 with two busy processors: 5 to over 90 s before, 4 to 23 s after.
+Fix, and commit: the others get a turn once per tick (GreenExecutor.letOthers, edits_1171.py). Versions from 1.18 on need the same line in MinecraftServer.waitUntilNextTick.

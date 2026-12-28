@@ -21,12 +21,16 @@
  
 +		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		return v3;
-@@ -768,3 +766,3 @@
+@@ -733,2 +731,3 @@
+ 	protected void waitUntilNextTick() {
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.letOthers();
+ 		this.runAllTasks();
+@@ -768,3 +767,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		this.getProfiler().incrementCounter("runTask");
-@@ -774,20 +772,2 @@
+@@ -774,20 +773,2 @@
  	private void updateStatusIcon(ServerStatus v0) {
 -		Optional<File> v1 = Optional.of(this.getFile("server-icon.png")).filter(File::isFile);
 -		if (!v1.isPresent()) {
@@ -47,24 +51,24 @@
 -			}
 -		});
  	}
-@@ -826,3 +806,3 @@
+@@ -826,3 +807,3 @@
  
 -		if (this.tickCount % 6000 == 0) {
 +		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
  			LOGGER.debug("Autosave started");
-@@ -1018,2 +998,6 @@
+@@ -1018,2 +999,6 @@
  	protected void initializeKeyPair() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return;
 +		}
 +
  		LOGGER.info("Generating keypair");
-@@ -1115,3 +1099,3 @@
+@@ -1115,3 +1100,3 @@
  		v0.setFixedData("server_brand", this.getServerModName());
 -		v0.setFixedData("gui_supported", GraphicsEnvironment.isHeadless() ? "headless" : "supported");
 +		v0.setFixedData("gui_supported", "headless");
  		v0.setFixedData("dedicated", this.isDedicatedServer());
-@@ -1306,3 +1290,3 @@
+@@ -1306,3 +1291,3 @@
  	public CompletableFuture<Void> reloadResources(Collection<String> v0) {
 -		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList>supplyAsync(
 +		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(

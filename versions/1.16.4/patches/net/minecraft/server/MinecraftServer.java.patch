@@ -20,12 +20,16 @@
  		this.storageSource.saveDataTag(this.registryHolder, this.worldData, this.getPlayerList().getSingleplayerData());
 +		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
  		return v3;
-@@ -721,3 +720,3 @@
+@@ -686,2 +685,3 @@
+ 	protected void waitUntilNextTick() {
++		net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.letOthers();
+ 		this.runAllTasks();
+@@ -721,3 +721,3 @@
  
 -	protected void doRunTask(TickTask v0) {
 +	public void doRunTask(TickTask v0) {
  		this.getProfiler().incrementCounter("runTask");
-@@ -727,23 +726,2 @@
+@@ -727,23 +727,2 @@
  	private void updateStatusIcon(ServerStatus v0) {
 -		File v1 = this.getFile("server-icon.png");
 -		if (!v1.exists()) {
@@ -49,19 +53,19 @@
 -			}
 -		}
  	}
-@@ -787,3 +765,3 @@
+@@ -787,3 +766,3 @@
  
 -		if (this.tickCount % 6000 == 0) {
 +		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
  			LOGGER.debug("Autosave started");
-@@ -977,2 +955,6 @@
+@@ -977,2 +956,6 @@
  	protected void initializeKeyPair() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			return;
 +		}
 +
  		LOGGER.info("Generating keypair");
-@@ -1262,3 +1244,3 @@
+@@ -1262,3 +1245,3 @@
  	public CompletableFuture<Void> reloadResources(Collection<String> v0) {
 -		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList>supplyAsync(
 +		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
