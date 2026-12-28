@@ -154,7 +154,8 @@ public final class WebAudioAL {
 		final JSObject audioBuffer = jsCreateBuffer(ctx, channels, frames, freq);
 		final float[] chan = new float[frames];
 		final int base = data.position();
-		for (int c = 0; c < channels; ++c) {
+		// the last piece of a sound can be empty (1.16.1 and older hand it on): then it is one frame of silence
+		for (int c = 0; c < channels && totalSamples >= channels; ++c) {
 			if (bits16) {
 				for (int i = 0; i < frames; ++i) {
 					final int off = base + ((i * channels + c) << 1);

@@ -15,6 +15,11 @@ public class STBTTFontinfo implements AutoCloseable {
 		return info;
 	}
 
+	/** For 1.15.1 and older. */
+	public static STBTTFontinfo create() {
+		return malloc();
+	}
+
 	static STBTTFontinfo at(long address) {
 		return OPEN.get(address);
 	}

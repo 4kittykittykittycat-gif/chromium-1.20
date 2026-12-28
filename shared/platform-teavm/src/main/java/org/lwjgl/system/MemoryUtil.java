@@ -261,6 +261,23 @@ public final class MemoryUtil {
 
 	// ==== strings ====
 
+	/** For 1.15.1 and older, like the next one. */
+	public static int memLengthUTF8(final CharSequence text, final boolean nullTerminated) {
+		return text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length + (nullTerminated ? 1 : 0);
+	}
+
+	public static int memUTF8(final CharSequence text, final boolean nullTerminated, final ByteBuffer target) {
+		byte[] b = text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		int at = target.position();
+		for (byte x : b) {
+			target.put(at++, x);
+		}
+		if (nullTerminated) {
+			target.put(at, (byte) 0);
+		}
+		return b.length + (nullTerminated ? 1 : 0);
+	}
+
 	public static String memUTF8(final long address) {
 		if (address == 0L) {
 			return "";

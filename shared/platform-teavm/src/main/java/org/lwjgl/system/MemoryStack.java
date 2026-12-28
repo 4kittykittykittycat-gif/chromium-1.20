@@ -38,6 +38,13 @@ public class MemoryStack implements AutoCloseable {
 		return buf;
 	}
 
+	/** For 1.15.1 and older. */
+	public ByteBuffer UTF8(final CharSequence text, final boolean nullTerminated) {
+		ByteBuffer out = this.malloc(MemoryUtil.memLengthUTF8(text, nullTerminated));
+		MemoryUtil.memUTF8(text, nullTerminated, out);
+		return out;
+	}
+
 	public ByteBuffer calloc(final int size) {
 		return this.malloc(size);
 	}
