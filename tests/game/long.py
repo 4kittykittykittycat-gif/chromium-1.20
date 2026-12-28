@@ -306,7 +306,7 @@ def explore(g, seconds):
     """Flies over new land."""
     check = P.check
     fly(g)
-    ask(g, "/tp @s ~ 270 ~ 0 25")  # above every mountain
+    ask(g, f"/tp @s ~ {270 if P.bot.PROTOCOL >= 757 else 250} ~ 0 25")  # above every mountain, and before 1.18 a world ends at 256: above that it is always "void_air"
     a = world(g)
     frames = []
     end = time.time() + seconds
