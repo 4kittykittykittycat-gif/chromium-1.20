@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -28,3 +28,2 @@
+ 		try {
+-			CrashReport.preload();
+ 			Bootstrap.bootStrap();

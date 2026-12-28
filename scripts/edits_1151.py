@@ -30,6 +30,7 @@ for name in ("net/minecraft/client/Minecraft", SERVER):
         sys.exit(name + ": signers")
     f.write_text(s.replace("Minecraft.class.getSigners() == null", "false"))
 
+ours("net/minecraft/client/main/WebMain", ("			CrashReport.preload();\n", ""))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.15.2", "1.15.1"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.15.2"', '"made_in_1.15.1"'))
