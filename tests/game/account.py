@@ -154,7 +154,7 @@ def server(broken=False):
     (d / "eula.txt").write_text("eula=true")
     (d / "server.properties").write_text("\n".join((
         "online-mode=true", "server-ip=127.0.0.1", "server-port=25566", "level-seed=eaglercraft", "level-type=minecraft\\:flat", "spawn-protection=0", "view-distance=4",
-        "simulation-distance=4", "motd=Account server", "max-tick-time=-1", "resource-pack=http://pack.example.com:8130/pack.zip",
+        "simulation-distance=4", "difficulty=peaceful", "motd=Account server", "max-tick-time=-1", "resource-pack=http://pack.example.com:8130/pack.zip",
         "resource-pack-sha1=" + hashlib.sha1(b"another pack" if broken else PACK).hexdigest(),
         *(("enforce-secure-profile=false",) if P_760 else ()))) + "\n")  # up to 1.19.2 it would refuse everybody without a chat key signed by Mojang (B-904)
     p = subprocess.Popen(["java", "-Xmx1500M", "-Dminecraft.api.session.host=http://127.0.0.1:8130", "-Dminecraft.api.services.host=http://127.0.0.1:8130",
