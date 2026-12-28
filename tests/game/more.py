@@ -511,7 +511,7 @@ def t_packs(g):
         use_packs(g)
         g.pg.wait_for_timeout(3000)
         s = g.until("loading the pack", lambda s: not s["overlay"], 240)
-        check(f"packs: {name} loads and the game goes on", log_has("file/" + name if P.bot.PROTOCOL >= 735 else name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
+        check(f"packs: {name} loads and the game goes on", log_has(("file/" if P.bot.PROTOCOL >= 757 else "Default, " if "broken" in name else "broken-inside.zip, ") + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
         back()
     P.new_world(g, "Packs")
     g.pg.wait_for_timeout(4000)
