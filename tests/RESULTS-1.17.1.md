@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.17.1
 
-From U1: run 52241901994 (FULL, long twice), packs again in 52264156087 on the same game code: the test looked for a name that only 1.18 and later write. Made by `tests/game/report.py`.
+From U2: run 52317154226 (FULL, commit 0588681). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -9,7 +9,7 @@ From U1: run 52241901994 (FULL, long twice), packs again in 52264156087 on the s
 | M1 Escape opens the pause menu, camera stands still | passed (2) |
 | M2 Back to Game right away | passed (2) |
 | M3 20 times fast | passed (2) |
-| M4 inventory, chat, chest, sign, book | passed, except the hanging sign, which came with 1.20 |
+| M4 inventory, chat, chest, sign, book | passed (6) |
 | M5 death screen | passed (2) |
 | M6 leaving the window | passed (3) |
 | M7 no walking on after the inventory | passed (1) |
