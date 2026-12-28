@@ -5,7 +5,24 @@
 -						LOGGER.debug("Failed to sent packet", v1);
 +						LOGGER.error("The connection stops because of an error", v1);
  						this.send(new ClientboundDisconnectPacket(v3), v1x -> this.disconnect(v3));
-@@ -246,3 +246,13 @@
+@@ -144,3 +144,15 @@
+ 	private static <T extends PacketListener> void genericsFtw(Packet<T> v0, PacketListener v1) {
+-		v0.handle((T)v1);
++		try {
++			v0.handle((T)v1);
++		} catch (RunningOnDifferentThreadException e) {
++			throw e;
++		} catch (RuntimeException e) {
++			if (net.minecraft.network.protocol.PacketUtils.eoReached != v0) {
++				throw e;
++			}
++
++			LOGGER.error("Failed to handle packet {}", v0.getClass().getSimpleName(), e);
++		} finally {
++			net.minecraft.network.protocol.PacketUtils.eoReached = null;
++		}
+ 	}
+@@ -246,3 +258,13 @@
  	public boolean isMemoryConnection() {
 -		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
 +		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
@@ -20,7 +37,7 @@
 +		}).syncUninterruptibly();
 +		return v2;
  	}
-@@ -288,2 +298,9 @@
+@@ -288,2 +310,9 @@
  
 +	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
 +		v0.addLast("splitter", new Varint21FrameDecoder())
@@ -30,7 +47,7 @@
 +	}
 +
  	public static Connection connectToLocalServer(SocketAddress v0) {
-@@ -387,2 +404,7 @@
+@@ -387,2 +416,7 @@
  	}
 +
 +	@Override

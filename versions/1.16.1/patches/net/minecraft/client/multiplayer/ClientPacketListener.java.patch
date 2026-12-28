@@ -1,5 +1,10 @@
 --- a/net/minecraft/client/multiplayer/ClientPacketListener.java
 +++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -757,3 +757,3 @@
+ 
+-		if (!v0.forgetOldData()) {
++		if (v3 != null && !v0.forgetOldData()) {
+ 			this.level.getLightEngine().enableLightSources(v3.getPos(), false);
 @@ -873,2 +873,6 @@
  		PacketUtils.ensureRunningOnSameThread(v0, this, this.minecraft);
 +		if (eaglercraftonline.RealmHost.onSystemChat(v0.getMessage())) {

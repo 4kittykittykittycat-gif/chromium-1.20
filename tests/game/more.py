@@ -4,7 +4,7 @@ import glob, io, json, re, struct, sys, time, zipfile, zlib
 from long import ask, close, hold, look, slot, world
 
 P = sys.modules["__main__"]
-PACKS = "PackSelectionScreen" if P.bot.PROTOCOL >= 735 else "ResourcePackSelectScreen"  # Resource Packs
+PACKS = "PackSelectionScreen" if P.bot.PROTOCOL >= 751 else "ResourcePackSelectScreen"  # Resource Packs
 
 
 def to_plains(g):

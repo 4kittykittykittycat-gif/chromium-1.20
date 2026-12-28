@@ -912,3 +912,9 @@ What happens: the same world can be opened in two browser tabs. The tab that sav
 Found in build: run 52216544393 (1.15.2), test save.
 Real cause: Minecraft itself locks a world only since 1.16.
 Fix, and commit: a lock of our own (WorldLock, edits_1152.py). The list says "open in another tab", and the world can't be opened, changed or deleted there.
+
+## B-1207 | testing | crash | 1.17.1 and earlier
+What happens: "Connection Lost, Internal Exception: NullPointerException" in the player's own world. How to make it happen: 1.16.1: fly fast, or teleport while a chunk behind you changes a lot.
+Found in build: run 52225370452 (1.16.1, SIMPLE), tests long and accountskin.
+Real cause: 1.16.1 and 1.16 use a chunk that is already gone. In Java that error is only written into the log. Here packets are handled at once and not from a queue, so any error in one cut the connection.
+Fix, and commit: 1.16.1 and 1.16 look first, and an error in one packet is written down and the game goes on, like in Java (edits_1171.py, edits_1161.py). Versions from 1.18 on may do the same as before (not looked at here).

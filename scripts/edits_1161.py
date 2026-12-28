@@ -26,6 +26,10 @@ other(PACKS, "		drawCenteredString(v0, this.font, DRAG_AND_DROP", swap(("		drawC
 other(PACKS, "		this.watcher = ", None)
 base("1.16.2")
 
+# news about a chunk that isn't there any more: Minecraft forgot to look (B-1207)
+edit("net/minecraft/client/multiplayer/ClientPacketListener", ("		if (!v0.forgetOldData()) {\n", "		if (v3 != null && !v0.forgetOldData()) {\n"))
+
+
 edit(GENERATOR, ("v0.getGenerationSettings().isValidStart(StructureFeature.STRONGHOLD)", "v0.isValidStart(StructureFeature.STRONGHOLD)"), ("112, this.biomes::contains, this.random", "112, this.biomes, this.random"))
 # --- what a list is made of isn't kept in the browser
 edit("net/minecraft/server/players/GameProfileCache",

@@ -5,12 +5,29 @@
 -						LOGGER.debug("Failed to sent packet", v1);
 +						LOGGER.error("The connection stops because of an error", v1);
  						ConnectionProtocol v4 = this.getCurrentProtocol();
-@@ -258,3 +258,3 @@
+@@ -151,3 +151,15 @@
+ 	private static <T extends PacketListener> void genericsFtw(Packet<T> v0, PacketListener v1) {
+-		v0.handle((T)v1);
++		try {
++			v0.handle((T)v1);
++		} catch (RunningOnDifferentThreadException e) {
++			throw e;
++		} catch (RuntimeException e) {
++			if (net.minecraft.network.protocol.PacketUtils.eoReached != v0) {
++				throw e;
++			}
++
++			LOGGER.error("Failed to handle packet {}", v0.getClass().getSimpleName(), e);
++		} finally {
++			net.minecraft.network.protocol.PacketUtils.eoReached = null;
++		}
+ 	}
+@@ -258,3 +270,3 @@
  	public boolean isMemoryConnection() {
 -		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel;
 +		return this.channel instanceof LocalChannel || this.channel instanceof LocalServerChannel || this.channel instanceof net.lax1dude.eaglercraft.v1_8.minecraft.WebLink link && link.isMemory();
  	}
-@@ -271,2 +271,10 @@
+@@ -271,2 +283,10 @@
  		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.connect(v0, pipeline -> {
@@ -21,7 +38,7 @@
 +		}
 +
  		Class<? extends SocketChannel> v3;
-@@ -308,2 +316,9 @@
+@@ -308,2 +328,9 @@
  
 +	public static void configureSerialization(io.netty.channel.ChannelPipeline v0, PacketFlow v1) {
 +		v0.addLast("splitter", new Varint21FrameDecoder())
@@ -31,7 +48,7 @@
 +	}
 +
  	public static Connection connectToLocalServer(SocketAddress v0) {
-@@ -407,2 +422,7 @@
+@@ -407,2 +434,7 @@
  	}
 +
 +	@Override

@@ -89,6 +89,27 @@ for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/stor
 
 edit(GENERATOR, (", this.generator.climateSampler()", ""))
 edit("net/minecraft/util/ThreadingDetector", ("		String v2 = Thread.getAllStackTraces()\n			.keySet()\n			.stream()\n", "		String v2 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
+# --- in Java an error in a packet that waited for the game's thread is written down and the game goes on. Here most packets are handled at once, and the
+# same error cut the connection to the player's own world (B-1207). Now both do the same; an error before that point still ends the connection, like in Java
+edit("net/minecraft/network/protocol/PacketUtils",
+     ("			throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;\n		}\n", "			throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;\n		}\n\n		eoReached = v0;\n"),
+     ("public class PacketUtils {\n", "public class PacketUtils {\n	/** The packet that is being handled on the thread it belongs to. */\n	public static Packet<?> eoReached;\n"))
+edit("net/minecraft/network/Connection",
+     ("		v0.handle((T)v1);\n", """		try {
+			v0.handle((T)v1);
+		} catch (RunningOnDifferentThreadException e) {
+			throw e;
+		} catch (RuntimeException e) {
+			if (net.minecraft.network.protocol.PacketUtils.eoReached != v0) {
+				throw e;
+			}
+
+			LOGGER.error("Failed to handle packet {}", v0.getClass().getSimpleName(), e);
+		} finally {
+			net.minecraft.network.protocol.PacketUtils.eoReached = null;
+		}
+"""))
+
 # --- old Minecraft collects facts about the computer every 5 minutes (sending them was already taken out by Mojang). The world's thread has no
 # game window to ask, so every world crashed after 5 minutes (B-1202)
 edit("net/minecraft/world/Snooper", ("	public void prepare() {\n", "	public void prepare() {\n		if (true) {\n			return;\n		}\n\n"),
