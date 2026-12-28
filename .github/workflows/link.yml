@@ -74,7 +74,8 @@ jobs:
         with: { name: "link-errors-${{ matrix.part }}", path: link-errors.txt, retention-days: 7, if-no-files-found: ignore }
       - name: Put the page together
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          for i in 1 2 3; do sudo timeout -k 10 240 apt-get install -y -qq ffmpeg > /dev/null && break; done  # it hung for half an hour once
+          command -v ffmpeg
           scripts/package.sh
       - name: Start it in Chrome
         env: { MESSAGE: "${{ github.event.head_commit.message || format('tests: {0}', inputs.tests) }}" }
