@@ -1,0 +1,7 @@
+--- a/com/mojang/blaze3d/systems/RenderSystem.java
++++ b/com/mojang/blaze3d/systems/RenderSystem.java
+@@ -879,3 +879,3 @@
+ 		private int name;
+-		private VertexFormat.IndexType type = VertexFormat.IndexType.BYTE;
++		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;
+ 		private int indexCount;

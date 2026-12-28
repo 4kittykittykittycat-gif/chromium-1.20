@@ -1,0 +1,74 @@
+--- a/net/minecraft/server/MinecraftServer.java
++++ b/net/minecraft/server/MinecraftServer.java
+@@ -15,4 +15,2 @@
+ import it.unimi.dsi.fastutil.longs.LongIterator;
+-import java.awt.GraphicsEnvironment;
+-import java.awt.image.BufferedImage;
+ import java.io.File;
+@@ -53,3 +51,2 @@
+ import javax.annotation.Nullable;
+-import javax.imageio.ImageIO;
+ import net.minecraft.CrashReport;
+@@ -505,5 +502,5 @@
+ 		this.nextTickTime = Util.getMillis();
+-		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 11, Unit.INSTANCE);
++		v3.addRegionTicket(TicketType.START, new ChunkPos(v2), 2, Unit.INSTANCE);
+ 
+-		while (v3.getTickingGenerated() != 441) {
++		while (v3.getTickingGenerated() < 9) {
+ 			this.nextTickTime = Util.getMillis() + 10L;
+@@ -579,2 +576,3 @@
+ 		this.storageSource.saveDataTag(this.registryHolder, this.worldData, this.getPlayerList().getSingleplayerData());
++		net.minecraft.world.level.chunk.storage.IOWorker.eoKeepAll();
+ 		return v3;
+@@ -764,3 +762,3 @@
+ 
+-	protected void doRunTask(TickTask v0) {
++	public void doRunTask(TickTask v0) {
+ 		this.getProfiler().incrementCounter("runTask");
+@@ -770,23 +768,2 @@
+ 	private void updateStatusIcon(ServerStatus v0) {
+-		File v1 = this.getFile("server-icon.png");
+-		if (!v1.exists()) {
+-			v1 = this.storageSource.getIconFile();
+-		}
+-
+-		if (v1.isFile()) {
+-			ByteBuf v2 = Unpooled.buffer();
+-
+-			try {
+-				BufferedImage v3 = ImageIO.read(v1);
+-				Validate.validState(v3.getWidth() == 64, "Must be 64 pixels wide");
+-				Validate.validState(v3.getHeight() == 64, "Must be 64 pixels high");
+-				ImageIO.write(v3, "PNG", new ByteBufOutputStream(v2));
+-				ByteBuffer v4 = Base64.getEncoder().encode(v2.nioBuffer());
+-				v0.setFavicon("data:image/png;base64," + StandardCharsets.UTF_8.decode(v4));
+-			} catch (Exception var9) {
+-				LOGGER.error("Couldn't load server icon", (Throwable)var9);
+-			} finally {
+-				v2.release();
+-			}
+-		}
+ 	}
+@@ -830,3 +807,3 @@
+ 
+-		if (this.tickCount % 6000 == 0) {
++		if (this.tickCount % 900 == 0 /* every 45 seconds: a tab can be gone at any moment */) {
+ 			LOGGER.debug("Autosave started");
+@@ -1022,2 +999,6 @@
+ 	protected void initializeKeyPair() {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return;
++		}
++
+ 		LOGGER.info("Generating keypair");
+@@ -1119,3 +1100,3 @@
+ 		v0.setFixedData("server_brand", this.getServerModName());
+-		v0.setFixedData("gui_supported", GraphicsEnvironment.isHeadless() ? "headless" : "supported");
++		v0.setFixedData("gui_supported", "headless");
+ 		v0.setFixedData("dedicated", this.isDedicatedServer());
+@@ -1310,3 +1291,3 @@
+ 	public CompletableFuture<Void> reloadResources(Collection<String> v0) {
+-		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList>supplyAsync(
++		CompletableFuture<Void> v1 = CompletableFuture.<ImmutableList<net.minecraft.server.packs.PackResources>>supplyAsync(
+ 				() -> v0.stream().map(this.packRepository::getPack).filter(Objects::nonNull).map(Pack::open).collect(ImmutableList.toImmutableList()), this

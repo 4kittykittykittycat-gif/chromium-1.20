@@ -1,0 +1,11 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java
+@@ -96,3 +96,3 @@
+ 	/** An empty file in worlds that were made with this version. They have no chunks from before 1.18. */
+-	private static final String MADE_HERE = "made_in_1.17.1";
++	private static final String MADE_HERE = "made_in_1.17";
+ 	private static boolean madeHere;
+@@ -312,3 +312,2 @@
+ 			SkullBlockEntity.setSessionService(sessions);
+-			SkullBlockEntity.setMainThreadExecutor(s);
+ 			return s;

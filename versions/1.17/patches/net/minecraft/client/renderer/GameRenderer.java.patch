@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/GameRenderer.java
++++ b/net/minecraft/client/renderer/GameRenderer.java
+@@ -772,3 +772,3 @@
+ 					this.lastScreenshotAttempt = Util.getMillis();
+-					if (!this.minecraft.getSingleplayerServer().hasWorldScreenshot()) {
++					if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active() && !java.nio.file.Files.isRegularFile(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon())) {
+ 						this.takeAutoScreenshot();
+@@ -868,4 +868,3 @@
+ 		if (this.minecraft.levelRenderer.countRenderedChunks() > 10
+-			&& this.minecraft.levelRenderer.hasRenderedAllChunks()
+-			&& !this.minecraft.getSingleplayerServer().hasWorldScreenshot()) {
++			&& this.minecraft.levelRenderer.hasRenderedAllChunks()) {
+ 			NativeImage v0 = Screenshot.takeScreenshot(
+@@ -888,3 +887,3 @@
+ 					v0.resizeSubRectTo(v3, v4, v1, v2, v5);
+-					v5.writeToFile(this.minecraft.getSingleplayerServer().getWorldScreenshotFile());
++					v5.writeToFile(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon());
+ 				} catch (IOException var16) {

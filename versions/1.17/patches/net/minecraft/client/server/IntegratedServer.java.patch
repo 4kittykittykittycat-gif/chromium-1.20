@@ -1,0 +1,53 @@
+--- a/net/minecraft/client/server/IntegratedServer.java
++++ b/net/minecraft/client/server/IntegratedServer.java
+@@ -58,5 +58,5 @@
+ 	) {
+-		super(v0, v2, v3, v6, v4, v1.getProxy(), v1.getFixerUpper(), v5, v7, v8, v9, v10);
+-		this.setSingleplayerName(v1.getUser().getName());
+-		this.setDemo(v1.isDemo());
++		super(v0, v2, v3, v6, v4, java.net.Proxy.NO_PROXY, net.minecraft.util.datafix.DataFixers.getDataFixer(), v5, v7, v8, v9, v10);
++		this.setSingleplayerName(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner().getName());
++		this.setUUID(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.owner().getId());
+ 		this.setPlayerList(new IntegratedPlayerList(this, this.registryHolder, this.playerDataStorage));
+@@ -80,3 +80,3 @@
+ 		boolean v1 = this.paused;
+-		this.paused = Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().isPaused();
++		this.paused = this.getPlayerCount() > 0 && net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.isPaused();
+ 		ProfilerFiller v2 = this.getProfiler();
+@@ -94,3 +94,3 @@
+ 			super.tickServer(v0);
+-			int v3 = Math.max(2, this.minecraft.options.renderDistance + -1);
++			int v3 = Math.max(2, net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.renderDistance() + -1);
+ 			if (v3 != this.getPlayerList().getViewDistance()) {
+@@ -120,3 +120,3 @@
+ 	public File getServerDirectory() {
+-		return this.minecraft.gameDirectory;
++		return net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.directory();
+ 	}
+@@ -140,3 +140,3 @@
+ 	public void onServerCrash(CrashReport v0) {
+-		this.minecraft.delayCrash(v0);
++		net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.crashed(v0);
+ 	}
+@@ -160,3 +160,3 @@
+ 			} else {
+-				return Minecraft.class.getSigners() == null ? Optional.of("Very likely; Jar signature invalidated") : Optional.empty();
++				return Optional.empty();
+ 			}
+@@ -178,2 +178,6 @@
+ 	public boolean publishServer(@Nullable GameType v0, boolean v1, int v2) {
++		if (this.minecraft == null) {
++			return false; // a browser can't open a port, Realms do this
++		}
++
+ 		try {
+@@ -266,3 +270,3 @@
+ 	public int getScaledTrackingDistance(int v0) {
+-		return (int)(this.minecraft.options.entityDistanceScaling * v0);
++		return (int)(net.lax1dude.eaglercraft.v1_8.minecraft.WorldHost.entityScale() * v0);
+ 	}
+@@ -271,3 +275,3 @@
+ 	public boolean forceSynchronousWrites() {
+-		return this.minecraft.options.syncWrites;
++		return false;
+ 	}

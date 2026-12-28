@@ -1,0 +1,33 @@
+--- a/net/minecraft/server/packs/VanillaPackResources.java
++++ b/net/minecraft/server/packs/VanillaPackResources.java
+@@ -40,3 +40,3 @@
+ 	public static Class<?> clientObject;
+-	private static final Map<PackType, FileSystem> JAR_FILESYSTEM_BY_TYPE = Util.make(Maps.newHashMap(), v0 -> {
++	private static final Map<PackType, FileSystem> JAR_FILESYSTEM_BY_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? Maps.newHashMap() : Util.<Map<PackType, FileSystem>>make(Maps.newHashMap(), v0 -> {
+ 		synchronized (VanillaPackResources.class) {
+@@ -99,2 +99,6 @@
+ 	public Collection<ResourceLocation> getResources(PackType v0, String v1, String v2, int v3, Predicate<String> v4) {
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return AssetMapPack.list(v0, v1, v2, v5 -> v4.test(v5.getPath().substring(v5.getPath().lastIndexOf('/') + 1)));
++		}
++
+ 		Set<ResourceLocation> v5 = Sets.newHashSet();
+@@ -165,2 +169,6 @@
+ 		String v2 = createPath(v0, v1);
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return AssetMapPack.open(v2);
++		}
++
+ 		if (generatedDir != null) {
+@@ -193,3 +201,3 @@
+ 	protected InputStream getResourceAsStream(String v0) {
+-		return VanillaPackResources.class.getResourceAsStream("/" + v0);
++		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? AssetMapPack.open(v0) : VanillaPackResources.class.getResourceAsStream("/" + v0);
+ 	}
+@@ -199,2 +207,6 @@
+ 		String v2 = createPath(v0, v1);
++		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++			return AssetMapPack.has(v2);
++		}
++
+ 		if (generatedDir != null) {

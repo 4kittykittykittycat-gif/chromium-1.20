@@ -1,0 +1,10 @@
+--- a/net/minecraft/server/network/ServerConnectionListener.java
++++ b/net/minecraft/server/network/ServerConnectionListener.java
+@@ -63,2 +63,7 @@
+ 
++	/** 1.18 has this. */
++	public List<Connection> getConnections() {
++		return this.connections;
++	}
++
+ 	public ServerConnectionListener(MinecraftServer v0) {
