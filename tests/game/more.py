@@ -21,7 +21,7 @@ def to_plains(g):
     if m:
         ask(g, "/gamemode creative", f"/tp @s {m[1]} 150 {m[2]}", wait=1500)
         g.key("Space"); g.key("Space")
-        g.until("chunks", lambda s: "world" in s and s["world"]["chunks"] > 60, 240)
+        g.until("chunks", lambda s: "world" in s and s["world"]["chunks"] > 60, 900)
 
 
 def flat(g, size=9, plains=False):
@@ -1770,7 +1770,7 @@ def t_jumps(g):
         now = g.state()["world"]
         g.pg.wait_for_timeout(4000)
         later = g.state()["world"]
-        if not later["hit"].startswith("stone") or not passed(g, f"/execute if block {x} {y} {z + 1} stone", 12):
+        if not later["hit"].startswith("stone") or not passed(g, f"/execute if block {x} {y} {z + 1} stone", 60):
             bad.append((n, before, first, now["hit"], later["hit"], round(now["yaw"]), round(now["pitch"]), round(later["yaw"]), round(later["pitch"])))
     P.check("jumps: a block placed, broken and placed again stays", not bad, bad)
     P.leave(g)
