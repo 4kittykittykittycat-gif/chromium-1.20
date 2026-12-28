@@ -691,6 +691,9 @@ def put_block(g, block, again=2):
         print(f"     the world took the block back: {hit} -> {now}", flush=True)
         if again:
             return put_block(g, block, again - 1)
+    elif again and not now.startswith(block):  # the same refusal, but it was over before the first look
+        print(f"     no {block} there, once more", flush=True)
+        return put_block(g, block, again - 1)
     return now
 
 
