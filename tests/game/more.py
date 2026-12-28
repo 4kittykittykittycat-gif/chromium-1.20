@@ -1636,6 +1636,9 @@ def t_uses(g):
         P.use(g)
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
         g.shot("portal-lit")
+        if P.bot.PROTOCOL < 763:  # the game may put the portal into solid rock: a command block clears the side to walk out
+            clear = "execute in the_nether as @a[distance=0..] at @s if block ~ ~ ~ nether_portal run fill ~ ~ ~-3 ~ ~1 ~-1 air"
+            ask(g, "/gamerule commandBlockOutput false", f"/setblock {x - 3} {y} {z} repeating_command_block{{auto:1b,Command:'{clear}'}}")
         g.command(f"/tp @s {x + 0.5} {y + 1} {z + 3.5}")  # nothing more in chat: before 1.20 it closes in a portal
         since = time.time()
         g.until("the Nether", lambda s: "world" in s and "nether" in s["world"]["dim"] and s["screen"] == "", 180)
@@ -1648,7 +1651,7 @@ def t_uses(g):
                 t = time.time(); st = g.state(); w = st["world"]
                 return w["x"], w["z"], f"{w['x']:.1f} {w['y']:.1f} {w['z']:.1f}, {st.get('fps')} fps, answer after {time.time() - t:.1f} s"
             print("portal: arrived", spot()[2], flush=True)
-            for way in "wsadws":
+            for way in "swadsw":
                 x0, z0, _ = spot()
                 since = time.time()
                 g.pg.keyboard.down(way)
@@ -1661,9 +1664,12 @@ def t_uses(g):
                 if g.state()["screen"] == "ChatScreen":
                     g.key("Escape")
                     break
-            there = "uccessfully filled" in says(g, "/execute at @s run fill ~-5 ~-5 ~-5 ~5 ~5 ~5 air replace nether_portal", 2500)
+            there = "uccessfully filled" in says(g, "/execute at @s run fill ~-6 ~-5 ~-6 ~6 ~60 ~6 air replace nether_portal", 2500)
         g.shot("in-the-nether")
         ask(g, f"/execute in minecraft:overworld run {at[1:]} 0 20")
+        if P.bot.PROTOCOL < 763:
+            g.until("the overworld", lambda s: "world" in s and "overworld" in s["world"]["dim"] and s["screen"] == "", 180)
+            ask(g, f"/setblock {x - 3} {y} {z} air")
         g.until("the overworld", lambda s: "world" in s and "overworld" in s["world"]["dim"] and s["screen"] == "", 180)
         return lit and there, f"lit {lit}, portal on the other side {there}"
 
