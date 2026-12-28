@@ -928,3 +928,9 @@ Found in build: run 52225370452 (1.16.1, SIMPLE), test endloop: 2172 things in t
 Real cause, as far as I can tell from the code (not seen happening a second time here): mobs come in chunks that tick, but only those in full chunks are counted, and that is one step later. My first fix for B-1205 let the first step overtake the queue and made the gap long.
 Fix, and commit: B-1205 is done like in 1.18.2, and mobs in a chunk that ticks are counted too (edits_1171.py).
 Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
+
+## B-1209 | testing | visual | 1.16.5 and earlier
+What happens: letters from a ttf font of a resource pack are missing. How to make it happen: use a pack with a ttf font.
+Found in build: run 52233963015 (1.16.5, SIMPLE), test packs: "WebGL refuses nothing".
+Real cause: these versions ask for an "intensity" texture, and WebGL doesn't have it.
+Fix, and commit: GLCore makes a texture with two channels of it and doubles every point.

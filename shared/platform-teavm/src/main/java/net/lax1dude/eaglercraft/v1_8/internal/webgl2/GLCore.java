@@ -444,6 +444,11 @@ public class GLCore {
 			proxyWidth = Math.max(w, h) <= maxTextureSize ? w : 0;
 			return;
 		}
+		if (internal == 32841 || internal == 32843) { // GL_INTENSITY: letters of a ttf font in 1.16.5 and older
+			gl().texImage2D(target, level, GL_LUMINANCE_ALPHA, w, h, 0, GL_LUMINANCE_ALPHA, 5121, (Uint8Array) null);
+			markIntensity(gl());
+			return;
+		}
 		int in = internal, f = format, t = type;
 		switch (internal) {
 			case GL_RGBA -> in = 32856;
@@ -483,6 +488,18 @@ public class GLCore {
 		// Send only the rows this upload reads. Skips are applied here, so WebGL gets none.
 		long from = pointer + (long) unpackSkipRows * stride + (long) unpackSkipPixels * c;
 		int len = stride * (h - 1) + w * c;
+		if (format == GL_LUMINANCE && isIntensity(gl())) { // one number for red, green, blue and alpha. WebGL has only "one for the color and one for alpha"
+			ByteBuffer one = EaglerFakeHeap.slice(from, len);
+			int wide = (row * 2 + unpackAlignment - 1) / unpackAlignment * unpackAlignment;
+			byte[] two = new byte[wide * (h - 1) + w * 2];
+			for (int r = 0; r < h; r++) {
+				for (int i = 0; i < w; i++) {
+					two[r * wide + i * 2] = two[r * wide + i * 2 + 1] = one.get(one.position() + r * stride + i);
+				}
+			}
+			gl().texSubImage2D(target, level, x, y, w, h, GL_LUMINANCE_ALPHA, type, bytes(ByteBuffer.wrap(two)));
+			return;
+		}
 		gl().texSubImage2D(target, level, x, y, w, h, uploadFormat(format), type, bytes(EaglerFakeHeap.slice(from, len)));
 	}
 
@@ -560,6 +577,12 @@ public class GLCore {
 
 	@JSBody(params = "gl", script = "return gl.getParameter(32873);")
 	private static native WebGLTexture boundTexture(JSObject gl);
+
+	@JSBody(params = "gl", script = "gl.getParameter(gl.TEXTURE_BINDING_2D).eoIntensity = true;")
+	private static native void markIntensity(JSObject gl);
+
+	@JSBody(params = "gl", script = "var t = gl.getParameter(gl.TEXTURE_BINDING_2D); return !!t && !!t.eoIntensity;")
+	private static native boolean isIntensity(JSObject gl);
 
 	/** The game always passes an image of exactly the texture's size, and keeps that size in the slice. */
 	public static void glGetTexImage(int target, int level, int format, int type, long pointer) {
