@@ -7,10 +7,11 @@ Every line names the checks that prove it. A line is only "passed" when all of t
 import json, re, sys
 
 HAND = "maz_35 has to test"
+SIGN = "^uses: sign" if len(sys.argv) > 1 and int(sys.argv[1].split(".")[1]) < 20 else "hanging sign"  # hanging signs came with 1.20
 LINES = [
     ("Mouse (M1 to M13)", [
         ("M1 Escape opens the pause menu, camera stands still", ["^M1 "]), ("M2 Back to Game right away", ["^M2 "]), ("M3 20 times fast", ["^M3 "]),
-        ("M4 inventory, chat, chest, sign, book", ["^M4 ", "long: chest keeps things", "a book can be written", "hanging sign"]), ("M5 death screen", ["^M5 "]), ("M6 leaving the window", ["^M6 "]),
+        ("M4 inventory, chat, chest, sign, book", ["^M4 ", "long: chest keeps things", "a book can be written", SIGN]), ("M5 death screen", ["^M5 "]), ("M6 leaving the window", ["^M6 "]),
         ("M7 no walking on after the inventory", ["^M7 "]), ("M8 fullscreen", ["^M8 "]), ("M9 kick, lost connection, dimension, crash", ["^M9 "]),
         ("M10 refused lock", ["^M10 "]), ("M11 no raw movement, no lock at all", ["^M11 "]), ("M12 no jumps", ["^M12 "]), ("M13 buttons and wheel", ["^M13 "])]),
     ("Keyboard", [

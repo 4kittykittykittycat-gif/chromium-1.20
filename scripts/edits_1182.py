@@ -115,6 +115,10 @@ other("net/minecraft/client/gui/screens/OnlineOptionsScreen", "new OptionInstanc
 gone("net/minecraft/client/multiplayer/ProfileKeyPairManager")
 base("1.19")
 
+# --- B-910, second part: the check for walls looks one block further than the player and waits for the land there too
+edit("net/minecraft/server/network/ServerGamePacketListenerImpl",
+     ("double r = who.getBbWidth() / 2.0 + 0.01;", "double r = who.getBbWidth() / 2.0 + 1.01;"))
+
 # --- texts: since 1.19 they are made like this. Our own files and edits do it that way too.
 edit("net/minecraft/network/chat/Component",
      ("public interface Component extends Message, FormattedText {\n", """public interface Component extends Message, FormattedText {
