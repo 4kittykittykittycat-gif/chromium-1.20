@@ -1007,7 +1007,7 @@ def t_rest(g):
             g.until(dim, lambda s: "world" in s and dim in s["world"]["dim"] and s["screen"] == "", 180)
             g.pg.wait_for_timeout(2500)
         memory.append(g.memory())
-    check("rest: memory doesn't climb with every change of dimension", memory[-1] < memory[2] * 1.4 + 80, memory)
+    check("rest: memory doesn't climb with every change of dimension", min(memory[-3:]) < min(memory[:3]) * 1.4 + 80, memory)  # the low points, as below
     check("rest: the overworld is as it was", is_block(g, x, y, z + 3, "gold_block"))
 
     # reloading the packs again and again
