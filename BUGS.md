@@ -867,3 +867,6 @@ Real cause: a player's move asks for the chunk it leads into, and Minecraft stop
 flying gets ahead of it, and then every move waits. 1.19 passed the test but waited 203 times (run 52199011924).
 Fix, and commit: the player is held at the edge of the finished land until it's there, the world goes on (eoLandReady in edits_1193.py). 1.19.3 passed with 158 waits (run 52200544429)
 and has the fix too.
+
+## B-911 | open | small | 1.19.4
+What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
