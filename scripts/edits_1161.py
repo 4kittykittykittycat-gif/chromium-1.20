@@ -26,6 +26,9 @@ other(PACKS, "		drawCenteredString(v0, this.font, DRAG_AND_DROP", swap(("		drawC
 other(PACKS, "		this.watcher = ", None)
 base("1.16.2")
 
+# back from "Import Pack": the new one is in the list. 1.16.2 looks by itself
+edit(PACKS, ("		this.children.add(this.selectedPackList);\n		this.populateLists();\n", "		this.children.add(this.selectedPackList);\n		this.model.findNewPacks();\n		this.populateLists();\n"))
+
 # news about a chunk that isn't there any more: Minecraft forgot to look (B-1207)
 edit("net/minecraft/client/multiplayer/ClientPacketListener", ("		if (!v0.forgetOldData()) {\n", "		if (v3 != null && !v0.forgetOldData()) {\n"))
 

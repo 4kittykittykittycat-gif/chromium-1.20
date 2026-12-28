@@ -101,6 +101,9 @@ other(LISTENER, "	private static boolean containsInvalidValues(", lambda o, n: (
     o + "ServerboundMovePlayerPacket v0) {\n", n.replace("Mth.", "net.minecraft.util.Mth.") + "ServerboundMovePlayerPacket v0) {\n"))
 base("1.17")
 
+# looking for mobs around the player reaches 2 blocks further, and until 1.16.5 it waits for the land there (B-910)
+edit(LISTENER, ("double r = who.getBbWidth() / 2.0 + 1.01;", "double r = who.getBbWidth() / 2.0 + 3.01;"))
+
 edit(SPRITE, ("RenderSystem.recordRenderCall(() -> v0x.uploadInterpolatedFrame());", "RenderSystem.recordRenderCall(() -> this.interpolationData.uploadInterpolatedFrame());"))  # decompiler
 edit("net/minecraft/client/renderer/block/model/BakedQuad", ("	public int[] getVertices() {\n", "	public void eoUse() {\n		this.sprite.eoUse();\n	}\n\n	public int[] getVertices() {\n"))
 

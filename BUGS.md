@@ -867,6 +867,8 @@ Real cause: a player's move asks for the chunk it leads into, and Minecraft stop
 flying gets ahead of it, and then every move waits. 1.19 passed the test but waited 203 times (run 52199011924).
 Fix, and commit: the player is held at the edge of the finished land until it's there, the world goes on (eoLandReady in edits_1193.py). 1.19.3 passed with 158 waits (run 52200544429)
 and has the fix too.
+Seen fixed in finished builds: waits in test long 1.19.3 158 -> 49, 1.19 203 -> 57, 1.19.2 59, 1.19.1 74 (1.19.4: 45). 1.18.2 still had 137, 1.18.1 172, 1.18 149: the check for walls looks one block further than the player and waits there too. 1.18.x now stops one block earlier: testing.
+1.16.5 and earlier: held 3 blocks before the edge, because looking for mobs there reaches 2 blocks past the player (1.16.1 had 286 lines of waiting in test long, run 52252029222; edits_1165.py). Testing.
 
 ## B-911 | open | small | 1.19.4
 What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
@@ -934,3 +936,9 @@ What happens: letters from a ttf font of a resource pack are missing. How to mak
 Found in build: run 52233963015 (1.16.5, SIMPLE), test packs: "WebGL refuses nothing".
 Real cause: these versions ask for an "intensity" texture, and WebGL doesn't have it.
 Fix, and commit: GLCore makes a texture with two channels of it and doubles every point.
+
+## B-1210 | testing | big | 1.16.1 and 1.16
+What happens: a pack that was just imported is not in the list, only after leaving the screen. How to make it happen: Options, Resource Packs, Import Pack.
+Found in build: run 52252029222 (1.16.1, SIMPLE), test loops.
+Real cause: these versions read the folder only when the screen is made.
+Fix, and commit: the screen looks again when you come back to it (edits_1161.py).
