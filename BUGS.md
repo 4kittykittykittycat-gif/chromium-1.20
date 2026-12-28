@@ -955,3 +955,9 @@ What happens: in Edit Profile and Edit Cape the front of the figure is much dark
 Found in build: run 52288144071 (1.16.5, FULL), pictures.
 Real cause: our screen used the light for blocks. Java's own inventory has it too in these versions and stays as it is.
 Fix, and commit: the light comes from the front, like in 1.17 (edits_1165.py, edits_1152.py). The rounds that ran on Dec 28 in the morning (1.16.5, 1.16.4, 1.16.1, 1.15.2) don't have it yet.
+
+## B-1213 | testing | visual | 1.15.2, 1.15.1, 1.15
+What happens: players and mobs seen from outside (F5) are about half as bright as they should be, from every side. How to make it happen: F5 at noon. Whatever is drawn before something in the hand was lit is dark.
+Found in build: run 52288168950 (1.15.2, FULL), pictures, compared with 1.16.1.
+Real cause: FixedFunction counts the values of its matrices, 0 means that a shader has none yet. The one instance was made before the line that sets the counter to 1, so the very first matrix got the number 0 and its direction matrix was never sent: all zeros, no light from the sides. 1.16 loads a new matrix in every frame and doesn't show it.
+Fix, and commit: the counter starts before the instance is made (FixedFunction.java).

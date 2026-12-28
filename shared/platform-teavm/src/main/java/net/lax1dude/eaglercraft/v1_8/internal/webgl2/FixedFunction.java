@@ -23,6 +23,8 @@ import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted;
  */
 public final class FixedFunction implements GLCore.Legacy {
 
+	/** The number of the next matrix. Before IT, which takes numbers when it is made: 0 means "a program has none yet". */
+	private static int versions = 1;
 	public static final FixedFunction IT = new FixedFunction();
 
 	private static final int UNITS = FixedShaders.UNITS, ALL_UNITS = 12;
@@ -40,8 +42,6 @@ public final class FixedFunction implements GLCore.Legacy {
 	}
 
 	// ---- matrices
-
-	private static int versions = 1;
 
 	/** Every value a matrix ever had gets its own number, and a pop brings the old number back. So a program knows what it has already. */
 	private static final class Stack {
