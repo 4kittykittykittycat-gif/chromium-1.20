@@ -1674,7 +1674,7 @@ def t_uses(g):
         lit = is_block(g, x, y + 2, z + 3, "nether_portal", 6)
         g.shot("portal-lit")
         if P.bot.PROTOCOL < 763:  # the game may put the portal into solid rock: a command block clears the side to walk out
-            clear = "execute in the_nether as @a[distance=0..] at @s if block ~ ~ ~ nether_portal run fill ~ ~ ~-3 ~ ~1 ~-1 air"
+            clear = "execute in the_nether as @a[distance=0..] at @s if block ~ ~ ~ nether_portal unless block ~ ~ ~-1 nether_portal unless block ~ ~ ~-1 obsidian run fill ~ ~ ~-3 ~ ~1 ~-1 air"  # not into the portal itself: it can stand in the other direction, and then nothing was left of it (1.16.1, 1.15)
             ask(g, "/gamerule commandBlockOutput false", f"/setblock {x - 3} {y} {z} repeating_command_block{{auto:1b,Command:'{clear}'}}")
         g.command(f"/tp @s {x + 0.5} {y + 1} {z + 3.5}")  # nothing more in chat: before 1.20 it closes in a portal
         since = time.time()
