@@ -10,3 +10,16 @@
 +	}
 +
  	public CompletableFuture<Either<LevelChunk, ChunkHolder.ChunkLoadingFailure>> getFullChunkFuture() {
+@@ -130,2 +137,12 @@
+ 	}
++
++	/** For the log: what this chunk has (+), what it waits for (?), what was given up (x), from the first step to the last. */
++	public String eoSay() {
++		StringBuilder s = new StringBuilder("level " + this.ticketLevel + ", steps ");
++		for (int i = 0; i < this.futures.length(); i++) {
++			CompletableFuture<?> f = this.futures.get(i);
++			s.append(f == null ? '-' : !f.isDone() ? '?' : ((Either<?, ?>)f.join()).left().isPresent() ? '+' : 'x');
++		}
++		return s + ", full " + this.fullChunkFuture.isDone() + ", ticking " + this.tickingChunkFuture.isDone() + ", entities " + this.entityTickingChunkFuture.isDone();
++	}
+ 

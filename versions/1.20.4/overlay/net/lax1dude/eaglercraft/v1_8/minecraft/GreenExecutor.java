@@ -32,6 +32,8 @@ public final class GreenExecutor extends AbstractExecutorService {
 	private static int workedIn = -1;
 	private int counter;
 	private static int done;
+	/** All tasks that ever ended: whoever waits can see whether anything still moves. */
+	public static volatile int ended;
 	private static long worked;
 	private static long rested;
 	private static int turns;
@@ -130,6 +132,7 @@ public final class GreenExecutor extends AbstractExecutorService {
 				LOGGER.error("Task failed on {}", this.name, t);
 			}
 			done++;
+			ended++;
 			worked += EagRuntime.steadyTimeMillis() - from; // with what it waited for
 			if (EagRuntime.steadyTimeMillis() >= until) {
 				turn();

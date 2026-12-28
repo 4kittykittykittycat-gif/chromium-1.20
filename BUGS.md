@@ -968,3 +968,9 @@ What happens: very rarely a world stops while it opens, "NullPointerException: a
 Found in build: run 52288181260 (1.16.1, FULL), test ends.
 Real cause: the server's thread was still making the class Unpooled (it writes a line to the log meanwhile and so lets others work) when the first packet arrived and used it. In TeaVM other threads see a class that is only half made.
 Fix, and commit: WorldHost makes that class before the server's thread exists (versions/1.20.4/overlay, so all versions get it when they are built again).
+
+## B-1215 | open | freeze | 1.16.1, maybe all versions
+What happens: "Saving world" for more than 400 seconds after leaving a world. How to make it happen: not known. Once, in test every: jumps to 18 structures in three dimensions, then leave. 1.16.5 needed 75 s in the same place, all others less than 2 s. The same test passed on a local build of 1.16.1 with no chunk taking longer than 15 s.
+Found in build: run 52288181260 (1.16.1, FULL).
+Real cause: not known. The world waits for a chunk of the overworld that is still being made. Either that is much work on a slow machine (like B-614) or it never ends. The regular save one second earlier was complete, apart from chunks that were still being made.
+Fix, and commit: none for the cause. From 1.16.5 on down the log now says every 15 s which chunk and which step it waits for, and when nothing at all has moved for a minute, the world is closed without that chunk (edits_1165.py).

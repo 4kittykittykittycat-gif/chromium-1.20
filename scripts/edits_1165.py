@@ -220,6 +220,56 @@ edit("net/minecraft/client/renderer/entity/EntityRenderDispatcher", ("			return 
 edit("net/minecraft/server/level/ServerLevel",
      ("		ClassInstanceMultiMap[] var2 = ", "		ClassInstanceMultiMap<Entity>[] var2 = "),
      (".sorted(Comparator.comparing(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())", ".sorted(Comparator.<it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<ResourceLocation>>comparingInt(it.unimi.dsi.fastutil.objects.Object2IntMap.Entry::getIntValue).reversed())"))
+# closing the world waits for land that is still being made. Says in the log for what, and gives up when nothing has moved for a minute (B-1215)
+edit("net/minecraft/server/level/ChunkMap",
+     ("						this.mainThreadExecutor.managedBlock(v1x::isDone);\n", "						if (!this.eoReadyToSave(v0x, v1x)) {\n							return v0x.getFullChunk();\n						}\n"),
+     ("	protected void saveAllChunks(boolean v0) {\n", """	private boolean eoGaveUp;
+
+	private boolean eoReadyToSave(ChunkHolder v0, CompletableFuture<ChunkAccess> v1) {
+		long[] eoAt = { System.currentTimeMillis(), System.currentTimeMillis() };
+		int[] eoSeen = { net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.ended };
+		boolean[] eoStuck = { false };
+		this.mainThreadExecutor.managedBlock(() -> {
+			if (v1.isDone()) {
+				return true;
+			}
+
+			long eoNow = System.currentTimeMillis();
+			if (net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.ended != eoSeen[0]) {
+				eoSeen[0] = net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.ended;
+				eoAt[0] = eoNow;
+			}
+
+			eoStuck[0] = eoNow - eoAt[0] > (this.eoGaveUp ? 2000L : 60000L);
+			if (eoStuck[0] || eoNow - eoAt[1] > 15000L) {
+				eoAt[1] = eoNow;
+				LOGGER.warn("Closing: {} chunk {}, {}; {}", eoStuck[0] ? "nothing moves any more, not waiting for" : "still waiting for", v0.getPos(), v0.eoSay(), net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor.times());
+			}
+
+			return eoStuck[0];
+		});
+		if (eoStuck[0]) {
+			this.eoGaveUp = true;
+			return false;
+		}
+
+		return true;
+	}
+
+	protected void saveAllChunks(boolean v0) {
+"""))
+edit("net/minecraft/server/level/ChunkHolder", ("	public CompletableFuture<ChunkAccess> getChunkToSave() {\n", """	/** For the log: what this chunk has (+), what it waits for (?), what was given up (x), from the first step to the last. */
+	public String eoSay() {
+		StringBuilder s = new StringBuilder("level " + this.ticketLevel + ", steps ");
+		for (int i = 0; i < this.futures.length(); i++) {
+			CompletableFuture<?> f = this.futures.get(i);
+			s.append(f == null ? '-' : !f.isDone() ? '?' : ((Either<?, ?>)f.join()).left().isPresent() ? '+' : 'x');
+		}
+		return s + ", full " + this.fullChunkFuture.isDone() + ", ticking " + this.tickingChunkFuture.isDone() + ", entities " + this.entityTickingChunkFuture.isDone();
+	}
+
+	public CompletableFuture<ChunkAccess> getChunkToSave() {
+"""))
 edit("net/minecraft/server/level/ChunkMap", ("					ClassInstanceMultiMap[] var6 = ", "					ClassInstanceMultiMap<Entity>[] var6 = "))
 
 edit("net/minecraft/world/level/chunk/ChunkGenerator",
