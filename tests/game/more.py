@@ -1159,11 +1159,15 @@ def ride(g, kind):
     """/ride is new in 1.19.4. Before that the player stands in it, looks down and clicks, like a player."""
     if P.bot.PROTOCOL >= 762:
         return ask(g, f"/ride @s mount @e[type={kind},limit=1,sort=nearest]")
+    if kind != "boat":  # it walks away before the click
+        ask(g, f"/effect give @e[type={kind}] slowness 100000 200 true")
     for _ in range(4):
         ask(g, "/item replace entity @s weapon.mainhand with air", f"/execute at @e[type={kind},limit=1,sort=nearest] run tp @s ~ ~0.1 ~ 0 90")
         P.use(g)
         g.pg.wait_for_timeout(1200)
         if g.state()["world"]["riding"]:
+            if kind != "boat":
+                ask(g, f"/effect clear @e[type={kind}]")
             return
 
 
@@ -1650,6 +1654,9 @@ def t_uses(g):
             def spot():
                 t = time.time(); st = g.state(); w = st["world"]
                 return w["x"], w["z"], f"{w['x']:.1f} {w['y']:.1f} {w['z']:.1f}, {st.get('fps')} fps, answer after {time.time() - t:.1f} s"
+            g.until("the land in the Nether", lambda s: s["world"].get("chunks", 0) > 8, 180)  # 1.18 and 1.18.1 show the world before it is there
+            print(f"portal: land after {time.time() - since:.0f} s", flush=True)
+            g.pg.wait_for_timeout(5000)
             print("portal: arrived", spot()[2], flush=True)
             for way in "swadsw":
                 x0, z0, _ = spot()
