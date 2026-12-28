@@ -1,7 +1,27 @@
 --- a/net/minecraft/util/Crypt.java
 +++ b/net/minecraft/util/Crypt.java
-@@ -54,3 +54,3 @@
+@@ -16,7 +16,4 @@
+ import java.security.spec.X509EncodedKeySpec;
+-import javax.crypto.BadPaddingException;
+ import javax.crypto.Cipher;
+-import javax.crypto.IllegalBlockSizeException;
+ import javax.crypto.KeyGenerator;
+-import javax.crypto.NoSuchPaddingException;
+ import javax.crypto.SecretKey;
+@@ -54,3 +51,3 @@
  		try {
 -			return digestData("SHA-1", v0.getBytes("ISO_8859_1"), v2.getEncoded(), v1.getEncoded());
 +			return digestData("SHA-1", v0.getBytes("ISO-8859-1"), v2.getEncoded(), v1.getEncoded());
  		} catch (UnsupportedEncodingException var4) {
+@@ -104,5 +101,3 @@
+ 			return setupCipher(v0, v1.getAlgorithm(), v1).doFinal(v2);
+-		} catch (IllegalBlockSizeException var4) {
+-			var4.printStackTrace();
+-		} catch (BadPaddingException var5) {
++		} catch (GeneralSecurityException var5) {
+ 			var5.printStackTrace();
+@@ -123,3 +118,3 @@
+ 			var5.printStackTrace();
+-		} catch (NoSuchPaddingException var6) {
++		} catch (GeneralSecurityException var6) {
+ 			var6.printStackTrace();

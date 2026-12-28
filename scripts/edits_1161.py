@@ -27,6 +27,15 @@ other(PACKS, "		this.watcher = ", None)
 base("1.16.2")
 
 edit(GENERATOR, ("v0.getGenerationSettings().isValidStart(StructureFeature.STRONGHOLD)", "v0.isValidStart(StructureFeature.STRONGHOLD)"), ("112, this.biomes::contains, this.random", "112, this.biomes, this.random"))
+# --- a browser has only the common parent of these errors
+f = R / "net/minecraft/util/Crypt.java"
+s = f.read_text()
+for c in ("IllegalBlockSizeException", "BadPaddingException", "NoSuchPaddingException"):
+    if s.count(f"catch ({c} ") != 1:
+        sys.exit("Crypt: " + c)
+    s = s.replace(f"import javax.crypto.{c};\n", "")
+f.write_text(s.replace("} catch (IllegalBlockSizeException var4) {\n			var4.printStackTrace();\n		} catch (BadPaddingException var5) {", "} catch (GeneralSecurityException var5) {").replace("catch (NoSuchPaddingException ", "catch (GeneralSecurityException "))
+
 edit("net/minecraft/network/chat/Style",
      ("	public Style withStrikethrough(Boolean v0) {\n", "	public Style withUnderlined(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, v0, this.strikethrough, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withStrikethrough(Boolean v0) {\n"))
 ours("eaglercraftonline/ChromiumTag", ("mc.options.getCameraType().isFirstPerson()", "(mc.options.thirdPersonView == 0)"))

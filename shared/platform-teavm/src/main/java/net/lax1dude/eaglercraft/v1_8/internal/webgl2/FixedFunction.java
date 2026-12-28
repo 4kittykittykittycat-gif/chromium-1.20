@@ -32,6 +32,7 @@ public final class FixedFunction implements GLCore.Legacy {
 		GLCore.legacy = this;
 		for (int i = 0; i < ALL_UNITS; i++) {
 			env[i] = FixedShaders.newEnv();
+			envId[i] = -1;
 			texture[i] = new Stack(4);
 			planes[i] = new float[16];
 			coord[i] = new float[] { 0.0F, 0.0F };
