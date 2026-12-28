@@ -7,6 +7,14 @@ P = sys.modules["__main__"]
 PACKS = "PackSelectionScreen" if P.bot.PROTOCOL >= 751 else "ResourcePackSelectScreen"  # Resource Packs
 
 
+def use_packs(g):
+    """Escape is enough since 1.16. In 1.15 it means "leave it as it was", and only Done takes the packs, the same in Java."""
+    if P.bot.PROTOCOL >= 735:
+        g.key("Escape")
+    else:
+        g.click("Done")
+
+
 def to_plains(g):
     """/fillbiome is new in 1.19.3. Before that the tests that need rain, or no heat, go where plains are."""
     if P.bot.PROTOCOL >= 761:
@@ -500,7 +508,7 @@ def t_packs(g):
             g.click("Yes")
             g.pg.wait_for_timeout(700)
         at = log_now()
-        g.key("Escape")
+        use_packs(g)
         g.pg.wait_for_timeout(3000)
         s = g.until("loading the pack", lambda s: not s["overlay"], 240)
         check(f"packs: {name} loads and the game goes on", log_has("file/" + name, at) and not g.pg.evaluate("!!window.__stopped"), s["screen"])
@@ -552,7 +560,7 @@ def t_loops(g):
     if g.state()["screen"] == "ConfirmScreen":
         g.click("Yes")
         g.pg.wait_for_timeout(700)
-    g.key("Escape")
+    use_packs(g)
     g.pg.wait_for_timeout(3000)
     for _ in range(4):
         s = g.until("loading", lambda s: not s["overlay"], 240)
