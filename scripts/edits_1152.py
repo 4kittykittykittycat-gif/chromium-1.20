@@ -87,7 +87,7 @@ other("net/minecraft/client/renderer/entity/EntityRenderer", "			this.renderName
 # --- files, texts and settings
 other("net/minecraft/locale/Language", "	public static void loadFromJson(", None)
 other("net/minecraft/client/Options", "new TypeToken<List<String>>() {}", None)
-other("net/minecraft/server/players/GameProfileCache", "new TypeToken<List<GameProfileCache.GameProfileInfo>>() {}", None)
+other("net/minecraft/server/players/GameProfileCache", "	private static final TypeToken<List<", None)
 other("net/minecraft/client/sounds/SoundManager", "new TypeToken<Map<String, SoundEventRegistration>>() {}", None)
 other("net/minecraft/client/Options", "public GraphicsStatus graphicsMode = ", lambda o, n: ("public boolean fancyGraphics = true;", "public boolean fancyGraphics = false;"))
 other("net/minecraft/network/chat/Component", "public interface Component extends Message, FormattedText {\n", lambda o, n: (
@@ -254,6 +254,10 @@ edit("net/minecraft/client/resources/language/Locale",
 # the tag's pictures are characters of a font of their own. Texts can't say which font they want here, so the normal one gets them too
 edit("net/minecraft/client/gui/font/FontManager",
      ("			vw1.endTick();\n			return vw3;\n", "			List<GlyphProvider> eoLogos = vw3.remove(new ResourceLocation(\"chromium_logo\")), eoNormal = vw3.get(Minecraft.DEFAULT_FONT);\n			if (eoLogos != null && eoNormal != null) {\n				eoNormal.addAll(1, eoLogos.subList(1, eoLogos.size()));\n			}\n\n			vw1.endTick();\n			return vw3;\n"))
+
+# the other list of players: operators, bans, allowed ones
+edit("net/minecraft/server/players/StoredUserList",
+     ("Collection<StoredUserEntry<K>> v1 = GsonHelper.fromJson(this.gson, v0, USERLIST_ENTRY_TYPE);", "Collection<StoredUserEntry<K>> v1 = (Collection) net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, StoredUserEntry.class);"))
 
 # TeaVM's distinct() forgets what it had when a concat goes on to its second half. The fonts were turned around twice, and every letter was a box
 edit("net/minecraft/client/gui/font/FontManager",

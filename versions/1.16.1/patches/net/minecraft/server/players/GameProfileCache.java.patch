@@ -1,7 +1,11 @@
 --- a/net/minecraft/server/players/GameProfileCache.java
 +++ b/net/minecraft/server/players/GameProfileCache.java
-@@ -52,3 +52,3 @@
+@@ -52,3 +52,2 @@
  	private final File file;
 -	private static final TypeToken<List<GameProfileCache.GameProfileInfo>> GAMEPROFILE_ENTRY_TYPE = new TypeToken<List<GameProfileCache.GameProfileInfo>>() {};
-+	private static final TypeToken<List<GameProfileCache.GameProfileInfo>> GAMEPROFILE_ENTRY_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, GameProfileCache.GameProfileInfo.class);
  
+@@ -169,3 +168,3 @@
+ 			v0 = Files.newReader(this.file, StandardCharsets.UTF_8);
+-			List<GameProfileCache.GameProfileInfo> v1 = GsonHelper.fromJson(this.gson, v0, GAMEPROFILE_ENTRY_TYPE);
++			List<GameProfileCache.GameProfileInfo> v1 = net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, GameProfileCache.GameProfileInfo.class);
+ 			this.profilesByName.clear();

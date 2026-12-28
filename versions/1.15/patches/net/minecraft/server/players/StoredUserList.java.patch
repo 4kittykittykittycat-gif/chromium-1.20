@@ -1,0 +1,7 @@
+--- a/net/minecraft/server/players/StoredUserList.java
++++ b/net/minecraft/server/players/StoredUserList.java
+@@ -162,3 +162,3 @@
+ 				v0 = Files.newReader(this.file, StandardCharsets.UTF_8);
+-				Collection<StoredUserEntry<K>> v1 = GsonHelper.fromJson(this.gson, v0, USERLIST_ENTRY_TYPE);
++				Collection<StoredUserEntry<K>> v1 = (Collection) net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, StoredUserEntry.class);
+ 				if (v1 != null) {

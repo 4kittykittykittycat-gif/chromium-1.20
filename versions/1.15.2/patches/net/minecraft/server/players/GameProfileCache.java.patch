@@ -1,0 +1,7 @@
+--- a/net/minecraft/server/players/GameProfileCache.java
++++ b/net/minecraft/server/players/GameProfileCache.java
+@@ -184,3 +184,3 @@
+ 			v0 = Files.newReader(this.file, StandardCharsets.UTF_8);
+-			List<GameProfileCache.GameProfileInfo> v1 = GsonHelper.fromJson(this.gson, v0, GAMEPROFILE_ENTRY_TYPE);
++			List<GameProfileCache.GameProfileInfo> v1 = net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, GameProfileCache.GameProfileInfo.class);
+ 			this.profilesByName.clear();
