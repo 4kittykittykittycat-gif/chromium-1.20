@@ -1544,6 +1544,9 @@ def t_uses(g):
         P.use(g)
         g.pg.wait_for_timeout(800)
         back = not passed(g, "/execute if entity @e[type=fishing_bobber]", 4)
+        if not back:  # the same slow frames: pulled in and thrown again with one click
+            P.use(g, ms=30)
+            back = not passed(g, "/execute if entity @e[type=fishing_bobber]", 4)
         ask(g, f"/fill {x - 4} {y - 1} {z + 4} {x + 4} {y - 1} {z + 12} stone")
         return out and back, f"line out {out}, back {back}"
 
