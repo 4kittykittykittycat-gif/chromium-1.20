@@ -29,7 +29,7 @@ def flat(g, size=9, plains=False):
     """A clean stone floor under an open sky, so results don't depend on the seed. Returns where the player stands."""
     if plains:
         to_plains(g)
-    ask(g, "/gamemode creative", "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/time set noon", "/weather clear")
+    ask(g, "/gamemode creative", "/gamerule doMobSpawning false", "/gamerule doDaylightCycle false", "/gamerule doWeatherCycle false", "/time set noon", "/weather clear")  # else snow can fall on what a test just built
     w = world(g)
     x, y, z = int(w["x"] // 1), 150, int(w["z"] // 1)
     # by numbers, not by "~": on a slow machine the player is somewhere else when the world gets to it
