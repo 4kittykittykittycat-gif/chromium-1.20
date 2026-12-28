@@ -32,15 +32,6 @@ edit("net/minecraft/server/players/GameProfileCache",
      ("	private static final TypeToken<List<GameProfileCache.GameProfileInfo>> GAMEPROFILE_ENTRY_TYPE = new TypeToken<List<GameProfileCache.GameProfileInfo>>() {};\n", ""),
      ("GsonHelper.fromJson(this.gson, v0, GAMEPROFILE_ENTRY_TYPE)", "net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, GameProfileCache.GameProfileInfo.class)"))
 
-# --- a browser has only the common parent of these errors
-f = R / "net/minecraft/util/Crypt.java"
-s = f.read_text()
-for c in ("IllegalBlockSizeException", "BadPaddingException", "NoSuchPaddingException"):
-    if s.count(f"catch ({c} ") != 1:
-        sys.exit("Crypt: " + c)
-    s = s.replace(f"import javax.crypto.{c};\n", "")
-f.write_text(s.replace("} catch (IllegalBlockSizeException var4) {\n			var4.printStackTrace();\n		} catch (BadPaddingException var5) {", "} catch (GeneralSecurityException var5) {").replace("catch (NoSuchPaddingException ", "catch (GeneralSecurityException "))
-
 edit("net/minecraft/network/chat/Style",
      ("	public Style withStrikethrough(Boolean v0) {\n", "	public Style withUnderlined(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, v0, this.strikethrough, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withStrikethrough(Boolean v0) {\n"))
 ours("eaglercraftonline/ChromiumTag", ("mc.options.getCameraType().isFirstPerson()", "(mc.options.thirdPersonView == 0)"))

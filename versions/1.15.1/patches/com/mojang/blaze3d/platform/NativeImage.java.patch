@@ -4,3 +4,9 @@
  		this.format.setPackPixelStoreState();
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.textureWidth = this.getWidth();
  		GlStateManager._getTexImage(3553, v0, this.format.glFormat(), 5121, this.pixels);
+@@ -472,4 +473,3 @@
+ 		try (MemoryStack v1 = MemoryStack.stackPush()) {
+-			ByteBuffer v2 = v1.UTF8(v0.replaceAll("\n", ""), false);
+-			ByteBuffer v3 = Base64.getDecoder().decode(v2);
++			ByteBuffer v3 = ByteBuffer.wrap(Base64.getDecoder().decode(v0.replaceAll("\n", "")));
+ 			ByteBuffer v4 = v1.malloc(v3.remaining());

@@ -23,6 +23,10 @@ other("net/minecraft/server/level/ServerChunkCache", '			v4.incrementCounter("ge
     x.replace('			v4.incrementCounter("getChunkCacheMiss");\n', "").replace("v8", "v7") for x in (o, n)))
 base("1.15.2")
 
+edit("com/mojang/blaze3d/platform/NativeImage",
+     ('			ByteBuffer v2 = v1.UTF8(v0.replaceAll("\\n", ""), false);\n			ByteBuffer v3 = Base64.getDecoder().decode(v2);\n',
+      '			ByteBuffer v3 = ByteBuffer.wrap(Base64.getDecoder().decode(v0.replaceAll("\\n", "")));\n'))
+
 for name in ("net/minecraft/client/Minecraft", SERVER):
     f = R / (name + ".java")
     s = f.read_text()

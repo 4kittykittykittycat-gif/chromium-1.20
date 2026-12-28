@@ -32,6 +32,16 @@ f.write_text(s[:a].replace("		if (!this.minecraft.isBlocked(v2)) {\n", "		if (th
 other("net/minecraft/server/level/ServerLevel", ".sorted(Comparator.comparing(it.unimi", None)
 base("1.16.4")
 
+# --- a browser has only the common parent of these errors
+f = R / "net/minecraft/util/Crypt.java"
+s = f.read_text()
+for c in ("IllegalBlockSizeException", "BadPaddingException", "NoSuchPaddingException"):
+    if s.count(f"catch ({c} ") != 1:
+        sys.exit("Crypt: " + c)
+    s = s.replace(f"import javax.crypto.{c};\n", "")
+f.write_text(s.replace("} catch (IllegalBlockSizeException var4) {\n			var4.printStackTrace();\n		} catch (BadPaddingException var5) {", "} catch (GeneralSecurityException var5) {").replace("catch (NoSuchPaddingException ", "catch (GeneralSecurityException "))
+
+
 edit("net/minecraft/client/server/IntegratedServer", ("		this.setKeyPair(Crypt.generateKeyPair());\n", ""))  # only for servers that check accounts
 
 AUTH = "com/mojang/authlib/yggdrasil/YggdrasilAuthenticationService"

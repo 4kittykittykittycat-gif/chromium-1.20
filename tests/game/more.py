@@ -2316,7 +2316,7 @@ def t_tag(g):
     for c in (f"op {ME}", "gamerule doMobSpawning false", "difficulty peaceful", "time set noon", "weather clear"):
         P.server_do(c)
     end = time.time() + 60  # the page asks every 30 seconds
-    while time.time() < end and not any(x.startswith(GRAY) for x in g.state()["world"]["tab"]):
+    while time.time() < end and not {GRAY + "GuestOne", RED + ME} <= set(g.state()["world"]["tab"]):  # the player's own tag is gray too, until the answer is there
         g.pg.wait_for_timeout(1000)
     check("tag: names were asked for with here: 1", any(d.get("here") == 1 for d in told), told[-1:])
 
