@@ -19,30 +19,47 @@
 -		this.addButton(
 +		this.addRenderableWidget(
  			new Button(
-@@ -55,3 +56,3 @@
- 		String v2 = SharedConstants.getCurrentVersion().isStable() ? "https://aka.ms/javafeedback?ref=game" : "https://aka.ms/snapshotfeedback?ref=game";
--		this.addButton(
-+		this.addRenderableWidget(
- 			new Button(
-@@ -66,3 +67,3 @@
+@@ -54,29 +55,6 @@
  		);
+-		String v2 = SharedConstants.getCurrentVersion().isStable() ? "https://aka.ms/javafeedback?ref=game" : "https://aka.ms/snapshotfeedback?ref=game";
+-		this.addButton(
+-			new Button(
+-				this.width / 2 - 102, this.height / 4 + 72 + -16, 98, 20, I18n.get("menu.sendFeedback"), v1x -> this.minecraft.setScreen(new ConfirmLinkScreen(v1xx -> {
+-					if (v1xx) {
+-						Util.getPlatform().openUri(v2);
+-					}
+-
+-					this.minecraft.setScreen(this);
+-				}, v2, true))
+-			)
+-		);
+-		this.addButton(
+-			new Button(
+-				this.width / 2 + 4, this.height / 4 + 72 + -16, 98, 20, I18n.get("menu.reportBugs"), v0x -> this.minecraft.setScreen(new ConfirmLinkScreen(v0xx -> {
+-					if (v0xx) {
+-						Util.getPlatform().openUri("https://aka.ms/snapshotbugs?ref=game");
+-					}
+-
+-					this.minecraft.setScreen(this);
+-				}, "https://aka.ms/snapshotbugs?ref=game", true))
+-			)
+-		);
 -		this.addButton(
 +		this.addRenderableWidget(
  			new Button(
-@@ -77,3 +78,3 @@
- 		);
--		this.addButton(
-+		this.addRenderableWidget(
- 			new Button(
-@@ -87,7 +88,7 @@
+ 				this.width / 2 - 102,
+-				this.height / 4 + 96 + -16,
++				this.height / 4 + 72 + -16,
+ 				98,
+@@ -87,7 +65,7 @@
  		);
 -		Button v3 = this.addButton(
 -			new Button(this.width / 2 + 4, this.height / 4 + 96 + -16, 98, 20, I18n.get("menu.shareToLan"), v0x -> this.minecraft.setScreen(new ShareToLanScreen(this)))
 +		Button v3 = this.addRenderableWidget(
-+			new Button(this.width / 2 + 4, this.height / 4 + 96 + -16, 98, 20, Component.literal("Realms"), v0x -> this.minecraft.setScreen(new eaglercraftonline.RealmHostScreen(this)))
++			new Button(this.width / 2 + 4, this.height / 4 + 72 + -16, 98, 20, Component.literal("Realms"), v0x -> this.minecraft.setScreen(new eaglercraftonline.RealmHostScreen(this)))
  		);
 -		v3.active = this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished();
 -		Button v4 = this.addButton(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
 +		v3.active = this.minecraft.hasSingleplayerServer();
-+		Button v4 = this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
++		Button v4 = this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 96 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
  			boolean v1x = this.minecraft.isLocalServer();

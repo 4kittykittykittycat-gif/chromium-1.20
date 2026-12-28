@@ -255,6 +255,14 @@ edit("net/minecraft/client/resources/language/Locale",
 edit("net/minecraft/client/gui/font/FontManager",
      ("			vw1.endTick();\n			return vw3;\n", "			List<GlyphProvider> eoLogos = vw3.remove(new ResourceLocation(\"chromium_logo\")), eoNormal = vw3.get(Minecraft.DEFAULT_FONT);\n			if (eoLogos != null && eoNormal != null) {\n				eoNormal.addAll(1, eoLogos.subList(1, eoLogos.size()));\n			}\n\n			vw1.endTick();\n			return vw3;\n"))
 
+# no links to Mojang in the pause menu, like 1.18.2 (edits_1182.py)
+f = R / (SCREENS + "PauseScreen.java")
+t = f.read_text()
+i, j = t.index("		String v2 = SharedConstants.getCurrentVersion().isStable() ?"), t.rindex("		this.addRenderableWidget(\n", 0, t.index('I18n.get("menu.options")'))
+if t.count("this.height / 4 + 96 + -16") != 2 or t.count("this.height / 4 + 120 + -16") != 1:
+    sys.exit("PauseScreen: other places")
+f.write_text((t[:i] + t[j:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16").replace("this.height / 4 + 120 + -16", "this.height / 4 + 96 + -16"))
+
 # the other list of players: operators, bans, allowed ones
 edit("net/minecraft/server/players/StoredUserList",
      ("Collection<StoredUserEntry<K>> v1 = GsonHelper.fromJson(this.gson, v0, USERLIST_ENTRY_TYPE);", "Collection<StoredUserEntry<K>> v1 = (Collection) net.lax1dude.eaglercraft.v1_8.minecraft.Types.list(this.gson, v0, StoredUserEntry.class);"))

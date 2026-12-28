@@ -879,3 +879,15 @@ What happens: every world stops 5 minutes after it was opened, "The world stoppe
 Found in build: run 52203722585 (1.17.1, FULL), tests long and turns.
 Real cause: every 6000 ticks the old statistics (Snooper) ask the game window for its number, and the world runs in a thread without a window.
 Fix, and commit: no statistics at all (edits_1171.py).
+
+## B-1203 | testing | lost worlds | 1.16.1 and earlier
+What happens: a world stops while it starts (1.16.1, 1.16) or when it is opened the second time (1.15.2 and earlier). The world itself is not damaged. How to make it happen: open a world, close it, open it again.
+Found in build: run 52207068869 (1.16.1), and a local build of 1.15.2, test world.
+Real cause: Gson finds out what is in a List from Java's generics, and those are not kept in the browser. The list of known players became plain maps.
+Fix, and commit: the list is read entry by entry (Types.list; edits_1161.py, edits_1152.py), for operators and bans too.
+
+## B-1204 | testing | visual | 1.15.2 and earlier
+What happens: every letter is a box, and texts show their names like "menu.options". How to make it happen: start the game.
+Found in build: run 52213278839, menu picture.
+Real cause: distinct() after Stream.concat forgets its first half in TeaVM 0.13.1, so the fonts were turned around twice. The names: replaceAll with a group that found nothing throws an error there.
+Fix, and commit: edits_1152.py, without either of the two.
