@@ -1,0 +1,16 @@
+--- a/net/minecraft/world/Snooper.java
++++ b/net/minecraft/world/Snooper.java
+@@ -32,2 +32,6 @@
+ 	public void start() {
++		if (true) {
++			return;
++		}
++
+ 		if (!this.started) {
+@@ -37,2 +41,6 @@
+ 	public void prepare() {
++		if (true) {
++			return;
++		}
++
+ 		this.setFixedData("memory_total", Runtime.getRuntime().totalMemory());

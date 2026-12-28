@@ -85,6 +85,10 @@ for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/stor
 
 edit(GENERATOR, (", this.generator.climateSampler()", ""))
 edit("net/minecraft/util/ThreadingDetector", ("		String v2 = Thread.getAllStackTraces()\n			.keySet()\n			.stream()\n", "		String v2 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
+# --- old Minecraft collects facts about the computer every 5 minutes (sending them was already taken out by Mojang). The world's thread has no
+# game window to ask, so every world crashed after 5 minutes (B-1202)
+edit("net/minecraft/world/Snooper", ("	public void prepare() {\n", "	public void prepare() {\n		if (true) {\n			return;\n		}\n\n"),
+     ("	public void start() {\n", "	public void start() {\n		if (true) {\n			return;\n		}\n\n"))
 edit(MC, ("			crash(this.delayedCrash.get());\n", "			crash(this.delayedCrash);\n"))
 edit("net/minecraft/server/MinecraftServer", ('GraphicsEnvironment.isHeadless() ? "headless" : "supported"', '"headless"'))
 edit("net/minecraft/client/multiplayer/ClientPacketListener", ("v0.getEntityIds().forEach(v0x -> ", "v0.getEntityIds().forEach((int v0x) -> "))  # decompiler: which forEach

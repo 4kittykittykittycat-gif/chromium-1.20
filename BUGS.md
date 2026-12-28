@@ -873,3 +873,9 @@ Real cause: not known yet. Minecraft itself waits for land that isn't ready, and
 - Real cause: TeaVM 0.13.1, `TFloatBufferOverByteBuffer.putImpl`: the place in the source and the place in the target are exchanged. The buffers for other numbers may have the same mistake.
 - Fix: `edits_1165.py` moves whole quads as whole numbers (as decimal numbers white text became blue, run 52205898642). TeaVM itself isn't changed, because finished versions are built with it.
 - Tested again in build: not yet.
+
+## B-1202 | testing | crash | 1.17.1 and earlier
+What happens: every world stops 5 minutes after it was opened, "The world stopped". How to make it happen: play for 5 minutes.
+Found in build: run 52203722585 (1.17.1, FULL), tests long and turns.
+Real cause: every 6000 ticks the old statistics (Snooper) ask the game window for its number, and the world runs in a thread without a window.
+Fix, and commit: no statistics at all (edits_1171.py).
