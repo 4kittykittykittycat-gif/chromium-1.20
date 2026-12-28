@@ -918,3 +918,9 @@ What happens: "Connection Lost, Internal Exception: NullPointerException" in the
 Found in build: run 52225370452 (1.16.1, SIMPLE), tests long and accountskin.
 Real cause: 1.16.1 and 1.16 use a chunk that is already gone. In Java that error is only written into the log. Here packets are handled at once and not from a queue, so any error in one cut the connection.
 Fix, and commit: 1.16.1 and 1.16 look first, and an error in one packet is written down and the game goes on, like in Java (edits_1171.py, edits_1161.py). Versions from 1.18 on may do the same as before (not looked at here).
+
+## B-1208 | testing | crash | 1.17.1 to 1.16
+What happens: thousands of endermen in the End, 1 picture per second, the world is a minute behind. How to make it happen: go to the End, away, and back at once on a slow computer.
+Found in build: run 52225370452 (1.16.1, SIMPLE), test endloop: 2172 things in the End.
+Real cause, as far as I can tell from the code (not seen happening a second time here): mobs come in chunks that tick, but only those in full chunks are counted, and that is one step later. My first fix for B-1205 let the first step overtake the queue and made the gap long.
+Fix, and commit: B-1205 is done like in 1.18.2, and mobs in a chunk that ticks are counted too (edits_1171.py).

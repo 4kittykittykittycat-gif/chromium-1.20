@@ -2614,11 +2614,14 @@ def t_endloop(g):
     g.menu()
     P.new_world(g, "Endloop")
     ask(g, "/gamemode creative")
+    most = 0
     for n in range(12):
         for dim, where in (("the_end", "3 101 3"), ("overworld", f"{500 * n} 150 0")):
             g.command(f"/execute in {dim} run tp @s {where}")
             g.until(dim, lambda s: "world" in s and s["world"]["dim"] == dim and s["screen"] == "", 100)
             g.pg.wait_for_timeout(4000 + 1500 * (n % 4))
+            most = max(most, g.state()["world"]["entities"])
+    P.check("endloop: not more mobs than there should be", most < 400, f"at most {most} things at once")  # 2172 in B-1208
     word = f"alive{int(time.time()) % 100000}"
     g.command(f"/say {word}")
     P.check("endloop: the world still answers", g.until("the answer", lambda s: any(word in c for c in s["chat"]), 60))

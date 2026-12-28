@@ -89,6 +89,13 @@ for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/stor
 
 edit(GENERATOR, (", this.generator.climateSampler()", ""))
 edit("net/minecraft/util/ThreadingDetector", ("		String v2 = Thread.getAllStackTraces()\n			.keySet()\n			.stream()\n", "		String v2 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
+# --- mobs come in a chunk as soon as it ticks, but were only counted when it was full, one step later. On a slow moment that step took seconds, nobody
+# counted, and thousands of endermen filled the End (B-1208). A chunk that ticks counts now
+edit("net/minecraft/server/level/ServerChunkCache",
+     ("			v2.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().ifPresent(v1);\n", """			java.util.Optional<LevelChunk> eoChunk = v2.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left();
+			(eoChunk.isPresent() ? eoChunk : v2.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left()).ifPresent(v1);
+"""))
+
 # --- in Java an error in a packet that waited for the game's thread is written down and the game goes on. Here most packets are handled at once, and the
 # same error cut the connection to the player's own world (B-1207). Now both do the same; an error before that point still ends the connection, like in Java
 edit("net/minecraft/network/protocol/PacketUtils",

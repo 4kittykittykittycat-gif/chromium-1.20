@@ -20,7 +20,13 @@
 +			}
 +
  			ChunkAccess v9 = v8.join().map(v0x -> v0x, v1x -> {
-@@ -514,3 +529,3 @@
+@@ -379,3 +394,4 @@
+ 		if (v2 != null) {
+-			v2.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left().ifPresent(v1);
++			java.util.Optional<LevelChunk> eoChunk = v2.getFullChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left();
++			(eoChunk.isPresent() ? eoChunk : v2.getTickingChunkFuture().getNow(ChunkHolder.UNLOADED_LEVEL_CHUNK).left()).ifPresent(v1);
+ 		}
+@@ -514,3 +530,3 @@
  		@Override
 -		protected boolean pollTask() {
 +		public boolean pollTask() {

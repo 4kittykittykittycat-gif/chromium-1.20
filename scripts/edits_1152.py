@@ -103,6 +103,7 @@ other(SCREENS + "OptionsScreen", "		if (!v3.equals(v1)) {\n", None)
 # --- screens
 TITLE = SCREENS + "TitleScreen"
 other("net/minecraft/client/multiplayer/ClientPacketListener", "		if (!v0.forgetOldData()) {\n", None)  # 1.15 has no such packets
+other("net/minecraft/server/level/ServerChunkCache", "			v2.getFullChunkFuture().getNow(", None)  # 1.15 counts all mobs
 other(TITLE, 'new TranslatableComponent("menu.quit")', swap(('new TranslatableComponent("menu.quit")', 'I18n.get("menu.quit")')))
 other(TITLE, 'new TranslatableComponent("menu.online")', lambda o, n: ('I18n.get("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'))
 other(TITLE, "this.minecraft.options.skipMultiplayerWarning ?", lambda o, n: ("			if (this.minecraft.options.skipMultiplayerWarning) {\n", "			if (true) {\n"))
