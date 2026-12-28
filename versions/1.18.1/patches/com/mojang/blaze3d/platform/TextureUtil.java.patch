@@ -1,6 +1,29 @@
 --- a/com/mojang/blaze3d/platform/TextureUtil.java
 +++ b/com/mojang/blaze3d/platform/TextureUtil.java
-@@ -108,3 +108,5 @@
+@@ -78,17 +78,8 @@
+ 	public static ByteBuffer readResource(InputStream v0) throws IOException {
+-		ByteBuffer v3;
+-		if (v0 instanceof FileInputStream v1) {
+-			FileChannel v2 = v1.getChannel();
+-			v3 = MemoryUtil.memAlloc((int)v2.size() + 1);
++		ByteBuffer v3 = MemoryUtil.memAlloc(8192);
++		ReadableByteChannel v5 = Channels.newChannel(v0);
+ 
+-			while (v2.read(v3) != -1) {
+-			}
+-		} else {
+-			v3 = MemoryUtil.memAlloc(8192);
+-			ReadableByteChannel v5 = Channels.newChannel(v0);
+-
+-			while (v5.read(v3) != -1) {
+-				if (v3.remaining() == 0) {
+-					v3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);
+-				}
++		while (v5.read(v3) != -1) {
++			if (v3.remaining() == 0) {
++				v3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);
+ 			}
+@@ -108,3 +99,5 @@
  			v1.rewind();
 -			return MemoryUtil.memASCII(v1, v2);
 +			byte[] v3 = new byte[v2];

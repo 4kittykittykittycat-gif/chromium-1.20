@@ -87,7 +87,7 @@ edit("net/minecraft/server/level/ChunkHolder",
 # --- the world's server: its files and its settings are loaded one after the other here
 f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java"
 s = f.read_text()
-a, b = s.index("		WorldStem stem = WorldStem.load("), s.index("		YggdrasilAuthenticationService auth = ")
+a, b = s.index("		WorldStem stem = onThisThread("), s.index("		YggdrasilAuthenticationService auth = ")
 s = s[:a] + """		net.minecraft.core.RegistryAccess.RegistryHolder registries = net.minecraft.core.RegistryAccess.builtin();
 		net.minecraft.world.level.DataPackConfig wanted = access.getDataPacks();
 		if (wanted == null) {
@@ -95,7 +95,7 @@ s = s[:a] + """		net.minecraft.core.RegistryAccess.RegistryHolder registries = n
 		}
 
 		net.minecraft.world.level.DataPackConfig used = MinecraftServer.configurePackRepository(packs, wanted, safeMode);
-		net.minecraft.server.ServerResources resources = net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), registries, Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), Runnable::run).get();
+		net.minecraft.server.ServerResources resources = onThisThread(here -> net.minecraft.server.ServerResources.loadResources(packs.openAllSelected(), registries, Commands.CommandSelection.INTEGRATED, 2, Util.backgroundExecutor(), here)).get();
 		net.minecraft.world.level.storage.WorldData data = access.getDataTag(net.minecraft.resources.RegistryReadOps.createAndLoad(net.minecraft.nbt.NbtOps.INSTANCE, resources.getResourceManager(), registries), used);
 		if (data == null) {
 			throw new IllegalStateException("Failed to load world");

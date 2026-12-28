@@ -10,7 +10,22 @@
 -	private static final String MADE_HERE = "made_in_1.19";
 +	private static final String MADE_HERE = "made_in_1.18.2";
  	private static boolean madeHere;
-@@ -278,18 +276,14 @@
+@@ -272,2 +270,14 @@
+ 
++	private static <T> java.util.concurrent.CompletableFuture<T> onThisThread(java.util.function.Function<java.util.concurrent.Executor, java.util.concurrent.CompletableFuture<T>> work) throws InterruptedException {
++		java.util.concurrent.LinkedBlockingQueue<Runnable> tasks = new java.util.concurrent.LinkedBlockingQueue<>();
++		java.util.concurrent.CompletableFuture<T> all = work.apply(tasks::add);
++		while (!all.isDone()) {
++			Runnable next = tasks.poll(100L, java.util.concurrent.TimeUnit.MILLISECONDS);
++			if (next != null) {
++				next.run();
++			}
++		}
++		return all;
++	}
++
+ 	private static void start(Path saves, String level, boolean safeMode) throws Exception {
+@@ -278,18 +288,14 @@
  			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
 -		WorldLoader.InitConfig config = new WorldLoader.InitConfig(new WorldLoader.PackConfig(packs, access.getDataPacks(), safeMode), Commands.CommandSelection.INTEGRATED, 2);
 -		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldStem.load(config, (files, dataPacks) -> {
@@ -23,8 +38,8 @@
 -			return com.mojang.datafixers.util.Pair.of(d, registries.freeze());
 -		}, Util.backgroundExecutor(), main)).get();
 -		Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), directory());
-+		WorldStem stem = WorldStem.load(new WorldStem.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2, safeMode), WorldStem.DataPackConfigSupplier.loadFromWorld(access),
-+			WorldStem.WorldDataSupplier.loadFromWorld(access), Util.backgroundExecutor(), Runnable::run).get();
++		WorldStem stem = onThisThread(here -> WorldStem.load(new WorldStem.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2, safeMode), WorldStem.DataPackConfigSupplier.loadFromWorld(access),
++			WorldStem.WorldDataSupplier.loadFromWorld(access), Util.backgroundExecutor(), here)).get();
 +		stem.updateGlobals();
 +		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
 +		com.mojang.authlib.minecraft.MinecraftSessionService sessions = auth.createMinecraftSessionService();

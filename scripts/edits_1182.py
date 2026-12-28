@@ -243,4 +243,28 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19"', '"m
 ours("eaglercraftonline/ChromiumTag",
      ('t.getKey().equals("chat.type.admin") && t.getArgs()', '(t.getKey().equals("chat.type.admin") || t.getKey().equals("chat.type.announcement") || t.getKey().equals("chat.type.emote")) && t.getArgs()'))
 
+# --- the data packs are put to use on this thread, like in the page and in the versions after this one. On the pool's own threads
+# a world with functions in a data pack never opened.
+f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java"
+s = f.read_text()
+for a, b in (("WorldStem.load(new WorldStem.InitConfig(", "onThisThread(here -> WorldStem.load(new WorldStem.InitConfig("),
+             ("Util.backgroundExecutor(), Runnable::run).get();", "Util.backgroundExecutor(), here)).get();"),
+             ("	private static void start(Path saves, String level, boolean safeMode)", """	private static <T> java.util.concurrent.CompletableFuture<T> onThisThread(java.util.function.Function<java.util.concurrent.Executor, java.util.concurrent.CompletableFuture<T>> work) throws InterruptedException {
+		java.util.concurrent.LinkedBlockingQueue<Runnable> tasks = new java.util.concurrent.LinkedBlockingQueue<>();
+		java.util.concurrent.CompletableFuture<T> all = work.apply(tasks::add);
+		while (!all.isDone()) {
+			Runnable next = tasks.poll(100L, java.util.concurrent.TimeUnit.MILLISECONDS);
+			if (next != null) {
+				next.run();
+			}
+		}
+		return all;
+	}
+
+	private static void start(Path saves, String level, boolean safeMode)""")):
+    if s.count(a) != 1:
+        sys.exit("WorldHost: " + a)
+    s = s.replace(a, b)
+f.write_text(s)
+
 finish()

@@ -116,4 +116,9 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.19.4"', '
 edit("net/minecraft/server/PlayerAdvancements",
      ("new StringReader(Files.toString(this.file, StandardCharsets.UTF_8))", "new StringReader(org.apache.commons.io.FileUtils.readFileToString(this.file, StandardCharsets.UTF_8))"))
 
+# --- the picture of a world in the list: files have no channel here, so it was "Invalid icon"
+edit("com/mojang/blaze3d/platform/TextureUtil",
+     ('\t\tByteBuffer v3;\n\t\tif (v0 instanceof FileInputStream v1) {\n\t\t\tFileChannel v2 = v1.getChannel();\n\t\t\tv3 = MemoryUtil.memAlloc((int)v2.size() + 1);\n\n\t\t\twhile (v2.read(v3) != -1) {\n\t\t\t}\n\t\t} else {\n\t\t\tv3 = MemoryUtil.memAlloc(8192);\n\t\t\tReadableByteChannel v5 = Channels.newChannel(v0);\n\n\t\t\twhile (v5.read(v3) != -1) {\n\t\t\t\tif (v3.remaining() == 0) {\n\t\t\t\t\tv3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);\n\t\t\t\t}\n\t\t\t}\n\t\t}\n',
+      '\t\tByteBuffer v3 = MemoryUtil.memAlloc(8192);\n\t\tReadableByteChannel v5 = Channels.newChannel(v0);\n\n\t\twhile (v5.read(v3) != -1) {\n\t\t\tif (v3.remaining() == 0) {\n\t\t\t\tv3 = MemoryUtil.memRealloc(v3, v3.capacity() * 2);\n\t\t\t}\n\t\t}\n'))
+
 finish()
