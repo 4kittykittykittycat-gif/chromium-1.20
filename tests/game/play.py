@@ -629,6 +629,7 @@ def t_world(g):
     check("the camera looks the same way after a reload", abs(s["yaw"] - b["yaw"]) + abs(s["pitch"] - b["pitch"]) < 0.3, f"{b['yaw']:.1f} {b['pitch']:.1f} -> {s['yaw']:.1f} {s['pitch']:.1f}")
     g.shot("reopened")
     g.command("/tp @s ~ ~ ~ 0 50")
+    g.until("the camera to look down", lambda s: abs(s["world"]["pitch"] - 50) < 1, 90)  # a world that was just opened can be slow to answer
     g.pg.wait_for_timeout(1500)
     s = g.state()["world"]
     check("the world opens again after a reload", True)
