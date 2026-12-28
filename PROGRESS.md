@@ -118,6 +118,10 @@ Shaders: 157 of 157 compile and 89 of 89 programs link in Chrome WebGL2 after `S
 Add the edit to `scripts/edits_1204.py`, then run `scripts/dev/regen.sh 1.20.4` (after `scripts/dev/setup.sh 1.20.4` once).
 Whole classes of our own go in `versions/1.20.4/overlay`.
 
+## 1.19.x and 1.18.x (Dec 28)
+
+Finished at U1, results in `tests/RESULTS-<version>.md`: 1.19, 1.19.1, 1.19.2, 1.19.3, 1.19.4, 1.18, 1.18.1, 1.18.2. Open: B-904 (1.19.1 and 1.19.2 on servers that demand signed chat keys), B-911 (one log line in 1.19.4).
+
 ## TeaVM traps 26.2 already found (check each in 1.20.4)
 
 - Netty can't find generic types: `Connection`, `PacketEncoder`, `PacketBundlePacker`/`Unpacker`, `Varint21LengthFieldPrepender` need an explicit type check.

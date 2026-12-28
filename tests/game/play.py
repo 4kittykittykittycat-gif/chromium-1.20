@@ -674,6 +674,10 @@ def answered(g):
     g.until("the world's answer", lambda s: any(word in c for c in s["chat"]), 90)
 
 
+def s_open(g):
+    return g.state()["screen"] not in (None, "", "none")
+
+
 def put_block(g, block, again=2):
     """Places a block in front of the player and says what is there when the world has answered."""
     g.command(f"/item replace entity @s weapon.mainhand with {block} 64")
@@ -687,6 +691,9 @@ def put_block(g, block, again=2):
     while time.time() < end and not hit.startswith(block):  # a slow page
         g.pg.wait_for_timeout(200)
         hit = g.state()["world"]["hit"]
+    if s_open(g):  # the button was down for longer than 4 ticks of a slow page: that is a second click, and it opens a hopper (1.15.2)
+        g.key("Escape")
+        g.pg.wait_for_timeout(1000)
     # a slow world answers later. When it answers this, it has placed the block too.
     if not hit.startswith(block):
         g.shot("nothing-placed")
