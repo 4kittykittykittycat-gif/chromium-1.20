@@ -860,10 +860,16 @@ Fix, and commit: on the thread that waits for them, like in the page and in newe
 What happens: no pictures in the list of worlds, "Invalid icon for world" in the log. Real cause: files have no channel in a browser, like B-905.
 Fix, and commit: TextureUtil reads them as a stream (edits_1193.py).
 
-## B-910 | open, being watched | freeze | 1.18 to 1.19.3, only seen in SIMPLE builds
-What happens: after flying with an elytra and rockets the world stands still for 8 to 11 minutes. It waits about 5 s for every new chunk on the way, and the player flies on meanwhile.
-Found in build: runs 52191277952 (1.19.3) and 52191343794 (1.18), test "uses". 1.20 in a FULL build has no such wait in this test.
-Real cause: not known yet. Minecraft itself waits for land that isn't ready, and these builds are about three times slower than what players get. The FULL rounds decide.
+## B-910 | testing | freeze | 1.19.3 and earlier, worst on slow computers
+What happens: somebody flies fast into new land (elytra, or flying and sprinting). The world stops for about 5 s at every chunk on the way, for minutes in total. Never sent to anybody.
+Found in build: run 52197981648 (1.18.1 FULL), test "long": no land after 180 s. 254 waits, 1.19.4 has 45 in the same test.
+Real cause: a player's move asks for the chunk it leads into, and Minecraft stops the whole world until that one is ready. These versions make land about 25 % slower, so
+flying gets ahead of it, and then every move waits. 1.19 passed the test but waited 203 times (run 52199011924).
+Fix, and commit: the player is held at the edge of the finished land until it's there, the world goes on (eoLandReady in edits_1193.py). 1.19.3 passed with 158 waits (run 52200544429)
+and has the fix too.
+
+## B-911 | open | small | 1.19.4
+What happens: "Couldn't set icon" in the log at the start. Nothing is missing on the screen: the picture in the tab comes from the page. Gone in 1.19.3 and earlier.
 
 ## B-1201 | testing | crash | 1.16.5 and older
 

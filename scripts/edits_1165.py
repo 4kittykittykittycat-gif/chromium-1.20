@@ -81,6 +81,24 @@ other("com/mojang/blaze3d/vertex/VertexFormat", "				return (vw0 & 0xFF00)", Non
 other("com/mojang/blaze3d/systems/RenderSystem", "		private VertexFormat.IndexType type", None)
 other("net/minecraft/server/MinecraftServer", "GraphicsEnvironment.isHeadless()", None)
 other("net/minecraft/server/network/ServerConnectionListener", "	final List<Connection> connections", swap(("	final List<Connection> connections", "	private final List<Connection> connections")))
+# the land ahead (B-910): older words
+LISTENER = "net/minecraft/server/network/ServerGamePacketListenerImpl"
+other(LISTENER, "					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot()));\n					if (this.player.isPassenger()) {", lambda o, n: (
+    "					if (this.player.isPassenger()) {\n						this.player.absMoveTo(this.player.getX(), this.player.getY(), this.player.getZ(), v0.getYRot(this.player.yRot),",
+    """					if (!this.player.isPassenger() && !this.eoLandReady(this.player, v0.getX(this.player.getX()), v0.getZ(this.player.getZ()))) {
+						this.player.yRot = v0.getYRot(this.player.yRot);
+						this.player.xRot = v0.getXRot(this.player.xRot);
+						if (!Double.isNaN(v0.getX(Double.NaN))) { // it says a place too; the camera stays free
+							this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), this.player.yRot, this.player.xRot,
+								java.util.EnumSet.of(ClientboundPlayerPositionPacket.RelativeArgument.Y_ROT, ClientboundPlayerPositionPacket.RelativeArgument.X_ROT));
+						}
+						return;
+					}
+
+					if (this.player.isPassenger()) {
+						this.player.absMoveTo(this.player.getX(), this.player.getY(), this.player.getZ(), v0.getYRot(this.player.yRot),"""))
+other(LISTENER, "	private static boolean containsInvalidValues(", lambda o, n: (
+    o + "ServerboundMovePlayerPacket v0) {\n", n.replace("Mth.", "net.minecraft.util.Mth.") + "ServerboundMovePlayerPacket v0) {\n"))
 base("1.17")
 
 edit(SPRITE, ("RenderSystem.recordRenderCall(() -> v0x.uploadInterpolatedFrame());", "RenderSystem.recordRenderCall(() -> this.interpolationData.uploadInterpolatedFrame());"))  # decompiler
