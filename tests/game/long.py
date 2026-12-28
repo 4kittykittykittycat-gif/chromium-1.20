@@ -119,10 +119,11 @@ def play_world(g, survival=True):
     g.pg.wait_for_timeout(600)
     if g.state()["screen"] != "":  # in slow frames the button is held long enough to place it and to open it, as in Java
         close(g)
-    ask(g, "/clear", "/give @s raw_iron 1", "/give @s coal 1")
+    ore = "raw_iron" if P.bot.PROTOCOL >= 755 else "iron_ore"
+    ask(g, "/clear", f"/give @s {ore} 1", "/give @s coal 1")
     P.use(g)
     s = g.until("furnace", lambda s: s["screen"] == "FurnaceScreen", 20)
-    for name in ("raw_iron", "coal"):
+    for name in (ore, "coal"):
         s = g.state()
         slot(g, next(i for i, q in enumerate(s["slots"]) if q["item"].startswith(name)), shift=True)
     g.pg.wait_for_timeout(1000)

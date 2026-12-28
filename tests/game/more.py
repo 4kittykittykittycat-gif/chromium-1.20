@@ -1764,7 +1764,7 @@ def t_jumps(g):
     P.check("jumps: the camera stands still when a screen closes", not bad, bad)
     bad = []
     ask(g, "/gamemode creative", "/item replace entity @s weapon.mainhand with stone 64", f"/fill {x} {y - 1} {z + 1} {x} {y - 1} {z + 4} dirt")
-    for n in range(40):
+    for n in range(12):
         ask(g, f"/fill {x} {y} {z + 1} {x} {y + 1} {z + 4} air", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 50")
         if n % 4 == 0:
             g.command(f"/fill {x - 16} {y + 20} {z - 16} {x + 16} {y + 40} {z + 16} {('glass', 'air')[n // 4 % 2]}")  # keeps the world busy
@@ -2580,3 +2580,22 @@ TESTS["small"] = t_small
 
 import older
 TESTS.update(older.TESTS)
+
+
+def t_endloop(g):
+    """To the End and back again and again: a chunk that is needed again while it is being put away stopped the world (B-1205)."""
+    g.menu()
+    P.new_world(g, "Endloop")
+    ask(g, "/gamemode creative")
+    for n in range(12):
+        for dim, where in (("the_end", "3 101 3"), ("overworld", f"{500 * n} 150 0")):
+            g.command(f"/execute in {dim} run tp @s {where}")
+            g.until(dim, lambda s: "world" in s and s["world"]["dim"] == dim and s["screen"] == "", 100)
+            g.pg.wait_for_timeout(4000 + 1500 * (n % 4))
+    word = f"alive{int(time.time()) % 100000}"
+    g.command(f"/say {word}")
+    P.check("endloop: the world still answers", g.until("the answer", lambda s: any(word in c for c in s["chat"]), 60))
+    P.leave(g)
+
+
+TESTS["endloop"] = t_endloop

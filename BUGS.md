@@ -891,3 +891,9 @@ What happens: every letter is a box, and texts show their names like "menu.optio
 Found in build: run 52213278839, menu picture.
 Real cause: distinct() after Stream.concat forgets its first half in TeaVM 0.13.1, so the fonts were turned around twice. The names: replaceAll with a group that found nothing throws an error there.
 Fix, and commit: edits_1152.py, without either of the two.
+
+## B-1205 | testing | crash | 1.17.1 and earlier
+What happens: the world stands still for ever, commands and blocks do nothing, while the picture goes on. How to make it happen: teleport to the End and back a few times, or far away and back.
+Found in build: runs 52216544393 (1.15.2) and 52216533777 (1.16.5), test turns.
+Real cause: the last step of a chunk (postProcessGeneration) asks for blocks next to it. If that neighbour is being loaded again just then, it waits in the same queue behind the chunk that asks. The game has this in Java too, where it is much rarer.
+Fix, and commit: that step goes straight to the world's thread and not through the queue (edits_1171.py).

@@ -39,3 +39,8 @@
 -		while ((v0.getAsBoolean() || this.unloadQueue.size() > 2000) && (v5 = this.unloadQueue.poll()) != null) {
 +		while ((v0.getAsBoolean() || this.unloadQueue.size() > 200) && (v5 = this.unloadQueue.poll()) != null) {
  			v5.run();
+@@ -599,3 +619,3 @@
+ 			return Either.left(v1x);
+-		}), v1x -> this.mainThreadMailbox.tell(ChunkTaskPriorityQueueSorter.message(v0, v1x)));
++		}), v1x -> this.mainThreadExecutor.tell(v1x));
+ 		v3.thenAcceptAsync(v1x -> v1x.ifLeft(v1xx -> {
