@@ -1649,7 +1649,7 @@ def t_uses(g):
                 if g.state()["screen"] == "ChatScreen":
                     g.key("Escape")
                     break
-            there = "illed" in says(g, "/execute at @s run fill ~-5 ~-5 ~-5 ~5 ~5 ~5 air replace nether_portal", 2500)
+            there = "uccessfully filled" in says(g, "/execute at @s run fill ~-5 ~-5 ~-5 ~5 ~5 ~5 air replace nether_portal", 2500)
         g.shot("in-the-nether")
         ask(g, f"/execute in minecraft:overworld run {at[1:]} 0 20")
         g.until("the overworld", lambda s: "world" in s and "overworld" in s["world"]["dim"] and s["screen"] == "", 180)
