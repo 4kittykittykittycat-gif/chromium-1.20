@@ -28,7 +28,9 @@ jobs:
         working-directory: src
         run: |
           npm ci
-          python3 tools/ci/review-metadata.py
+          # Mojang republished the list on Dec 28 (another shaderc for desktops). This is the reviewed one, by its checksum.
+          s=$(sed -n 's/^minecraft.versionJson.sha1=//p' eaglercraft.properties); d=work/cache/versions/26.3; mkdir -p $d
+          curl -fsS -o $d/26.3.json https://piston-meta.mojang.com/v1/packages/$s/26.3.json; echo "$s  $d/26.3.json" | sha1sum -c -
           for n in 1 2 3 4 5; do ./eaglercraft setup && exit 0; sleep $((n * 45)); done; exit 1
       - name: Build
         working-directory: src
