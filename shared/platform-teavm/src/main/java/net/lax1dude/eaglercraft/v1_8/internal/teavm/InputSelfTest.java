@@ -60,6 +60,7 @@ public class InputSelfTest {
 		log("eagler-input-selftest: begin");
 
 		PlatformInput.clearEventBuffers();
+		PlatformInput.keyboardNext(); // "everything is let go"
 		// attach the real DOM hooks (GLFW handle arg is ignored in the browser)
 		PlatformInput.initHooksHosted(0L);
 

@@ -181,7 +181,9 @@ public final class GLFW {
 				}
 			} else if (mouse < 0 || key >= 0 && key < mouse) {
 				keys = PlatformInput.keyboardNext();
-				if (keys) {
+				if (keys && PlatformInput.keyboardIsReleaseAll()) {
+					releaseAll(); // the page was left and may be back already
+				} else if (keys) {
 					keyEvent();
 				}
 			} else if (PlatformInput.mouseNext()) {
