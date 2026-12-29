@@ -52,6 +52,15 @@ public final class WispTcp {
 	@JSBody(params = "url", script = "return window.__eoTextureStart(url);")
 	private static native JSObject textureStart(String url);
 
+	@JSBody(params = "url", script = "return window.__eoEaglerAddress(url);")
+	private static native String eaglerAddress(String url);
+
+	/** An Eaglercraft server's address starts with wss:// (or ws://). The game's own parser gets a short name for it. */
+	public static String address(String typed) {
+		String t = typed == null ? "" : typed.trim();
+		return t.regionMatches(true, 0, "wss://", 0, 6) || t.regionMatches(true, 0, "ws://", 0, 5) ? eaglerAddress(t) : typed;
+	}
+
 	@JSBody(params = "a", script = "return a.done;")
 	private static native boolean textureDone(JSObject a);
 

@@ -266,6 +266,13 @@
 	/** The signed-in Java account's id and name, as servers know them. */
 	window.__eaglercraftOnlineAcctUser = function () { return session.user && session.user.id ? session.user.id.replace(/-/g, "") + "\t" + session.user.name : ""; };
 	window.__eaglercraftOnlineAcctSession = function () { return session.user ? session.user.name : ""; };
+	/** Can the player join servers that check Microsoft accounts? */
+	window.__eoJavaReady = function () {
+		if (!session.user) return false;
+		if (!session.expires || session.expires >= Date.now()) return true;
+		var a = active();
+		return !inLauncher && !!(a && a.refresh);
+	};
 	/* A server that checks accounts: tells Minecraft's session server "I am joining this one". The token never leaves this
 	   file except to Mojang. answer: null while waiting, "" when done, else signin, privileges, banned or unavailable. */
 	window.__eoJoinStart = function (serverId) {

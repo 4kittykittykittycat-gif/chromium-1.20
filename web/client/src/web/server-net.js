@@ -1,5 +1,5 @@
-/* Connections to Java servers, through the Wisp server the player picked in Regions. The game asks for a connection and
-   reads what has arrived once a frame. Nothing here goes anywhere else than to that Wisp server. */
+/* Connections to servers. Java servers: through the Wisp server the player picked in Regions. Eaglercraft servers: a websocket
+   straight to the address the player gave. The game asks for a connection and reads what has arrived once a frame. */
 (function () {
 	"use strict";
 	function message(e) { return String(e && e.message || e || "unknown error"); }
@@ -39,6 +39,245 @@
 	}
 	window.__eoTcp = tcp;
 
+	/* Eaglercraft servers, over a websocket of their own (wss://). The game speaks to them as to any Java server. Here its
+	   first packets become the Eaglercraft login (versions 3 to 5), and after that every packet is one message, without its
+	   length in front. Such a server checks names and passwords itself, in its own way: no Microsoft account is asked for, and
+	   nothing of one is ever sent. */
+	var named = [], asked = {}; // websocket addresses the game knows by a short name; names that a DNS record sent elsewhere
+	window.__eoEaglerAddress = function (url) {
+		var m = /^(wss?):\/\/([^\/?#\s]+)([^#\s]*)$/i.exec(String(url).trim());
+		if (!m) return "server.invalid";
+		var u = m[1].toLowerCase() + "://" + m[2] + (m[3] || "/"), i = named.indexOf(u);
+		if (i < 0) i = named.push(u) - 1;
+		return "ws" + i + ".eagler.invalid:443";
+	};
+	function eaglerUrl(address) {
+		var m = /^ws(\d+)\.eagler\.invalid:443$/i.exec(address);
+		return m ? named[+m[1]] : "";
+	}
+	var enc = new TextEncoder(), dec = new TextDecoder();
+	function varint(n) { var o = []; n >>>= 0; while (n > 127) { o.push(n & 127 | 128); n >>>= 7; } o.push(n); return o; }
+	function readVarint(b, at) { // {value, next}, null when more has to arrive
+		for (var v = 0, s = 0; s < 35; s += 7) {
+			if (at >= b.length) return null;
+			var c = b[at++];
+			v |= (c & 127) << s;
+			if (c < 128) return { value: v, next: at };
+		}
+		throw new Error("bad packet length");
+	}
+	function join() {
+		var n = 0, i, at = 0;
+		for (i = 0; i < arguments.length; i++) n += arguments[i].length;
+		var o = new Uint8Array(n);
+		for (i = 0; i < arguments.length; i++) { o.set(arguments[i], at); at += arguments[i].length; }
+		return o;
+	}
+	function framed(p) { return join(varint(p.length), p); }
+	function text(s) { var b = enc.encode(s); return join(varint(b.length), b); }
+	function short8(s) { var b = enc.encode(s).slice(0, 255); return join([b.length], b); }
+	/* takes whole packets out of what the game has written */
+	function Packets() { this.rest = new Uint8Array(0); }
+	Packets.prototype.add = function (b) {
+		this.rest = this.rest.length ? join(this.rest, b) : b;
+		var out = [], at = 0;
+		for (;;) {
+			var l = readVarint(this.rest, at);
+			if (!l || this.rest.length - l.next < l.value) break;
+			out.push(this.rest.slice(l.next, l.next + l.value));
+			at = l.next + l.value;
+		}
+		if (at) this.rest = this.rest.slice(at);
+		return out;
+	};
+	/* the game's first packet: which version, and what it wants: 1 the server list, 2 to join, 3 to join from another server */
+	function readIntent(p) {
+		var id = readVarint(p, 0), proto = readVarint(p, id.next), n = readVarint(p, proto.next), at = n.next + n.value + 2;
+		return id.value === 0 ? { proto: proto.value, wants: readVarint(p, at).value } : null;
+	}
+	function readHello(p) { var id = readVarint(p, 0), n = readVarint(p, id.next); return dec.decode(p.subarray(n.next, n.next + n.value)); }
+	function plainText(m) { // servers send either text or a chat component
+		try { var j = JSON.parse(m); if (j && typeof j === "object") return j; } catch (e) { }
+		return { text: m };
+	}
+	function reason(why) { return framed(join([0], text(JSON.stringify(typeof why === "string" ? { text: why } : why)))); }
+	function welcome(proto, uuid, name) { // "Login Success" as this version of the game knows it
+		var hex = Array.prototype.map.call(uuid, function (x) { return (x + 256).toString(16).slice(1); }).join("");
+		return framed(join([2], proto < 735 ? text(hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-")) : uuid, text(name),
+			proto >= 759 ? [0] : [], proto === 766 || proto === 767 ? [0] : []));
+	}
+	function openSocket(url) {
+		return new Promise(function (ok, no) {
+			var ws, t, q = [], wake = null, s = { ended: false };
+			try { ws = new Socket(url); } catch (e) { return no(new Error("This page can't connect to " + url)); }
+			ws.binaryType = "arraybuffer";
+			t = setTimeout(function () { ws.close(); no(new Error("The server didn't answer.")); }, 12000);
+			ws.onopen = function () { clearTimeout(t); ok(s); };
+			ws.onmessage = function (e) { q.push(typeof e.data === "string" ? e.data : new Uint8Array(e.data)); if (wake) wake(); };
+			ws.onerror = ws.onclose = function () { clearTimeout(t); s.ended = true; if (wake) wake(); no(new Error("Nothing answered at this address. The server may be offline, or the address is wrong.")); };
+			s.send = function (d) { if (ws.readyState === 1) ws.send(d); };
+			s.close = function () { try { ws.close(); } catch (e) { } };
+			s.next = async function (ms) { // null: closed, or nothing within that time
+				var end = ms ? Date.now() + ms : 0;
+				while (!q.length && !s.ended) {
+					var left = end ? end - Date.now() : 0;
+					if (end && left <= 0) return null;
+					await new Promise(function (r) { wake = r; if (end) setTimeout(r, left); });
+					wake = null;
+				}
+				return q.length ? q.shift() : null;
+			};
+		});
+	}
+	function Reader(b) { this.b = b; this.at = 1; }
+	Reader.prototype.u8 = function () { return this.b[this.at++]; };
+	Reader.prototype.u16 = function () { return this.u8() << 8 | this.u8(); };
+	Reader.prototype.bytes = function (n) { this.at += n; return this.b.slice(this.at - n, this.at); };
+	Reader.prototype.text = function (n) { return dec.decode(this.bytes(n)); };
+	function refused(r, version) { // an error message during the login
+		var code = r.u8(), n = version >= 3 ? r.u16() : r.u8();
+		var m = r.text(Math.min(n || r.b.length, r.b.length - r.at));
+		if (code === 6 || code === 7) return "Too many connections to this server. Try again in a while.";
+		if (code === 9) return "This server wants a password before you join (" + m.replace(/^Authentication Required:\s*(\[\d+\]\s*)?/i, "") + "). This version of the game can't ask for one.";
+		return code === 8 ? plainText(m) : "The server refused the login (" + code + "). " + m;
+	}
+	/* {socket, uuid, name}, or throws with the reason in .why */
+	async function eaglerLogin(url, proto, name, hops) {
+		var s = await openSocket(url);
+		function no(why) { s.close(); var e = new Error(typeof why === "string" ? why : JSON.stringify(why)); e.why = why; return e; }
+		async function answer(what) {
+			var a;
+			do a = await s.next(15000); while (typeof a === "string");
+			if (!a) throw no("The server stopped answering during the login (" + what + ").");
+			return a;
+		}
+		s.send(join([1, 2, 0, 3, 0, 3, 0, 4, 0, 5, 0, 1, proto >> 8, proto & 255], short8("Eaglercraft Online"), short8("1"), [0], short8(name)));
+		var b = await answer("version"), r = new Reader(b);
+		if (b[0] === 3) {
+			r.at += 0; r.bytes(2 * r.u16()); r.bytes(2 * r.u16());
+			throw no(r.text(r.u8()) || "This server doesn't support this version of the game.");
+		}
+		if (b[0] === 255) throw no(refused(r, 2));
+		if (b[0] !== 2) throw no("This isn't an Eaglercraft server that the game knows.");
+		var v = r.u16(), game = r.u16();
+		if (v < 3 || v > 5) throw no("This server uses another version of the Eaglercraft login (" + v + ").");
+		if (game !== proto) throw no("This server doesn't support this version of the game.");
+		r.bytes(r.u8()); r.bytes(r.u8());
+		var auth = r.u8(); r.bytes(r.u16());
+		var nick = v < 5 || r.u8() !== 0;
+		if (auth) throw no("This server wants a password before you join. This version of the game can't ask for one.");
+		s.send(join([4], nick ? short8(name) : [0], short8("default"), [0], v >= 4 ? [0, 0] : [], v >= 5 ? [0, 0] : []));
+		b = await answer("name"); r = new Reader(b);
+		if (b[0] === 6) throw no(plainText(r.text(r.u16())));
+		if (b[0] === 255) throw no(refused(r, v));
+		if (b[0] === 10 && v >= 5) {
+			s.close();
+			var to = r.text(r.u16());
+			if (!/^wss?:\/\//i.test(to) || (hops || 0) >= 3) throw no("The server sent the game to an address it can't open.");
+			return eaglerLogin(to, proto, name, (hops || 0) + 1);
+		}
+		if (b[0] !== 5) throw no("The server gave an unknown answer to the login.");
+		var given = r.text(r.u8()), uuid = r.bytes(16);
+		var skin = join(short8(v >= 4 ? "skin_v2" : "skin_v1"), [0, 5, 1, 0, 0, 0, 0]), cape = join(short8("cape_v1"), [0, 5, 1, 0, 0, 0, 0]);
+		if (v >= 4) s.send(join([7, 2], skin, cape)); else { s.send(join([7], skin)); s.send(join([7], cape)); }
+		s.send(new Uint8Array([8]));
+		b = await answer("end");
+		if (b[0] === 255) throw no(refused(new Reader(b), v));
+		if (b[0] !== 9) throw no("The server didn't finish the login.");
+		return { socket: s, uuid: uuid, name: given };
+	}
+	/* the picture comes as 64 x 64 points */
+	function icon(b) {
+		try {
+			var c = document.createElement("canvas"), x = c.getContext("2d");
+			c.width = c.height = 64;
+			x.putImageData(new ImageData(new Uint8ClampedArray(b.slice(0, 16384)), 64, 64), 0, 0);
+			return c.toDataURL("image/png");
+		} catch (e) { return ""; }
+	}
+	async function eaglerStatus(url, proto) {
+		var s = await openSocket(url);
+		try {
+			var began = Date.now(), a;
+			s.send("Accept: MOTD");
+			do a = await s.next(12000); while (a && typeof a !== "string");
+			if (!a) throw new Error("The server didn't answer.");
+			var ms = Date.now() - began, j = JSON.parse(a), d = j.data || {};
+			if (typeof d !== "object" || !d.motd) throw new Error("The server didn't say anything about itself.");
+			var out = { version: { name: String(j.vers || j.brand || "Eaglercraft"), protocol: proto }, description: { text: [].concat(d.motd).join("\n") },
+				players: { max: +d.max || 0, online: +d.online || 0, sample: [].concat(d.players || []).slice(0, 12).map(function (n) { return { name: String(n), id: "00000000-0000-0000-0000-000000000000" }; }) } };
+			if (d.icon) {
+				do a = await s.next(3000); while (typeof a === "string");
+				var p = a && a.length >= 16384 ? icon(a) : "";
+				if (p) out.favicon = p;
+			}
+			return { json: JSON.stringify(out), ms: ms };
+		} finally { s.close(); }
+	}
+	/* c: what the game holds (below). first: packets it has written before this connection was chosen */
+	function eagler(c, url, first) {
+		var packets = new Packets(), stage = 0, proto = 0, login = null, mine = null, ping = 0;
+		function give(b) { c.arrived.push(b); c.bytes += b.length; }
+		function over(e) {
+			if (stage === 9) return;
+			if (login && !mine) give(reason(e && e.why || message(e)));
+			stage = 9;
+			if (mine) mine.close();
+			c.end(login ? "" : message(e));
+		}
+		async function play() { // from here on the packets are the game's own
+			for (;;) {
+				var b = await mine.next();
+				if (b === null) break;
+				if (typeof b === "string" || !b.length || b[0] === 0xEE && b.length > 1 && b[1] !== 0) continue; // 0xEE: extras for other Eaglercraft games
+				give(framed(b));
+			}
+			stage = 9;
+			c.end("");
+		}
+		function packet(p) {
+			if (stage === 0) {
+				var i = readIntent(p);
+				if (!i) return over(new Error("unknown first packet"));
+				proto = i.proto;
+				stage = i.wants === 1 ? 1 : 2;
+			} else if (stage === 1) {
+				if (p[0] === 0) eaglerStatus(url, proto).then(function (a) { ping = a.ms; give(framed(join([0], text(a.json)))); }, over);
+				else if (p[0] === 1) setTimeout(function () { give(framed(p)); }, ping); // the time the server took to answer
+			} else if (stage === 2) {
+				login = readHello(p);
+				stage = 3;
+				eaglerLogin(url, proto, login).then(function (a) {
+					if (stage === 9) return a.socket.close();
+					mine = a.socket;
+					give(welcome(proto, a.uuid, a.name));
+					if (proto < 764) { stage = 5; play(); } else stage = 4;
+				}, over);
+			} else if (stage === 4) { // "Login Acknowledged": the server knows already
+				if (p[0] === 3) { stage = 5; play(); }
+			} else if (stage === 5) mine.send(p);
+		}
+		c.send = function (data) {
+			if (c.state !== 1 || stage === 9) return;
+			try { packets.add(new Uint8Array(data)).forEach(packet); } catch (e) { over(e); }
+		};
+		c.hangUp = function () { stage = 9; if (mine) mine.close(); };
+		c.state = 1;
+		(first || []).forEach(packet);
+	}
+	/* A plain address leads to a Java server. When that one wants a Microsoft account and nobody is signed in, the join could
+	   only fail. Many such servers have an Eaglercraft entrance at the same name, with their own login: then that one is used. */
+	async function opens(url, proto, name) {
+		var s;
+		try {
+			s = await openSocket(url);
+			s.send(join([1, 2, 0, 3, 0, 3, 0, 4, 0, 5, 0, 1, proto >> 8, proto & 255], short8("Eaglercraft Online"), short8("1"), [0], short8(name)));
+			var a = await s.next(5000);
+			return !!a && (a[0] === 2 ? (a[3] << 8 | a[4]) === proto : a[0] === 255); // 255: it speaks this language, and its message says why not
+		} catch (e) { return false; } finally { if (s) s.close(); }
+	}
+	function wantsAccount(p, proto) { return p[0] === 1 && !((proto >= 766) && p[p.length - 1] === 0); }
+
 	/* state: 0 connecting, 1 open, 2 closed */
 	window.__eoTcpOpen = function (address) {
 		var c = { state: 0, error: "", arrived: [], bytes: 0, writer: null, reader: null, behind: 0 };
@@ -52,10 +291,16 @@
 				if (c.behind > 0 && Date.now() - began < 3000) setTimeout(last, 20); else if (c.hangUp) c.hangUp();
 			})();
 		}
+		c.end = end;
 		c.close = function () { end(""); };
+		if (eaglerUrl(address)) { eagler(c, eaglerUrl(address)); return c; }
+		var said = [], sent = new Packets(), door = ""; // what the game said first, while the server hasn't answered
+		if (/:25565$/.test(address) || asked[address.toLowerCase()]) door = (asked[address.toLowerCase()] || address.replace(/:\d+$/, "")).replace(/\.$/, "");
+		if (!/[a-z]/i.test(door) || door.indexOf(".") < 0 || door.indexOf(":") >= 0 || window.__eoJavaReady && window.__eoJavaReady()) door = "";
 		c.send = function (data) {
 			if (c.state !== 1) return;
 			var u = new Uint8Array(data);
+			if (door) try { said = said.concat(sent.add(u)); } catch (e) { door = ""; }
 			c.behind += u.length;
 			c.writer.write(u).then(function () { c.behind -= u.length; }, function (e) { end(message(e)); });
 		};
@@ -80,6 +325,20 @@
 					var r = await c.reader.read();
 					if (r.done) break;
 					var b = r.value instanceof Uint8Array ? r.value : new Uint8Array(r.value);
+					if (b.length && door && said.length) {
+						var i = readIntent(said[0]);
+						if (i.wants === 1 || said.length > 1) {
+							var p = new Packets().add(b)[0];
+							if (i.wants !== 1 && p && wantsAccount(p, i.proto) && await opens("wss://" + door + "/", i.proto, readHello(said[1]))) {
+								var java = c.hangUp, r0 = c.reader;
+								console.log("[Eaglercraft Online] " + door + " wants a Microsoft account, using its Eaglercraft login");
+								eagler(c, "wss://" + door + "/", said.slice(0, 2));
+								r0.cancel().catch(function () { }); java();
+								return;
+							}
+							door = ""; said = [];
+						}
+					}
 					if (b.length) { c.arrived.push(b); c.bytes += b.length; heard = true; }
 				}
 				// Wisp doesn't say whether a server was reached at all. One that is there answers something before it hangs up.
@@ -182,7 +441,7 @@
 		var a = { answer: null };
 		host = String(host).replace(/\.$/, "");
 		if (/^[\d.]+$/.test(host) || host.indexOf(":") >= 0 || host.indexOf(".") < 0 || !/^[a-z0-9._-]+$/i.test(host)) { a.answer = ""; return a; }
-		Promise.race([srv(host), late(3000, "no answer")]).then(function (x) { a.answer = x; }, function (e) {
+		Promise.race([srv(host), late(3000, "no answer")]).then(function (x) { if (x) asked[x.toLowerCase()] = host; a.answer = x; }, function (e) {
 			console.warn("no SRV answer: " + message(e));
 			a.answer = "";
 		});
