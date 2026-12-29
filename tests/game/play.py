@@ -1756,6 +1756,8 @@ TESTS.update(more.TESTS)
 import fresh, trial, spring
 TESTS.update(fresh.TESTS)
 TESTS.update(trial.TESTS)
+import held
+TESTS.update(held.TESTS)
 TESTS.update(spring.TESTS)
 
 
