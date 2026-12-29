@@ -3,6 +3,14 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-1303 | fixed | online | all versions
+What happens: no server answers any more until the page is loaded again.
+How to make it happen: the connection to the Wisp region is lost once (sleep, another Wi-Fi, a long time without use).
+Found in build: 26.2, then shown in every version with tests outside the game.
+Real cause: the Wisp library never opens a new connection: "Multiplexor task ended", forever.
+Fix, and commit: wispcraft-login.js opens a new one when it is needed next, and tries again.
+Tested again in build: the connection cut on purpose, the next try answers after 0.2 s.
+
 ## B-1302 | fixed | online | all versions
 What happens: in the server list some servers stay at "Pinging...", others come after seconds, and after Refresh it is others.
 How to make it happen: open Multiplayer with several servers in the list, right after a start.
