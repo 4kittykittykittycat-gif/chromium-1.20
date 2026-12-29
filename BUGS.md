@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1300 | fixed | big | all versions
+What happens: a held key or button stays pressed after its release: the player goes on jumping, crouching or walking.
+How to make it happen: hold Space on a slow moment, leave the window and come back before the game's next frame, let go meanwhile. Or let go in front of a flood of key repeats.
+Found in build: by maz_35. Shown in 1.18.2 U1 and 1.14.4 U29 with the test held.
+Real cause: the page forgot its keys when the focus was lost but didn't tell the game when the focus was back within a frame; a full list of key events dropped releases; a release without a key name was dropped; a mouse button let go outside the canvas wasn't seen; a release the browser never sends was never made up for.
+Fix, and commit: PlatformInput and GLFW: "let go of everything" is an event in the same order as the keys, releases are never dropped, a key lets go of what it pressed, and Shift, Ctrl and the buttons are compared with what the browser says in later events. Keys that are really down stay down.
+Tested again in build: test held (tests/game/held.py) in every version.
+
 ## B-807 | fixed in 1.21 to 1.21.4 and 1.21.9 to 1.21.11, the others not tested yet | crash | all versions, also 1.20 to 1.20.6
 What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
 How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
