@@ -5,7 +5,7 @@ index d99e90e..8580e7b 100644
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+30
++31
 \ No newline at end of file
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..5ea996c 100644

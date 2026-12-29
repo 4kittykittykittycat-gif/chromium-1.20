@@ -32,6 +32,7 @@ jobs:
           mkdir -p ../out
           cp "target_teavm_wasm_gc/javascript_dist/EaglercraftX_1.8_WASM-GC_Offline_Download.html" ../out/game.html 2>/dev/null || cp $(ls target_teavm_wasm_gc/javascript_dist/*Offline_Download*.html | head -1) ../out/game.html
           python3 eaglercraftonline/inject.py ../out/game.html --wisp
+          python3 ../door.py ../out/game.html ../out/game2.html && mv ../out/game2.html ../out/game.html
           mv ../out/game.html "../out/Eaglercraft-Online-1.14.4-U$U.html"
           ls -la ../out target_teavm_wasm_gc/javascript_dist
       - name: Lock the finished file
