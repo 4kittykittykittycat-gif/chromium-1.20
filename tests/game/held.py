@@ -24,7 +24,7 @@ HELPERS = """(() => { let eat = new Set();
 
 
 def down(s):
-    return set(s["down"]) - {"key.saveToolbarActivator"} if "down" in s else None
+    return {k for k in s["down"] if k != "key.saveToolbarActivator" and not k.startswith("key.debug.")} if "down" in s else None  # 1.21.9 has debug actions on the same keys (with F3)
 
 
 def t_held(g):
