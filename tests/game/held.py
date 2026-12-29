@@ -100,8 +100,8 @@ def t_held(g):
         if s["screen"]:
             g.key("Escape")
             g.screen("", 20)
-        g.command(f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0")
-        pg.wait_for_timeout(400)
+        ask(g, f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0")  # waits for it: a slow world may bring it in the middle of the next case
+        g.until("the middle", lambda s: abs(s["world"]["x"] - x - 0.5) + abs(s["world"]["z"] - z - 0.5) < 0.1 and s["world"]["onGround"], 30)
 
     def case(what, do, then=still):
         try:
