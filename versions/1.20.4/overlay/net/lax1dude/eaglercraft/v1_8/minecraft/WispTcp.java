@@ -55,6 +55,25 @@ public final class WispTcp {
 	@JSBody(params = "url", script = "return window.__eoEaglerAddress(url);")
 	private static native String eaglerAddress(String url);
 
+	private static int firstOne; // 0: nobody has connected yet, 1: the first one is on its way, 2: done
+	private static long firstSince;
+
+	/**
+	 * The very first connection goes alone, for as long as its answer takes. It sets up many of the game's network classes,
+	 * and a second thread would find them half finished: then servers in the list stay at "Pinging..." for good.
+	 */
+	private static void waitForFirst() {
+		if (firstOne == 0) {
+			firstOne = 1;
+			firstSince = System.currentTimeMillis();
+			return;
+		}
+		while (firstOne == 1 && System.currentTimeMillis() - firstSince < 2500L) {
+			sleep();
+		}
+		firstOne = 2;
+	}
+
 	/** An Eaglercraft server's address starts with wss:// (or ws://). The game's own parser gets a short name for it. */
 	public static String address(String typed) {
 		String t = typed == null ? "" : typed.trim();
@@ -114,6 +133,7 @@ public final class WispTcp {
 		String host = asked.getHost();
 		int port = asked.getPort();
 		if (port == 25565) {
+			waitForFirst();
 			JSObject a = srvStart(host);
 			String answer;
 			while ((answer = srvAnswer(a)) == null) {
@@ -173,14 +193,26 @@ public final class WispTcp {
 				return;
 			}
 			if (state(tcp) == 2 && !waiting(tcp)) {
+				firstOne = 2;
 				String why = error(tcp);
 				promise.tryFailure(new IOException(why.isEmpty() ? "The server closed the connection" : why));
 				return;
 			}
-			link.source(() -> waiting(tcp) ? take(tcp).copyToJavaArray() : null, () -> {
+			boolean[] answered = new boolean[1];
+			link.source(() -> {
+				if (answered[0]) {
+					firstOne = 2; // asked again, so the first answer has been handled
+				}
+				if (!waiting(tcp)) {
+					return null;
+				}
+				answered[0] = true;
+				return take(tcp).copyToJavaArray();
+			}, () -> {
 				if (state(tcp) != 2) {
 					return false;
 				}
+				firstOne = 2;
 				String why = error(tcp);
 				if (!why.isEmpty() && !waiting(tcp) && link.pipeline().get("packet_handler") instanceof Connection c && c.isConnected()) {
 					c.disconnect(Component.literal(why)); // otherwise the player only reads "Disconnected"

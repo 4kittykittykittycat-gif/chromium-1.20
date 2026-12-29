@@ -140,7 +140,6 @@ def direct(g, address):
     g.click("Join Server")
 
 
-def t_eagler(g):
     start()
     g.menu()
     g.click("Multiplayer")
@@ -188,4 +187,4 @@ def t_eagler(g):
         P.check(f"eagler: left {path}", ("left", path) in [x[:2] for x in SEEN], SEEN[-2:])
 
 
-TESTS = {"eagler": t_eagler}
+TESTS = {"eagler": t_eagler, "list": t_list}
