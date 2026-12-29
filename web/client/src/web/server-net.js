@@ -278,6 +278,8 @@
 	}
 	function wantsAccount(p, proto) { return p[0] === 1 && !((proto >= 766) && p[p.length - 1] === 0); }
 
+	window.__eoEaglerParts = { Packets: Packets, readIntent: readIntent, readHello: readHello, opens: opens }; // for wisp-door.js of 26.x
+
 	/* state: 0 connecting, 1 open, 2 closed */
 	window.__eoTcpOpen = function (address) {
 		var c = { state: 0, error: "", arrived: [], bytes: 0, writer: null, reader: null, behind: 0 };
