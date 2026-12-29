@@ -293,14 +293,13 @@
 		}
 		c.end = end;
 		c.close = function () { end(""); };
-		if (eaglerUrl(address)) { eagler(c, eaglerUrl(address)); return c; }
 		var said = [], sent = new Packets(), door = ""; // what the game said first, while the server hasn't answered
 		if (/:25565$/.test(address) || asked[address.toLowerCase()]) door = (asked[address.toLowerCase()] || address.replace(/:\d+$/, "")).replace(/\.$/, "");
 		if (!/[a-z]/i.test(door) || door.indexOf(".") < 0 || door.indexOf(":") >= 0 || window.__eoJavaReady && window.__eoJavaReady()) door = "";
 		c.send = function (data) {
 			if (c.state !== 1) return;
 			var u = new Uint8Array(data);
-			if (door) try { said = said.concat(sent.add(u)); } catch (e) { door = ""; }
+			if (said) try { said = said.concat(sent.add(u)); } catch (e) { said = null; door = ""; }
 			c.behind += u.length;
 			c.writer.write(u).then(function () { c.behind -= u.length; }, function (e) { end(message(e)); });
 		};
@@ -312,6 +311,7 @@
 			c.arrived = []; c.bytes = 0;
 			return all;
 		};
+		if (eaglerUrl(address)) { eagler(c, eaglerUrl(address)); return c; }
 		(async function () {
 			var heard = false;
 			try {
@@ -321,11 +321,25 @@
 				c.writer = conn.write.getWriter();
 				c.reader = conn.read.getReader();
 				c.state = 1;
-				for (;;) {
-					var r = await c.reader.read();
+				for (var tries = 0;;) {
+					var reading = c.reader.read(), asking = !heard && tries < 1;
+					var r = asking ? await Promise.race([reading, late(4000, "").catch(function () { return null; })]) : await reading;
+					if (asking && (!r || r.done) && c.state === 1 && said && said.length > 1 && readIntent(said[0]).wants === 1) {
+						tries++;
+						reading.catch(function () { });
+						var gone = c.reader, bye = c.hangUp, again = await Promise.race([tcp(address), late(5000, "")]).catch(function () { return null; });
+						if (again) {
+							if (c.state === 2) { again.hangUp(); return; }
+							c.hangUp = again.hangUp; c.writer = again.write.getWriter(); c.reader = again.read.getReader();
+							gone.cancel().catch(function () { }); bye();
+							for (var w = 0; w < said.length; w++) await c.writer.write(framed(said[w]));
+							continue;
+						}
+					}
+					if (!r) r = await reading;
 					if (r.done) break;
 					var b = r.value instanceof Uint8Array ? r.value : new Uint8Array(r.value);
-					if (b.length && door && said.length) {
+					if (b.length && door && said && said.length) {
 						var i = readIntent(said[0]);
 						if (i.wants === 1 || said.length > 1) {
 							var p = new Packets().add(b)[0];
@@ -336,10 +350,10 @@
 								r0.cancel().catch(function () { }); java();
 								return;
 							}
-							door = ""; said = [];
+							door = "";
 						}
 					}
-					if (b.length) { c.arrived.push(b); c.bytes += b.length; heard = true; }
+					if (b.length) { c.arrived.push(b); c.bytes += b.length; heard = true; said = null; door = ""; }
 				}
 				// Wisp doesn't say whether a server was reached at all. One that is there answers something before it hangs up.
 				end(heard ? "" : "Nothing answered at this address. The server may be offline, or the address is wrong.");
@@ -386,8 +400,12 @@
 		}
 		return best && best.name ? best.name + ":" + best.port : "";
 	};
-	async function srv(host) {
-		var conn = await tcp("1.1.1.1:53"), w = conn.write.getWriter(), r = conn.read.getReader();
+	var looked = {};
+	function firstOf(all) { // the first that works
+		return new Promise(function (ok, no) { var left = all.length; all.forEach(function (p) { p.then(ok, function (e) { if (!--left) no(e); }); }); });
+	}
+	async function srv(host, from) {
+		var conn = await tcp(from), w = conn.write.getWriter(), r = conn.read.getReader();
 		try {
 			await w.write(question("_minecraft._tcp." + host));
 			var all = new Uint8Array(0);
@@ -441,7 +459,9 @@
 		var a = { answer: null };
 		host = String(host).replace(/\.$/, "");
 		if (/^[\d.]+$/.test(host) || host.indexOf(":") >= 0 || host.indexOf(".") < 0 || !/^[a-z0-9._-]+$/i.test(host)) { a.answer = ""; return a; }
-		Promise.race([srv(host), late(3000, "no answer")]).then(function (x) { if (x) asked[x.toLowerCase()] = host; a.answer = x; }, function (e) {
+		var key = host.toLowerCase(), old = looked[key];
+		if (old && Date.now() - old.at < 300000) { a.answer = old.is; return a; }
+		Promise.race([firstOf([srv(host, "1.1.1.1:53"), srv(host, "8.8.8.8:53")]), late(3000, "no answer")]).then(function (x) { looked[key] = { at: Date.now(), is: x }; return x; }).then(function (x) { if (x) asked[x.toLowerCase()] = host; a.answer = x; }, function (e) {
 			console.warn("no SRV answer: " + message(e));
 			a.answer = "";
 		});
