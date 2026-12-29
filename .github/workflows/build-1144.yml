@@ -1,0 +1,52 @@
+name: 1.14.4 build and test
+on:
+  push:
+    branches: [held-114]
+    paths-ignore: ["**.md"]
+permissions:
+  contents: read
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q https://github.com/4kittykittykittycat-gif/1.14 src
+          git -C src checkout -q 3c6ea09
+          git -C src apply --whitespace=nowarn ../held.patch
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build WASM-GC client bundle
+        working-directory: src
+        run: |
+          chmod +x gradlew
+          U=$(tr -dc 0-9 < eaglercraftonline/VERSION); sed -i "s/ U[0-9]* by maz_35\"/ U$U by maz_35\"/" src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
+          cd target_teavm_wasm_gc
+          mkdir -p javascript_dist
+          sh CompileBootstrapJS.sh
+          cd ..
+          ./gradlew target_teavm_wasm_gc:makeMainWasmClientBundle
+          mkdir -p ../out
+          cp "target_teavm_wasm_gc/javascript_dist/EaglercraftX_1.8_WASM-GC_Offline_Download.html" ../out/game.html 2>/dev/null || cp $(ls target_teavm_wasm_gc/javascript_dist/*Offline_Download*.html | head -1) ../out/game.html
+          python3 eaglercraftonline/inject.py ../out/game.html --wisp
+          mv ../out/game.html "../out/Eaglercraft-Online-1.14.4-U$U.html"
+          ls -la ../out target_teavm_wasm_gc/javascript_dist
+      - name: Lock the finished file
+        run: |
+          mkdir locked && cd out
+          sha256sum *.html | tee ../locked/sha256.txt
+          for f in *.html; do gzip -9 -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "../locked/$f.gz.locked" ../.github/keys/builds.pem; done
+      - uses: actions/upload-artifact@v4
+        with: { name: locked, path: locked, retention-days: 2 }
+      - name: Test
+        timeout-minutes: 60
+        run: |
+          [ -f held_1144.py ] || exit 0
+          pip install -q playwright pillow
+          python3 held_1144.py out/*.html test-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-pictures, path: test-out, retention-days: 7, if-no-files-found: ignore }

@@ -1,0 +1,350 @@
+diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
+index d99e90e..8580e7b 100644
+--- a/eaglercraftonline/VERSION
++++ b/eaglercraftonline/VERSION
+@@ -1 +1 @@
+-29
+\ No newline at end of file
++30
+\ No newline at end of file
+diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+index 67aa76a..5ea996c 100644
+--- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
++++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
+@@ -68,6 +68,7 @@ public class PlatformInput {
+ 	private static VKeyEvent currentKeyEvent = null;
+ 	private static boolean[] buttonStates = new boolean[8];
+ 	private static boolean[] keyStates = new boolean[256];
++	private static final Map<String, Integer> pressedKeys = new java.util.HashMap<>();
+ 
+ 	private static int touchOpenZoneX = 0;
+ 	private static int touchOpenZoneY = 0;
+@@ -422,7 +423,15 @@ public class PlatformInput {
+ 					w = obj.getLegacyCode();
+ 					loc = obj.getLocation();
+ 				}
+-				int ww = processFunctionKeys(w);
++				// a key lets go of what it pressed: with F held a number is another key
++				String id = keyCodeStr != null ? keyCodeStr : w + "/" + loc;
++				Integer pressed = type == EVENT_KEY_DOWN ? null : pressedKeys.get(id);
++				int ww = pressed != null ? pressed.intValue() : processFunctionKeys(w);
++				if (type == EVENT_KEY_UP) {
++					pressedKeys.remove(id);
++				} else {
++					pressedKeys.put(id, Integer.valueOf(ww));
++				}
+ 				int eag = KeyboardConstants.getEaglerKeyFromBrowser(ww, ww == w ? loc : 0);
+ 				if (eag != 0) {
+ 					keyStates[eag] = type != EVENT_KEY_UP;
+@@ -439,7 +448,7 @@ public class PlatformInput {
+ 				} else {
+ 					if (s.length() == 1) {
+ 						c = s.charAt(0);
+-					} else if (s.equals("Unidentified")) {
++					} else if (s.equals("Unidentified") && type != EVENT_KEY_UP) {
+ 						break;
+ 					} else {
+ 						c = '\0';
+@@ -623,6 +632,7 @@ public class PlatformInput {
+ 			PlatformScreenRecord.captureFrameHook();
+ 		}
+ 
++		reportHeld();
+ 		updatePlatformAndSleep(fpsLimit, vsync && vsyncSupport);// && vsync
+ 		PlatformRuntime.pollJSEventsAfterSleep();
+ 	}
+@@ -641,6 +651,33 @@ public class PlatformInput {
+ 		return vsyncSupport;
+ 	}
+ 
++	/** For our tests, see platformInput.js */
++	@Import(module = "platformInput", name = "reportHeld")
++	private static native void reportHeld(int mask, double x, double y, double z, int state);
++
++	private static void reportHeld() {
++		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
++		if (mc == null || mc.gameSettings == null) return;
++		net.minecraft.client.GameSettings g = mc.gameSettings;
++		int mask = 0;
++		if (g.keyBindForward.isKeyDown()) mask |= 1;
++		if (g.keyBindLeft.isKeyDown()) mask |= 2;
++		if (g.keyBindBack.isKeyDown()) mask |= 4;
++		if (g.keyBindRight.isKeyDown()) mask |= 8;
++		if (g.keyBindJump.isKeyDown()) mask |= 16;
++		if (g.keyBindSneak.isKeyDown()) mask |= 32;
++		if (g.keyBindSprint.isKeyDown()) mask |= 64;
++		if (g.keyBindAttack.isKeyDown()) mask |= 128;
++		if (g.keyBindUseItem.isKeyDown()) mask |= 256;
++		if (g.keyBindPickBlock.isKeyDown()) mask |= 512;
++		net.minecraft.client.entity.player.ClientPlayerEntity p = mc.player;
++		int state = (mc.currentScreen != null ? 1 : 0) | (mc.world != null ? 2 : 0) | (p != null && p.onGround ? 4 : 0) | (mc.loadingGui != null ? 8 : 0)
++				| (mc.currentScreen instanceof net.minecraft.client.gui.screen.inventory.InventoryScreen
++					|| mc.currentScreen instanceof net.minecraft.client.gui.screen.inventory.CreativeScreen ? 16 : 0)
++				| (mc.currentScreen instanceof net.minecraft.client.gui.screen.IngameMenuScreen ? 32 : 0);
++		reportHeld(mask, p == null ? 0.0 : p.posX, p == null ? 0.0 : p.posY, p == null ? 0.0 : p.posZ, state);
++	}
++
+ 	@Import(module = "platformInput", name = "isVSyncSupported")
+ 	private static native boolean isVSyncSupported0();
+ 
+@@ -672,15 +709,18 @@ public class PlatformInput {
+ 
+ 	public static boolean keyboardNext() {
+ 		if (unpressCTRL) { //un-press ctrl after copy/paste permission
+-			keyEvents.clear();
+-			currentKeyEvent = null;
+-			keyStates[29] = false;
+-			keyStates[157] = false;
+-			keyStates[28] = false;
+-			keyStates[219] = false;
+-			keyStates[220] = false;
++			// the releases that wait in here still count, and what is held is let go
++			java.util.Iterator<VKeyEvent> itr = keyEvents.iterator();
++			while (itr.hasNext()) {
++				if (itr.next().type != EVENT_KEY_UP) itr.remove();
++			}
++			for (int i = 1; i < keyStates.length; ++i) {
++				if (keyStates[i]) {
++					keyStates[i] = false;
++					keyEvents.add(new VKeyEvent(-1, 0, i, '\0', EVENT_KEY_UP));
++				}
++			}
+ 			unpressCTRL = false;
+-			return false;
+ 		}
+ 		currentKeyEvent = null;
+ 		return !keyEvents.isEmpty() && (currentKeyEvent = keyEvents.remove(0)) != null;
+diff --git a/src/wasm-gc-teavm/js/platformInput.js b/src/wasm-gc-teavm/js/platformInput.js
+index 0448615..dc5a50b 100644
+--- a/src/wasm-gc-teavm/js/platformInput.js
++++ b/src/wasm-gc-teavm/js/platformInput.js
+@@ -103,6 +103,7 @@ async function initPlatformInput(inputImports) {
+ 		contextmenu: null,
+ 		mousedown: null,
+ 		mouseup: null,
++		mouseupOutside: null,
+ 		mousemove: null,
+ 		mouseenter: null,
+ 		mouseleave: null,
+@@ -232,13 +233,85 @@ async function initPlatformInput(inputImports) {
+ 		evt.stopPropagation();
+ 	});
+ 
++	// Eaglercraft Online: what the game was told is down. Every one of these gets its release, also when the browser never sends one.
++	/** @type {Object<string, Object>} */
++	var heldKeys = {};
++	/** @type {Object<string, number>} */
++	var heldButtons = {};
++	var lastMouseX = 0;
++	var lastMouseY = 0;
++
++	function releaseHeldKey(id) {
++		const evt = heldKeys[id];
++		if(evt) {
++			delete heldKeys[id];
++			evt["eventType"] = EVENT_KEY_UP;
++			evt["mods"] = 0;
++			pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, evt);
++		}
++	}
++
++	function releaseHeldButton(b) {
++		if(heldButtons[b] !== undefined) {
++			delete heldButtons[b];
++			pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
++				"eventType": EVENT_MOUSE_UP,
++				"posX": lastMouseX,
++				"posY": lastMouseY,
++				"button": b | 0
++			});
++		}
++	}
++
++	// The window or the tab was left: the browser tells nothing about keys and buttons from here on.
++	function releaseEverything() {
++		Object.keys(heldKeys).forEach(releaseHeldKey);
++		Object.keys(heldButtons).forEach(releaseHeldButton);
++	}
++
++	const isWindows = /^Win/.test(navigator.platform || "");
++	const isMac = /^Mac/.test(navigator.platform || "");
++
++	// Every event says which of Shift, Ctrl, Alt and Meta are down. One that is held here and isn't down lost its release:
++	// Windows for example tells only about the last of two Shift keys. Events made by a script often leave these out.
++	function syncModifiers(evt) {
++		if(!evt.isTrusted) return;
++		const own = typeof evt.code === "string" ? evt.code : "";
++		const ownShift = own.startsWith("Shift");
++		const ownOther = own.startsWith("Control") || own.startsWith("Alt") || own.startsWith("Meta") || own.startsWith("OS");
++		const altGr = !!(evt.getModifierState && evt.getModifierState("AltGraph"));
++		Object.keys(heldKeys).forEach(function(id) {
++			if(id.startsWith("Shift") ? !evt.shiftKey && (!ownShift || isWindows)
++					: !ownShift && !ownOther && !altGr && (id.startsWith("Control") && !evt.ctrlKey || id.startsWith("Alt") && !evt.altKey
++					|| (id.startsWith("Meta") || id.startsWith("OS")) && !evt.metaKey)) {
++				releaseHeldKey(id);
++			}
++		});
++	}
++
++	// The same for mouse buttons, when two events in a row say so.
++	function syncButtons(evt) {
++		if(!evt.isTrusted || typeof evt.buttons !== "number") return;
++		Object.keys(heldButtons).forEach(function(b) {
++			const bit = [1, 4, 2, 8, 16][b | 0] || 0;
++			if(bit === 0 || heldButtons[b] < 0) return;
++			if((evt.buttons & bit) !== 0) {
++				heldButtons[b] = 0;
++			}else if(++heldButtons[b] >= 2) {
++				releaseHeldButton(b);
++			}
++		});
++	}
++
+ 	canvasElement.addEventListener("mousedown", /** @type {function(Event)} */ (currentEventListeners.mousedown = function(/** MouseEvent */ evt) {
+ 		evt.preventDefault();
+ 		evt.stopPropagation();
++		syncModifiers(evt);
+ 		if(pointerLockSupported && pointerLockFlag && wantGrab && document.pointerLockElement !== canvasElement) {
+ 			mouseSetGrabbed(1);
+ 			return;
+ 		}
++		heldButtons[evt.button] = evt.isTrusted && ([1, 4, 2, 8, 16][evt.button] & evt.buttons) ? 0 : -1;
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
+ 			"eventType": EVENT_MOUSE_DOWN,
+ 			"posX": evt.offsetX,
+@@ -250,6 +323,7 @@ async function initPlatformInput(inputImports) {
+ 	canvasElement.addEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseup = function(/** MouseEvent */ evt) {
+ 		evt.preventDefault();
+ 		evt.stopPropagation();
++		delete heldButtons[evt.button];
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
+ 			"eventType": EVENT_MOUSE_UP,
+ 			"posX": evt.offsetX,
+@@ -258,6 +332,20 @@ async function initPlatformInput(inputImports) {
+ 		});
+ 	}));
+ 
++	// a button that went down on the game and is let go outside of it
++	window.addEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseupOutside = function(/** MouseEvent */ evt) {
++		if(evt.target !== canvasElement && heldButtons[evt.button] !== undefined) {
++			const r = canvasElement.getBoundingClientRect();
++			delete heldButtons[evt.button];
++			pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
++				"eventType": EVENT_MOUSE_UP,
++				"posX": evt.clientX - r.left,
++				"posY": evt.clientY - r.top,
++				"button": evt.button
++			});
++		}
++	}), true);
++
+ 	// Browsers sometimes report one huge jump right after the lock is taken (the camera snaps): drop those
+ 	function spikeFilter(v) {
+ 		v = +v || 0;
+@@ -269,6 +357,10 @@ async function initPlatformInput(inputImports) {
+ 	canvasElement.addEventListener("mousemove", /** @type {function(Event)} */ (currentEventListeners.mousemove = function(/** MouseEvent */ evt) {
+ 		evt.preventDefault();
+ 		evt.stopPropagation();
++		syncModifiers(evt);
++		syncButtons(evt);
++		lastMouseX = evt.offsetX;
++		lastMouseY = evt.offsetY;
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
+ 			"eventType": EVENT_MOUSE_MOVE,
+ 			"posX": evt.offsetX,
+@@ -358,6 +450,7 @@ async function initPlatformInput(inputImports) {
+ 	}));
+ 
+ 	window.addEventListener("blur", currentEventListeners.blur = function(/** Event */ evt) {
++		releaseEverything();
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_BLUR, null);
+ 	});
+ 
+@@ -366,6 +459,7 @@ async function initPlatformInput(inputImports) {
+ 	});
+ 
+ 	document.addEventListener("visibilitychange", currentEventListeners.visibilitychange = function(/** Event */ evt) {
++		if (document.visibilityState === "hidden") releaseEverything();
+ 		if (handleVisibilityChange)
+ 			handleVisibilityChange();
+ 	});
+@@ -388,6 +482,10 @@ async function initPlatformInput(inputImports) {
+ 		};
+ 	}
+ 
++	function physicalKey(evt) {
++		return evt.code || ("#" + evt.which + "/" + evt.location);
++	}
++
+ 	window.addEventListener("keydown", /** @type {function(Event)} */ (currentEventListeners.keydown = function(/** KeyboardEvent */ evt) {
+ 		if(!integratedServerCrashPanelShowing) {
+ 			evt.preventDefault();
+@@ -397,6 +495,8 @@ async function initPlatformInput(inputImports) {
+ 			toggleFullscreenImpl();
+ 			return;
+ 		}
++		syncModifiers(evt);
++		if(evt.key !== "Unidentified") heldKeys[physicalKey(evt)] = createKeyEvent(EVENT_KEY_UP, evt);
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(evt.repeat ? EVENT_KEY_REPEAT : EVENT_KEY_DOWN, evt));
+ 		if(evt.timeStamp && evt.key !== "Unidentified") lastTouchKeyboardEvtA = evt.timeStamp;
+ 	}));
+@@ -404,10 +504,17 @@ async function initPlatformInput(inputImports) {
+ 	window.addEventListener("keyup", /** @type {function(Event)} */ (currentEventListeners.keyup = function(/** KeyboardEvent */ evt) {
+ 		if(!integratedServerCrashPanelShowing) {
+ 			evt.preventDefault();
+-			evt.stopPropagation();
+ 		}
++		delete heldKeys[physicalKey(evt)];
+ 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(EVENT_KEY_UP, evt));
+-	}));
++		syncModifiers(evt);
++		if(isMac && /^(Meta|OS)/.test(evt.code || "")) {
++			// macOS never tells that a key was let go while Command was down
++			Object.keys(heldKeys).forEach(function(id) {
++				if(!/^(Shift|Control|Alt|Meta|OS)/.test(id)) releaseHeldKey(id);
++			});
++		}
++	}), true);
+ 
+ 	touchKeyboardOpenZone.addEventListener("touchstart", /** @type {function(Event)} */ (currentEventListeners.touchKeyboardOpenZone_touchstart = function(/** TouchEvent */ evt) {
+ 		evt.preventDefault();
+@@ -753,6 +860,14 @@ async function initPlatformInput(inputImports) {
+ 	/**
+ 	 * @return {boolean}
+ 	 */
++	/**
++	 * For our tests: what the game itself holds, and where the player is
++	 */
++	inputImports["reportHeld"] = function(mask, x, y, z, state) {
++		const w = /** @type {?} */ (window);
++		if(w["__eoTest"]) w["__eoHeld"] = [mask, x, y, z, state, performance.now()];
++	};
++
+ 	inputImports["isVSyncSupported"] = function() {
+ 		return vsyncSupport;
+ 	}
+@@ -1190,6 +1305,7 @@ async function initPlatformInput(inputImports) {
+ 			}
+ 			if(currentEventListeners.mouseup) {
+ 				canvasElement.removeEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseup));
++				window.removeEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseupOutside), true);
+ 				currentEventListeners.mouseup = null;
+ 			}
+ 			if(currentEventListeners.mousemove) {
+@@ -1233,7 +1349,7 @@ async function initPlatformInput(inputImports) {
+ 				currentEventListeners.keydown = null;
+ 			}
+ 			if(currentEventListeners.keyup) {
+-				window.removeEventListener("keyup", /** @type {function(Event)} */ (currentEventListeners.keyup));
++				window.removeEventListener("keyup", /** @type {function(Event)} */ (currentEventListeners.keyup), true);
+ 				currentEventListeners.keyup = null;
+ 			}
+ 			if(currentEventListeners.touchKeyboardOpenZone_touchstart) {
+@@ -1289,6 +1405,7 @@ function initNoPlatformInput(inputImports) {
+ 	setUnsupportedFunc(inputImports, platfInputName, "updateCanvasSize");
+ 	setUnsupportedFunc(inputImports, platfInputName, "updatePlatformAndSleep");
+ 	setUnsupportedFunc(inputImports, platfInputName, "isVSyncSupported");
++	setUnsupportedFunc(inputImports, platfInputName, "reportHeld");
+ 	setUnsupportedFunc(inputImports, platfInputName, "mouseSetGrabbed");
+ 	setUnsupportedFunc(inputImports, platfInputName, "isMouseGrabSupported");
+ 	setUnsupportedFunc(inputImports, platfInputName, "isMouseGrabbed");
