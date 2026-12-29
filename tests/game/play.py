@@ -1743,6 +1743,8 @@ TESTS.update(more.TESTS)
 import fresh, trial
 TESTS.update(fresh.TESTS)
 TESTS.update(trial.TESTS)
+import held
+TESTS.update(held.TESTS)
 
 
 def watchdog():

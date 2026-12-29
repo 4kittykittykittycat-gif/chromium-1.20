@@ -109,6 +109,8 @@ public class PlatformInput {
 	private static EventListener<?> touchKeyboardOpenZoneTouchEnd = null;
 	private static EventListener<?> focus = null;
 	private static EventListener<?> blur = null;
+	private static EventListener<?> hidden = null;
+	private static EventListener<?> mouseupOutside = null;
 	private static EventListener<?> pointerlock = null;
 	private static EventListener<?> pointerlockerr = null;
 	private static EventListener<?> fullscreen = null;
@@ -131,6 +133,8 @@ public class PlatformInput {
 	private static final int EVENT_KEY_DOWN = 0;
 	private static final int EVENT_KEY_UP = 1;
 	private static final int EVENT_KEY_REPEAT = 2;
+	/** Everything that is held is let go here, in its place among the other events. */
+	private static final int EVENT_RELEASE_ALL = 3;
 
 	/** Which event came first, over both queues: Shift, a click, and letting go of Shift can all be waiting for one slow frame. */
 	private static int eventOrder = 0;
@@ -285,6 +289,10 @@ public class PlatformInput {
 	private static boolean[] buttonStates = new boolean[8];
 	private static boolean[] keyStates = new boolean[256];
 	private static int[] functionKeyLatches = new int[256];
+	/** What each physical key pressed. Letting it go releases exactly that, whatever Shift, Fn or a layout made of it since. */
+	private static final Map<String, Integer> pressedKeys = new HashMap<>();
+	/** How often in a row the browser said a button that we hold isn't down, -1 when it never tells for this one. */
+	private static final int[] buttonDoubts = new int[8];
 
 	private static int functionKeyModifier = KeyboardConstants.KEY_F;
 
@@ -414,7 +422,12 @@ public class PlatformInput {
 				if(tryGrabCursorHook()) return;
 				int b = evt.getButton();
 				b = b == 1 ? 2 : (b == 2 ? 1 : b);
-				if(b >= 0 && b < buttonStates.length) buttonStates[b] = true;
+				if(b >= 0 && b < buttonStates.length) {
+					buttonStates[b] = true;
+					int down = heldButtonMask(evt);
+					buttonDoubts[b] = down != -1 && (down & 1 << b) != 0 ? 0 : -1;
+				}
+				syncModifiers(evt, 0);
 				int sourceWidth = Math.max(1, canvas.getWidth());
 				int sourceHeight = Math.max(1, canvas.getHeight());
 				int eventX = virtualCursor ? virtualEventX(sourceWidth) : (int)getCanvasMouseX(evt, canvas, sourceWidth);
@@ -429,23 +442,27 @@ public class PlatformInput {
 			public void handleEvent(MouseEvent evt) {
 				evt.preventDefault();
 				evt.stopPropagation();
-				int b = evt.getButton();
-				b = b == 1 ? 2 : (b == 2 ? 1 : b);
-				if(b >= 0 && b < buttonStates.length) buttonStates[b] = false;
-				int sourceWidth = Math.max(1, canvas.getWidth());
-				int sourceHeight = Math.max(1, canvas.getHeight());
-				int eventX = virtualCursor ? virtualEventX(sourceWidth) : (int)getCanvasMouseX(evt, canvas, sourceWidth);
-				int eventY = virtualCursor ? virtualEventY(sourceHeight) : sourceHeight - (int)getCanvasMouseY(evt, canvas, sourceHeight) - 1;
-				int hostMods = glfwMods(evt.getShiftKey(), evt.getCtrlKey(), evt.getAltKey(), evt.getMetaKey());
-				queueMouseEvent(new VMouseEvent(eventX, eventY, b, 0.0f, EVENT_MOUSE_UP, hostMods, 0.0f,
-						sourceWidth, sourceHeight));
+				queueMouseUp(evt);
 			}
 		});
+		// a button that went down on the game and is let go outside of it
+		win.addEventListener("mouseup", mouseupOutside = new EventListener<MouseEvent>() {
+			@Override
+			public void handleEvent(MouseEvent evt) {
+				int b = evt.getButton();
+				b = b == 1 ? 2 : (b == 2 ? 1 : b);
+				if(!isEventOnElement(evt, canvas) && b >= 0 && b < buttonStates.length && buttonStates[b]) {
+					queueMouseUp(evt);
+				}
+			}
+		}, true);
 		canvas.addEventListener("mousemove", mousemove = new EventListener<MouseEvent>() {
 			@Override
 			public void handleEvent(MouseEvent evt) {
 				evt.preventDefault();
 				evt.stopPropagation();
+				syncModifiers(evt, 0);
+				syncButtons(evt);
 				int sourceWidth = Math.max(1, canvas.getWidth());
 				int sourceHeight = Math.max(1, canvas.getHeight());
 				if(virtualCursor) {
@@ -497,6 +514,7 @@ public class PlatformInput {
 			@Override
 			public void handleEvent(MouseEvent evt) {
 				isMouseOverWindow = true;
+				syncButtons(evt);
 			}
 		});
 		canvas.addEventListener("mouseleave", mouseleave = new EventListener<MouseEvent>() {
@@ -603,6 +621,7 @@ public class PlatformInput {
 							evt.isAltKey(), evt.isMetaKey()));
 					return;
 				}
+				syncModifiers(evt, physicalEag);
 				int eag = physicalEag;
 				boolean functionMapped = false;
 				if(physicalEag > 0 && physicalEag < functionKeyLatches.length) {
@@ -646,19 +665,19 @@ public class PlatformInput {
 				int hostMods = glfwMods(evt.isShiftKey(), evt.isCtrlKey(), evt.isAltKey(), evt.isMetaKey());
 				int hostScancode = 0; // browser has no GLFW hardware scancode; see class javadoc
 				int type = evt.isRepeat() ? EVENT_KEY_REPEAT : EVENT_KEY_DOWN;
-				synchronized(keyEvents) {
-					keyEvents.add(new VKeyEvent(eag, c, type, hostKey, hostScancode, hostMods));
-					if(keyEvents.size() > MAX_KEY_EVENTS) {
-						keyEvents.remove(0);
+				if(eag != 0) {
+					Integer before = pressedKeys.put(physicalKeyId(evt, w, loc), Integer.valueOf(eag));
+					if(before != null && before.intValue() != eag) {
+						queueKeyUp(before.intValue(), hostMods); // its release never came
 					}
 				}
+				queueKeyEvent(new VKeyEvent(eag, c, type, hostKey, hostScancode, hostMods));
 			}
 		});
 		win.addEventListener("keyup", keyup = new EventListener<KeyboardEvent>() {
 			@Override
 			public void handleEvent(KeyboardEvent evt) {
 				evt.preventDefault();
-				evt.stopPropagation();
 				LegacyKeycodeTranslator.LegacyKeycode keyCode = null;
 				if(keyCodeTranslatorMap != null && hasCodeVar(evt)) {
 					keyCode = keyCodeTranslatorMap.get(evt.getCode());
@@ -686,6 +705,10 @@ public class PlatformInput {
 						functionMapped = true;
 					}
 				}
+				Integer pressed = pressedKeys.remove(physicalKeyId(evt, w, loc));
+				if(pressed != null) {
+					eag = pressed.intValue();
+				}
 				if(physicalEag != 0) {
 					keyStates[physicalEag] = false;
 				}
@@ -701,31 +724,35 @@ public class PlatformInput {
 					c = s.charAt(0);
 				}else if(l == 0) {
 					c = keyToAsciiLegacy(w, evt.isShiftKey());
-				}else if(s.equals("Unidentified")) {
-					return;
 				}else {
-					c = '\0';
+					c = '\0'; // "Unidentified" too: a key without a name is let go like any other
 				}
 				int hostKey = KeyboardConstants.getGLFWKeyFromEagler(eag);
 				int hostMods = glfwMods(evt.isShiftKey(), evt.isCtrlKey(), evt.isAltKey(), evt.isMetaKey());
-				synchronized(keyEvents) {
-					keyEvents.add(new VKeyEvent(eag, c, EVENT_KEY_UP, hostKey, 0, hostMods));
-					if(keyEvents.size() > MAX_KEY_EVENTS) {
-						keyEvents.remove(0);
+				queueKeyEvent(new VKeyEvent(eag, c, EVENT_KEY_UP, hostKey, 0, hostMods));
+				syncModifiers(evt, physicalEag);
+				if((physicalEag == KeyboardConstants.KEY_LMETA || physicalEag == KeyboardConstants.KEY_RMETA) && isMacPlatform()) {
+					// macOS never tells that a key was let go while Command was down
+					for(String id : new ArrayList<>(pressedKeys.keySet())) {
+						if(!isModifierKey(pressedKeys.get(id).intValue())) {
+							releaseKey(id);
+						}
 					}
 				}
 			}
-		});
+		}, true); // before anything on the page that could keep the event for itself
 		win.addEventListener("blur", blur = new EventListener<Event>() {
 			@Override
 			public void handleEvent(Event evt) {
 				isWindowFocused = false;
-				for(int i = 0; i < buttonStates.length; ++i) {
-					buttonStates[i] = false;
-				}
-				for(int i = 0; i < keyStates.length; ++i) {
-					keyStates[i] = false;
-					functionKeyLatches[i] = 0;
+				releaseEverything();
+			}
+		});
+		win.getDocument().addEventListener("visibilitychange", hidden = new EventListener<Event>() {
+			@Override
+			public void handleEvent(Event evt) {
+				if(!getVisibilityState(win.getDocument())) {
+					releaseEverything();
 				}
 			}
 		});
@@ -827,6 +854,154 @@ public class PlatformInput {
 	private static boolean isFunctionKeyModifierDown() {
 		return functionKeyModifier > 0 && functionKeyModifier < keyStates.length && keyStates[functionKeyModifier];
 	}
+
+	private static void queueMouseUp(MouseEvent evt) {
+		int b = evt.getButton();
+		b = b == 1 ? 2 : (b == 2 ? 1 : b);
+		if(b >= 0 && b < buttonStates.length) buttonStates[b] = false;
+		int sourceWidth = Math.max(1, canvas.getWidth());
+		int sourceHeight = Math.max(1, canvas.getHeight());
+		int eventX = virtualCursor ? virtualEventX(sourceWidth) : (int)getCanvasMouseX(evt, canvas, sourceWidth);
+		int eventY = virtualCursor ? virtualEventY(sourceHeight) : sourceHeight - (int)getCanvasMouseY(evt, canvas, sourceHeight) - 1;
+		int hostMods = glfwMods(evt.getShiftKey(), evt.getCtrlKey(), evt.getAltKey(), evt.getMetaKey());
+		queueMouseEvent(new VMouseEvent(eventX, eventY, b, 0.0f, EVENT_MOUSE_UP, hostMods, 0.0f,
+				sourceWidth, sourceHeight));
+	}
+
+	/** A full queue only loses repeats. Without its release a key would stay pressed in the game forever. */
+	private static void queueKeyEvent(VKeyEvent event) {
+		synchronized(keyEvents) {
+			if(event.type != EVENT_KEY_REPEAT || keyEvents.size() < MAX_KEY_EVENTS) {
+				keyEvents.add(event);
+			}
+		}
+	}
+
+	private static void queueKeyUp(int eag, int hostMods) {
+		if(eag > 0 && eag < keyStates.length) {
+			keyStates[eag] = false;
+		}
+		queueKeyEvent(new VKeyEvent(eag, '\0', EVENT_KEY_UP, KeyboardConstants.getGLFWKeyFromEagler(eag), 0, hostMods));
+	}
+
+	/** Lets go of a physical key whose own event never came. */
+	private static void releaseKey(String id) {
+		Integer eag = pressedKeys.remove(id);
+		if(eag != null) {
+			queueKeyUp(eag.intValue(), 0);
+		}
+	}
+
+	/** The window or the tab was left: the browser tells nothing about keys and buttons from here on. The game may be too slow to
+	 * notice that the focus was gone, so this waits in the queue, behind what was pressed before and in front of what comes after. */
+	private static void releaseEverything() {
+		for(int i = 0; i < buttonStates.length; ++i) {
+			buttonStates[i] = false;
+			buttonDoubts[i] = 0;
+		}
+		for(int i = 0; i < keyStates.length; ++i) {
+			keyStates[i] = false;
+			functionKeyLatches[i] = 0;
+		}
+		pressedKeys.clear();
+		synchronized(keyEvents) {
+			keyEvents.add(new VKeyEvent(0, '\0', EVENT_RELEASE_ALL, 0, 0, 0));
+		}
+	}
+
+	private static boolean isModifierKey(int eag) {
+		switch(eag) {
+		case KeyboardConstants.KEY_LSHIFT:
+		case KeyboardConstants.KEY_RSHIFT:
+		case KeyboardConstants.KEY_LCONTROL:
+		case KeyboardConstants.KEY_RCONTROL:
+		case KeyboardConstants.KEY_LMENU:
+		case KeyboardConstants.KEY_RMENU:
+		case KeyboardConstants.KEY_LMETA:
+		case KeyboardConstants.KEY_RMETA:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	/** Every event says which of Shift, Ctrl, Alt and Meta are down. One that we hold and that isn't down lost its release:
+	 * Windows for example tells only about the last of two Shift keys. "own" is the key of the event itself. */
+	private static void syncModifiers(Event evt, int own) {
+		int down = modifierMask(evt);
+		if(down == -1 || pressedKeys.isEmpty()) {
+			return;
+		}
+		boolean ownShift = own == KeyboardConstants.KEY_LSHIFT || own == KeyboardConstants.KEY_RSHIFT;
+		if((down & GLFW_MOD_SHIFT) == 0 && (!ownShift || isWindowsPlatform())) {
+			releaseModifier(KeyboardConstants.KEY_LSHIFT, KeyboardConstants.KEY_RSHIFT);
+		}
+		if((down & 16) != 0 || isModifierKey(own)) {
+			return; // AltGr is told as Ctrl and Alt by some systems and as neither by others
+		}
+		if((down & GLFW_MOD_CONTROL) == 0) {
+			releaseModifier(KeyboardConstants.KEY_LCONTROL, KeyboardConstants.KEY_RCONTROL);
+		}
+		if((down & GLFW_MOD_ALT) == 0) {
+			releaseModifier(KeyboardConstants.KEY_LMENU, KeyboardConstants.KEY_RMENU);
+		}
+		if((down & GLFW_MOD_SUPER) == 0) {
+			releaseModifier(KeyboardConstants.KEY_LMETA, KeyboardConstants.KEY_RMETA);
+		}
+	}
+
+	private static void releaseModifier(int left, int right) {
+		for(String id : new ArrayList<>(pressedKeys.keySet())) {
+			int eag = pressedKeys.get(id).intValue();
+			if(eag == left || eag == right) {
+				releaseKey(id);
+			}
+		}
+	}
+
+	/** The same for mouse buttons, when two events in a row say so. */
+	private static void syncButtons(MouseEvent evt) {
+		int down = heldButtonMask(evt);
+		if(down == -1 || remoteDesktopMouseMode) {
+			return;
+		}
+		for(int b = 0; b < 5; ++b) {
+			if(!buttonStates[b] || buttonDoubts[b] == -1) {
+				continue;
+			}
+			if((down & 1 << b) != 0) {
+				buttonDoubts[b] = 0;
+			}else if(++buttonDoubts[b] >= 2) {
+				buttonDoubts[b] = 0;
+				buttonStates[b] = false;
+				queueMouseEvent(new VMouseEvent(mouseX, mouseY, b, 0.0f, EVENT_MOUSE_UP, 0, 0.0f));
+			}
+		}
+	}
+
+	private static String physicalKeyId(KeyboardEvent evt, int which, int location) {
+		String code = hasCodeVar(evt) ? evt.getCode() : null;
+		return code != null && !code.isEmpty() ? code : which + "/" + location;
+	}
+
+	/** Shift 1, Ctrl 2, Alt 4, Meta 8, AltGr 16; -1 for events made by a script, which often leave these out. */
+	@JSBody(params = { "evt" }, script = "if(!evt.isTrusted) return -1;"
+			+ "return (evt.shiftKey ? 1 : 0) | (evt.ctrlKey ? 2 : 0) | (evt.altKey ? 4 : 0) | (evt.metaKey ? 8 : 0)"
+			+ " | (evt.getModifierState && evt.getModifierState('AltGraph') ? 16 : 0);")
+	private static native int modifierMask(Event evt);
+
+	/** Bit 0 left, 1 right, 2 middle, like our own numbers; -1 when the event doesn't tell. */
+	@JSBody(params = { "evt" }, script = "return evt.isTrusted && typeof evt.buttons === 'number' ? evt.buttons : -1;")
+	private static native int heldButtonMask(MouseEvent evt);
+
+	@JSBody(params = { "evt", "el" }, script = "return evt.target === el;")
+	private static native boolean isEventOnElement(Event evt, HTMLElement el);
+
+	@JSBody(params = {}, script = "return /^Win/.test(navigator.platform || '');")
+	private static native boolean isWindowsPlatform();
+
+	@JSBody(params = {}, script = "return /^Mac/.test(navigator.platform || '');")
+	private static native boolean isMacPlatform();
 
 	private static void queueMouseEvent(VMouseEvent event) {
 		synchronized(mouseEvents) {
@@ -1601,14 +1776,8 @@ public class PlatformInput {
 		synchronized(keyEvents) {
 			if(unpressCTRL) { //un-press ctrl after copy/paste permission
 				keyEvents.clear();
-				currentEventK = null;
-				keyStates[KeyboardConstants.KEY_LCONTROL] = false;
-				keyStates[KeyboardConstants.KEY_RCONTROL] = false;
-				keyStates[KeyboardConstants.KEY_RETURN] = false;
-				keyStates[KeyboardConstants.KEY_LBRACKET] = false;
-				keyStates[KeyboardConstants.KEY_BACKSLASH] = false;
+				releaseEverything(); // the releases of what was held were in there as well
 				unpressCTRL = false;
-				return false;
 			}
 			currentEventK = null;
 			return !keyEvents.isEmpty() && (currentEventK = keyEvents.remove(0)) != null;
@@ -1617,28 +1786,28 @@ public class PlatformInput {
 
 	public static void keyboardFireEvent(EnumFireKeyboardEvent eventType, int eagKey, char keyChar) {
 		int hostKey = KeyboardConstants.getGLFWKeyFromEagler(eagKey);
-		synchronized(keyEvents) {
-			switch(eventType) {
-			case KEY_DOWN:
-				keyEvents.add(new VKeyEvent(eagKey, keyChar, EVENT_KEY_DOWN, hostKey, 0, 0));
-				break;
-			case KEY_UP:
-				keyEvents.add(new VKeyEvent(eagKey, '\0', EVENT_KEY_UP, hostKey, 0, 0));
-				break;
-			case KEY_REPEAT:
-				keyEvents.add(new VKeyEvent(eagKey, keyChar, EVENT_KEY_REPEAT, hostKey, 0, 0));
-				break;
-			default:
-				throw new UnsupportedOperationException();
-			}
-			if(keyEvents.size() > MAX_KEY_EVENTS) {
-				keyEvents.remove(0);
-			}
+		switch(eventType) {
+		case KEY_DOWN:
+			queueKeyEvent(new VKeyEvent(eagKey, keyChar, EVENT_KEY_DOWN, hostKey, 0, 0));
+			break;
+		case KEY_UP:
+			queueKeyEvent(new VKeyEvent(eagKey, '\0', EVENT_KEY_UP, hostKey, 0, 0));
+			break;
+		case KEY_REPEAT:
+			queueKeyEvent(new VKeyEvent(eagKey, keyChar, EVENT_KEY_REPEAT, hostKey, 0, 0));
+			break;
+		default:
+			throw new UnsupportedOperationException();
 		}
 	}
 
+	/** True when the current event isn't a key: everything that is held is let go here. */
+	public static boolean keyboardIsReleaseAll() {
+		return currentEventK != null && currentEventK.type == EVENT_RELEASE_ALL;
+	}
+
 	public static boolean keyboardGetEventKeyState() {
-		return currentEventK == null ? false : (currentEventK.type != EVENT_KEY_UP);
+		return currentEventK == null ? false : (currentEventK.type != EVENT_KEY_UP && currentEventK.type != EVENT_RELEASE_ALL);
 	}
 
 	public static int keyboardGetEventKey() {
@@ -2286,7 +2455,7 @@ public class PlatformInput {
 			keydown = null;
 		}
 		if(keyup != null) {
-			win.removeEventListener("keyup", keyup);
+			win.removeEventListener("keyup", keyup, true);
 			keyup = null;
 		}
 		if(focus != null) {
@@ -2296,6 +2465,14 @@ public class PlatformInput {
 		if(blur != null) {
 			win.removeEventListener("blur", blur);
 			blur = null;
+		}
+		if(hidden != null) {
+			win.getDocument().removeEventListener("visibilitychange", hidden);
+			hidden = null;
+		}
+		if(mouseupOutside != null) {
+			win.removeEventListener("mouseup", mouseupOutside, true);
+			mouseupOutside = null;
 		}
 		if(wheel != null) {
 			canvas.removeEventListener("wheel", wheel);
@@ -2347,6 +2524,7 @@ public class PlatformInput {
 		synchronized(keyEvents) {
 			keyEvents.clear();
 		}
+		releaseEverything();
 	}
 
 	@JSBody(params = {}, script = "return window.matchMedia(\"(display-mode: fullscreen)\");")
