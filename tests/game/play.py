@@ -1758,6 +1758,8 @@ TESTS.update(fresh.TESTS)
 TESTS.update(trial.TESTS)
 import held
 TESTS.update(held.TESTS)
+import eagler
+TESTS.update(eagler.TESTS)
 TESTS.update(spring.TESTS)
 
 
