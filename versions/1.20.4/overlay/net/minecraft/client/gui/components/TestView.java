@@ -121,6 +121,16 @@ public final class TestView {
 		}
 		b.append(']');
 		b.append(",\"saves\":").append(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.saves());
+		b.append(",\"down\":[");
+		String next = "";
+		for (net.minecraft.client.KeyMapping k : mc.options.keyMappings) {
+			if (k.isDown()) {
+				b.append(next);
+				next = ",";
+				text(b, k.getName());
+			}
+		}
+		b.append(']');
 		if (mc.player != null && mc.level != null) {
 			b.append(",\"world\":{\"dim\":");
 			text(b, mc.level.dimension().location().getPath());
