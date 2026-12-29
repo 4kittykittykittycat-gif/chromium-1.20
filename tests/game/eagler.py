@@ -21,7 +21,14 @@ class Java:
         self.threshold = -1
 
     async def open(self, name):
-        self.r, self.w = await asyncio.open_connection("127.0.0.1", 25565)
+        for left in range(150, -1, -1):  # Mojang's server can still be starting
+            try:
+                self.r, self.w = await asyncio.open_connection("127.0.0.1", 25565)
+                break
+            except OSError:
+                if not left:
+                    raise
+                await asyncio.sleep(1)
         self.send(b"\0" + varint(PROTOCOL) + string("127.0.0.1") + struct.pack(">H", 25565) + varint(2))
         self.send(b"\0" + string(name) + (b"\0" if 759 <= PROTOCOL <= 760 else b"") + (b"\1" if 760 <= PROTOCOL < 764 else b"")
                   + (uuid.uuid3(uuid.NAMESPACE_DNS, name).bytes if PROTOCOL >= 760 else b""))
@@ -167,6 +174,7 @@ def t_list(g):
 
 def t_eagler(g):
     start()
+    P.server_log("Done (", 200)  # Mojang's server is up
     g.menu()
     g.click("Multiplayer")
     g.screen("JoinMultiplayerScreen", 60)
