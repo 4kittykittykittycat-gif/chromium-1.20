@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1301 | fixed | online | all versions
+What happens: "Invalid session" on servers that other Eaglercraft games can join, and wss:// addresses don't work at all.
+How to make it happen: join play.goofysmp.com without a Microsoft account.
+Found in build: by maz_35. Shown in 1.15.2 U2.
+Real cause: the ports only had the Java way in (over Wisp). The Eaglercraft login over a websocket was never brought along, so the game always came to the server's Java side, which wants a Microsoft account.
+Fix, and commit: server-net.js speaks the Eaglercraft login (versions 3 to 5) for wss:// and ws:// addresses. A plain address stays a Java server. Only when it wants a Microsoft account and nobody is signed in, the Eaglercraft entrance at the same name is used, if there is one.
+Tested again in build: test eagler, and real joins of play.goofysmp.com.
+
 ## B-1300 | fixed | big | all versions
 What happens: a held key or button stays pressed after its release: the player goes on jumping, crouching or walking.
 How to make it happen: hold Space on a slow moment, leave the window and come back before the game's next frame, let go meanwhile. Or let go in front of a flood of key repeats.
