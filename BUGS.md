@@ -877,108 +877,117 @@ What happens: "Couldn't set icon" in the log at the start. Nothing is missing on
 What happens: 1.18 and 1.18.1: the world can stop forever while new land is made (no command, no block, no dimension change works any more). Mojang's code finishes new land inside the queue that the land itself waits for. Carried back from 1.18.2, where Mojang does it after the queue. Seen in test long (1.18, 1.18.1) and turns (1.18).
 Seen fixed in finished builds: test long and turns ran to the end in 1.18 and 1.18.1.
 
-## B-1201 | testing | crash | 1.16.5 and older
+## B-1201 | fixed | crash | 1.16.5 and older
 
 - What happens: the game crashes at the first text it draws, `ArrayIndexOutOfBoundsException` in `BufferBuilder.sortQuads`.
 - How to make it happen: start 1.16.5.
 - Found in build: run 52204770035 (SIMPLE).
 - Real cause: TeaVM 0.13.1, `TFloatBufferOverByteBuffer.putImpl`: the place in the source and the place in the target are exchanged. The buffers for other numbers may have the same mistake.
 - Fix: `edits_1165.py` moves whole quads as whole numbers (as decimal numbers white text became blue, run 52205898642). TeaVM itself isn't changed, because finished versions are built with it.
-- Tested again in build: not yet.
+- Tested again in build: 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1202 | testing | crash | 1.17.1 and earlier
+## B-1202 | fixed | crash | 1.17.1 and earlier
 What happens: every world stops 5 minutes after it was opened, "The world stopped". How to make it happen: play for 5 minutes.
 Found in build: run 52203722585 (1.17.1, FULL), tests long and turns.
 Real cause: every 6000 ticks the old statistics (Snooper) ask the game window for its number, and the world runs in a thread without a window.
 Fix, and commit: no statistics at all (edits_1171.py).
-Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
+Tested again in build: 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1203 | testing | lost worlds | 1.16.1 and earlier
+## B-1203 | fixed | lost worlds | 1.16.1 and earlier
 What happens: a world stops while it starts (1.16.1, 1.16) or when it is opened the second time (1.15.2 and earlier). The world itself is not damaged. How to make it happen: open a world, close it, open it again.
 Found in build: run 52207068869 (1.16.1), and a local build of 1.15.2, test world.
 Real cause: Gson finds out what is in a List from Java's generics, and those are not kept in the browser. The list of known players became plain maps.
 Fix, and commit: the list is read entry by entry (Types.list; edits_1161.py, edits_1152.py), for operators and bans too.
+Tested again in build: 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1204 | testing | visual | 1.15.2 and earlier
+## B-1204 | fixed | visual | 1.15.2 and earlier
 What happens: every letter is a box, and texts show their names like "menu.options". How to make it happen: start the game.
 Found in build: run 52213278839, menu picture.
 Real cause: distinct() after Stream.concat forgets its first half in TeaVM 0.13.1, so the fonts were turned around twice. The names: replaceAll with a group that found nothing throws an error there.
 Fix, and commit: edits_1152.py, without either of the two.
+Tested again in build: 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1205 | testing | crash | 1.17.1 and earlier
+## B-1205 | fixed | crash | 1.17.1 and earlier
 What happens: the world stands still for ever, commands and blocks do nothing, while the picture goes on. How to make it happen: teleport to the End and back a few times, or far away and back.
 Found in build: runs 52216544393 (1.15.2) and 52216533777 (1.16.5), test turns.
 Real cause: the last step of a chunk (postProcessGeneration) asks for blocks next to it. If that neighbour is being loaded again just then, it waits in the same queue behind the chunk that asks. The game has this in Java too, where it is much rarer.
 Fix, and commit: that step runs after the queue on the world's thread, like in 1.18.2 (the same as B-912; edits_1171.py).
-Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
+Tested again in build: 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1206 | testing | lost worlds | 1.15.2 and earlier
+## B-1206 | fixed | lost worlds | 1.15.2 and earlier
 What happens: the same world can be opened in two browser tabs. The tab that saves last wins, and what was built in the other one is gone. How to make it happen: open a world, open the page in a second tab, open the same world.
 Found in build: run 52216544393 (1.15.2), test save.
 Real cause: Minecraft itself locks a world only since 1.16.
 Fix, and commit: a lock of our own (WorldLock, edits_1152.py). The list says "open in another tab", and the world can't be opened, changed or deleted there.
+Tested again in build: 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1207 | testing | crash | 1.17.1 and earlier
+## B-1207 | fixed | crash | 1.17.1 and earlier
 What happens: "Connection Lost, Internal Exception: NullPointerException" in the player's own world. How to make it happen: 1.16.1: fly fast, or teleport while a chunk behind you changes a lot.
 Found in build: run 52225370452 (1.16.1, SIMPLE), tests long and accountskin.
 Real cause: 1.16.1 and 1.16 use a chunk that is already gone. In Java that error is only written into the log. Here packets are handled at once and not from a queue, so any error in one cut the connection.
 Fix, and commit: 1.16.1 and 1.16 look first, and an error in one packet is written down and the game goes on, like in Java (edits_1171.py, edits_1161.py). Versions from 1.18 on may do the same as before (not looked at here).
-Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
+Tested again in build: 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1208 | testing | crash | 1.17.1 to 1.16
+## B-1208 | fixed | crash | 1.17.1 to 1.16
 What happens: thousands of endermen in the End, 1 picture per second, the world is a minute behind. How to make it happen: go to the End, away, and back at once on a slow computer.
 Found in build: run 52225370452 (1.16.1, SIMPLE), test endloop: 2172 things in the End.
 Real cause, as far as I can tell from the code (not seen happening a second time here): mobs come in chunks that tick, but only those in full chunks are counted, and that is one step later. My first fix for B-1205 let the first step overtake the queue and made the gap long.
 Fix, and commit: B-1205 is done like in 1.18.2, and mobs in a chunk that ticks are counted too (edits_1171.py).
-Tested again in build: 1.17.1 U1, run 52241901994 (FULL), no longer seen. Older versions: see their own runs.
+Tested again in build: 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655 (all FULL).
 
-## B-1209 | testing | visual | 1.16.5 and earlier
+## B-1209 | fixed | visual | 1.16.5 and earlier
 What happens: letters from a ttf font of a resource pack are missing. How to make it happen: use a pack with a ttf font.
 Found in build: run 52233963015 (1.16.5, SIMPLE), test packs: "WebGL refuses nothing".
 Real cause: these versions ask for an "intensity" texture, and WebGL doesn't have it.
 Fix, and commit: GLCore makes a texture with two channels of it and doubles every point.
+Tested again in build: 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1210 | testing | big | 1.16.1 and 1.16
+## B-1210 | fixed | big | 1.16.1 and 1.16
 What happens: a pack that was just imported is not in the list, only after leaving the screen. How to make it happen: Options, Resource Packs, Import Pack.
 Found in build: run 52252029222 (1.16.1, SIMPLE), test loops.
 Real cause: these versions read the folder only when the screen is made.
 Fix, and commit: the screen looks again when you come back to it (edits_1161.py).
+Tested again in build: 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655 (both FULL).
 
-## B-1211 | testing | freeze | 1.17.1 and earlier, and by its code every version of this project
+## B-1211 | fixed | freeze | 1.17.1 and earlier, and by its code every version of this project
 What happens: on a slow computer the player's own world does not react for a long time: commands, clicks and new land come up to 90 seconds late, while the picture is fluent. How to make it happen: a world that needs more than 50 ms per tick (new land, a slow processor).
 Found in build: test keys in runs 52252029222 (1.16.1), 52233963015 (1.16.5) and 52202217027 (1.17), all SIMPLE.
 Real cause: all threads of the world share one. The world lets the others work only when it has time left in a tick. A world that is always a little late never has, and then nobody reads what the page sends or sends anything back.
 Measured on 1.16.1 with two busy processors: 5 to over 90 s before, 4 to 23 s after.
 Fix, and commit: the others get a turn once per tick (GreenExecutor.letOthers, edits_1171.py). Versions from 1.18 on need the same line in MinecraftServer.waitUntilNextTick.
+Tested again in build: no test waited in vain for the world again in: 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1212 | testing | visual | 1.16.5 and earlier
+## B-1212 | fixed | visual | 1.16.5 and earlier
 What happens: in Edit Profile and Edit Cape the front of the figure is much darker than in 1.17 and later. How to make it happen: Edit Profile.
 Found in build: run 52288144071 (1.16.5, FULL), pictures.
 Real cause: our screen used the light for blocks. Java's own inventory has it too in these versions and stays as it is.
 Fix, and commit: the light comes from the front, like in 1.17 (edits_1165.py, edits_1152.py). The rounds that ran on Dec 28 in the morning (1.16.5, 1.16.4, 1.16.1, 1.15.2) don't have it yet.
-Tested again in build: 1.15.2 U1, run 52317180397 (FULL), the figure is bright. Others: see their own runs.
+Tested again in build: pictures are bright in 1.16.5 U2, 1.16.4 U2, 1.16.3 U1, 1.16.2 U1, 1.16.1 U2, 1.16 U1, 1.15.2 U1, 1.15.1 U1, 1.15 U1, runs as in B-1201 (all FULL).
 
 ## B-1213 | fixed | visual | 1.15.2, 1.15.1, 1.15
 What happens: players and mobs seen from outside (F5) are about half as bright as they should be, from every side. How to make it happen: F5 at noon. Whatever is drawn before something in the hand was lit is dark.
 Found in build: run 52288168950 (1.15.2, FULL), pictures, compared with 1.16.1.
 Real cause: FixedFunction counts the values of its matrices, 0 means that a shader has none yet. The one instance was made before the line that sets the counter to 1, so the very first matrix got the number 0 and its direction matrix was never sent: all zeros, no light from the sides. 1.16 loads a new matrix in every frame and doesn't show it.
 Fix, and commit: the counter starts before the instance is made (FixedFunction.java).
-Tested again in build: 1.15.2 U1, run 52317180397 (FULL), pictures of accountskin, tag and looks: bright. 1.15.1 and 1.15: see their own runs.
+Tested again in build: pictures are bright in 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
-## B-1214 | testing | crash | all versions
+## B-1214 | fixed | crash | all versions
 What happens: very rarely a world stops while it opens, "NullPointerException: alloc". Opening it again works, nothing is lost. How to make it happen: only by luck, seen once in about 60 openings.
 Found in build: run 52288181260 (1.16.1, FULL), test ends.
 Real cause: the server's thread was still making the class Unpooled (it writes a line to the log meanwhile and so lets others work) when the first packet arrived and used it. In TeaVM other threads see a class that is only half made.
 Fix, and commit: WorldHost makes that class before the server's thread exists (versions/1.20.4/overlay, so all versions get it when they are built again).
+Tested again in build: not seen again in the full rounds of all eleven versions, but it was too rare for that to be a proof; the order is right by the code. 1.17.1 U2 run 52317154226, 1.17 U2 run 52317168022, 1.16.5 U2 run 52341489146, 1.16.4 U2 run 52341501815, 1.16.3 U1 run 52319111960, 1.16.2 U1 run 52347095024, 1.16.1 U2 run 52385997434, 1.16 U1 run 52389511655, 1.15.2 U1 run 52317180397, 1.15.1 U1 run 52371623264, 1.15 U1 run 52378041180 (all FULL).
 
 ## B-1215 | open | freeze | 1.16.1, maybe all versions
 What happens: "Saving world" for more than 400 seconds after leaving a world. How to make it happen: not known. Once, in test every: jumps to 18 structures in three dimensions, then leave. 1.16.5 needed 75 s in the same place, all others less than 2 s. The same test passed on a local build of 1.16.1 with no chunk taking longer than 15 s.
 Found in build: run 52288181260 (1.16.1, FULL).
 Real cause: not known. The world waits for a chunk of the overworld that is still being made. Either that is much work on a slow machine (like B-614) or it never ends. The regular save one second earlier was complete, apart from chunks that were still being made.
 Fix, and commit: none for the cause. From 1.16.5 on down the log now says every 15 s which chunk and which step it waits for, and when nothing at all has moved for a minute, the world is closed without that chunk (edits_1165.py).
+Since then: not seen again in the full rounds of all eleven versions; the new line was not in the log either. With chunks that never get ready (made on purpose, local build of 1.16.1) the world closed after 150 s and kept what was built. 1.17.1, 1.17, 1.16.3 U1 and 1.15.2 U1 don't have the way out.
 
-## B-1216 | testing | visual | 1.16.1 and 1.16
+## B-1216 | fixed | visual | 1.16.1 and 1.16
 What happens: in Options, Resource Packs, the entry "Default" has a gray picture instead of the grass block, and it is red as if it were made for another version. Packs that are switched on lose their picture too. How to make it happen: open the screen.
 Found in build: run 52347081440 (1.16.1, FULL), pictures of screens.
 Real cause: two. The picture: the fix for B-1210 reads the packs again, that closes the old ones, and the list still showed the old ones. The red: Mojang's list of extra files is the same for all of 1.16 and names format 6, 1.16 and 1.16.1 expect 5 (so Java shows it red too).
 Fix, and commit: the list takes the new entries (edits_1161.py), and the format comes from the jar (make_assets.py).
+Tested again in build: pictures of 1.16.1 U2 run 52385997434 and 1.16 U1 run 52389511655 (both FULL).
