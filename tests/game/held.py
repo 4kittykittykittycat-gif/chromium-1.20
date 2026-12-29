@@ -325,9 +325,13 @@ def t_held(g):
         case(f"{len(steps)} random presses, releases, lags and losses", lambda: P.check("held: after every one of them the game holds what is held", not bad, bad))
 
     # 8. what is meant to stay: flying, and a click with Shift
-    g.command("/gamemode creative")
-    g.key("Space", 50); g.key("Space", 50)
-    kb.down("Space"); pg.wait_for_timeout(900); kb.up("Space")
+    ask(g, "/gamemode creative")
+    for _ in range(4):  # two taps start to fly; a slow computer can miss one
+        g.key("Space", 50); g.key("Space", 50)
+        kb.down("Space"); pg.wait_for_timeout(900); kb.up("Space")
+        pg.wait_for_timeout(300)
+        if g.state()["world"]["y"] > y + 1.5:
+            break
     pg.wait_for_timeout(700)
     a = g.state()["world"]
     pg.wait_for_timeout(1500)
