@@ -140,6 +140,32 @@ def direct(g, address):
     g.click("Join Server")
 
 
+def t_list(g):
+    """Several servers in the list at the very first look: every one has to answer. They all lead to the same test server."""
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload()
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    for n in range(4):
+        P.add_server(g, f"Server {n}", f"play{n}.example.com")
+    g.reload()  # as after a new start: nothing of the network has been used yet
+    g.menu()
+    g.click("Multiplayer")
+    g.screen("JoinMultiplayerScreen", 60)
+    for turn in range(3):
+        g.pg.wait_for_timeout(6000)
+        g.shot(f"list{turn}")
+        g.click("Refresh")
+        g.pg.wait_for_timeout(300)
+    P.LOG.flush()
+    log = (P.OUT / "console.txt").read_text()
+    log = log[log.rindex("==== test list"):]
+    bad = [l[:200] for l in log.splitlines() if "Failed to ping" in l or "Server Pinger" in l and "/ERROR]" in l]
+    P.check("list: no server is lost", not bad, bad[:3])
+
+
+def t_eagler(g):
     start()
     g.menu()
     g.click("Multiplayer")
