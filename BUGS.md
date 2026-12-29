@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1302 | fixed | online | all versions
+What happens: in the server list some servers stay at "Pinging...", others come after seconds, and after Refresh it is others.
+How to make it happen: open Multiplayer with several servers in the list, right after a start.
+Found in build: by maz_35. Shown in 1.15.2 U2 (two of three) and 1.20.1 (all of them, also after Refresh).
+Real cause: the list starts several threads at once. The first use of a class sets it up, and a second thread that comes in between sees it half finished: "NullPointerException: key". What was set up wrong stayed wrong.
+Fix, and commit: WispTcp: the very first connection goes alone until its answer is there. server-net.js: looks names up at two name servers and remembers them for 5 minutes, and asks a silent server once more.
+Tested again in build: test list, and the real list of 1.15.2 and 1.20.1.
+
 ## B-1301 | fixed | online | all versions
 What happens: "Invalid session" on servers that other Eaglercraft games can join, and wss:// addresses don't work at all.
 How to make it happen: join play.goofysmp.com without a Microsoft account.
