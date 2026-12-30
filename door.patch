@@ -1,0 +1,171 @@
+diff --git a/client/src/main/java/eaglercraft/client/account/ServerJoins.java b/client/src/main/java/eaglercraft/client/account/ServerJoins.java
+index 1c918de..827e63a 100644
+--- a/client/src/main/java/eaglercraft/client/account/ServerJoins.java
++++ b/client/src/main/java/eaglercraft/client/account/ServerJoins.java
+@@ -81,6 +81,7 @@ public final class ServerJoins {
+ 
+     private static @Nullable Component joinThroughAccountServer(String serverHash) {
+         if (!eaglercraft.client.eo.EoAccounts.java()) {
++            eaglercraft.client.net.EaglerDoor.accountMissing();
+             return failed(Component.literal(
+                     "This server needs a Java account. Sign in with Microsoft in Edit Profile to join it."));
+         }
+diff --git a/client/src/main/java/eaglercraft/client/look/TitleLook.java b/client/src/main/java/eaglercraft/client/look/TitleLook.java
+index 62b77e0..1999ae5 100644
+--- a/client/src/main/java/eaglercraft/client/look/TitleLook.java
++++ b/client/src/main/java/eaglercraft/client/look/TitleLook.java
+@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
+ public final class TitleLook {
+ 
+     /** Eaglercraft Online's update of this version, one up with every build that goes out. */
+-    public static final String UPDATE = "U1";
++    public static final String UPDATE = "U2";
+ 
+     private static final Component COPYRIGHT = Component.translatable("title.credits");
+     private static final String SHORT_COPYRIGHT = "Copyright Mojang AB";
+diff --git a/client/src/main/java/eaglercraft/client/net/EaglerDoor.java b/client/src/main/java/eaglercraft/client/net/EaglerDoor.java
+new file mode 100644
+index 0000000..2f04401
+--- /dev/null
++++ b/client/src/main/java/eaglercraft/client/net/EaglerDoor.java
+@@ -0,0 +1,69 @@
++package eaglercraft.client.net;
++
++import com.mojang.logging.LogUtils;
++import java.util.Locale;
++import net.minecraft.client.Minecraft;
++import net.minecraft.client.gui.screens.ConnectScreen;
++import net.minecraft.client.gui.screens.DisconnectedScreen;
++import net.minecraft.client.gui.screens.Screen;
++import net.minecraft.client.multiplayer.ServerData;
++import net.minecraft.client.multiplayer.resolver.ServerAddress;
++import net.minecraft.network.chat.CommonComponents;
++import net.minecraft.network.chat.Component;
++import org.jspecify.annotations.Nullable;
++import org.slf4j.Logger;
++
++/**
++ * A plain address leads to a Java server. When that one checks accounts and nobody is signed in, the join
++ * can only fail. Many such servers have an Eaglercraft entrance at the same name, with a login of their
++ * own: then that one is joined. If there is none, the player reads the first reason.
++ */
++public final class EaglerDoor {
++
++    private static final Logger LOGGER = LogUtils.getLogger();
++    private static volatile boolean wanted;
++    private static @Nullable Component first;
++
++    private EaglerDoor() {}
++
++    /** {@code ServerJoins}: the server asked for an account, and there is none. */
++    public static void accountMissing() {
++        wanted = true;
++    }
++
++    /** {@link JoinFailures}, render thread: whether this failure was taken up. */
++    static boolean handle(Minecraft minecraft, Screen parent, Component reason, ServerConnections.@Nullable Join join) {
++        boolean asked = wanted;
++        wanted = false;
++        if (first != null) {
++            Component old = first;
++            first = null;
++            if (!ServerConnections.lastJoinWasAnswered()) {
++                minecraft.execute(() ->
++                        minecraft.gui.setScreen(new DisconnectedScreen(parent, CommonComponents.CONNECT_FAILED, old)));
++                return true;
++            }
++            return false;
++        }
++        if (!asked || join == null || join.address().webSocketUrl() != null) {
++            return false;
++        }
++        String name = join.address().getHost().toLowerCase(Locale.ROOT);
++        if (join.address().getPort() != 25565 || name.indexOf('.') < 0 || !name.matches("[a-z0-9._-]*[a-z][a-z0-9._-]*")) {
++            return false;
++        }
++        first = reason;
++        LOGGER.info("{} checks Java accounts; trying its Eaglercraft entrance", name);
++        String address = "wss://" + name;
++        ServerData server = new ServerData(join.server().name, address, ServerData.Type.OTHER);
++        minecraft.execute(() ->
++                ConnectScreen.startConnecting(parent, minecraft, ServerAddress.parseString(address), server, false, null));
++        return true;
++    }
++
++    /** A join reached a world: nothing is left to explain. */
++    static void joined() {
++        first = null;
++        wanted = false;
++    }
++}
+diff --git a/client/src/main/java/eaglercraft/client/net/JoinFailures.java b/client/src/main/java/eaglercraft/client/net/JoinFailures.java
+index 7b276f9..2a6ba98 100644
+--- a/client/src/main/java/eaglercraft/client/net/JoinFailures.java
++++ b/client/src/main/java/eaglercraft/client/net/JoinFailures.java
+@@ -18,8 +18,9 @@ public final class JoinFailures {
+     public static boolean handle(Minecraft minecraft, Screen parent, Component reason) {
+         ServerConnections.Join join = ServerConnections.lastJoin();
+         if (join != null && EaglerJoinFailures.handle(minecraft, parent, join.server(), join.address())) {
++            EaglerDoor.joined();
+             return true;
+         }
+-        return VersionRetry.retry(minecraft, parent, reason);
++        return VersionRetry.retry(minecraft, parent, reason) || EaglerDoor.handle(minecraft, parent, reason, join);
+     }
+ }
+diff --git a/client/src/main/java/eaglercraft/client/net/ServerConnections.java b/client/src/main/java/eaglercraft/client/net/ServerConnections.java
+index 040f167..22b2bdb 100644
+--- a/client/src/main/java/eaglercraft/client/net/ServerConnections.java
++++ b/client/src/main/java/eaglercraft/client/net/ServerConnections.java
+@@ -314,6 +314,11 @@ public final class ServerConnections {
+      * Whether the connect screen's last connection was an Eagler one the server dropped during its
+      * login without a word ({@link EaglerHandshake#droppedDuringLogin}).
+      */
++    static boolean lastJoinWasAnswered() {
++        EaglerHandshake stage = lastEagler;
++        return stage != null && stage.answered();
++    }
++
+     static boolean lastJoinDroppedDuringLogin() {
+         EaglerHandshake stage = lastEagler;
+         return stage != null && stage.droppedDuringLogin();
+@@ -488,6 +493,7 @@ public final class ServerConnections {
+             if (message instanceof ClientboundLoginPacket && protocol >= 0) {
+                 lastJoinReachedWorld = true;
+                 VersionRetry.joined(protocol);
++                EaglerDoor.joined();
+             }
+             ctx.fireChannelRead(message);
+         }
+diff --git a/net/src/main/java/eaglercraft/net/eagler/EaglerHandshake.java b/net/src/main/java/eaglercraft/net/eagler/EaglerHandshake.java
+index 3141a07..c791d57 100644
+--- a/net/src/main/java/eaglercraft/net/eagler/EaglerHandshake.java
++++ b/net/src/main/java/eaglercraft/net/eagler/EaglerHandshake.java
+@@ -98,6 +98,8 @@ public final class EaglerHandshake extends ChannelDuplexHandler {
+     private boolean sentPassword;
+     /** Set when the server closed the connection mid-login without saying why. */
+     private volatile boolean droppedDuringLogin;
++    /** Whether anything at all came back: then it is an Eagler server, whatever it said. */
++    private volatile boolean answered;
+ 
+     public EaglerHandshake(EaglerLogin login, EaglerSession session) {
+         this.login = login;
+@@ -130,6 +132,7 @@ public final class EaglerHandshake extends ChannelDuplexHandler {
+ 
+     @Override
+     public void channelRead(ChannelHandlerContext ctx, Object message) {
++        answered = true;
+         if (!(message instanceof ByteBuf buffer)) {
+             ctx.fireChannelRead(message);
+             return;
+@@ -181,6 +184,10 @@ public final class EaglerHandshake extends ChannelDuplexHandler {
+      * that when its proxy can't speak the client's protocol (a BungeeCord older than the client),
+      * so "Auto" takes it as a hint to try another version (ADR 0018).
+      */
++    public boolean answered() {
++        return answered;
++    }
++
+     public boolean droppedDuringLogin() {
+         return droppedDuringLogin;
+     }

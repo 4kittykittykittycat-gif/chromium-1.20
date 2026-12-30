@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: keys }
-      - run: git clone -q -b chromium-v1 https://github.com/4kittykittykittycat-gif/26.3-Preformance- src && git -C src checkout -q 886bf1a
+      - run: git clone -q -b chromium-v1 https://github.com/4kittykittykittycat-gif/26.3-Preformance- src && git -C src checkout -q 886bf1a && git -C src apply --whitespace=nowarn ../keys/door.patch
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
@@ -38,11 +38,11 @@ jobs:
           ./gradlew --stop
           sudo systemd-run --scope --quiet -p MemoryMax=13500M -p MemorySwapMax=infinity --uid="$(id -u)" --gid="$(id -g)" \
             env PATH="$PATH" HOME="$HOME" JAVA_HOME="$JAVA_HOME" \
-            ./eaglercraft build --only fast --html --out "$RUNNER_TEMP/Eaglercraft-Online-26.3-WASM.html"
+            ./eaglercraft build --only fast --html --out "$RUNNER_TEMP/Eaglercraft-Online-26.3-WASM-U2.html"
       - name: Lock the finished file
         run: |
           mkdir locked; cd "$RUNNER_TEMP"; ls -la *.html; sha256sum *.html | tee "$GITHUB_WORKSPACE/locked/sha256.txt"
-          f=Eaglercraft-Online-26.3-WASM.html
+          f=Eaglercraft-Online-26.3-WASM-U2.html
           gzip -9 -c $f | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "$GITHUB_WORKSPACE/locked/$f.gz.locked" "$GITHUB_WORKSPACE/keys/.github/keys/builds.pem"
       - uses: actions/upload-artifact@v4
         with: { name: locked, path: locked, retention-days: 2 }
