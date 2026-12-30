@@ -1,0 +1,131 @@
+name: Rust 26.3
+on:
+  push:
+    branches: [rust-26.3]
+
+permissions: { contents: read }
+
+env:
+  TOOLCHAIN: nightly-2026-10-29
+  RUST_TOOLCHAIN: nightly-2026-10-29
+  # wasm-bindgen from git: threads on memory64 (wasm64) landed after the 0.2.129 release.
+  # This is that very commit, the last before the bindgen schema moved on (0.2.128, the
+  # same as the 0.2.129 crate Cargo.lock pins). Later commits are refused by the crate.
+  WASM_BINDGEN_REV: 6c5a4a224a7204bb8c80a9389399fab4fbed8a2c
+  BINARYEN: version_133
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # wasm64 is experimental: if it fails, the site still goes out with wasm32 alone.
+    continue-on-error: ${{ matrix.optional }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: wasm32, out: pkg, flags: '', optional: false}
+          - {name: wasm64, out: pkg64, flags: '-Wasm64', optional: true}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: keys }
+      - run: |
+          git clone -q --depth 5 -b chromium-rust-rebrand https://github.com/4kittykittykittycat-gif/Rust-26.3 src
+          git -C src checkout -q 4fb2156
+          git -C src apply --whitespace=nowarn ../keys/rust-u5.patch
+          rm -rf src/.git src/.github; cp -a src/. .; rm -rf src
+
+      # The finished engine, keyed by everything that goes into it.
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: web/${{ matrix.out }}
+          key: engine-${{ matrix.name }}-${{ env.TOOLCHAIN }}-${{ hashFiles('crates/**', 'third_party/**', 'Cargo.toml', 'Cargo.lock', 'web/build.ps1') }}
+
+      - name: Rust
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install $TOOLCHAIN --profile minimal --component rust-src
+          rustup default $TOOLCHAIN
+
+      # Restored here and saved after the build whatever its outcome: a plain actions/cache saves
+      # only when the whole job succeeds, so a build failing at its last step (wasm-bindgen)
+      # used to throw away its 15 minutes of compiling and start from nothing the next time.
+      - id: cargo
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.rev
+            target
+          key: cargo-${{ matrix.name }}-${{ env.TOOLCHAIN }}-${{ env.WASM_BINDGEN_REV }}-src-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ matrix.name }}-${{ env.TOOLCHAIN }}-${{ env.WASM_BINDGEN_REV }}-src-
+
+      - name: wasm-bindgen and Binaryen
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          if [ "$(cat ~/.cargo/bin/wasm-bindgen.rev 2>/dev/null)" != "$WASM_BINDGEN_REV" ]; then
+            # From the source archive, not a git checkout: built in a checkout, wasm-bindgen adds
+            # the commit to its schema version ("0.2.129 (add691ae7)") and then refuses the
+            # crate's plain "0.2.129".
+            curl -sL https://github.com/wasm-bindgen/wasm-bindgen/archive/$WASM_BINDGEN_REV.tar.gz | tar xz -C $RUNNER_TEMP
+            GIT_DIR=/nonexistent cargo install --path $RUNNER_TEMP/wasm-bindgen-$WASM_BINDGEN_REV/crates/cli --locked --force
+            echo "$WASM_BINDGEN_REV" > ~/.cargo/bin/wasm-bindgen.rev
+          fi
+          curl -sL https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN/binaryen-$BINARYEN-x86_64-linux.tar.gz | tar xz -C $RUNNER_TEMP
+          echo "WASM_OPT=$RUNNER_TEMP/binaryen-$BINARYEN/bin/wasm-opt" >> $GITHUB_ENV
+
+      # Fills Cargo.lock in for dependencies a feature change added (the WebGL backend),
+      # keeping every version already pinned; the build below stays --locked.
+      - name: Lock file
+        if: steps.built.outputs.cache-hit != 'true'
+        run: cargo metadata --format-version 1 > /dev/null
+
+      - name: Address test
+        if: matrix.name == 'wasm32' && steps.built.outputs.cache-hit != 'true'
+        run: cargo test -p chromium-protocol --lib servers --target x86_64-unknown-linux-gnu -- --nocapture
+
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./web/build.ps1 -Release ${{ matrix.flags }} -CpuShare 1
+
+      - if: always() && steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen.rev
+            target
+          # A new key per run: a cache entry cannot be overwritten, and the restore above picks
+          # the newest one by its prefix.
+          key: ${{ steps.cargo.outputs.cache-primary-key }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: web/${{ matrix.out }}
+          retention-days: 1
+
+  site:
+    needs: engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: keys }
+      - run: |
+          git clone -q --depth 5 -b chromium-rust-rebrand https://github.com/4kittykittykittycat-gif/Rust-26.3 src
+          git -C src checkout -q 4fb2156
+          git -C src apply --whitespace=nowarn ../keys/rust-u5.patch
+      - uses: actions/download-artifact@v4
+        with: { path: src/web }
+      - run: |
+          cd src && python3 tools/build-site.py && cp web/dev_server.py dist/ && ls dist/pkg dist/pkg64
+          tar -C dist -cz . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out ../rust-u5.tgz.locked ../keys/.github/keys/builds.pem
+      - uses: actions/upload-artifact@v4
+        with: { name: rust-26.3-U5-locked, path: rust-u5.tgz.locked, retention-days: 5 }
