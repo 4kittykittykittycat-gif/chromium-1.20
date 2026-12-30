@@ -107,7 +107,8 @@
 			proto >= 759 ? [0] : [], proto === 766 || proto === 767 ? [0] : []));
 	}
 	function openSocket(url) {
-		return new Promise(function (ok, no) {
+		return new Promise(function (ok, fail) {
+			function no(e) { e.nothing = true; fail(e); }
 			var ws, t, q = [], wake = null, s = { ended: false };
 			try { ws = new Socket(url); } catch (e) { return no(new Error("This page can't connect to " + url)); }
 			ws.binaryType = "arraybuffer";
@@ -214,12 +215,14 @@
 			return { json: JSON.stringify(out), ms: ms };
 		} finally { s.close(); }
 	}
-	/* c: what the game holds (below). first: packets it has written before this connection was chosen */
-	function eagler(c, url, first) {
-		var packets = new Packets(), stage = 0, proto = 0, login = null, mine = null, ping = 0;
+	/* c: what the game holds (below). first: packets it has written before this connection was chosen. dead: called with
+	   the packets so far when there is no websocket at this address at all */
+	function eagler(c, url, first, dead) {
+		var packets = new Packets(), all = [], stage = 0, proto = 0, login = null, mine = null, ping = 0;
 		function give(b) { c.arrived.push(b); c.bytes += b.length; }
 		function over(e) {
 			if (stage === 9) return;
+			if (dead && !mine && e && e.nothing) { stage = 9; return dead(all, e); }
 			if (login && !mine) give(reason(e && e.why || message(e)));
 			stage = 9;
 			if (mine) mine.close();
@@ -236,6 +239,7 @@
 			c.end("");
 		}
 		function packet(p) {
+			if (stage < 4) all.push(p);
 			if (stage === 0) {
 				var i = readIntent(p);
 				if (!i) return over(new Error("unknown first packet"));
@@ -282,6 +286,7 @@
 
 	/* state: 0 connecting, 1 open, 2 closed */
 	window.__eoTcpOpen = function (address) {
+		address = String(address).replace(/[\s\u200b\ufeff]+/g, ""); // a space copied along with the address
 		var c = { state: 0, error: "", arrived: [], bytes: 0, writer: null, reader: null, behind: 0 };
 		function end(why) {
 			if (c.state === 2) return;
@@ -295,13 +300,15 @@
 		}
 		c.end = end;
 		c.close = function () { end(""); };
-		var said = [], sent = new Packets(), door = ""; // what the game said first, while the server hasn't answered
+		var said = [], sent = new Packets(), door = "", held = null; // what the game said first, while the server hasn't answered
+		var nobody = !(window.__eoJavaReady && window.__eoJavaReady());
 		if (/:25565$/.test(address) || asked[address.toLowerCase()]) door = (asked[address.toLowerCase()] || address.replace(/:\d+$/, "")).replace(/\.$/, "");
 		if (!/[a-z]/i.test(door) || door.indexOf(".") < 0 || door.indexOf(":") >= 0 || window.__eoJavaReady && window.__eoJavaReady()) door = "";
 		c.send = function (data) {
 			if (c.state !== 1) return;
 			var u = new Uint8Array(data);
 			if (said) try { said = said.concat(sent.add(u)); } catch (e) { said = null; door = ""; }
+			if (held) return void held.push(u);
 			c.behind += u.length;
 			c.writer.write(u).then(function () { c.behind -= u.length; }, function (e) { end(message(e)); });
 		};
@@ -313,8 +320,26 @@
 			c.arrived = []; c.bytes = 0;
 			return all;
 		};
-		if (eaglerUrl(address)) { eagler(c, eaglerUrl(address)); return c; }
-		(async function () {
+		if (!eaglerUrl(address)) { java(address); return c; }
+		var game = c.send;
+		eagler(c, eaglerUrl(address), null, function (packets, e) {
+			// wss:// was typed, but the server only has the way in for Java: take that one
+			var to = new URL(eaglerUrl(address)), host = to.hostname, i = readIntent(packets[0]);
+			if (to.port || !/[a-z]/i.test(host) || host.indexOf(".") < 0 || !i) { if (i && i.wants !== 1) c.arrived.push(reason(message(e))); return end(message(e)); }
+			held = []; c.send = game; c.hangUp = null; door = "";
+			var a = window.__eoSrvStart(host), wait = setInterval(function () {
+				if (a.answer === null) return;
+				clearInterval(wait);
+				if (c.state === 2) return;
+				var at = a.answer || host + ":25565", n = at.lastIndexOf(":"), port = +at.slice(n + 1);
+				console.log("[Eaglercraft Online] no websocket at " + host + ", trying it as a Java server");
+				packets[0] = join([0], varint(i.proto), text(at.slice(0, n)), [port >> 8, port & 255], varint(i.wants));
+				said = packets.slice();
+				java(at, packets);
+			}, 20);
+		});
+		return c;
+		async function java(address, first) {
 			var heard = false;
 			try {
 				var conn = await Promise.race([tcp(address), late(30000, "The Wisp server didn't answer. Try the other region.")]);
@@ -323,6 +348,10 @@
 				c.writer = conn.write.getWriter();
 				c.reader = conn.read.getReader();
 				c.state = 1;
+				if (first) {
+					for (var f = 0; f < first.length; f++) await c.writer.write(framed(first[f]));
+					var late0 = held; held = null; late0.forEach(function (u) { c.send(u); });
+				}
 				for (var tries = 0;;) {
 					var reading = c.reader.read(), asking = !heard && tries < 1;
 					var r = asking ? await Promise.race([reading, late(4000, "").catch(function () { return null; })]) : await reading;
@@ -341,11 +370,12 @@
 					if (!r) r = await reading;
 					if (r.done) break;
 					var b = r.value instanceof Uint8Array ? r.value : new Uint8Array(r.value);
-					if (b.length && door && said && said.length) {
+					if (b.length && (door || nobody) && said && said.length) {
 						var i = readIntent(said[0]);
 						if (i.wants === 1 || said.length > 1) {
 							var p = new Packets().add(b)[0];
-							if (i.wants !== 1 && p && wantsAccount(p, i.proto) && await opens("wss://" + door + "/", i.proto, readHello(said[1]))) {
+							var asks = i.wants !== 1 && p && wantsAccount(p, i.proto);
+							if (asks && door && await opens("wss://" + door + "/", i.proto, readHello(said[1]))) {
 								var java = c.hangUp, r0 = c.reader;
 								console.log("[Eaglercraft Online] " + door + " wants a Microsoft account, using its Eaglercraft login");
 								eagler(c, "wss://" + door + "/", said.slice(0, 2));
@@ -353,6 +383,10 @@
 								return;
 							}
 							door = "";
+							if (asks && nobody) { // the game could only say "Invalid session" now
+								c.arrived.push(reason("This server checks Microsoft accounts. Sign in with Microsoft in Edit Profile. Or try another player name there: some servers only ask for names that belong to somebody."));
+								return end("");
+							}
 						}
 					}
 					if (b.length) { c.arrived.push(b); c.bytes += b.length; heard = true; said = null; door = ""; }
@@ -360,8 +394,7 @@
 				// Wisp doesn't say whether a server was reached at all. One that is there answers something before it hangs up.
 				end(heard ? "" : "Nothing answered at this address. The server may be offline, or the address is wrong.");
 			} catch (e) { end(message(e)); }
-		})();
-		return c;
+		}
 	};
 
 	/* Many servers say with a DNS "SRV" record that they really are at another name or port. Asked over TCP through the
