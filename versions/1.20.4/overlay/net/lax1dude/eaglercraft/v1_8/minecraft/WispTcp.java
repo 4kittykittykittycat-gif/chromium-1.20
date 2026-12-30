@@ -68,7 +68,7 @@ public final class WispTcp {
 			firstSince = System.currentTimeMillis();
 			return;
 		}
-		while (firstOne == 1 && System.currentTimeMillis() - firstSince < 2500L) {
+		while (firstOne == 1 && System.currentTimeMillis() - firstSince < 6000L) {
 			sleep();
 		}
 		firstOne = 2;
@@ -76,8 +76,16 @@ public final class WispTcp {
 
 	/** An Eaglercraft server's address starts with wss:// (or ws://). The game's own parser gets a short name for it. */
 	public static String address(String typed) {
-		String t = typed == null ? "" : typed.trim();
-		return t.regionMatches(true, 0, "wss://", 0, 6) || t.regionMatches(true, 0, "ws://", 0, 5) ? eaglerAddress(t) : typed;
+		String t = typed == null ? "" : typed.replaceAll("[\\s\\u200b\\ufeff]+", "");
+		if (t.regionMatches(true, 0, "wss://", 0, 6) || t.regionMatches(true, 0, "ws://", 0, 5)) {
+			return eaglerAddress(t);
+		}
+		int i = t.indexOf("://"); // a link from the browser: only the name in it counts
+		if (i >= 0) {
+			t = t.substring(i + 3);
+		}
+		i = t.indexOf('/');
+		return i >= 0 ? t.substring(0, i) : t;
 	}
 
 	@JSBody(params = "a", script = "return a.done;")
