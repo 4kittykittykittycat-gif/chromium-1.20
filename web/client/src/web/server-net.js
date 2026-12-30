@@ -282,6 +282,7 @@
 
 	/* state: 0 connecting, 1 open, 2 closed */
 	window.__eoTcpOpen = function (address) {
+		address = String(address).replace(/[\s\u200b\ufeff]+/g, ""); // a space copied along with the address
 		var c = { state: 0, error: "", arrived: [], bytes: 0, writer: null, reader: null, behind: 0 };
 		function end(why) {
 			if (c.state === 2) return;

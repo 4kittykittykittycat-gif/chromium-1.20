@@ -1,5 +1,13 @@
 # Bugs
 
+## B-1305 | fixed, finished build not seen on such a card yet | big | 1.21.9 to 1.21.11
+What happens: the menus have no buttons and no text, only the background is there.
+How to make it happen: a graphics card that allows uniform blocks every 4 bytes (AMD RX 570 on Linux). The build machines say 256.
+Found in build: by maz_35, 1.21.9 U3 and 1.21.10 U3.
+Real cause: the game packs its blocks as tight as the card allows, 164 bytes; WebGL refuses to draw when fewer than the 176 bytes of the block are bound.
+Fix, and commit: WebDevice never says less than 256. Also: spaces in a server address are ignored ("invalid uri character").
+Tested again in build: the same number given to the U3 page by hand on that card, the buttons are there.
+
 ## B-1303 | fixed | online | all versions
 What happens: no server answers any more until the page is loaded again.
 How to make it happen: the connection to the Wisp region is lost once (sleep, another Wi-Fi, a long time without use).

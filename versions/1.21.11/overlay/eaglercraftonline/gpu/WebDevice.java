@@ -57,7 +57,7 @@ public final class WebDevice implements GpuDevice {
 		}
 		this.source = source;
 		this.textureSize = this.gl.getParameteri(3379);
-		this.alignment = Math.max(1, this.gl.getParameteri(35380));
+		this.alignment = Math.max(256, this.gl.getParameteri(35380)); // 4 on AMD: the game then packs its blocks tighter than WebGL draws with (B-1305)
 		boolean sharp = this.gl.getExtension("EXT_texture_filter_anisotropic") != null;
 		this.anisotropy = sharp ? Math.max(1, (int)this.gl.getParameterf(34047)) : 1;
 		if (sharp) {
