@@ -496,6 +496,8 @@
 		if (/^[A-Za-z0-9_]{3,16}$/.test(name)) b.mcName = name;
 		return fetch(API + "/api/inbox", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
 	}
+	/* Is this player on the same server on Chromium Client? (chromium-look.js) */
+	window.__eaglercraftOnlineHere = function (name) { return ("\n" + S.out + "\n" + seen.out).indexOf("\n" + name + ":") >= 0; };
 	/* arg: "<server address or empty>\t<name in game>". Returns "name:kind" lines (kind: owner, media, player). */
 	window.__eaglercraftOnlineTag = function (arg) {
 		var p = String(arg).split("\t"), key = serverKey(p[0]), name = p[1] || "", now = Date.now(), tok = token();

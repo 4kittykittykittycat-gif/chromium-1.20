@@ -99,6 +99,9 @@ other(LISTENER, "					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot(
 						this.player.absMoveTo(this.player.getX(), this.player.getY(), this.player.getZ(), v0.getYRot(this.player.yRot),"""))
 other(LISTENER, "	private static boolean containsInvalidValues(", lambda o, n: (
     o + "ServerboundMovePlayerPacket v0) {\n", n.replace("Mth.", "net.minecraft.util.Mth.") + "ServerboundMovePlayerPacket v0) {\n"))
+other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", swap(("SantaHat.show(v1.hat,", "SantaHat.show(v1,")))
+skip('edit("net/minecraft/client/model/geom/LayerDefinitions"')
 base("1.17")
 
 # looking for mobs around the player reaches 2 blocks further, and until 1.16.5 it waits for the land there (B-910)
@@ -348,4 +351,10 @@ f.write_text(s)
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.17", "1.16.5"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.17"', '"made_in_1.16.5"'))
+# --- the Santa hat: shapes are built by hand here (SantaHat in versions/1.16.5/overlay)
+edit("net/minecraft/client/model/PlayerModel",
+     ("	public PlayerModel(float v0, boolean v1) {\n		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);\n",
+      "	public final ModelPart eoSanta;\n\n	public PlayerModel(float v0, boolean v1) {\n		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);\n		this.eoSanta = eaglercraftonline.SantaHat.on(this.hat);\n"))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("SantaHat.show(model.hat,", "SantaHat.show(model,"))
+
 finish()

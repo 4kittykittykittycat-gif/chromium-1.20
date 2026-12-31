@@ -10,7 +10,7 @@
 -		return s.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(s.getItem()).getPath() + " " + s.getCount();
 +		return s.isEmpty() ? "" : Registry.ITEM.getKey(s.getItem()).getPath() + " " + s.getCount();
  	}
-@@ -140,5 +140,5 @@
+@@ -150,5 +150,5 @@
  			if (mc.hitResult instanceof BlockHitResult h) {
 -				text(b, BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(h.getBlockPos()).getBlock()).getPath() + " " + h.getBlockPos().toShortString());
 +				text(b, Registry.BLOCK.getKey(mc.level.getBlockState(h.getBlockPos()).getBlock()).getPath() + " " + h.getBlockPos().toShortString());
@@ -18,12 +18,12 @@
 -				text(b, BuiltInRegistries.ENTITY_TYPE.getKey(h.getEntity().getType()).getPath());
 +				text(b, Registry.ENTITY_TYPE.getKey(h.getEntity().getType()).getPath());
  			} else {
-@@ -149,3 +149,3 @@
+@@ -159,3 +159,3 @@
  			b.append(",\"riding\":");
 -			text(b, mc.player.getVehicle() == null ? "" : BuiltInRegistries.ENTITY_TYPE.getKey(mc.player.getVehicle().getType()).getPath());
 +			text(b, mc.player.getVehicle() == null ? "" : Registry.ENTITY_TYPE.getKey(mc.player.getVehicle().getType()).getPath());
  			net.minecraft.world.entity.Entity v = mc.player.getVehicle();
-@@ -162,3 +162,3 @@
+@@ -172,3 +172,3 @@
  			String comma = "";
 -			for (net.minecraft.client.multiplayer.PlayerInfo p : mc.player.connection.getListedOnlinePlayers()) {
 +			for (net.minecraft.client.multiplayer.PlayerInfo p : mc.player.connection.getOnlinePlayers()) {

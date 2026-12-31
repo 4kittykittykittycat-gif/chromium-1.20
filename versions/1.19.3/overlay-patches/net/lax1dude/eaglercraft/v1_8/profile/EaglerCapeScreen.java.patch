@@ -9,32 +9,32 @@
 +	private static final Component ADD_CAPE = eaglercraftonline.Words.or("editCape.addCape", "Add Cape");
 +	private static final Component CLEAR_CAPES = eaglercraftonline.Words.or("editCape.clearCape", "Clear List");
  
-@@ -42,3 +42,3 @@
+@@ -45,3 +45,3 @@
  	public EaglerCapeScreen(EaglerProfileScreen parent) {
 -		super(Component.translatableWithFallback("editCape.title", "Edit Cape"));
 +		super(eaglercraftonline.Words.or("editCape.title", "Edit Cape"));
  		this.parent = parent;
-@@ -74,3 +74,3 @@
+@@ -89,3 +89,3 @@
  			DefaultCapes cape = DefaultCapes.defaultCapesMap[i];
 -			names.add(Component.translatableWithFallback("eagler.cape." + cape.id, cape.name).getString());
 +			names.add(eaglercraftonline.Words.or("eagler.cape." + cape.id, cape.name).getString());
  		}
-@@ -85,3 +85,3 @@
+@@ -103,3 +103,3 @@
  		if(!EagRuntime.getConfiguration().isDemo()) {
 -			Component importExportText = Component.translatableWithFallback("editProfile.importExport", "Import/Export")
 +			Component importExportText = eaglercraftonline.Words.or("editProfile.importExport", "Import/Export")
  					.withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xCCCCCC));
-@@ -128,3 +128,3 @@
+@@ -146,3 +146,3 @@
  		// upstream edit cape screen uses the classic tiled dirt background
 -		this.renderDirtBackground(graphics.pose());
 +		this.renderDirtBackground(0);
  	}
-@@ -166,3 +166,3 @@
+@@ -184,3 +184,3 @@
  		if(loadedCape == null) {
 -			EagRuntime.showPopup(Component.translatableWithFallback("editCape.cape.invalidFormat",
 +			EagRuntime.showPopup(eaglercraftonline.Words.or("editCape.cape.invalidFormat",
  					"The selected file '%s' is not a supported format!", result.fileName).getString());
-@@ -180,3 +180,3 @@
+@@ -198,3 +198,3 @@
  		}else {
 -			EagRuntime.showPopup(Component.translatableWithFallback("editCape.cape.invalidSize",
 +			EagRuntime.showPopup(eaglercraftonline.Words.or("editCape.cape.invalidSize",

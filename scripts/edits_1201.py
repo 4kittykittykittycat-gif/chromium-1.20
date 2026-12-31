@@ -89,6 +89,7 @@ other("net/minecraft/world/level/storage/PrimaryLevelData", "CompoundTag.CODEC.p
 other("net/minecraft/client/resources/SkinManager", "	public Supplier<PlayerSkin> lookupInsecure", None)
 other("net/minecraft/client/resources/SkinManager", "	public PlayerSkin getInsecureSkin(", None)
 other("net/minecraft/client/multiplayer/PlayerInfo", "		Minecraft v1 = Minecraft.getInstance();", None)
+other("net/minecraft/client/multiplayer/PlayerInfo", "		return this.skinLookup.get();", None)
 
 # --- statements of edits_1204.py that change a file as text
 skip('f = R / "net/minecraft/commands/ParserUtils.java"', 'edit("net/minecraft/server/network/ServerCommonPacketListenerImpl"')
@@ -149,9 +150,37 @@ edit(MC,
 PROFILE = "net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile"
 edit("net/minecraft/client/multiplayer/PlayerInfo",
      ("				}, true);", "				}, !" + HOSTED + "EaglerHosted.isActive()); // signatures can't be checked here, and a skin is only a picture"),
-     ("	public String getModelName() {\n", "	private boolean eoIsMe() {\n		return " + HOSTED + "EaglerHosted.isActive() && this.profile.getId() != null && (this.profile.getId().equals(Minecraft.getInstance().getUser().getProfileId())\n			|| Minecraft.getInstance().getConnection() != null && this.profile.getId().equals(Minecraft.getInstance().getConnection().getLocalGameProfile().getId())); // servers may give another id\n	}\n\n	public String getModelName() {\n		if (this.eoIsMe()) {\n			return " + PROFILE + ".getPlayerSkin().model().id();\n		}\n\n"),
-     *((f"	public ResourceLocation {n}() {{\n", f"	public ResourceLocation {n}() {{\n		if (this.eoIsMe()) {{\n			return {PROFILE}.getPlayerSkin().{w}();\n		}}\n\n")
-       for n, w in (("getSkinLocation", "texture"), ("getCapeLocation", "capeTexture"), ("getElytraLocation", "elytraTexture"))))
+     ("""		return this.skinModel == null ? DefaultPlayerSkin.getSkinModelName(this.profile.getId()) : this.skinModel;
+	}
+""", """		return this.eoSkin().model().id();
+	}
+
+	private net.minecraft.client.resources.PlayerSkin eoGiven;
+
+	/** What this player is drawn with: your own skin from Edit Profile, the server's one, or what they picked in the launcher's Wardrobe. */
+	private net.minecraft.client.resources.PlayerSkin eoSkin() {
+		if (HOSTEDEaglerHosted.isActive() && this.profile.getId() != null && (this.profile.getId().equals(Minecraft.getInstance().getUser().getProfileId())
+			|| Minecraft.getInstance().getConnection() != null && this.profile.getId().equals(Minecraft.getInstance().getConnection().getLocalGameProfile().getId()))) { // servers may give another id
+			return eaglercraftonline.ChromiumLook.of(this.profile, PROFILE.getPlayerSkin());
+		}
+
+		this.registerTextures();
+		ResourceLocation skin = MoreObjects.firstNonNull(this.textureLocations.get(Type.SKIN), DefaultPlayerSkin.getDefaultSkin(this.profile.getId()));
+		ResourceLocation cape = this.textureLocations.get(Type.CAPE), elytra = this.textureLocations.get(Type.ELYTRA);
+		boolean slim = "slim".equals(this.skinModel == null ? DefaultPlayerSkin.getSkinModelName(this.profile.getId()) : this.skinModel);
+		net.minecraft.client.resources.PlayerSkin.Model model = slim ? net.minecraft.client.resources.PlayerSkin.Model.SLIM : net.minecraft.client.resources.PlayerSkin.Model.WIDE;
+		if (this.eoGiven == null || this.eoGiven.texture() != skin || this.eoGiven.capeTexture() != cape || this.eoGiven.elytraTexture() != elytra || this.eoGiven.model() != model) {
+			this.eoGiven = new net.minecraft.client.resources.PlayerSkin(skin, null, cape, elytra, model, false);
+		}
+
+		return HOSTEDEaglerHosted.isActive() ? eaglercraftonline.ChromiumLook.of(this.profile, this.eoGiven) : this.eoGiven;
+	}
+""".replace("HOSTED", HOSTED).replace("PROFILE", PROFILE)),
+     ("""		this.registerTextures();
+		return MoreObjects.firstNonNull(this.textureLocations.get(Type.SKIN), DefaultPlayerSkin.getDefaultSkin(this.profile.getId()));
+""", "		return this.eoSkin().texture();\n"),
+     ("		this.registerTextures();\n		return this.textureLocations.get(Type.CAPE);\n", "		return this.eoSkin().capeTexture();\n"),
+     ("		this.registerTextures();\n		return this.textureLocations.get(Type.ELYTRA);\n", "		return this.eoSkin().elytraTexture();\n"))
 
 # --- downloads: the size is known when everything is here
 edit("net/minecraft/util/HttpUtil",

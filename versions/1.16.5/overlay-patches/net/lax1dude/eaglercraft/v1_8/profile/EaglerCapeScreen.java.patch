@@ -1,6 +1,6 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapeScreen.java
-@@ -98,4 +98,3 @@
+@@ -116,4 +116,3 @@
  		// upstream previews the cape on the rotatable player model (parent screen's skin)
 -		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this.minecraft.getEntityModels(),
 -				parent::previewSkin, this::selectedTexture)).setPosition(boxX + 2, boxY + 2);

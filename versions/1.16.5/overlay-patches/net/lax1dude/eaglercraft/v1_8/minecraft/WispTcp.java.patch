@@ -5,14 +5,14 @@
 -import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 -import net.minecraft.client.multiplayer.resolver.ServerAddress;
  import net.minecraft.network.Connection;
-@@ -103,5 +101,3 @@
+@@ -139,5 +137,3 @@
  	/** Where a server really is. Waits a little, so never call it on the game's own thread. */
 -	public static Optional<ResolvedServerAddress> resolve(ServerAddress asked) {
 -		String host = asked.getHost();
 -		int port = asked.getPort();
 +	public static InetSocketAddress find(String host, int port) throws java.net.UnknownHostException {
  		if (port == 25565) {
-@@ -119,23 +115,3 @@
+@@ -156,23 +152,3 @@
  		InetSocketAddress address = InetSocketAddress.createUnresolved(host, port);
 -		return Optional.of(new ResolvedServerAddress() {
 -			@Override

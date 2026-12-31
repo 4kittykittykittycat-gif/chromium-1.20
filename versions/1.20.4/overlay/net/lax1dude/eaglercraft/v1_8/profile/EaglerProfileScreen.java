@@ -48,6 +48,7 @@ public class EaglerProfileScreen extends Screen {
 	private String usernameValue;
 	private String nameSeen;
 	private boolean lockedSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
+	private int skinSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
 	private EaglerDropdownWidget skinDropdown;
 	private PlainTextButton capesButton;
 	private Button modelButton;
@@ -61,6 +62,7 @@ public class EaglerProfileScreen extends Screen {
 		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
 		this.parent = parent;
 		EaglerProfile.readIfNeeded();
+		eaglercraftonline.ChromiumLook.skinKnown();
 		readName();
 		readSlot();
 	}
@@ -81,8 +83,10 @@ public class EaglerProfileScreen extends Screen {
 	/** The account in use was changed: its name and skin, or the player's own ones again. */
 	private boolean readAccount() {
 		boolean locked = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
-		boolean changed = locked != this.lockedSeen;
+		int skin = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
+		boolean changed = locked != this.lockedSeen || skin != this.skinSeen;
 		this.lockedSeen = locked;
+		this.skinSeen = skin;
 		if(changed || locked) {
 			readSlot();
 			this.newSkinWaitSteveOrAlex = false;
@@ -153,7 +157,7 @@ public class EaglerProfileScreen extends Screen {
 		if(selectedSlot >= totalSlots()) {
 			selectedSlot = 0;
 		}
-		return makePreviewSkin(selectedTexture(), selectedModel().getPlayerModelType());
+		return eaglercraftonline.ChromiumLook.preview(makePreviewSkin(selectedTexture(), selectedModel().getPlayerModelType()));
 	}
 
 	/** Done tracks the content column, clamped at least 24px above the bottom edge */
@@ -203,7 +207,7 @@ public class EaglerProfileScreen extends Screen {
 
 		this.addRenderableWidget(new EaglerBorderBoxWidget(boxX, boxY, 80, 130));
 		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this.minecraft.getEntityModels(),
-				this::previewSkin, EaglerProfile::getActiveCapeResourceLocation)).setPosition(boxX + 2, boxY + 2);
+				this::previewSkin, eaglercraftonline.ChromiumLook::myCape)).setPosition(boxX + 2, boxY + 2);
 
 		int x = this.width / 2 - 20;
 		int y = this.height / 6;
@@ -212,9 +216,9 @@ public class EaglerProfileScreen extends Screen {
 				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 		this.usernameField = this.addRenderableWidget(new EditBox(this.font, x, y + 24, 140, 20, USERNAME_LABEL));
 		this.usernameField.setMaxLength(16);
-		if(!eaglercraftonline.EaglercraftOnlineAccounts.isDefault()) this.usernameValue = EaglerProfile.getName(); // the account's name
+		if(!eaglercraftonline.EaglercraftOnlineAccounts.nameFree()) this.usernameValue = EaglerProfile.getName(); // the account's name
 		this.usernameField.setValue(usernameValue);
-		this.usernameField.setEditable(eaglercraftonline.EaglercraftOnlineAccounts.isDefault());
+		this.usernameField.setEditable(eaglercraftonline.EaglercraftOnlineAccounts.nameFree());
 		this.usernameField.setResponder(str -> {
 			String sanitized = str.replaceAll("[^A-Za-z0-9]", "_");
 			if(!sanitized.equals(str)) {
@@ -329,7 +333,7 @@ public class EaglerProfileScreen extends Screen {
 		int previewHeight = modelPreviewHeight(this.height);
 		this.addRenderableWidget(new EaglerCapedSkinWidget(70, previewHeight, this.minecraft.getEntityModels(),
 				() -> makePreviewSkin(texture, modelChooserPreview().getPlayerModelType()),
-				EaglerProfile::getActiveCapeResourceLocation)).setPosition(this.width / 2 - 35, y);
+				eaglercraftonline.ChromiumLook::myCape)).setPosition(this.width / 2 - 35, y);
 
 		this.steveChoiceButton = this.addRenderableWidget(Button.builder(MODEL_STEVE, btn -> selectNewSkinModel(SkinModel.STEVE))
 				.bounds(this.width / 2 - 100, y + previewHeight + 4, 90, 20).build());
@@ -342,6 +346,7 @@ public class EaglerProfileScreen extends Screen {
 			EaglerProfile.customSkins.get(selectedSlot).model = model;
 			safeProfile();
 			EaglerProfile.save();
+			eaglercraftonline.ChromiumLook.profilePicked();
 		}
 		newSkinWaitSteveOrAlex = false;
 		this.rebuildWidgets();
@@ -467,6 +472,7 @@ public class EaglerProfileScreen extends Screen {
 		try {
 			safeProfile();
 			EaglerProfile.save();
+			eaglercraftonline.ChromiumLook.profilePicked();
 			if(EaglerProfile.isDefaultUsername(EaglerProfile.getName())
 					&& !EaglerProfile.isHideDefaultUsernameWarning()) {
 				this.minecraft.setScreen(new EaglerDefaultUsernameNoteScreen(this, parent));

@@ -1,14 +1,14 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
-@@ -204,4 +204,3 @@
+@@ -208,4 +208,3 @@
  		this.addRenderableWidget(new EaglerBorderBoxWidget(boxX, boxY, 80, 130));
 -		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this.minecraft.getEntityModels(),
--				this::previewSkin, EaglerProfile::getActiveCapeResourceLocation)).setPosition(boxX + 2, boxY + 2);
-+		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this::previewSkin, EaglerProfile::getActiveCapeResourceLocation)).setPosition(boxX + 2, boxY + 2);
+-				this::previewSkin, eaglercraftonline.ChromiumLook::myCape)).setPosition(boxX + 2, boxY + 2);
++		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this::previewSkin, eaglercraftonline.ChromiumLook::myCape)).setPosition(boxX + 2, boxY + 2);
  
-@@ -329,4 +328,3 @@
+@@ -333,4 +332,3 @@
  		int previewHeight = modelPreviewHeight(this.height);
 -		this.addRenderableWidget(new EaglerCapedSkinWidget(70, previewHeight, this.minecraft.getEntityModels(),
 -				() -> makePreviewSkin(texture, modelChooserPreview().getPlayerModelType()),
 +		this.addRenderableWidget(new EaglerCapedSkinWidget(70, previewHeight, () -> makePreviewSkin(texture, modelChooserPreview().getPlayerModelType()),
- 				EaglerProfile::getActiveCapeResourceLocation)).setPosition(this.width / 2 - 35, y);
+ 				eaglercraftonline.ChromiumLook::myCape)).setPosition(this.width / 2 - 35, y);

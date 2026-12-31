@@ -34,3 +34,8 @@
 +		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);
 +		pose.last().pose().multiply(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
  		pose.translate(0.0F, -1.5F, 0.0F);
+@@ -68,3 +71,3 @@
+ 		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
+-		eaglercraftonline.SantaHat.show(model.hat, s.texture());
++		eaglercraftonline.SantaHat.show(model, s.texture());
+ 		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);

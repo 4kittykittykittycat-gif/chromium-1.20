@@ -1770,6 +1770,8 @@ import held
 TESTS.update(held.TESTS)
 import eagler
 TESTS.update(eagler.TESTS)
+import look
+TESTS.update(look.TESTS)
 
 
 def watchdog():

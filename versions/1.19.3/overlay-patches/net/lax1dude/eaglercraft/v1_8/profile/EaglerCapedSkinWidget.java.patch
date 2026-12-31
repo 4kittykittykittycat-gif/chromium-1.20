@@ -13,7 +13,7 @@
 -	public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
 +	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
  		GuiGraphics g = new GuiGraphics(poses);
-@@ -99,4 +97,4 @@
+@@ -100,4 +98,4 @@
  	@Override
 -	public ComponentPath nextFocusPath(FocusNavigationEvent event) {
 -		return null;

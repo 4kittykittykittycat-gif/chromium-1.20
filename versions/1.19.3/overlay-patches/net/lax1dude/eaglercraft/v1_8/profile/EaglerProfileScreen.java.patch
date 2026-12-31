@@ -17,42 +17,42 @@
 +	private static final Component MODEL_STEVE = eaglercraftonline.Words.or("editProfile.modelSteve", "Steve (Classic)");
 +	private static final Component MODEL_ALEX = eaglercraftonline.Words.or("editProfile.modelAlex", "Alex (Slim)");
  
-@@ -60,3 +60,3 @@
+@@ -61,3 +61,3 @@
  	public EaglerProfileScreen(Screen parent) {
 -		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
 +		super(eaglercraftonline.Words.or("editProfile.title", "Edit Profile"));
  		this.parent = parent;
-@@ -139,3 +139,3 @@
+@@ -143,3 +143,3 @@
  			DefaultSkins skin = DefaultSkins.defaultSkinsMap[i];
 -			names.add(Component.translatableWithFallback("eagler.skin." + skin.id, skin.name).getString());
 +			names.add(eaglercraftonline.Words.or("eagler.skin." + skin.id, skin.name).getString());
  		}
-@@ -181,3 +181,3 @@
+@@ -185,3 +185,3 @@
  		if(!EagRuntime.getConfiguration().isDemo()) {
 -			Component importExportText = Component.translatableWithFallback("editProfile.importExport", "Import/Export")
 +			Component importExportText = eaglercraftonline.Words.or("editProfile.importExport", "Import/Export")
  					.withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xCCCCCC));
-@@ -194,3 +194,3 @@
+@@ -198,3 +198,3 @@
  
 -		Component capesText = Component.translatableWithFallback("editProfile.capes", "Capes")
 +		Component capesText = eaglercraftonline.Words.or("editProfile.capes", "Capes")
  				.withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xA0A0A0));
-@@ -294,3 +294,3 @@
+@@ -298,3 +298,3 @@
  			modelButton.visible = selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size();
 -			modelButton.setMessage(Component.translatableWithFallback("editProfile.model", "Model: %s",
 +			modelButton.setMessage(eaglercraftonline.Words.or("editProfile.model", "Model: %s",
  					selectedModel() == SkinModel.ALEX ? MODEL_ALEX : MODEL_STEVE));
-@@ -353,3 +353,3 @@
+@@ -358,3 +358,3 @@
  		// upstream edit profile screen uses the classic tiled dirt background
 -		this.renderDirtBackground(graphics.pose());
 +		this.renderDirtBackground(0);
  	}
-@@ -398,3 +398,3 @@
+@@ -403,3 +403,3 @@
  		if(loadedSkin == null) {
 -			EagRuntime.showPopup(Component.translatableWithFallback("editProfile.skin.invalidFormat",
 +			EagRuntime.showPopup(eaglercraftonline.Words.or("editProfile.skin.invalidFormat",
  					"The selected file '%s' is not a supported format!", result.fileName).getString());
-@@ -411,3 +411,3 @@
+@@ -416,3 +416,3 @@
  		if(!isModern) {
 -			EagRuntime.showPopup(Component.translatableWithFallback("editProfile.skin.invalidSize",
 +			EagRuntime.showPopup(eaglercraftonline.Words.or("editProfile.skin.invalidSize",

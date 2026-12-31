@@ -132,11 +132,27 @@ public final class EaglercraftOnlineAccounts {
 
 	private static String lastJava = "";
 
-	/** true while the account in use brings its own skin (a Java account, or the launcher's profile), so it can't be changed */
+	/** true while the account in use brings its own skin that can't be changed here (a Java account) */
 	public static boolean skinLocked() {
-		return lockedSkin;
+		return lockedSkin && !(inLauncher() && ChromiumLook.canEdit("skin"));
 	}
 
+	/** Can the name be typed in Edit Profile? In the launcher it goes back there. */
+	public static boolean nameFree() {
+		return isDefault() || inLauncher() && ChromiumLook.canEdit("name");
+	}
+
+	/** Goes up when the launcher or an account puts another skin on, so that Edit Profile can follow. */
+	public static int skinChanges() {
+		return skinChanges;
+	}
+
+	/** This skin went to the launcher from here: when it comes back there is nothing to do. */
+	static void skinSent(String skin) {
+		if (skin != null && skin.indexOf('|') > 0) lastSkin = skin;
+	}
+
+	private static int skinChanges;
 	private static String lastRev = "";
 	private static String lastSkin = "";
 	private static boolean lockedSkin = false;
@@ -144,6 +160,7 @@ public final class EaglercraftOnlineAccounts {
 
 	/** Called every client tick: picks up account and skin changes from the launcher or the account screens. */
 	public static void tick() {
+		ChromiumLook.tick();
 		if (--userWait <= 0 && Minecraft.getInstance().getConnection() == null) { // nobody changes while on a server
 			userWait = 10;
 			String now = EaglercraftOnlineNet.call("__eaglercraftOnlineAcctUser", "");
@@ -211,6 +228,7 @@ public final class EaglercraftOnlineAccounts {
 		}
 		EaglerProfile.customSkinId = custom;
 		EaglerProfile.presetSkinId = custom == -1 ? preset : -1;
+		++skinChanges;
 		try {
 			EaglerProfile.save();
 		} catch (RuntimeException e) {
@@ -249,6 +267,8 @@ public final class EaglercraftOnlineAccounts {
 			EaglerProfile.customSkinId = idx;
 			EaglerProfile.presetSkinId = -1;
 			EaglerProfile.save();
+			ChromiumLook.skinKnown();
+			++skinChanges;
 		} catch (RuntimeException e) {
 			LOGGER.warn("The account's skin is not usable, keeping the current one", e);
 		}
