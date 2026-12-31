@@ -1738,6 +1738,8 @@ import eagler
 TESTS.update(eagler.TESTS)
 import look
 TESTS.update(look.TESTS)
+import perf
+TESTS.update(perf.TESTS)
 
 
 def watchdog():
