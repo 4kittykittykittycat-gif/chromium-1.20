@@ -1,0 +1,93 @@
+--- a/eaglercraftonline/ChromiumLook.java
++++ b/eaglercraftonline/ChromiumLook.java
+@@ -19,4 +19,4 @@
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.resources.PlayerSkin;
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.world.entity.player.PlayerSkin;
++import net.minecraft.resources.Identifier;
+ 
+@@ -33,3 +33,3 @@
+ 		private String answer = "";
+-		private ResourceLocation given, givenCape, skin, cape;
++		private Identifier given, givenCape, skin, cape;
+ 		private PlayerSkin worn;
+@@ -38,3 +38,3 @@
+ 	private static final Map<String, Look> looks = new HashMap<>();
+-	private static final Map<String, ResourceLocation> pictures = new HashMap<>();
++	private static final Map<String, Identifier> pictures = new HashMap<>();
+ 	private static int ticks;
+@@ -47,3 +47,3 @@
+ 		if (++ticks % 1200 != 0) return;
+-		Set<ResourceLocation> worn = new HashSet<>();
++		Set<Identifier> worn = new HashSet<>();
+ 		for (Iterator<Look> all = looks.values().iterator(); all.hasNext();) {
+@@ -67,3 +67,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		return id != null && (id.equals(mc.getUser().getProfileId()) || mc.getConnection() != null && id.equals(mc.getConnection().getLocalGameProfile().getId()));
++		return id != null && (id.equals(mc.getUser().getProfileId()) || mc.getConnection() != null && id.equals(mc.getConnection().getLocalGameProfile().id()));
+ 	}
+@@ -73,4 +73,4 @@
+ 		try {
+-			String name = player.getName();
+-			UUID id = player.getId();
++			String name = player.name();
++			UUID id = player.id();
+ 			boolean me = isMe(id);
+@@ -96,3 +96,3 @@
+ 		l.used = ticks;
+-		ResourceLocation skin = texture(given), cape = cape(given);
++		Identifier skin = texture(given), cape = cape(given);
+ 		boolean other = !skin.equals(l.given) || !java.util.Objects.equals(cape, l.givenCape);
+@@ -118,3 +118,3 @@
+ 
+-	private static String ask(String key, UUID id, boolean me, ResourceLocation skin) {
++	private static String ask(String key, UUID id, boolean me, Identifier skin) {
+ 		boolean checked = id != null && id.version() == 4 && skin.getPath().startsWith("skins/") && !skin.getNamespace().equals("eagler");
+@@ -130,3 +130,3 @@
+ 	/** One of the game's own skins for the page to draw on: the PNG, or the 64x64 pixels of a skin from Edit Profile. */
+-	private static String pixels(ResourceLocation skin) {
++	private static String pixels(Identifier skin) {
+ 		for (CustomSkin c : EaglerProfile.customSkins) {
+@@ -139,5 +139,5 @@
+ 	/** One of the page's finished pictures as a texture. */
+-	private static ResourceLocation picture(String key, boolean hat) {
++	private static Identifier picture(String key, boolean hat) {
+ 		if (key.isEmpty()) return null;
+-		ResourceLocation loc = pictures.get(key);
++		Identifier loc = pictures.get(key);
+ 		if (loc == null) {
+@@ -156,12 +156,12 @@
+ 
+-	private static ResourceLocation texture(PlayerSkin s) {
+-		return s.texture();
++	private static Identifier texture(PlayerSkin s) {
++		return s.body().texturePath();
+ 	}
+ 
+-	private static ResourceLocation cape(PlayerSkin s) {
+-		return s.capeTexture();
++	private static Identifier cape(PlayerSkin s) {
++		return s.cape() == null ? null : s.cape().texturePath();
+ 	}
+ 
+-	private static PlayerSkin dress(PlayerSkin given, ResourceLocation skin, String model, ResourceLocation cape) {
+-		return new PlayerSkin(skin != null ? skin : given.texture(), null, cape != null ? cape : given.capeTexture(), cape != null ? null : given.elytraTexture(),
++	private static PlayerSkin dress(PlayerSkin given, Identifier skin, String model, Identifier cape) {
++		return new PlayerSkin(skin != null ? EaglerProfile.asset(skin) : given.body(), cape != null ? EaglerProfile.asset(cape) : given.cape(), cape != null ? null : given.elytra(),
+ 				model.isEmpty() ? given.model() : ("slim".equals(model) ? SkinModel.ALEX : SkinModel.STEVE).getPlayerModelType(), false);
+@@ -170,3 +170,3 @@
+ 	/** Is this one of our skins with the hat's cloth in its corner? */
+-	public static boolean hasHat(ResourceLocation skin) {
++	public static boolean hasHat(Identifier skin) {
+ 		return skin != null && skin.getPath().startsWith(HAT);
+@@ -193,3 +193,3 @@
+ 
+-	public static ResourceLocation capePicture(String[] cape) {
++	public static Identifier capePicture(String[] cape) {
+ 		return picture(cape[3], false);
+@@ -203,3 +203,3 @@
+ 	/** Your cape as Edit Profile shows it: the launcher's, or your own one from a file. */
+-	public static ResourceLocation myCape() {
++	public static Identifier myCape() {
+ 		for (String[] c : capes()) {

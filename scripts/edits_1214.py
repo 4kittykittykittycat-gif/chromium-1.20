@@ -55,6 +55,8 @@ other("net/minecraft/server/level/ChunkMap", "|| this.toDrop.size() > 2000)", No
 
 other("net/minecraft/client/gui/screens/Screen", "		this.renderBlurredBackground(v3);\n", swap(("this.renderBlurredBackground(v3);", "this.renderBlurredBackground();")))
 
+other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
 base("1.21")
 
 edit("net/minecraft/client/renderer/texture/SkinTextureDownloader",
@@ -124,5 +126,10 @@ ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_lay
      (T + 'vehicle.Boat", 4);', T + 'vehicle.AbstractBoat", 3);'), ("protocol 767", "protocol 769"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.21", "1.21.4"))
+
+# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+edit("net/minecraft/client/model/PlayerModel",
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.texture());\n"))
+ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
 
 finish()

@@ -10,21 +10,22 @@
 -	private ResourceLocation resourceLocation;
 +	private Identifier resourceLocation;
  
-@@ -47,5 +47,5 @@
+@@ -47,3 +47,3 @@
  
 -	public ResourceLocation getResource() {
 +	public Identifier getResource() {
  		if(resourceLocation == null) {
--			ResourceLocation loc = ResourceLocation.parse("eagler:skins/custom/tex_" + texId++);
-+			Identifier loc = Identifier.parse("eagler:skins/custom/tex_" + texId++);
- 			NativeImage img = new NativeImage(model.width, model.height, false);
-@@ -54,3 +54,3 @@
+@@ -53,3 +53,3 @@
  					int j = (y * model.width + x) << 2;
 -					img.setPixelRGBA(x, y, (((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
 +					img.setPixelABGR(x, y, (((int) texture[j] & 0xFF) << 24) | (((int) texture[j + 1] & 0xFF) << 16)
  							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF));
-@@ -58,3 +58,3 @@
- 			}
--			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-+			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(loc::toString, img));
- 			resourceLocation = loc;
+@@ -63,5 +63,5 @@
+ 	/** A picture of our own as a texture. */
+-	public static ResourceLocation register(String name, NativeImage img) {
+-		ResourceLocation loc = ResourceLocation.parse(name);
+-		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
++	public static Identifier register(String name, NativeImage img) {
++		Identifier loc = Identifier.parse(name);
++		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(loc::toString, img));
+ 		return loc;

@@ -313,6 +313,7 @@ other(SCREENS + "Screen", "		this.renderBlurredBackground(v3);\n", lambda o, n: 
 
 other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
 
+skip('edit("net/minecraft/client/model/PlayerModel"', 'edit("net/minecraft/client/renderer/entity/player/PlayerRenderer"')
 base("1.21.1")
 
 # --- B-1006: 1.21.11 gives the font file ready to read, 1.21.10 and older don't. Flipping it twice leaves nothing
@@ -509,7 +510,7 @@ for name in ("CustomSkin", "CustomCape"):
 ours(P + "EaglerProfile",
      ("new PlayerSkin(texture, null, cape, null, model.getPlayerModelType(), false)", "PlayerSkin.insecure(asset(texture), asset(cape), null, model.getPlayerModelType())"),
      ("	public static PlayerSkin getPlayerSkin() {\n", "	public static PlayerSkin getPlayerSkin() {\n"),
-     ("	public static String getName() {\n", "	/** A texture the game has already, in the wrapping that skins have now. */\n	static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {\n		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);\n	}\n\n	public static String getName() {\n"))
+     ("	public static String getName() {\n", "	/** A texture the game has already, in the wrapping that skins have now. */\n	public static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {\n		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);\n	}\n\n	public static String getName() {\n"))
 f = OURS / (P + "EaglerProfile.java")
 s = f.read_text()
 s = re.sub(r'\? profile\.getInt\(("\w+")\) : (\w+)\)', r"? profile.getIntOr(\1, \2) : \2)", s)
@@ -887,4 +888,15 @@ for f in R.rglob("*.java"):
     if "import org.jspecify.annotations.Nullable;" in s and old.exists() and s != old.read_text():
         f.write_text(re.sub(r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;", s))
 
+# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+edit("net/minecraft/client/model/player/PlayerModel",
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());\n"))
+ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
+ours("eaglercraftonline/ChromiumLook",
+     ("		return s.texture();", "		return s.body().texturePath();"), ("		return s.capeTexture();", "		return s.cape() == null ? null : s.cape().texturePath();"),
+     ("new PlayerSkin(skin != null ? skin : given.texture(), null, cape != null ? cape : given.capeTexture(), cape != null ? null : given.elytraTexture(),",
+      "new PlayerSkin(skin != null ? EaglerProfile.asset(skin) : given.body(), cape != null ? EaglerProfile.asset(cape) : given.cape(), cape != null ? null : given.elytra(),"),
+     ("player.getName()", "player.name()"), ("player.getId()", "player.id()"), ("mc.getConnection().getLocalGameProfile().getId()", "mc.getConnection().getLocalGameProfile().id()"))
+
+ours("eaglercraftonline/SantaHat", (""".getAllParts().anyMatch(p -> p == part)""", """.getAllParts().contains(part)"""))
 finish()

@@ -38,7 +38,7 @@
 @@ -141,2 +141,7 @@
  
 +	/** A texture the game has already, in the wrapping that skins have now. */
-+	static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
++	public static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
 +		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);
 +	}
 +

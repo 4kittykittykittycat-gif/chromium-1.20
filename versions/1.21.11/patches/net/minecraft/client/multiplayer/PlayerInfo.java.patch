@@ -10,3 +10,8 @@
 -		boolean v2 = !v1.isLocalPlayer(v0.id());
 +		boolean v2 = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && !v1.isLocalPlayer(v0.id()); // signatures can't be checked here
  		return v1.getSkinManager().createLookup(v0, v2);
+@@ -91,3 +91,3 @@
+ 
+-		return this.skinLookup.get();
++		return eaglercraftonline.ChromiumLook.of(this.profile, this.skinLookup.get());
+ 	}

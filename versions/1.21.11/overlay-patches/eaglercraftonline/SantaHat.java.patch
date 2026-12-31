@@ -1,0 +1,22 @@
+--- a/eaglercraftonline/SantaHat.java
++++ b/eaglercraftonline/SantaHat.java
+@@ -8,3 +8,3 @@
+ import net.minecraft.client.model.geom.builders.PartDefinition;
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.resources.Identifier;
+ 
+@@ -26,3 +26,3 @@
+ 	public static MeshDefinition on(MeshDefinition mesh) {
+-		PartDefinition santa = mesh.getRoot().getChild("hat").addOrReplaceChild("santa", CubeListBuilder.create(), PartPose.ZERO);
++		PartDefinition santa = mesh.getRoot().getChild("head").getChild("hat").addOrReplaceChild("santa", CubeListBuilder.create(), PartPose.ZERO);
+ 		int i = 0;
+@@ -39,3 +39,3 @@
+ 		try {
+-			return hat.getChild("santa").getAllParts().anyMatch(p -> p == part);
++			return hat.getChild("santa").getAllParts().contains(part);
+ 		} catch (java.util.NoSuchElementException e) {
+@@ -45,3 +45,3 @@
+ 
+-	public static void show(ModelPart hat, ResourceLocation skin) {
++	public static void show(ModelPart hat, Identifier skin) {
+ 		try {

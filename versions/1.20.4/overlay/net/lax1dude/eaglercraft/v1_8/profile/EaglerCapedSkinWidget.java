@@ -64,6 +64,7 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		pose.translate(0.0F, -1.5F, 0.0F);
 		PlayerSkin s = this.skin.get();
 		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
+		eaglercraftonline.SantaHat.show(model.hat, s.texture());
 		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
 		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();
 		if (cape != null) {

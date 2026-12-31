@@ -1,7 +1,7 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
-@@ -49,3 +49,3 @@
- 		if(resourceLocation == null) {
--			ResourceLocation loc = new ResourceLocation("eagler:skins/custom/tex_" + texId++);
-+			ResourceLocation loc = ResourceLocation.parse("eagler:skins/custom/tex_" + texId++);
- 			NativeImage img = new NativeImage(model.width, model.height, false);
+@@ -64,3 +64,3 @@
+ 	public static ResourceLocation register(String name, NativeImage img) {
+-		ResourceLocation loc = new ResourceLocation(name);
++		ResourceLocation loc = ResourceLocation.parse(name);
+ 		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));

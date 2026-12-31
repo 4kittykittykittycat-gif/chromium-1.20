@@ -26,9 +26,11 @@
 +		this.cape = new PlayerCapeModel<>(models.bakeLayer(ModelLayers.PLAYER_CAPE));
 +		this.cape.setupAnim(new PlayerRenderState()); // a player who stands still
  		this.skin = skin;
-@@ -65,13 +67,7 @@
+@@ -65,14 +67,8 @@
  		PlayerSkin s = this.skin.get();
 -		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
++		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
+ 		eaglercraftonline.SantaHat.show(model.hat, s.texture());
 -		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 -		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();
 -		if (cape != null) {
@@ -39,7 +41,6 @@
 -			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
 -			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 -			pose.popPose();
-+		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
 +		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
 +		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
 +		if (capeTex != null) {

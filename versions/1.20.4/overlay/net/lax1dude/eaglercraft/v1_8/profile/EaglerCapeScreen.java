@@ -39,6 +39,9 @@ public class EaglerCapeScreen extends Screen {
 
 	protected int selectedSlot;
 
+	/** The capes from the launcher's Wardrobe: id, name, "1" if worn, picture. They come after "No Cape". */
+	private final List<String[]> wardrobe = eaglercraftonline.ChromiumLook.capes();
+
 	public EaglerCapeScreen(EaglerProfileScreen parent) {
 		super(Component.translatableWithFallback("editCape.title", "Edit Cape"));
 		this.parent = parent;
@@ -47,10 +50,20 @@ public class EaglerCapeScreen extends Screen {
 		if(this.selectedSlot < 0 || this.selectedSlot >= totalSlots()) {
 			this.selectedSlot = EaglerProfile.customCapes.size();
 		}
+		for(int i = 0; i < wardrobe.size(); ++i) {
+			if(wardrobe.get(i)[2].equals("1")) {
+				this.selectedSlot = EaglerProfile.customCapes.size() + DefaultCapes.defaultCapesMap.length + i;
+			}
+		}
+	}
+
+	private String[] fromWardrobe() {
+		int i = selectedSlot - EaglerProfile.customCapes.size() - DefaultCapes.defaultCapesMap.length;
+		return i >= 0 && i < wardrobe.size() ? wardrobe.get(i) : null;
 	}
 
 	private int totalSlots() {
-		return EaglerProfile.customCapes.size() + DefaultCapes.defaultCapesMap.length;
+		return EaglerProfile.customCapes.size() + DefaultCapes.defaultCapesMap.length + wardrobe.size();
 	}
 
 	private ResourceLocation selectedTexture() {
@@ -60,6 +73,8 @@ public class EaglerCapeScreen extends Screen {
 		}
 		if(selectedSlot >= 0 && selectedSlot < numCustom) {
 			return EaglerProfile.customCapes.get(selectedSlot).getResource();
+		}else if(fromWardrobe() != null) {
+			return eaglercraftonline.ChromiumLook.capePicture(fromWardrobe());
 		}else {
 			return DefaultCapes.getCapeFromId(selectedSlot - numCustom).location;
 		}
@@ -73,6 +88,9 @@ public class EaglerCapeScreen extends Screen {
 		for(int i = 0, l = DefaultCapes.defaultCapesMap.length; i < l; ++i) {
 			DefaultCapes cape = DefaultCapes.defaultCapesMap[i];
 			names.add(Component.translatableWithFallback("eagler.cape." + cape.id, cape.name).getString());
+		}
+		for(String[] cape : wardrobe) {
+			names.add(cape[1]);
 		}
 		return names;
 	}
@@ -189,8 +207,16 @@ public class EaglerCapeScreen extends Screen {
 			EaglerProfile.presetCapeId = -1;
 			EaglerProfile.customCapeId = selectedSlot;
 		}else {
-			EaglerProfile.presetCapeId = selectedSlot - customLen;
+			EaglerProfile.presetCapeId = fromWardrobe() != null ? 0 : selectedSlot - customLen;
 			EaglerProfile.customCapeId = -1;
+		}
+		String now = fromWardrobe() != null ? fromWardrobe()[0] : "", worn = "";
+		for(String[] cape : wardrobe) {
+			if(cape[2].equals("1")) worn = cape[0];
+			cape[2] = cape[0].equals(now) ? "1" : "";
+		}
+		if(!now.equals(worn)) {
+			eaglercraftonline.ChromiumLook.wearCape(now); // the launcher, every other version and the other players get it too
 		}
 	}
 
