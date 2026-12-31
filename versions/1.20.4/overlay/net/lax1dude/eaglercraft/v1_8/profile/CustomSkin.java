@@ -47,7 +47,6 @@ public class CustomSkin {
 
 	public ResourceLocation getResource() {
 		if(resourceLocation == null) {
-			ResourceLocation loc = new ResourceLocation("eagler:skins/custom/tex_" + texId++);
 			NativeImage img = new NativeImage(model.width, model.height, false);
 			for(int y = 0; y < model.height; ++y) {
 				for(int x = 0; x < model.width; ++x) {
@@ -56,10 +55,16 @@ public class CustomSkin {
 							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF));
 				}
 			}
-			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-			resourceLocation = loc;
+			resourceLocation = register("eagler:skins/custom/tex_" + texId++, img);
 		}
 		return resourceLocation;
+	}
+
+	/** A picture of our own as a texture. */
+	public static ResourceLocation register(String name, NativeImage img) {
+		ResourceLocation loc = new ResourceLocation(name);
+		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
+		return loc;
 	}
 
 	public void delete() {

@@ -587,6 +587,17 @@ edit("net/minecraft/client/multiplayer/PlayerInfo",
 edit("net/minecraft/client/Minecraft",
      ("		return v0.equals(this.getUser().getProfileId());", "		return v0.equals(this.getUser().getProfileId())\n			|| this.getConnection() != null && v0.equals(this.getConnection().getLocalGameProfile().getId()); // servers may give another id"))
 
+# --- what players picked in the launcher's Wardrobe: skin, cape, crown and Santa hat (ChromiumLook, chromium-look.js)
+edit("net/minecraft/client/multiplayer/PlayerInfo",
+     ("		return this.skinLookup.get();", "		return eaglercraftonline.ChromiumLook.of(this.profile, this.skinLookup.get());"))
+edit("net/minecraft/client/model/geom/LayerDefinitions",
+     ("v0.put(ModelLayers.PLAYER, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64));", "v0.put(ModelLayers.PLAYER, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, false)), 64, 64));"),
+     ("v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64));", "v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, true)), 64, 64));"))
+edit("net/minecraft/client/model/PlayerModel",  # arrows never stick in the hat
+     ("filter(v0x -> !v0x.isEmpty()).collect(", "filter(v0x -> !v0x.isEmpty() && !eaglercraftonline.SantaHat.isBlock(this.hat, v0x)).collect("))
+edit("net/minecraft/client/renderer/entity/player/PlayerRenderer",
+     ("	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n", "	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n		eaglercraftonline.SantaHat.show(v1.hat, this.getTextureLocation(v0));\n"))
+
 # --- a browser can't look for worlds on the local network
 edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",
      ("		this.clearEntries();\n		this.onlineServers.forEach(v1 -> this.addEntry(v1));\n		this.addEntry(this.lanHeader);\n", """		ServerSelectionList.Entry selected = this.getSelected();

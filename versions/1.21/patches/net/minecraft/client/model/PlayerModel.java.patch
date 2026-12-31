@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/model/PlayerModel.java
++++ b/net/minecraft/client/model/PlayerModel.java
+@@ -46,3 +46,3 @@
+ 		this.jacket = v0.getChild("jacket");
+-		this.parts = v0.getAllParts().filter(v0x -> !v0x.isEmpty()).collect(ImmutableList.toImmutableList());
++		this.parts = v0.getAllParts().filter(v0x -> !v0x.isEmpty() && !eaglercraftonline.SantaHat.isBlock(this.hat, v0x)).collect(ImmutableList.toImmutableList());
+ 	}

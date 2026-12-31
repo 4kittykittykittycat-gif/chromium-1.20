@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/model/PlayerModel.java
++++ b/net/minecraft/client/model/PlayerModel.java
+@@ -85,2 +85,3 @@
+ 		this.hat.visible = v0.showHat;
++		eaglercraftonline.SantaHat.show(this.hat, v0.skin.texture());
+ 		this.jacket.visible = v0.showJacket;
