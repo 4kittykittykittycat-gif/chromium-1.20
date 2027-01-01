@@ -13,7 +13,7 @@ public final class Reach extends HudMod.Lines {
 	private double far;
 
 	public Reach() {
-		super("reach", "Reach", "How far away your last hit was", false, 0.5, 0.62);
+		super("reach", "Reach", "How far away your last hit was", false, 0.5, 0.57);
 	}
 
 	/** You hit something: from your eyes to the nearest point of its box. */

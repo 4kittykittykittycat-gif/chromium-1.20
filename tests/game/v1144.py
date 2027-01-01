@@ -138,7 +138,9 @@ def t_mods(g):
     check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
     g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(300); was = saved(g)["fullbright"][0]; g.pg.keyboard.press("k", delay=80); g.pg.wait_for_timeout(500); g.shot("key-pressed")
     check("mods: the key turns it on and off in the game", saved(g)["fullbright"][0] != was, [was, saved(g)["fullbright"]])
-    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400); g.pg.mouse.wheel(0, 4000); g.pg.wait_for_timeout(600); g.shot("controls")
+    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400)
+    for _ in range(40): g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(40)
+    g.pg.wait_for_timeout(600); g.shot("controls")
     for _ in range(4):
         if g.state()["screen"] == "": break
         g.key("Escape"); g.pg.wait_for_timeout(300)

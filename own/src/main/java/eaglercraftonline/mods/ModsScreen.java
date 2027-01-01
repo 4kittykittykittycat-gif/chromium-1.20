@@ -66,6 +66,7 @@ public final class ModsScreen extends Screen {
 				super.renderButton(mouseX, mouseY, partialTicks);
 			}
 		});
+		this.addButton(new Flat.Push(move.x, move.y - 23, move.getWidth(), 20, "Emotes", b -> this.mc.displayGuiScreen(new eaglercraftonline.emotes.EmotesScreen(this))));
 		this.addButton(new Flat.Push(move.x, move.y + 23, move.getWidth(), 20, "Done", b -> this.onClose()));
 		List<Mod> l = Mods.in(group);
 		this.mod = CHOSEN.get(group);
@@ -307,6 +308,7 @@ public final class ModsScreen extends Screen {
 
 		@Override
 		public void renderButton(int mouseX, int mouseY, float partialTicks) {
+			if (this.s instanceof Setting.Key) this.setMessage(this.s.label());
 			int c = this.isHovered() ? Flat.TEXT : Flat.DIM, r = this.x + this.width, room = this.width - 24;
 			if (this.s instanceof Setting.Toggle) Flat.toggle(r - 18, this.y + 3, ((Setting.Toggle) this.s).on ? 1.0F : 0.0F);
 			else if (this.s instanceof Setting.Color) {

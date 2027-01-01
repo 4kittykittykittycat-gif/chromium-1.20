@@ -53,7 +53,7 @@ public final class MenuPlayer {
 		}
 		GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
 
-		SkinPreviewRenderer.render(x, feet, tall, spin.yaw(), EaglerProfile.getActiveSkinModel(), skin, ChromiumLook.myCape());
+		SkinPreviewRenderer.render(x, feet, tall, spin.yaw(), EaglerProfile.getActiveSkinModel(), skin, ChromiumLook.myCape(), eaglercraftonline.emotes.Emotes.menu());
 
 		if (wide + 6 <= width - 4 - right - 4) {
 			int nx = Math.round(x - wide / 2.0F), ny = Math.round(feet - tall * (1.0F + over)) - 15;

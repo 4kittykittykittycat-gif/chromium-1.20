@@ -23,7 +23,7 @@ public final class ShieldStatus extends HudMod {
 	private long lastAt;
 
 	public ShieldStatus() {
-		super("shield", "Shield Status", "If shields are ready, up or broken", false, 0.5, 0.72);
+		super("shield", "Shield Status", "If shields are ready, up or broken", false, 0.5, 0.66);
 		this.group("PvP");
 	}
 

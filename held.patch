@@ -1,11 +1,11 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..e522732 100644
+index d99e90e..a272009 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+38
++39
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
 index 6bfe5e7..18ab9f8 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
@@ -119,7 +119,7 @@ index 6bfe5e7..18ab9f8 100644
 +	return "";
 +};
 diff --git a/eaglercraftonline/inject.py b/eaglercraftonline/inject.py
-index acee216..15b1a82 100644
+index acee216..6ba861b 100644
 --- a/eaglercraftonline/inject.py
 +++ b/eaglercraftonline/inject.py
 @@ -5,7 +5,7 @@ import os, re, sys
@@ -127,7 +127,7 @@ index acee216..15b1a82 100644
  here = os.path.dirname(os.path.abspath(__file__))
  html_path = sys.argv[1]
 -names = ["eaglercraft-online-net.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
-+names = ["eaglercraft-online-net.js", "chromium-look.js", "chromium-terrain.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
++names = ["eaglercraft-online-net.js", "chromium-look.js", "chromium-emotes.js", "chromium-terrain.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
  tags = ""
  for n in names:
      js = open(os.path.join(here, n), encoding="utf-8").read()
@@ -1028,17 +1028,21 @@ index c51b8f8..5c3d891 100644
          int i, j;
          for (int y = 0; y < 17; ++y) {
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
-index 479fda4..4d8c494 100644
+index 479fda4..9fe4fd5 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
-@@ -1,5 +1,6 @@
+@@ -1,167 +1,217 @@
  package net.lax1dude.eaglercraft.profile;
  
++import eaglercraftonline.emotes.Dance;
++import eaglercraftonline.emotes.Dancer;
++import eaglercraftonline.emotes.Pose;
 +import java.util.Set;
  import net.lax1dude.eaglercraft.opengl.EaglerMeshLoader;
  import net.lax1dude.eaglercraft.opengl.EaglercraftGPU;
  import net.lax1dude.eaglercraft.opengl.GlStateManager;
-@@ -7,161 +8,132 @@ import net.minecraft.client.Minecraft;
++import net.minecraft.client.GameSettings;
+ import net.minecraft.client.Minecraft;
  import net.minecraft.client.renderer.RenderHelper;
  import net.minecraft.client.renderer.entity.model.BipedModel;
  import net.minecraft.client.renderer.entity.model.PlayerModel;
@@ -1063,12 +1067,9 @@ index 479fda4..4d8c494 100644
 -        playerModelAlex.isChild = false;
 -        playerModelZombie = new ZombieModel(0.0f, false);
 -        playerModelZombie.isChild = false;
--    }
-+    private static PlayerModel<?> player = null;
++    private static PlayerModel<?> player = null, thin = null;
 +    private static ZombieModel<?> zombie = null;
- 
--    public static void renderPreview(int x, int y, int mx, int my, SkinModel skinModel) {
--        renderPreview(x, y, mx, my, false, skinModel, null, null);
++
 +    /** In a box that starts at top and is this high. The hat fits in it too. */
 +    public static void inBox(int x, int top, int high, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape) {
 +        ResourceLocation worn = skinModel.highPoly == null ? eaglercraftonline.ChromiumLook.preview(skin).skin : null;
@@ -1077,10 +1078,26 @@ index 479fda4..4d8c494 100644
 +        render(x, top + high - (high - tall * (1.0F + over / 2.0F)) / 2.0F, tall, yaw, skinModel, skin, cape);
      }
  
+-    public static void renderPreview(int x, int y, int mx, int my, SkinModel skinModel) {
+-        renderPreview(x, y, mx, my, false, skinModel, null, null);
++    /** x: the middle, feet: where they stand, tall: how tall the player is without a hat, all in the screen's pixels. */
++    public static void render(float x, float feet, float tall, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape) {
++        render(x, feet, tall, yaw, skinModel, skin, cape, null);
+     }
+ 
 -    public static void renderPreview(int x, int y, int mx, int my, boolean capeMode, SkinModel skinModel, ResourceLocation skinTexture, ResourceLocation capeTexture) {
 -        if (playerModelSteve == null) {
 -            initialize();
--        }
++    /** dance: what he dances right now, or null. */
++    public static void render(float x, float feet, float tall, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape, Dance dance) {
++        boolean mesh = skinModel.highPoly != null && Minecraft.getInstance().gameSettings.enableFNAWSkins;
++
++        begin(x, feet, tall / 2.0F, yaw, 0.0F);
++        if (mesh) {
++            highPoly(skinModel.highPoly);
++        } else {
++            body(skinModel, skin, cape, dance);
+         }
 -        BipedModel model;
 -        switch (skinModel) {
 -            case STEVE:
@@ -1104,12 +1121,27 @@ index 479fda4..4d8c494 100644
 -                }
 -                model = playerModelSteve;
 -                break;
--        }
-+    /** x: the middle, feet: where they stand, tall: how tall the player is without a hat, all in the screen's pixels. */
-+    public static void render(float x, float feet, float tall, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape) {
-+        float size = tall / 2.0F;
-+        boolean mesh = skinModel.highPoly != null && Minecraft.getInstance().gameSettings.enableFNAWSkins;
++        end();
++    }
++
++    /** One of many little pictures of you doing emotes: pose says where the body is, pitch from how far above you see it, and the skin comes ready. light: with less than 1 it gets grey. */
++    public static void emote(float x, float feet, float tall, float yaw, float pitch, boolean thinArms, ResourceLocation skin, ResourceLocation cape, Pose pose, float light) {
++        begin(x, feet, tall / 2.0F, yaw, pitch);
++        if (light < 1.0F) {
++            float grey = (1.0F - light) * 0.17F;
++            com.mojang.blaze3d.platform.GlStateManager.setShaderColorOverlay(light, light, light, grey, grey, grey);
+         }
++        PlayerModel<?> model = model(thinArms);
++        eaglercraftonline.Hats.show(model, skin);
++        model.eoPose = pose;
++        dancing(model, skin, cape, 7.0F);
++        if (light < 1.0F) {
++            com.mojang.blaze3d.platform.GlStateManager.disableShaderColorOverlay();
++        }
++        end();
++    }
  
++    private static void begin(float x, float feet, float size, float yaw, float pitch) {
          GlStateManager.enableDepth();
          GlStateManager.enableTexture2D();
          GlStateManager.disableBlend();
@@ -1123,50 +1155,94 @@ index 479fda4..4d8c494 100644
 +        GlStateManager.translate(x, feet - 1.5F * size, 150.0f);
 +        GlStateManager.scale(size, size, size);
          GlStateManager.rotate(180.0f, 1.0f, 0.0f, 0.0f);
++        RenderHelper.enableStandardItemLighting(); // here, so the light comes from above like in the world
          GlStateManager.scale(1.0f, -1.0f, 1.0f);
  
-         RenderHelper.enableStandardItemLighting();
+-        RenderHelper.enableStandardItemLighting();
++        if (pitch != 0.0F) {
++            GlStateManager.rotate(pitch, 1.0f, 0.0f, 0.0f);
++        }
 +        GlStateManager.rotate(-yaw, 0.0f, 1.0f, 0.0f);
++    }
  
 -        GlStateManager.translate(0.0f, 1.0f, 0.0f);
 -        if (capeMode) {
 -            GlStateManager.rotate(180.0f, 0.0f, 1.0f, 0.0f);
 -            mx = mx - 20;
 -            GlStateManager.rotate(((y - my) * -0.02f), 1.0f, 0.0f, 0.0f);
-+        if (mesh) {
-+            highPoly(skinModel.highPoly);
-         } else {
+-        } else {
 -            GlStateManager.rotate(((y - my) * -0.06f), 1.0f, 0.0f, 0.0f);
-+            body(skinModel == SkinModel.ZOMBIE, skin, cape);
-         }
--        GlStateManager.rotate(((x - mx) * 0.06f), 0.0f, 1.0f, 0.0f);
--        GlStateManager.translate(0.0f, -1.0f, 0.0f);
- 
--        if (skinTexture != null) {
--            Minecraft.getInstance().getTextureManager().bindTexture(skinTexture);
--        }
++    private static void end() {
 +        GlStateManager.popMatrix();
 +        GlStateManager.disableLighting();
 +        GlStateManager.disableDepth();
 +        GlStateManager.enableCull();
 +        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
 +    }
++
++    /** The arms are 3 or 4 wide, like in the game. */
++    private static PlayerModel<?> model(boolean thinArms) {
++        if (player == null) {
++            player = new PlayerModel<>(0.0f, false);
++            thin = new PlayerModel<>(0.0f, true);
++            zombie = new ZombieModel<>(0.0f, false);
++            player.isChild = thin.isChild = zombie.isChild = false;
+         }
+-        GlStateManager.rotate(((x - mx) * 0.06f), 0.0f, 1.0f, 0.0f);
+-        GlStateManager.translate(0.0f, -1.0f, 0.0f);
++        return thinArms ? thin : player;
++    }
+ 
+-        if (skinTexture != null) {
+-            Minecraft.getInstance().getTextureManager().bindTexture(skinTexture);
++    /** Somebody whose eoPose says where he is, with his cape. */
++    private static void dancing(BipedModel<?> model, ResourceLocation skin, ResourceLocation cape, float capeOut) {
++        if (model instanceof PlayerModel) {
++            GameSettings on = Minecraft.getInstance().gameSettings;
++            PlayerModel<?> player = (PlayerModel<?>) model;
++            player.bipedHeadwear.showModel = on.eoShows(PlayerModelPart.HAT);
++            player.bipedBodyWear.showModel = on.eoShows(PlayerModelPart.JACKET);
++            player.bipedRightArmwear.showModel = on.eoShows(PlayerModelPart.RIGHT_SLEEVE);
++            player.bipedLeftArmwear.showModel = on.eoShows(PlayerModelPart.LEFT_SLEEVE);
++            player.bipedRightLegwear.showModel = on.eoShows(PlayerModelPart.RIGHT_PANTS_LEG);
++            player.bipedLeftLegwear.showModel = on.eoShows(PlayerModelPart.LEFT_PANTS_LEG);
++            if (cape != null) {
++                Minecraft.getInstance().getTextureManager().bindTexture(cape);
++                cape(player, capeOut);
++            }
+         }
++        Minecraft.getInstance().getTextureManager().bindTexture(skin);
++        Dancer.draw(model, 0.0625f);
++        model.eoPose = null;
++        model.setVisible(true);
++    }
  
 -        model.bipedHead.rotateAngleX = ((y - my) * -0.1f) * ((float) Math.PI / 180F);
 -        model.bipedHead.rotateAngleY = 0.0f;
-+    private static void body(boolean isZombie, ResourceLocation skin, ResourceLocation cape) {
-+        if (player == null) {
-+            player = new PlayerModel<>(0.0f, false);
-+            player.isChild = false;
-+            zombie = new ZombieModel<>(0.0f, false);
-+            zombie.isChild = false;
++    private static void cape(PlayerModel<?> model, float out) {
++        GlStateManager.pushMatrix();
++        Dancer.body(model);
++        GlStateManager.translate(0.0F, 0.0F, 0.125F);
++        GlStateManager.rotate(out, 1.0F, 0.0F, 0.0F);
++        GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++        model.renderCape(0.0625f);
++        GlStateManager.popMatrix();
++    }
++
++    private static void body(SkinModel skinModel, ResourceLocation skin, ResourceLocation cape, Dance dance) {
++        boolean isZombie = skinModel == SkinModel.ZOMBIE;
++        if (!isZombie) {
++            eaglercraftonline.ChromiumLook.Look worn = eaglercraftonline.ChromiumLook.preview(skin);
++            if (worn.skin != null) {
++                skin = worn.skin;
++                if (worn.model != null) {
++                    skinModel = worn.model;
++                }
++            }
 +        }
++        PlayerModel<?> player = model(skinModel == SkinModel.ALEX);
 +        BipedModel<?> model = isZombie ? zombie : player;
 +        if (!isZombie) {
-+            ResourceLocation worn = eaglercraftonline.ChromiumLook.preview(skin).skin;
-+            if (worn != null) {
-+                skin = worn;
-+            }
 +            eaglercraftonline.Hats.show(player, skin);
 +        }
 +        Minecraft.getInstance().getTextureManager().bindTexture(skin);
@@ -1177,6 +1253,11 @@ index 479fda4..4d8c494 100644
 +        float swing = MathHelper.sin(t * 0.067F) * 0.05F, out = MathHelper.cos(t * 0.09F) * 0.05F + 0.05F;
 +        turn(model.bipedRightArm, swing, 0.0F, out);
 +        turn(model.bipedLeftArm, -swing, 0.0F, -out);
++        float capeOut = 7.0F + MathHelper.sin(t * 0.085F) * 1.5F;
++        if (dance != null && (model.eoPose = dance.of(model)) != null) {
++            dancing(model, skin, cape, capeOut);
++            return;
++        }
          model.bipedHead.render(0.0625f);
 -        model.bipedHeadwear.rotateAngleX = model.bipedHead.rotateAngleX;
 -        model.bipedHeadwear.rotateAngleY = model.bipedHead.rotateAngleY;
@@ -1229,12 +1310,7 @@ index 479fda4..4d8c494 100644
 -            pm.bipedBodyWear.render(0.0625f);
 +        if (cape != null) {
 +            Minecraft.getInstance().getTextureManager().bindTexture(cape);
-+            GlStateManager.pushMatrix();
-+            GlStateManager.translate(0.0F, 0.0F, 0.125F);
-+            GlStateManager.rotate(7.0F + MathHelper.sin(t * 0.085F) * 1.5F, 1.0F, 0.0F, 0.0F);
-+            GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
-+            player.renderCape(0.0625f);
-+            GlStateManager.popMatrix();
++            cape(player, capeOut);
 +            Minecraft.getInstance().getTextureManager().bindTexture(skin);
          }
  
@@ -1285,7 +1361,7 @@ index 479fda4..4d8c494 100644
          GlStateManager.rotate(180.0f, 0.0f, 0.0f, 1.0f);
          GlStateManager.translate(0.0f, -0.6f, 0.0f);
  
-@@ -203,11 +175,6 @@ public class SkinPreviewRenderer {
+@@ -203,11 +253,6 @@ public class SkinPreviewRenderer {
                  }
              }
          }
@@ -1362,10 +1438,10 @@ index cfba014..4c755ae 100644
     private BlockState.Cache cache;
     private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/GameSettings.java b/src/main/java/net/minecraft/client/GameSettings.java
-index 22fa9a9..90d4a6d 100644
+index 22fa9a9..02f0cff 100644
 --- a/src/main/java/net/minecraft/client/GameSettings.java
 +++ b/src/main/java/net/minecraft/client/GameSettings.java
-@@ -143,8 +143,14 @@ public class GameSettings {
+@@ -143,8 +143,15 @@ public class GameSettings {
     public final KeyBinding keyBindSaveToolbar = new KeyBinding("key.saveToolbarActivator", 67, "key.categories.creative");
     public final KeyBinding keyBindLoadToolbar = new KeyBinding("key.loadToolbarActivator", 88, "key.categories.creative");
      public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
@@ -1374,14 +1450,35 @@ index 22fa9a9..90d4a6d 100644
 +    public final KeyBinding keyBindSprintMod = new KeyBinding("Toggle Sprint On/Off", -1, "key.categories.misc");
 +    public final KeyBinding keyBindSneakMod = new KeyBinding("Toggle Sneak On/Off", -1, "key.categories.misc");
 +    public final KeyBinding keyBindFreelook = new KeyBinding("Freelook", 342, "key.categories.misc");
++    public final KeyBinding keyBindEmotes = new KeyBinding("Emote Wheel", 66, "key.categories.misc");
 +    public final KeyBinding keyBindMods = new KeyBinding("Client Mods", 344, "key.categories.misc");
      public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
 -    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
-+    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindFreelook, this.keyBindHitboxes, this.keyBindFullbright, this.keyBindSprintMod, this.keyBindSneakMod, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
++    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindFreelook, this.keyBindHitboxes, this.keyBindFullbright, this.keyBindSprintMod, this.keyBindSneakMod, this.keyBindMods, this.keyBindEmotes, this.keyBindClose}, this.keyBindsHotbar);
     protected Minecraft mc;
     public final VFile2 optionsFile;
     public Difficulty difficulty = Difficulty.NORMAL;
-@@ -676,6 +682,7 @@ if ("maxFps".equals(s1)) {
+@@ -179,6 +186,9 @@ public class GameSettings {
+     public boolean showFps = true;
+     public boolean showXYZ = true;
+     public boolean hudWorld = false;
++    /** The emote in each slice of the wheel, the emotes that have had a place there already, and whether the camera stays where it is. */
++    public String emoteSlices = "", emotesMet = "";
++    public boolean emoteFirstPerson;
+     public boolean hudStats = false;
+     public boolean shaders = false;
+     public boolean shadersAODisable = false;
+@@ -331,6 +341,9 @@ public class GameSettings {
+                 if ("showXYZ".equals(s1)){
+                     AbstractOption.SHOW_XYZ.set(this, s2);
+                 }
++                if ("emoteSlices".equals(s1)) this.emoteSlices = s2;
++                if ("emotesMet".equals(s1)) this.emotesMet = s2;
++                if ("emoteFirstPerson".equals(s1)) this.emoteFirstPerson = "true".equals(s2);
+                 if ("hudWorld".equals(s1)){
+                     this.hudWorld = "true".equals(s2);
+                 }
+@@ -676,6 +689,7 @@ if ("maxFps".equals(s1)) {
                 }
              } catch (Exception var11) {
                 LOGGER.warn("Skipping bad option: {}:{}", s1, s2);
@@ -1389,6 +1486,27 @@ index 22fa9a9..90d4a6d 100644
              }
           }
  
+@@ -739,6 +753,9 @@ if ("maxFps".equals(s1)) {
+           printwriter.println("voiceSpeakVolume:" + this.voiceSpeakVolume);
+           printwriter.println("showXYZ:" + AbstractOption.SHOW_XYZ.get(this));
+           printwriter.println("hudWorld:" + this.hudWorld);
++          printwriter.println("emoteSlices:" + this.emoteSlices);
++          printwriter.println("emotesMet:" + this.emotesMet);
++          printwriter.println("emoteFirstPerson:" + this.emoteFirstPerson);
+           printwriter.println("hudStats:" + this.hudStats);
+           printwriter.println("enableFNAWSkins:" + this.enableFNAWSkins);
+          printwriter.println("autoSuggestions:" + AbstractOption.AUTO_SUGGEST_COMMANDS.get(this));
+@@ -884,6 +901,10 @@ printwriter.println("updatesPerFrame:" + this.updatesPerFrame);
+       return ImmutableSet.copyOf(this.setModelParts);
+    }
+ 
++   public boolean eoShows(PlayerModelPart modelPart) {
++      return this.setModelParts.contains(modelPart);
++   }
++
+    public void setModelPartEnabled(PlayerModelPart modelPart, boolean enable) {
+       if (enable) {
+          this.setModelParts.add(modelPart);
 diff --git a/src/main/java/net/minecraft/client/KeyboardListener.java b/src/main/java/net/minecraft/client/KeyboardListener.java
 index 25a2e85..793fb37 100644
 --- a/src/main/java/net/minecraft/client/KeyboardListener.java
@@ -1443,7 +1561,7 @@ index 25a2e85..793fb37 100644
          }
  
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..7886660 100644
+index 3b1ef6a..2efec5f 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -813,10 +813,15 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
@@ -1462,18 +1580,19 @@ index 3b1ef6a..7886660 100644
          this.mouseHelper.tick();
          if (renderWorldIn) {
              for (int k = 0; k < Math.min(10, this.timer.elapsedTicks); ++k) {
-@@ -828,6 +833,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -828,6 +833,11 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              }
          }
          eaglercraftonline.RealmHost.frame(); // realm players' packets every frame
 +        if (this.world != null) {
 +            this.world.getChunkProvider().eoLight();
 +        }
++        eaglercraftonline.emotes.Emotes.frame(); // the emote wheel's key, and the clock they all dance to
 +        eaglercraftonline.TestView.frame(); // only for our own tests
  
          this.mouseHelper.updatePlayerLook();
          this.mainWindow.setRenderPhase("Render");
-@@ -849,7 +858,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -849,7 +859,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              this.profiler.endStartSection("gameRenderer");
              this.gameRenderer.updateCameraAndRender(this.isGamePaused ? this.renderPartialTicksPaused : this.timer.renderPartialTicks, i, renderWorldIn);
              this.profiler.endStartSection("toasts");
@@ -1482,7 +1601,7 @@ index 3b1ef6a..7886660 100644
              this.profiler.endSection();
          }
  
-@@ -870,7 +879,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -870,7 +880,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              this.touchOverlayRenderer.render(this.mainWindow.getFramebufferWidth(), this.mainWindow.getFramebufferHeight(), this.mainWindow);
          }
          this.profiler.startTick();
@@ -1492,16 +1611,17 @@ index 3b1ef6a..7886660 100644
          this.mainWindow.setRenderPhase("Post render");
          ++this.fpsCounter;
          boolean flag = this.isSingleplayer() && (this.currentScreen != null && this.currentScreen.isPauseScreen() || this.loadingGui != null && this.loadingGui.isPauseScreen()) && !(this.integratedServer != null && this.integratedServer.getPublic()) && !eaglercraftonline.RealmHost.isHosting(); // a realm keeps running for its players
-@@ -1275,6 +1286,8 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -1275,6 +1287,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
              eaglercraftonline.RealmHost.tick(); // players in this world's realm
              eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
 +            eaglercraftonline.ChromiumLook.tick(); // the launcher's Wardrobe in the game
++            eaglercraftonline.emotes.Emotes.tick(); // who dances here
 +            eaglercraftonline.mods.Mods.tick(); // client mods
          } catch (Throwable t) {
          }
          if (this.rightClickDelayTimer > 0) {
-@@ -1532,7 +1545,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -1532,7 +1547,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              }
  
              while (this.gameSettings.keyBindAttack.isPressed()) {
@@ -1511,27 +1631,49 @@ index 3b1ef6a..7886660 100644
  
              while (this.gameSettings.keyBindUseItem.isPressed()) {
 diff --git a/src/main/java/net/minecraft/client/MouseHelper.java b/src/main/java/net/minecraft/client/MouseHelper.java
-index 75442d2..09d3c3e 100644
+index 75442d2..36911aa 100644
 --- a/src/main/java/net/minecraft/client/MouseHelper.java
 +++ b/src/main/java/net/minecraft/client/MouseHelper.java
-@@ -85,6 +85,7 @@ public class MouseHelper {
+@@ -84,7 +84,12 @@ public class MouseHelper {
+          }
        }
  
++      if (flag && eaglercraftonline.emotes.EmoteWheel.click(button)) {
++         return;
++      }
++
        if (flag) {
 +         eaglercraftonline.mods.Mods.click(button);
           if (this.minecraft.gameSettings.touchscreen && this.touchScreenCounter++ > 0) {
              return;
           }
-@@ -143,7 +144,7 @@ public class MouseHelper {
+@@ -142,8 +147,12 @@ public class MouseHelper {
+    }
  
     private void scrollCallback(long handle, double xoffset, double yoffset) {
++      if (eaglercraftonline.emotes.EmoteWheel.scroll(yoffset)) {
++         return;
++      }
++
        double d0 = (this.minecraft.gameSettings.discreteMouseScroll ? Math.signum(yoffset) : yoffset) * this.minecraft.gameSettings.mouseWheelSensitivity;
 -      if (this.minecraft.gameSettings.keyBindZoom.isKeyDown()) {
 +      if (this.minecraft.gameSettings.keyBindZoom.isKeyDown() && eaglercraftonline.mods.Mods.ZOOM.isOn()) {
           if (yoffset > 0.0D) {
              this.minecraft.gameRenderer.zoomTarget = Math.max(0.01D, this.minecraft.gameRenderer.zoomTarget - 0.05D);
           } else if (yoffset < 0.0D) {
-@@ -246,7 +247,8 @@ public class MouseHelper {
+@@ -220,7 +229,10 @@ public class MouseHelper {
+        double d0 = NativeUtil.func_216394_b();
+        double d1 = d0 - this.lastLookTime;
+        this.lastLookTime = d0;
+-       if (this.isMouseGrabbed() && this.minecraft.isGameFocused()) {
++       if (eaglercraftonline.emotes.EmoteWheel.move(this.xVelocity, this.yVelocity)) {
++         this.xVelocity = 0.0D;
++         this.yVelocity = 0.0D;
++       } else if (this.isMouseGrabbed() && this.minecraft.isGameFocused()) {
+          double d4 = this.minecraft.gameSettings.mouseSensitivity * (double)0.6F + (double)0.2F;
+          double d5 = d4 * d4 * d4 * 8.0D;
+          double d2;
+@@ -246,7 +258,8 @@ public class MouseHelper {
  
           this.minecraft.getTutorial().onMouseMove(d2, d3);
           if (this.minecraft.player != null) {
@@ -1542,10 +1684,19 @@ index 75442d2..09d3c3e 100644
  
        } else {
 diff --git a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
-index 569b0a6..268f2c1 100644
+index 569b0a6..ae6d69a 100644
 --- a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
 +++ b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
-@@ -81,7 +81,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+@@ -38,6 +38,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+    public float rotateElytraZ;
+    public final ClientWorld field_213837_d;
+    public net.lax1dude.eaglercraft.EaglercraftUUID clientBrandUUIDCache;
++   /** The emote this player dances (eaglercraftonline.emotes.Emotes puts it here), nearly always null. */
++   public eaglercraftonline.emotes.Dance eoDance;
+ 
+    public AbstractClientPlayerEntity(ClientWorld p_i50991_1_, GameProfile p_i50991_2_) {
+       super(p_i50991_1_, p_i50991_2_);
+@@ -81,7 +83,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
  
     public ResourceLocation getLocationSkin() {
        if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
@@ -1555,7 +1706,7 @@ index 569b0a6..268f2c1 100644
        }
        NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
        return networkplayerinfo == null ? DefaultPlayerSkin.getDefaultSkin(this.getUniqueID()) : networkplayerinfo.getLocationSkin();
-@@ -89,7 +90,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+@@ -89,7 +92,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
  
     public ResourceLocation getLocationCape() {
        if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
@@ -1564,7 +1715,7 @@ index 569b0a6..268f2c1 100644
        }
        NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
        return networkplayerinfo == null ? null : networkplayerinfo.getLocationCape();
-@@ -121,7 +122,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+@@ -121,7 +124,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
  
     public String getSkinType() {
        if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
@@ -1573,7 +1724,7 @@ index 569b0a6..268f2c1 100644
        } else {
            NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
            return networkplayerinfo == null ? DefaultPlayerSkin.getSkinType(this.getUniqueID()) : networkplayerinfo.getSkinType();
-@@ -130,7 +131,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+@@ -130,7 +133,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
  
     public SkinModel getEaglerSkinModel() {
        if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
@@ -1753,7 +1904,7 @@ index f06bbd4..8aa3105 100644
              this.addButton(new ButtonWithStupidIcons(this.width / 2 - 102, this.height / 4 + 72 + -16, 204, 20, PauseMenuCustomizeState.serverInfoButtonText,
                      PauseMenuCustomizeState.icon_serverInfo_L, PauseMenuCustomizeState.icon_serverInfo_L_aspect,
 diff --git a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
-index ae0f979..221d2e2 100644
+index ae0f979..3f9426b 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
 +++ b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
 @@ -104,10 +104,9 @@ public class MainMenuScreen extends Screen {
@@ -1768,7 +1919,7 @@ index ae0f979..221d2e2 100644
              List<String> list = Lists.<String>newArrayList();
              iresource = Minecraft.getInstance().getResourceManager().getResource(SPLASH_TEXTS);
              BufferedReader bufferedreader = new BufferedReader(
-@@ -281,14 +280,35 @@ public class MainMenuScreen extends Screen {
+@@ -281,14 +280,49 @@ public class MainMenuScreen extends Screen {
                  this.updateOverlay.render(p_render_1_, p_render_2_, p_render_3_);
              }
  
@@ -1785,7 +1936,21 @@ index ae0f979..221d2e2 100644
 +            this.mc.displayGuiScreen(new eaglercraftonline.mods.ModsScreen(this));
 +            return true;
 +        }
++        if (this.mc.gameSettings.keyBindEmotes.matchesKey(key, scanCode)) {
++            eaglercraftonline.emotes.EmoteWheel.openOver(this);
++            return true;
++        }
 +        return super.keyPressed(key, scanCode, modifiers);
++    }
++
++    /** Only what is behind this menu, for something else over it. */
++    public static void eoBehind(int width, int height, float partialTicks) {
++        MENU_PANORAMA.render(partialTicks, 1.0F);
++        Minecraft.getInstance().getTextureManager().bindTexture(PANORAMA_OVERLAY_TEXTURES);
++        GlStateManager.enableBlend();
++        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
++        GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
++        blit(0, 0, width, height, 0.0F, 0.0F, 16, 128, 16, 128);
 +    }
 +
 +    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -2102,7 +2267,7 @@ index 9a1a81f..3948ddd 100644
              this.equippedProgressOffHand += MathHelper.clamp((float) (Objects.equals(this.itemStackOffHand, itemstack1) ? 1 : 0) - this.equippedProgressOffHand, -0.4F, 0.4F);
          }
 diff --git a/src/main/java/net/minecraft/client/renderer/GameRenderer.java b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
-index 12dd0c9..f3842d4 100644
+index 12dd0c9..d0e9e5b 100644
 --- a/src/main/java/net/minecraft/client/renderer/GameRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
 @@ -265,7 +265,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
@@ -2139,7 +2304,20 @@ index 12dd0c9..f3842d4 100644
        if (this.mc.getRenderViewEntity() instanceof LivingEntity) {
           LivingEntity livingentity = (LivingEntity)this.mc.getRenderViewEntity();
           float f = (float)livingentity.hurtTime - partialTicks;
-@@ -1145,7 +1148,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+@@ -558,7 +561,11 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+             }
+ 
+             this.mc.getProfiler().endStartSection("gui");
+-            if (!this.mc.gameSettings.hideGUI || this.mc.currentScreen != null) {
++            if (eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++               GlStateManager.alphaFunc(516, 0.1F);
++               this.mc.mainWindow.loadGUIRenderMatrix(Minecraft.IS_RUNNING_ON_MAC);
++               eaglercraftonline.emotes.EmoteWheel.draw();
++            } else if (!this.mc.gameSettings.hideGUI || this.mc.currentScreen != null) {
+                GlStateManager.alphaFunc(516, 0.1F);
+                this.mc.mainWindow.loadGUIRenderMatrix(Minecraft.IS_RUNNING_ON_MAC);
+                this.renderItemActivation(this.mc.mainWindow.getScaledWidth(), this.mc.mainWindow.getScaledHeight(), partialTicks);
+@@ -1145,7 +1152,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
     private void renderItemActivation(int widthsp, int heightScaled, float partialTicks) {
        if (this.itemActivationItem != null && this.itemActivationTicks > 0) {
           int i = 40 - this.itemActivationTicks;
@@ -2148,7 +2326,7 @@ index 12dd0c9..f3842d4 100644
           float f1 = f * f;
           float f2 = f * f1;
           float f3 = 10.25F * f2 * f1 - 24.95F * f1 * f1 + 25.5F * f2 - 13.8F * f1 + 4.0F * f;
-@@ -1159,7 +1162,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+@@ -1159,7 +1166,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
           GlStateManager.disableCull();
           RenderHelper.enableStandardItemLighting();
           GlStateManager.translatef((float)(widthsp / 2) + f5 * MathHelper.abs(MathHelper.sin(f4 * 2.0F)), (float)(heightScaled / 2) + f6 * MathHelper.abs(MathHelper.sin(f4 * 2.0F)), -50.0F);
@@ -2798,18 +2976,43 @@ index b3d4c54..ce0853a 100644
              GlStateManager.alphaFunc(516, 0.1F);
              this.renderEntityName(entity, x, y, z, s, d0);
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
-index c2bf0fb..e82b1f1 100644
+index c2bf0fb..02cb9f2 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
-@@ -57,6 +57,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
+@@ -2,6 +2,7 @@ package net.minecraft.client.renderer.entity;
  
+ import com.mojang.blaze3d.platform.GlStateManager;
+ import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
++import net.minecraft.client.renderer.culling.ICamera;
+ import net.minecraft.client.renderer.entity.layers.*;
+ import net.minecraft.client.renderer.entity.model.BipedModel;
+ import net.minecraft.client.renderer.entity.model.PlayerModel;
+@@ -50,13 +51,24 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
+ 
+             this.setModelVisibilities(entity);
+             GlStateManager.setProfile(GlStateManager.Profile.PLAYER_SKIN);
++            PlayerModel<AbstractClientPlayerEntity> playermodel = this.getEntityModel();
++            playermodel.eoDance = entity.eoDance;
+             super.doRender(entity, x, d0, z, entityYaw, partialTicks);
++            playermodel.eoDance = null;
++            playermodel.eoPose = null;
+             GlStateManager.unsetProfile(GlStateManager.Profile.PLAYER_SKIN);
+         }
+     }
+ 
++    /** A dancer's arms and steps go further than the player's box. */
++    public boolean shouldRender(AbstractClientPlayerEntity player, ICamera camera, double camX, double camY, double camZ) {
++        return super.shouldRender(player, camera, camX, camY, camZ) || player.eoDance != null && player.isInRangeToRender3d(camX, camY, camZ)
++                && camera.isBoxInFrustum(player.posX - 1.7D, player.posY - 0.5D, player.posZ - 1.7D, player.posX + 1.7D, player.posY + 2.6D, player.posZ + 1.7D);
++    }
++
      private void setModelVisibilities(AbstractClientPlayerEntity clientPlayer) {
          PlayerModel<AbstractClientPlayerEntity> playermodel = this.getEntityModel();
 +        eaglercraftonline.Hats.show(playermodel, clientPlayer.getLocationSkin(), clientPlayer);
          if (clientPlayer.isSpectator()) {
              playermodel.setVisible(false);
              playermodel.bipedHead.showModel = true;
-@@ -86,6 +87,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
+@@ -86,6 +98,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
      }
  
      private BipedModel.ArmPose func_217766_a(AbstractClientPlayerEntity p_217766_1_, ItemStack p_217766_2_, ItemStack p_217766_3_, Hand p_217766_4_) {
@@ -2838,6 +3041,87 @@ index 4745799..cdb9064 100644
              GlStateManager.matrixMode(5890);
              GlStateManager.loadIdentity();
              float f3 = 0.33333334F;
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/ArrowLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/ArrowLayer.java
+index 2cb47ae..259e59b 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/ArrowLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/ArrowLayer.java
+@@ -5,6 +5,7 @@ import net.lax1dude.eaglercraft.Random;
+ import net.minecraft.client.renderer.RenderHelper;
+ import net.minecraft.client.renderer.entity.EntityRendererManager;
+ import net.minecraft.client.renderer.entity.LivingRenderer;
++import net.minecraft.client.renderer.entity.model.BipedModel;
+ import net.minecraft.client.renderer.entity.model.EntityModel;
+ import net.minecraft.client.renderer.entity.model.RendererModel;
+ import net.minecraft.client.renderer.model.ModelBox;
+@@ -37,13 +38,17 @@ public class ArrowLayer<T extends LivingEntity, M extends EntityModel<T>> extend
+                 GlStateManager.pushMatrix();
+                 RendererModel renderermodel = this.getEntityModel().getRandomModelBox(random);
+                 ModelBox modelbox = renderermodel.cubeList.get(random.nextInt(renderermodel.cubeList.size()));
+-                renderermodel.postRender(0.0625F);
+                 float f = random.nextFloat();
+                 float f1 = random.nextFloat();
+                 float f2 = random.nextFloat();
+                 float f3 = MathHelper.lerp(f, modelbox.posX1, modelbox.posX2) / 16.0F;
+                 float f4 = MathHelper.lerp(f1, modelbox.posY1, modelbox.posY2) / 16.0F;
+                 float f5 = MathHelper.lerp(f2, modelbox.posZ1, modelbox.posZ2) / 16.0F;
++                if (this.getEntityModel() instanceof BipedModel && ((BipedModel<?>) this.getEntityModel()).eoPose != null) {
++                    eaglercraftonline.emotes.Dancer.part((BipedModel<?>) this.getEntityModel(), renderermodel, f4 * 16.0F);
++                } else {
++                    renderermodel.postRender(0.0625F);
++                }
+                 GlStateManager.translatef(f3, f4, f5);
+                 f = f * 2.0F - 1.0F;
+                 f1 = f1 * 2.0F - 1.0F;
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/CapeLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/CapeLayer.java
+index e9372b2..adc0bae 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/CapeLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/CapeLayer.java
+@@ -25,6 +25,7 @@ public class CapeLayer extends LayerRenderer<AbstractClientPlayerEntity, PlayerM
+                 GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+                 this.bindTexture(entityIn.getLocationCape());
+                 GlStateManager.pushMatrix();
++                eaglercraftonline.emotes.Dancer.body(this.getEntityModel());
+                 GlStateManager.translatef(0.0F, 0.0F, 0.125F);
+                 double d0 = MathHelper.lerp((double) p_212842_4_, entityIn.prevChasingPosX, entityIn.chasingPosX) - MathHelper.lerp((double) p_212842_4_, entityIn.prevPosX, entityIn.posX);
+                 double d1 = MathHelper.lerp((double) p_212842_4_, entityIn.prevChasingPosY, entityIn.chasingPosY) - MathHelper.lerp((double) p_212842_4_, entityIn.prevPosY, entityIn.posY);
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/Deadmau5HeadLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/Deadmau5HeadLayer.java
+index dc9d321..b72ab00 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/Deadmau5HeadLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/Deadmau5HeadLayer.java
+@@ -22,6 +22,10 @@ public class Deadmau5HeadLayer extends LayerRenderer<AbstractClientPlayerEntity,
+                 float f = MathHelper.lerp(p_212842_4_, entityIn.prevRotationYaw, entityIn.rotationYaw) - MathHelper.lerp(p_212842_4_, entityIn.prevRenderYawOffset, entityIn.renderYawOffset);
+                 float f1 = MathHelper.lerp(p_212842_4_, entityIn.prevRotationPitch, entityIn.rotationPitch);
+                 GlStateManager.pushMatrix();
++                if (this.getEntityModel().eoPose != null) {
++                    eaglercraftonline.emotes.Dancer.head(this.getEntityModel());
++                    f = f1 = 0.0F;
++                }
+                 GlStateManager.rotatef(f, 0.0F, 1.0F, 0.0F);
+                 GlStateManager.rotatef(f1, 1.0F, 0.0F, 0.0F);
+                 GlStateManager.translatef(0.375F * (float) (i * 2 - 1), 0.0F, 0.0F);
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/ElytraLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/ElytraLayer.java
+index 0ba3c18..8991f06 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/ElytraLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/ElytraLayer.java
+@@ -3,6 +3,7 @@ package net.minecraft.client.renderer.entity.layers;
+ import com.mojang.blaze3d.platform.GlStateManager;
+ import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
+ import net.minecraft.client.renderer.entity.IEntityRenderer;
++import net.minecraft.client.renderer.entity.model.BipedModel;
+ import net.minecraft.client.renderer.entity.model.ElytraModel;
+ import net.minecraft.client.renderer.entity.model.EntityModel;
+ import net.minecraft.entity.LivingEntity;
+@@ -43,6 +44,10 @@ public class ElytraLayer<T extends LivingEntity, M extends EntityModel<T>> exten
+          }
+ 
+          GlStateManager.pushMatrix();
++         if (this.getEntityModel() instanceof BipedModel) {
++            eaglercraftonline.emotes.Dancer.body((BipedModel<?>)this.getEntityModel());
++         }
++
+          GlStateManager.translatef(0.0F, 0.0F, 0.125F);
+          this.modelElytra.setRotationAngles(entityIn, p_212842_2_, p_212842_3_, p_212842_5_, p_212842_6_, p_212842_7_, p_212842_8_);
+          this.modelElytra.render(entityIn, p_212842_2_, p_212842_3_, p_212842_5_, p_212842_6_, p_212842_7_, p_212842_8_);
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java
 index fdde3cb..fec5955 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java
@@ -2851,15 +3135,96 @@ index fdde3cb..fec5955 100644
              GlStateManager.pushMatrix();
              this.translateToHand(handSide);
              if (p_188358_1_.shouldRenderSneaking()) {
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/ParrotVariantLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/ParrotVariantLayer.java
+index c9115e4..b2b85bf 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/ParrotVariantLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/ParrotVariantLayer.java
+@@ -33,6 +33,7 @@ public class ParrotVariantLayer<T extends PlayerEntity> extends LayerRenderer<T,
+          return p_215344_0_ == EntityType.PARROT;
+       }).ifPresent((p_215345_9_) -> {
+          GlStateManager.pushMatrix();
++         eaglercraftonline.emotes.Dancer.body(this.getEntityModel());
+          GlStateManager.translatef(p_215343_8_ ? 0.4F : -0.4F, p_215343_1_.shouldRenderSneaking() ? -1.3F : -1.5F, 0.0F);
+          this.bindTexture(ParrotRenderer.PARROT_TEXTURES[compoundnbt.getInt("Variant")]);
+          this.field_215346_a.func_217161_a(p_215343_2_, p_215343_3_, p_215343_5_, p_215343_6_, p_215343_7_, p_215343_1_.ticksExisted);
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/BipedModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/BipedModel.java
+index ee6585c..ad4107c 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/model/BipedModel.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/model/BipedModel.java
+@@ -22,6 +22,8 @@ public class BipedModel<T extends LivingEntity> extends EntityModel<T> implement
+    public BipedModel.ArmPose rightArmPose = BipedModel.ArmPose.EMPTY;
+    public boolean isSneak;
+    public float swimAnimation;
++   /** Somebody dances: where the body is then (eaglercraftonline.emotes). null: the boxes are where their angles say, like always. */
++   public eaglercraftonline.emotes.Pose eoPose;
+    private float remainingItemUseTime;
+ 
+    public BipedModel() {
+@@ -83,13 +85,17 @@ public class BipedModel<T extends LivingEntity> extends EntityModel<T> implement
+             GlStateManager.translatef(0.0F, 0.2F, 0.0F);
+          }
+ 
+-         this.bipedHead.render(scale);
+-         this.bipedBody.render(scale);
+-         this.bipedRightArm.render(scale);
+-         this.bipedLeftArm.render(scale);
+-         this.bipedRightLeg.render(scale);
+-         this.bipedLeftLeg.render(scale);
+-         this.bipedHeadwear.render(scale);
++         if (this.eoPose != null) {
++            eaglercraftonline.emotes.Dancer.draw(this, scale);
++         } else {
++            this.bipedHead.render(scale);
++            this.bipedBody.render(scale);
++            this.bipedRightArm.render(scale);
++            this.bipedLeftArm.render(scale);
++            this.bipedRightLeg.render(scale);
++            this.bipedLeftLeg.render(scale);
++            this.bipedHeadwear.render(scale);
++         }
+       }
+ 
+       GlStateManager.popMatrix();
+@@ -340,6 +346,7 @@ public class BipedModel<T extends LivingEntity> extends EntityModel<T> implement
+       p_217148_1_.leftArmPose = this.leftArmPose;
+       p_217148_1_.rightArmPose = this.rightArmPose;
+       p_217148_1_.isSneak = this.isSneak;
++      p_217148_1_.eoPose = this.eoPose;
+    }
+ 
+    public void setVisible(boolean visible) {
+@@ -353,7 +360,19 @@ public class BipedModel<T extends LivingEntity> extends EntityModel<T> implement
+    }
+ 
+    public void postRenderArm(float scale, HandSide side) {
+-      this.getArmForSide(side).postRender(scale);
++      if (this.eoPose != null) {
++         eaglercraftonline.emotes.Dancer.hand(this, side);
++      } else {
++         this.getArmForSide(side).postRender(scale);
++      }
++   }
++
++   public void func_217142_c(float scale) {
++      if (this.eoPose != null) {
++         eaglercraftonline.emotes.Dancer.head(this);
++      } else {
++         this.func_205072_a().postRender(scale);
++      }
+    }
+ 
+    protected RendererModel getArmForSide(HandSide side) {
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
-index cbf61ad..c613d1c 100644
+index cbf61ad..8f7386c 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
-@@ -16,10 +16,12 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+@@ -16,10 +16,14 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
     private final RendererModel bipedCape;
     private final RendererModel bipedDeadmau5Head;
     private final boolean smallArms;
 +   public final eaglercraftonline.Hats.Part eoHat;
++   /** What the player that is being drawn dances, or null. */
++   public eaglercraftonline.emotes.Dance eoDance;
  
     public PlayerModel(float modelSize, boolean smallArmsIn) {
        super(modelSize, 0.0F, 64, 64);
@@ -2868,6 +3233,50 @@ index cbf61ad..c613d1c 100644
        this.bipedDeadmau5Head = new RendererModel(this, 24, 0);
        this.bipedDeadmau5Head.addBox(-3.0F, -6.0F, -1.0F, 6, 6, 1, modelSize);
        this.bipedCape = new RendererModel(this, 0, 0);
+@@ -66,6 +70,10 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+ 
+    public void render(T entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+       super.render(entityIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
++      if (this.eoPose != null) {
++         return; // with everything he wears
++      }
++
+       GlStateManager.pushMatrix();
+       if (this.isChild) {
+          float f = 2.0F;
+@@ -93,6 +101,10 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+ 
+    public void renderDeadmau5Head(float scale) {
+       this.bipedDeadmau5Head.copyModelAngles(this.bipedHead);
++      if (this.eoPose != null) {
++         this.bipedDeadmau5Head.rotateAngleX = this.bipedDeadmau5Head.rotateAngleY = this.bipedDeadmau5Head.rotateAngleZ = 0.0F;
++      }
++
+       this.bipedDeadmau5Head.rotationPointX = 0.0F;
+       this.bipedDeadmau5Head.rotationPointY = 0.0F;
+       this.bipedDeadmau5Head.render(scale);
+@@ -115,6 +127,10 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+          this.bipedCape.rotationPointY = 0.0F;
+       }
+ 
++      if (this.eoDance != null && this.eoPose == null) {
++         this.eoPose = this.eoDance.of(entityIn, this, limbSwingAmount);
++      }
++
+    }
+ 
+    public void setVisible(boolean visible) {
+@@ -130,7 +146,9 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+ 
+    public void postRenderArm(float scale, HandSide side) {
+       RendererModel renderermodel = this.getArmForSide(side);
+-      if (this.smallArms) {
++      if (this.eoPose != null) {
++         eaglercraftonline.emotes.Dancer.hand(this, side);
++      } else if (this.smallArms) {
+          float f = 0.5F * (float)(side == HandSide.RIGHT ? 1 : -1);
+          renderermodel.rotationPointX += f;
+          renderermodel.postRender(scale);
 diff --git a/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java b/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java
 index 46c83fb..e134a2a 100644
 --- a/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java
@@ -2880,6 +3289,19 @@ index 46c83fb..e134a2a 100644
        float f = this.getFaceBrightness(facing);
        int i = MathHelper.clamp((int)(f * 255.0F), 0, 255);
        return -16777216 | i << 16 | i << 8 | i;
+diff --git a/src/main/java/net/minecraft/client/renderer/model/ModelBox.java b/src/main/java/net/minecraft/client/renderer/model/ModelBox.java
+index 4ef82ae..34f7797 100644
+--- a/src/main/java/net/minecraft/client/renderer/model/ModelBox.java
++++ b/src/main/java/net/minecraft/client/renderer/model/ModelBox.java
+@@ -8,7 +8,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
+ @OnlyIn(Dist.CLIENT)
+ public class ModelBox {
+    private final PositionTextureVertex[] vertices;
+-   private final TexturedQuad[] quads;
++   public final TexturedQuad[] quads;
+    public final float posX1;
+    public final float posY1;
+    public final float posZ1;
 diff --git a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java b/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
 index dd1e0c8..3ebb342 100644
 --- a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
@@ -3748,6 +4170,64 @@ index 986a776..dda103d 100644
      public void func_215571_a(ChunkPos p_215571_1_, boolean p_215571_2_) {
          if (this.blockLight != null) {
              this.blockLight.func_215620_a(p_215571_1_, p_215571_2_);
+diff --git a/src/main/java/net/peyton/eagler/fs/FileUtils.java b/src/main/java/net/peyton/eagler/fs/FileUtils.java
+index 36458ac..a0137f3 100755
+--- a/src/main/java/net/peyton/eagler/fs/FileUtils.java
++++ b/src/main/java/net/peyton/eagler/fs/FileUtils.java
+@@ -60,19 +60,23 @@ public class FileUtils {
+     private static void convertWorldListIfNeeded(VFile2 savesDirectory) {
+         boolean exists = worldsList.exists();
+         if (!Minecraft.getInstance().gameSettings.field_225307_E || !exists) {
+-            if (exists) {
+-                worldsList.delete();
+-            }
+-            convertWorldList(savesDirectory);
++            // 1.8 keeps its worlds in the same place and uses the same list, so what is in it stays in it
++            String[] before = exists ? worldsList.getAllLines() : null;
++            convertWorldList(savesDirectory, before);
+             Minecraft.getInstance().gameSettings.field_225307_E = true;
+             Minecraft.getInstance().gameSettings.saveOptions();
+         }
+     }
+ 
+-    private static void convertWorldList(VFile2 savesDirectory) {
++    private static void convertWorldList(VFile2 savesDirectory, String[] before) {
+         List<String> filesList = savesDirectory.listFilenames(true);
+         if (filesList.size() > 0) {
+-            Set<String> worldNames = new HashSet<>();
++            Set<String> worldNames = new java.util.LinkedHashSet<>();
++            if (before != null) {
++                for (String w : before) {
++                    if (!w.trim().isEmpty()) worldNames.add(w);
++                }
++            }
+             String prefix = savesDirectory.getPath();
+             if (prefix != null) {
+                 if (!prefix.endsWith("/")) {
+@@ -83,7 +87,12 @@ public class FileUtils {
+                         String relative = path.substring(prefix.length());
+                         int slashIndex = relative.indexOf('/');
+                         if (slashIndex != -1) {
+-                            worldNames.add(relative.substring(0, slashIndex));
++                            String world = relative.substring(0, slashIndex);
++                            if (world.equals("worlds") && slashIndex + 1 < relative.length() && relative.indexOf('/', slashIndex + 1) != -1) {
++                                // a world of 1.8: worlds/<name>/...
++                                world = relative.substring(slashIndex + 1, relative.indexOf('/', slashIndex + 1));
++                            }
++                            worldNames.add(world);
+                         }
+                     }
+                 }
+@@ -111,7 +120,8 @@ public class FileUtils {
+             List<String> newWorlds = new ArrayList<>();
+             for (int i = 0; i < worldsTxt.length; ++i) {
+                 String str = worldsTxt[i];
+-                if (!str.equalsIgnoreCase(worldName)) {
++                // 1.8 can have a world with the same name, and the same list
++                if (!str.equalsIgnoreCase(worldName) || WorldsDB.newVFile("worlds", str, "level.dat").exists()) {
+                     newWorlds.add(str);
+                 }
+             }
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..e11d774 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
