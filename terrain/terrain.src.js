@@ -396,7 +396,7 @@
 		var program = gl.getParameter(gl.CURRENT_PROGRAM), where = offsets.get(program);
 		if (!program) return false;
 		if (where === undefined) {
-			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset"));
+			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset") || gl.getUniformLocation(program, "ModelOffset"));
 			["Position", "Color", "UV0", "UV2", "Normal"].forEach(function (n, i) { var at = gl.getAttribLocation(program, n); if (at >= 0 && at !== i) console.error("[terrain] " + n + " is at " + at); });
 		}
 		var l = layer === SEE_THROUGH ? far : near, any = false;
