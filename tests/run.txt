@@ -1,2 +1,2 @@
 # the tests of this push (tests/game/play.py)
-look keys server
+look keys server world save

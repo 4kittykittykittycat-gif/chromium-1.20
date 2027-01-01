@@ -985,6 +985,48 @@ index f0a2318..9071cc1 100644
     public boolean isAmbientOcclusion() {
        return this.baseModel.isAmbientOcclusion();
     }
+diff --git a/src/main/java/net/minecraft/client/world/ClientWorld.java b/src/main/java/net/minecraft/client/world/ClientWorld.java
+index 99b1c98..dd43661 100644
+--- a/src/main/java/net/minecraft/client/world/ClientWorld.java
++++ b/src/main/java/net/minecraft/client/world/ClientWorld.java
+@@ -316,9 +316,34 @@ public class ClientWorld extends World {
+       ItemStack itemstack = this.mc.player.getHeldItemMainhand();
+       boolean flag = this.mc.playerController.getCurrentGameType() == GameType.CREATIVE && !itemstack.isEmpty() && itemstack.getItem() == Blocks.BARRIER.asItem();
+ 
+-      for(int j = 0; j < 667; ++j) {
+-         this.animateTick(posX, posY, posZ, 16, this.animateTickRandom, flag, this.animateTickPos);
+-         this.animateTick(posX, posY, posZ, 32, this.animateTickRandom, flag, this.animateTickPos);
++      // the same places as always, but the chunks around are looked up once and not 1334 times
++      int cx = (posX >> 4) - 2, cz = (posZ >> 4) - 2;
++      net.minecraft.world.chunk.Chunk[] near = new net.minecraft.world.chunk.Chunk[25];
++      for (int i = 0; i < 25; ++i) {
++         near[i] = this.chunkProvider.getChunk(cx + i % 5, cz + i / 5, false);
++      }
++      Random random = this.animateTickRandom;
++      for (int j = 0; j < 1334; ++j) {
++         int offset = (j & 1) == 0 ? 16 : 32;
++         int x = posX + random.nextInt(offset) - random.nextInt(offset);
++         int y = posY + random.nextInt(offset) - random.nextInt(offset);
++         int z = posZ + random.nextInt(offset) - random.nextInt(offset);
++         net.minecraft.world.chunk.Chunk chunk = near[(x >> 4) - cx + ((z >> 4) - cz) * 5];
++         if (chunk == null || y < 0 || y > 255) {
++            continue;
++         }
++         net.minecraft.world.chunk.ChunkSection section = chunk.getSections()[y >> 4];
++         if (section == null || section.isEmpty()) {
++            continue;
++         }
++         BlockState blockstate = section.getBlockState(x & 15, y & 15, z & 15);
++         if (!blockstate.isAir()) {
++            this.performBlockDisplayTick(blockstate, this.animateTickPos.setPos(x, y, z), random, flag);
++            IFluidState ifluidstate = blockstate.getFluidState();
++            if (!ifluidstate.isEmpty()) {
++               this.performFluidDisplayTick(blockstate, ifluidstate, this.animateTickPos, random);
++            }
++         }
+       }
+ 
+    }
 diff --git a/src/main/java/net/minecraft/util/WeightedRandom.java b/src/main/java/net/minecraft/util/WeightedRandom.java
 index 0deb1b1..8cfb14e 100644
 --- a/src/main/java/net/minecraft/util/WeightedRandom.java
@@ -1065,6 +1107,67 @@ index 7ba8e6c..b4021ac 100644
        this.blockRefCount = p_222634_1_.readShort();
        this.data.read(p_222634_1_);
     }
+diff --git a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java b/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
+index c8d8bf9..43cc7c8 100644
+--- a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
++++ b/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
+@@ -1,14 +1,15 @@
+ package net.minecraft.world.lighting;
+ 
+-import it.unimi.dsi.fastutil.longs.Long2ByteFunction;
+ import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
++import it.unimi.dsi.fastutil.longs.LongArrayList;
++import it.unimi.dsi.fastutil.longs.LongIterator;
+ import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+ import net.minecraft.util.math.MathHelper;
+ 
+ public abstract class LevelBasedGraph {
+     private final int levelCount;
+     private final LongLinkedOpenHashSet[] updatesByLevel;
+-    private final Long2ByteFunction propagationLevels;
++    private final Long2ByteOpenHashMap propagationLevels;
+     private int minLevelToUpdate;
+     private volatile boolean needsUpdate;
+ 
+@@ -69,6 +70,38 @@ public abstract class LevelBasedGraph {
+ 
+     }
+ 
++    /** Cancels what waits for a section. With little waiting, looking through that is quicker than asking for all 4096 places. */
++    protected void eoCancelSection(long section) {
++        int waiting = this.propagationLevels.size();
++        if (waiting == 0) {
++            return;
++        }
++        if (waiting < 8192) {
++            LongArrayList list = null;
++            for (LongIterator it = this.propagationLevels.keySet().iterator(); it.hasNext(); ) {
++                long pos = it.nextLong();
++                if (net.minecraft.util.math.SectionPos.worldToSection(pos) == section) {
++                    if (list == null) {
++                        list = new LongArrayList();
++                    }
++                    list.add(pos);
++                }
++            }
++            if (list != null) {
++                for (int i = 0; i < list.size(); ++i) {
++                    this.cancelUpdate(list.getLong(i));
++                }
++            }
++            return;
++        }
++        int x = net.minecraft.util.math.SectionPos.extractX(section) << 4;
++        int y = net.minecraft.util.math.SectionPos.extractY(section) << 4;
++        int z = net.minecraft.util.math.SectionPos.extractZ(section) << 4;
++        for (int i = 0; i < 4096; ++i) {
++            this.cancelUpdate(net.minecraft.util.math.BlockPos.pack(x + (i & 15), y + (i >> 8), z + (i >> 4 & 15)));
++        }
++    }
++
+     protected void cancelUpdate(long positionIn) {
+         int i = this.propagationLevels.get(positionIn) & 255;
+         if (i != 255) {
 diff --git a/src/main/java/net/minecraft/world/lighting/LightEngine.java b/src/main/java/net/minecraft/world/lighting/LightEngine.java
 index 3a6f12c..ab4843e 100644
 --- a/src/main/java/net/minecraft/world/lighting/LightEngine.java
@@ -1081,6 +1184,31 @@ index 3a6f12c..ab4843e 100644
      public int getLightFor(BlockPos worldPos) {
          return this.storage.getLightOrDefault(worldPos.toLong());
      }
+diff --git a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
+index f82ccbd..0a63f94 100644
+--- a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
++++ b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
+@@ -146,19 +146,7 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+    }
+ 
+    protected void cancelSectionUpdates(LightEngine<?, ?> engine, long sectionPosIn) {
+-      int i = SectionPos.toWorld(SectionPos.extractX(sectionPosIn));
+-      int j = SectionPos.toWorld(SectionPos.extractY(sectionPosIn));
+-      int k = SectionPos.toWorld(SectionPos.extractZ(sectionPosIn));
+-
+-      for(int l = 0; l < 16; ++l) {
+-         for(int i1 = 0; i1 < 16; ++i1) {
+-            for(int j1 = 0; j1 < 16; ++j1) {
+-               long k1 = BlockPos.pack(i + l, j + i1, k + j1);
+-               engine.cancelUpdate(k1);
+-            }
+-         }
+-      }
+-
++      engine.eoCancelSection(sectionPosIn);
+    }
+ 
+    protected boolean hasSectionsToUpdate() {
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..5ea996c 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
