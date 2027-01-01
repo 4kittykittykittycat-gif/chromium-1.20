@@ -132,7 +132,7 @@ index acee216..15b1a82 100644
  for n in names:
      js = open(os.path.join(here, n), encoding="utf-8").read()
 diff --git a/src/main/java/eaglercraftonline/ChromiumTag.java b/src/main/java/eaglercraftonline/ChromiumTag.java
-index a4f688c..ed34f4e 100644
+index a4f688c..94662b1 100644
 --- a/src/main/java/eaglercraftonline/ChromiumTag.java
 +++ b/src/main/java/eaglercraftonline/ChromiumTag.java
 @@ -35,7 +35,8 @@ public final class ChromiumTag {
@@ -169,6 +169,30 @@ index a4f688c..ed34f4e 100644
  	public static String prefix(String name) {
  		return prefix(logo(name));
  	}
+@@ -93,6 +104,23 @@ public final class ChromiumTag {
+ 		return prefix(found);
+ 	}
+ 
++	/** Many servers hide the game's names and hang their own over a player's head, on an invisible armor stand. That name gets the logo too. */
++	public static String standPrefix(net.minecraft.entity.Entity stand, String shown) {
++		Minecraft mc = Minecraft.getInstance();
++		if (mc.world == null || shown == null || shown.length() > 200) return "";
++		String text = strip(shown);
++		int[] w = { 0, 0 };
++		while (nextWord(text, w)) {
++			String word = text.substring(w[0], w[1]);
++			Character c = logo(word);
++			if (c == null || hasLogo(shown)) continue;
++			for (net.minecraft.entity.player.PlayerEntity p : mc.world.getPlayers()) {
++				if (p.getGameProfile().getName().equalsIgnoreCase(word) && Math.abs(p.posX - stand.posX) < 2.0 && Math.abs(p.posZ - stand.posZ) < 2.0 && Math.abs(p.posY - stand.posY) < 5.0) return prefix(c);
++			}
++		}
++		return "";
++	}
++
+ 	// ---- who sent a chat line ----
+ 
+ 	private static final String AFTER_NAME = ":>|-~\u00bb\u203a\u2192\u279c\u27a4\u25b6\u25ba\u2794\u279f\u27a1\u2022\u2503\u2502";
 diff --git a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
 index 129ca3d..ce51997 100644
 --- a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
@@ -2431,6 +2455,19 @@ index 99f2fbd..096f505 100644
           int i = "deadmau5".equals(str) ? -10 : 0;
           GameRenderer.drawNameplate(this.getFontRendererFromRenderManager(), str, (float)x, (float)y + f2, (float)z, i, f, f1, flag);
  
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java
+index b3d4c54..ce0853a 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java
+@@ -343,6 +343,8 @@ public abstract class LivingRenderer<T extends LivingEntity, M extends EntityMod
+             String s = entity.getDisplayName().getFormattedText();
+             if (entity instanceof net.minecraft.entity.player.PlayerEntity) {
+                s = eaglercraftonline.ChromiumTag.prefix(((net.minecraft.entity.player.PlayerEntity) entity).getGameProfile().getName()) + eaglercraftonline.ChromiumTag.clean(s);
++            } else if (entity instanceof net.minecraft.entity.item.ArmorStandEntity) {
++               s = eaglercraftonline.ChromiumTag.standPrefix(entity, s) + s;
+             }
+             GlStateManager.alphaFunc(516, 0.1F);
+             this.renderEntityName(entity, x, y, z, s, d0);
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 index c2bf0fb..fd67680 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java

@@ -138,6 +138,11 @@ def t_look(g):
     for n, h in (("SantaGuy", "diamond_helmet"), ("WizBoy", "iron_helmet"), ("PlainSanta", "carved_pumpkin")):
         P.server_do(f"replaceitem entity {n} armor.head {h}" if P.bot.PROTOCOL == 498 else f"item replace entity {n} armor.head with {h}"); P.server_do(f"execute at {ME} as {n} run tp {n} ~{dict(SantaGuy=3.4, WizBoy=0, PlainSanta=-1.7)[n]} ~ ~4 200 0")
     g.pg.wait_for_timeout(2500); g.shot("helmets")
+    # a server that draws names itself: an armor stand over KingGirl's head, and a leaderboard further away that is no name
+    if P.bot.PROTOCOL == 498:
+        for at, t in (("~1.7 ~0.6 ~4", "MEMBER KingGirl"), ("~6 ~1 ~7", "1. KingGirl 500 kills")):
+            P.server_do(f"execute at {ME} run summon armor_stand {at} " + '{Invisible:1b,NoGravity:1b,Marker:0b,CustomNameVisible:1b,CustomName:"{\\"text\\":\\"' + t + '\\"}"}')
+        g.pg.wait_for_timeout(1500); g.shot("stands")
     g.pg.keyboard.down("Tab"); g.pg.wait_for_timeout(1000); g.shot("tab"); g.pg.keyboard.up("Tab")
     for side in ("behind", "front"):
         g.key("F5"); g.pg.wait_for_timeout(1500); g.shot("me-" + side)
