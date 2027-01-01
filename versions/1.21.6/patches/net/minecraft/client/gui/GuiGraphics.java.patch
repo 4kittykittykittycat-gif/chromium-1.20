@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -77,3 +77,3 @@
+ 	private final GuiSpriteManager sprites;
+-	private final GuiRenderState guiRenderState;
++	public final GuiRenderState guiRenderState;
+ 	@Nullable

@@ -8,6 +8,13 @@
  			this.level.clearTintCaches();
 +			eaglercraftonline.Terrain.everything();
  			if (this.sectionRenderDispatcher == null) {
+@@ -828,4 +830,4 @@
+ 
+-					VertexConsumer v12 = v1.getBuffer(RenderType.lines());
+-					int v13 = v10 ? -11010079 : ARGB.color(102, -16777216);
++					VertexConsumer v12 = v1.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
++					int v13 = eaglercraftonline.mods.Mods.OUTLINE.isOn() ? eaglercraftonline.mods.Mods.OUTLINE.argb() : v10 ? -11010079 : ARGB.color(102, -16777216);
+ 					this.renderHitOutline(v2, v12, v0.getEntity(), v9.x, v9.y, v9.z, v6, v7, v13);
 @@ -895,3 +897,3 @@
  
 -		while (v7 ? v8.hasNext() : v8.hasPrevious()) {

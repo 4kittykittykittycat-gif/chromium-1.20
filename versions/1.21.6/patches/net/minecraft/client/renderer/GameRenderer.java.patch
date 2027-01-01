@@ -1,6 +1,35 @@
 --- a/net/minecraft/client/renderer/GameRenderer.java
 +++ b/net/minecraft/client/renderer/GameRenderer.java
-@@ -550,4 +550,4 @@
+@@ -142,2 +142,3 @@
+ 				new GuiSkinRenderer(v3),
++				eaglercraftonline.emotes.Picture.painter(v3),
+ 				new GuiBookModelRenderer(v3),
+@@ -359,3 +360,3 @@
+ 
+-			return v3;
++			return v3 * eaglercraftonline.mods.Mods.ZOOM.factor();
+ 		}
+@@ -364,3 +365,3 @@
+ 	private void bobHurt(PoseStack v0, float v1) {
+-		if (this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
++		if (!eaglercraftonline.mods.Mods.NO_SHAKE.isOn() && this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
+ 			float v3 = v2.hurtTime - v1;
+@@ -492,3 +493,8 @@
+ 				v2.popPush("gui");
+-				this.minecraft.gui.render(v8, v0);
++				if (eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++					eaglercraftonline.emotes.EmoteWheel.draw(v8);
++				} else {
++					this.minecraft.gui.render(v8, v0);
++				}
++
+ 				v2.pop();
+@@ -534,3 +540,3 @@
+ 				try (Zone v18 = v2.zone("toasts")) {
+-					this.minecraft.getToastManager().render(v8);
++					if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen) && !eaglercraftonline.emotes.EmoteWheel.isOpen()) this.minecraft.getToastManager().render(v8);
+ 				}
+@@ -550,4 +556,4 @@
  				IntegratedServer v1 = this.minecraft.getSingleplayerServer();
 -				if (v1 != null && !v1.isStopped()) {
 -					v1.getWorldScreenshotFile().ifPresent(v0x -> {

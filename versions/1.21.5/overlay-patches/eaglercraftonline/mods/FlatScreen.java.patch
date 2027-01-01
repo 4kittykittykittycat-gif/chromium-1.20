@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/mods/FlatScreen.java
++++ b/eaglercraftonline/mods/FlatScreen.java
+@@ -37,2 +37,3 @@
+ 			this.renderMenuBackground(Flat.g);
++			Flat.g.flush();
+ 		}
+@@ -50,7 +51,2 @@
+ 	}
+-
+-	/** behind() does it. */
+-	@Override
+-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+-	}
+ 

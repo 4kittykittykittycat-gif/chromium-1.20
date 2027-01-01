@@ -1,0 +1,39 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -11,3 +11,2 @@
+ import net.minecraft.resources.ResourceLocation;
+-import org.joml.Vector4f;
+ 
+@@ -20,4 +19,3 @@
+ 	private final DynamicTexture[] gray = new DynamicTexture[2];
+-	private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), OWN = new Vector4f();
+-	private static Vector4f now = WHITE;
++	private float alpha;
+ 	private boolean busy;
+@@ -29,7 +27,2 @@
+ 
+-	/** What everything that is drawn now is multiplied with. */
+-	public static Vector4f color() {
+-		return now;
+-	}
+-
+ 	/** Nothing to draw at all. */
+@@ -47,7 +40,8 @@
+ 		if (!this.isOn()) return;
+-		int i = RenderSystem.getShaderTexture(0) != mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM).getTextureView() ? 1 : 0;
++		int i = RenderSystem.getShaderTexture(0) != mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM).getTexture() ? 1 : 0;
+ 		if (this.gray[i] == null) this.gray[i] = gray(i == 1 ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
+-		RenderSystem.setShaderTexture(0, this.gray[i].getTextureView());
+-		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
+-		now = OWN.set(this.part(16) * s, this.part(8) * s, this.part(0) * s, 1.0F);
++		RenderSystem.setShaderTexture(0, this.gray[i].getTexture());
++		RenderSystem.setShaderColor(this.part(16), this.part(8), this.part(0), 1.0F);
++		this.alpha = RenderSystem.getShaderGlintAlpha();
++		RenderSystem.setShaderGlintAlpha(1.0F);
+ 		this.busy = true;
+@@ -58,3 +52,4 @@
+ 		this.busy = false;
+-		now = WHITE;
++		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
++		RenderSystem.setShaderGlintAlpha(this.alpha);
+ 	}

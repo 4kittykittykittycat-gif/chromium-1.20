@@ -4,3 +4,14 @@
  		this.shouldRenderShadow = v0;
 +		eaglercraftonline.ChromiumTag.picture = !v0;
  	}
+@@ -167,2 +168,4 @@
+ 			v9 = v8.createRenderState(v0, v4);
++			v9.eoOf = eaglercraftonline.mods.Mods.HITBOXES.isOn() || eaglercraftonline.mods.Mods.ELYTRA_HITBOX.isOn() ? v0 : null;
++			v9.eoTick = v4;
+ 		} catch (Throwable var19) {
+@@ -223,3 +226,4 @@
+ 
+-			if (v0.hitboxesRenderState != null) {
++			boolean boxed = v0.eoOf != null && this.shouldRenderShadow && (eaglercraftonline.mods.Mods.HITBOXES.draw(v0.eoOf, v4, v5, v0.eoTick) || eaglercraftonline.mods.Mods.ELYTRA_HITBOX.draw(v0.eoOf, v4, v5, v0.eoTick));
++			if (!boxed && v0.hitboxesRenderState != null) {
+ 				this.renderHitboxes(v4, v0, v0.hitboxesRenderState, v5);

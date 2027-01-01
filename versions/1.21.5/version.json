@@ -6,6 +6,7 @@
   "manifestSha1": "cbed808d267492ef7afb8a2576640c9f4ea317db",
   "without": [
     "net/lax1dude/eaglercraft/v1_8/gpu",
+    "eaglercraftonline/emotes/Dancers.java",
     "eaglercraftonline/TerrainMesh.java"
   ]
 }

@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/renderer/entity/state/EntityRenderState.java
++++ b/net/minecraft/client/renderer/entity/state/EntityRenderState.java
+@@ -11,2 +11,5 @@
+ 	public EntityType<?> entityType;
++	/** Whose description this is, only while a mod shows hitboxes, and how far between two ticks. */
++	public net.minecraft.world.entity.Entity eoOf;
++	public float eoTick;
+ 	public double x;

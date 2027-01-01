@@ -1,0 +1,42 @@
+--- a/eaglercraftonline/mods/Flat.java
++++ b/eaglercraftonline/mods/Flat.java
+@@ -24,3 +24,3 @@
+ 	public static void front(float z) {
+-		g.nextStratum();
++		g.pose().translate(0.0F, 0.0F, z);
+ 	}
+@@ -32,3 +32,3 @@
+ 	public static void push() {
+-		g.pose().pushMatrix();
++		g.pose().pushPose();
+ 	}
+@@ -36,3 +36,3 @@
+ 	public static void pop() {
+-		g.pose().popMatrix();
++		g.pose().popPose();
+ 	}
+@@ -40,3 +40,3 @@
+ 	public static void move(float x, float y) {
+-		g.pose().translate(x, y);
++		g.pose().translate(x, y, 0.0F);
+ 	}
+@@ -44,3 +44,3 @@
+ 	public static void scale(float s) {
+-		g.pose().scale(s, s);
++		g.pose().scale(s, s, 1.0F);
+ 	}
+@@ -69,8 +69,4 @@
+ 
+-	public static int solid(int rgb) {
+-		return rgb >>> 24 == 0 ? rgb | 0xFF000000 : rgb;
+-	}
+-
+ 	public static void text(String s, int x, int y, int rgb) {
+-		g.drawString(Mod.mc.font, s, x, y, solid(rgb), false);
++		g.drawString(Mod.mc.font, s, x, y, rgb, false);
+ 	}
+@@ -79,3 +75,3 @@
+ 	public static void clear(String s, int x, int y, int rgb) {
+-		g.drawString(Mod.mc.font, s, x, y, solid(rgb), true);
++		g.drawString(Mod.mc.font, s, x, y, rgb, true);
+ 	}

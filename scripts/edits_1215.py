@@ -143,7 +143,27 @@ other(DISPATCH, "		return this.compileQueue.size() == 0 &&", swap(("this.compile
 other("net/minecraft/client/renderer/LevelRenderer", "	private ChunkSectionsToRender prepareChunkRenders(", lambda o, n: ("		while (v7 ? v8.hasNext() : v8.hasPrevious()) {\n", "		while (!eaglercraftonline.Terrain.ready() && (v7 ? v8.hasNext() : v8.hasPrevious())) {\n"))
 skip('edit("net/minecraft/client/renderer/chunk/ChunkSectionsToRender"', 'ours(T, ("		all.add(e);', 'body(T, "	/** Draws one layer.', 'body(T, "	public static int layer(', 'body(T, "	public static RenderType layer(', 'ours(T, ("import net.minecraft.client.renderer.RenderType;')
 
+# --- client mods and emotes: the screen is drawn as in 1.21.4, the world as in 1.21.6
+GUI, VIEWER = "net/minecraft/client/gui/Gui", "net/minecraft/client/renderer/GameRenderer"
+MODS, WHEEL = "eaglercraftonline.mods.Mods.", "eaglercraftonline.emotes.EmoteWheel."
+other(GUI, "					v0.blitSprite(RenderPipelines.CROSSHAIR,", lambda o, n: tuple(x.replace("RenderPipelines.CROSSHAIR", "RenderType::crosshair").replace("pushMatrix()", "pushPose()").replace("popMatrix()", "popPose()")
+      .replace(f"translate((float){MODS}CENTERED.x(), (float){MODS}CENTERED.y())", f"translate({MODS}CENTERED.x(), {MODS}CENTERED.y(), 0.0)") for x in (o, n)))
+other(GUI, "				this.renderEffects(v0, v1);\n", lambda o, n: ("			.add(this::renderEffects)\n", f"			.add(this::renderEffects)\n			.add((v0x, v1x) -> {MODS}draw(v0x, v0x.guiWidth(), v0x.guiHeight()))\n"))
+other(SCREENS + "PauseScreen", "		this.disconnectButton = v1.addChild(\n", lambda o, n: ("		Component v3 = this.minecraft.isLocalServer() ? RETURN_TO_MENU", n[:-len(o)] + "		Component v3 = this.minecraft.isLocalServer() ? RETURN_TO_MENU"))
+other("net/minecraft/client/renderer/entity/ItemRenderer", "		if (v3) {\n			return useTransparentGlint(v1)", swap(("return useTransparentGlint(v1)", "return Minecraft.useShaderTransparency()")))
+other(VIEWER, "				this.minecraft.gui.render(v8, v0);\n", swap(("gui.render(v8, v0)", "gui.render(v11, v0)"), ("draw(v8)", "draw(v11)")))
+skip('edit("net/minecraft/client/gui/GuiGraphics", ("	private final GuiRenderState', 'edit(VIEWER, ("				new GuiSkinRenderer', 'edit(TOTEM,', 'edit("net/minecraft/client/renderer/RenderType", ("					new Vector4f',
+     'ours("eaglercraftonline/mods/Flat", ("		on.drawManaged(r);', 'ours("eaglercraftonline/mods/ModsScreen", ("Flat.g.drawString', 'ours("eaglercraftonline/mods/FlatScreen", ("			Flat.g.flush', 'rename("eaglercraftonline/mods/Game", ("RenderType::guiTextured"', 'ours("eaglercraftonline/mods/game/Glint"')
 base("1.21.6")
+edit("net/minecraft/client/gui/GuiGraphics", ("	private final MultiBufferSource.BufferSource bufferSource;\n", "	public final MultiBufferSource.BufferSource bufferSource;\n"))
+edit(VIEWER, ("				this.itemActivationTicks--;\n", f"				this.itemActivationTicks = Math.max(0, this.itemActivationTicks - {MODS}TOTEM_POP.step());\n"),
+     ("			float v3 = (v2 + v1) / 40.0F;\n", f"			float v3 = Math.min(1.0F, (v2 + v1 * {MODS}TOTEM_POP.step()) / 40.0F);\n"),
+     ("			float v11 = 50.0F + 175.0F * Mth.sin(v7);\n", f"			float v11 = (50.0F + 175.0F * Mth.sin(v7)) * {MODS}TOTEM_POP.size();\n"))
+ours("eaglercraftonline/mods/Flat", ("		on.drawManaged(r);\n", "		r.run(); // that is how everything is drawn now\n"))
+ours("eaglercraftonline/mods/game/Glint",
+     ("RenderSystem.getShaderTexture(0) == mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ARMOR).getId()", "RenderSystem.getShaderTexture(0) != mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM).getTexture()"),
+     ("this.gray[i].getId()", "this.gray[i].getTexture()"), ("new DynamicTexture(p)", "new DynamicTexture(() -> \"gray glint\", p)"))
+(OURS / "eaglercraftonline/emotes/Dancers.java").unlink()
 
 edit("net/minecraft/client/renderer/LevelRenderer", ("			v22.drawMultipleIndexed(v10, v20, v21);\n", "			if (eaglercraftonline.Terrain.ready()) {\n				eaglercraftonline.Terrain.draw(v22, v0, v1, v2, v3);\n			} else {\n				v22.drawMultipleIndexed(v10, v20, v21);\n			}\n"))
 ours("eaglercraftonline/Terrain", ("net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED", "net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED"), ("s.getSectionMesh() ==", "s.getCompiled() =="),

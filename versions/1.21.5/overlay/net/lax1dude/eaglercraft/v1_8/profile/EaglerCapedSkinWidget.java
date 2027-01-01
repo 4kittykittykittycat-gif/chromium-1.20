@@ -3,6 +3,8 @@ package net.lax1dude.eaglercraft.v1_8.profile;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import eaglercraftonline.emotes.Dance;
+import eaglercraftonline.emotes.Dancer;
 import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.ComponentPath;
@@ -83,15 +85,26 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		PlayerSkin s = this.skin.get();
 		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
 		eaglercraftonline.Hats.show(model, s.texture());
-		float t = this.stand(model);
+		this.stand(model);
+		Dance dance = this.dance();
+		model.eoPose = dance == null ? null : dance.of(model);
 		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
 		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
 		if (capeTex != null) {
+			pose.pushPose();
+			Dancer.body(model, pose);
 			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+			pose.popPose();
 		}
+		model.eoPose = null;
 		pose.popPose();
 		g.flush();
 		Lighting.setupFor3DItems();
+	}
+
+	/** What they do instead of standing around, or null. */
+	protected Dance dance() {
+		return null;
 	}
 
 	/** Standing around, like the game does it. */

@@ -1,9 +1,49 @@
 --- a/net/minecraft/client/renderer/GameRenderer.java
 +++ b/net/minecraft/client/renderer/GameRenderer.java
-@@ -556,4 +556,4 @@
+@@ -241,3 +241,3 @@
+ 			if (this.itemActivationTicks > 0) {
+-				this.itemActivationTicks--;
++				this.itemActivationTicks = Math.max(0, this.itemActivationTicks - eaglercraftonline.mods.Mods.TOTEM_POP.step());
+ 				if (this.itemActivationTicks == 0) {
+@@ -341,3 +341,3 @@
+ 
+-			return v3;
++			return v3 * eaglercraftonline.mods.Mods.ZOOM.factor();
+ 		}
+@@ -346,3 +346,3 @@
+ 	private void bobHurt(PoseStack v0, float v1) {
+-		if (this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
++		if (!eaglercraftonline.mods.Mods.NO_SHAKE.isOn() && this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
+ 			float v3 = v2.hurtTime - v1;
+@@ -496,3 +496,8 @@
+ 
+-				this.minecraft.gui.render(v11, v0);
++				if (eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++					eaglercraftonline.emotes.EmoteWheel.draw(v11);
++				} else {
++					this.minecraft.gui.render(v11, v0);
++				}
++
+ 				v11.flush();
+@@ -540,3 +545,3 @@
+ 				try (Zone v21 = v2.zone("toasts")) {
+-					this.minecraft.getToastManager().render(v11);
++					if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen) && !eaglercraftonline.emotes.EmoteWheel.isOpen()) this.minecraft.getToastManager().render(v11);
+ 				}
+@@ -556,4 +561,4 @@
  				IntegratedServer v1 = this.minecraft.getSingleplayerServer();
 -				if (v1 != null && !v1.isStopped()) {
 -					v1.getWorldScreenshotFile().ifPresent(v0x -> {
 +				if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
 +					java.util.Optional.of(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon()).ifPresent(v0x -> {
  						if (Files.isRegularFile(v0x)) {
+@@ -696,3 +701,3 @@
+ 			int v2 = 40 - this.itemActivationTicks;
+-			float v3 = (v2 + v1) / 40.0F;
++			float v3 = Math.min(1.0F, (v2 + v1 * eaglercraftonline.mods.Mods.TOTEM_POP.step()) / 40.0F);
+ 			float v4 = v3 * v3;
+@@ -706,3 +711,3 @@
+ 			v10.translate(v0.guiWidth() / 2 + v8 * Mth.abs(Mth.sin(v7 * 2.0F)), v0.guiHeight() / 2 + v9 * Mth.abs(Mth.sin(v7 * 2.0F)), -50.0F);
+-			float v11 = 50.0F + 175.0F * Mth.sin(v7);
++			float v11 = (50.0F + 175.0F * Mth.sin(v7)) * eaglercraftonline.mods.Mods.TOTEM_POP.size();
+ 			v10.scale(v11, -v11, v11);
