@@ -1528,7 +1528,7 @@ index c910661..3bdb597 100644
          return 220;
      }
 diff --git a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
-index df8c8cc..9a7da09 100644
+index df8c8cc..bcb9340 100644
 --- a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
 +++ b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
 @@ -43,6 +43,7 @@ public class ClientChunkProvider extends AbstractChunkProvider implements ChunkS
@@ -1555,7 +1555,7 @@ index df8c8cc..9a7da09 100644
 +        if (more) {
 +            this.eoWorked = true;
 +            long end = now + 2000000L;
-+            while (this.lightManager.tick(500, true, true) == 0 && net.minecraft.util.Util.nanoTime() < end) {
++            while (this.lightManager.tick(64, true, true) == 0 && net.minecraft.util.Util.nanoTime() < end) {
 +            }
 +        }
 +        if (this.eoWorked && (!more || now - this.eoShown > 50000000L)) {
@@ -1692,7 +1692,7 @@ index 4e7292d..d5da020 100644
                  for (int l1 = 0; l1 < this.countChunksY; ++l1) {
                      int i2 = l1 * 16;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..08b1bb2 100644
+index 165f57d..4aad5f2 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 @@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
@@ -1748,7 +1748,112 @@ index 165f57d..08b1bb2 100644
           this.displayListEntitiesDirty = false;
           ++this.terrainRenderListRevision;
           this.renderInfos.clear();
-@@ -981,6 +989,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -840,20 +848,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+ 
+          this.mc.getProfiler().startSection("iteration");
+ 
+-         for (int queueIndex = 0; traverseRenderInfos && queueIndex < this.renderInfos.size(); ++queueIndex) {
+-            WorldRenderer.LocalRenderInformationContainer worldrenderer$localrenderinformationcontainer1 = this.renderInfos.get(queueIndex);
+-            ChunkRender chunkrender3 = worldrenderer$localrenderinformationcontainer1.renderChunk;
+-            Direction direction2 = worldrenderer$localrenderinformationcontainer1.facing;
+-
+-            for(Direction direction1 : FACINGS) {
+-               ChunkRender chunkrender2 = this.getRenderChunkOffset(blockpos, chunkrender3, direction1);
+-               CompiledChunk compiledchunk = chunkrender3.getCompiledChunk();
+-               if ((!flag1 || !worldrenderer$localrenderinformationcontainer1.hasDirection(direction1.getOpposite())) && (!flag1 || direction2 == null || compiledchunk == CompiledChunk.DUMMY || compiledchunk.isVisible(direction2.getOpposite(), direction1)) && chunkrender2 != null && this.world.isBlockLoaded(chunkrender2.getPosition()) && chunkrender2.setFrameIndex(p_215320_3_) && p_215320_2_.isBoundingBoxInFrustum(chunkrender2.boundingBox)) {
+-                  WorldRenderer.LocalRenderInformationContainer worldrenderer$localrenderinformationcontainer = this.acquireRenderInfo(chunkrender2, direction1, worldrenderer$localrenderinformationcontainer1.counter + 1);
+-                  worldrenderer$localrenderinformationcontainer.setDirection(worldrenderer$localrenderinformationcontainer1.setFacing, direction1);
+-                  this.renderInfos.add(worldrenderer$localrenderinformationcontainer);
+-               }
+-            }
++         if (traverseRenderInfos) {
++            this.eoLook(blockpos.getX() >> 4, blockpos.getZ() >> 4, flag1, p_215320_2_);
+          }
+ 
+          this.mc.getProfiler().endSection();
+@@ -941,32 +937,56 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       return this.cachedVisibleFacings;
+    }
+ 
+-   private ChunkRender getRenderChunkOffset(BlockPos playerPos, ChunkRender renderChunkBase, Direction facing) {
+-      BlockPos blockpos = renderChunkBase.getBlockPosOffset16(facing);
+-      ChunkRender cached = renderChunkBase.getNeighborChunk(facing);
+-      if (cached != null && cached.getPosition().equals(blockpos)) {
+-         return cached;
+-      }
+-      if (MathHelper.abs(playerPos.getX() - blockpos.getX()) > this.renderDistanceChunks * 16) {
+-         renderChunkBase.setNeighborChunk(facing, null);
+-         return null;
+-      } else if (blockpos.getY() >= 0 && blockpos.getY() < 256) {
+-         if (MathHelper.abs(playerPos.getZ() - blockpos.getZ()) > this.renderDistanceChunks * 16) {
+-            renderChunkBase.setNeighborChunk(facing, null);
+-            return null;
+-         }
+-
+-         ChunkRender chunkrender = this.viewFrustum.getRenderChunk(blockpos);
+-         if (chunkrender != null && chunkrender.getPosition().equals(blockpos)) {
+-            renderChunkBase.setNeighborChunk(facing, chunkrender);
+-            return chunkrender;
++   private int[] eoSeen = new int[0], eoThere = new int[0];
++   private int eoLook;
++   private static final int[] EO_X = { 0, 0, 0, 0, -1, 1 }, EO_Y = { -1, 1, 0, 0, 0, 0 }, EO_Z = { 0, 0, -1, 1, 0, 0 };
++
++   /**
++    * From the sections we are in to everything that can be seen from there, like the game always did it. But a neighbor is only numbers
++    * until it's sure that nobody was there yet: five of six are out before a section is touched at all.
++    */
++   private void eoLook(int px, int pz, boolean hide, ICamera camera) {
++      int far = this.renderDistanceChunks, wide = this.viewFrustum.countChunksX, deep = this.viewFrustum.countChunksZ, high = this.viewFrustum.countChunksY;
++      ChunkRender[] all = this.viewFrustum.renderChunks;
++      if (this.eoSeen.length != all.length) {
++         this.eoSeen = new int[all.length];
++         this.eoThere = new int[wide * deep];
++         this.eoLook = 0;
++      }
++      int[] seen = this.eoSeen, there = this.eoThere;
++      int mark = this.eoLook += 2; // in "there": one more when the chunk is loaded
++      for (int n = 0; n < this.renderInfos.size(); ++n) {
++         BlockPos p = this.renderInfos.get(n).renderChunk.getPosition();
++         seen[(Math.floorMod(p.getZ() >> 4, deep) * high + (p.getY() >> 4)) * wide + Math.floorMod(p.getX() >> 4, wide)] = mark;
++      }
++      for (int n = 0; n < this.renderInfos.size(); ++n) {
++         LocalRenderInformationContainer info = this.renderInfos.get(n);
++         CompiledChunk built = info.renderChunk.getCompiledChunk();
++         BlockPos p = info.renderChunk.getPosition();
++         int x = p.getX() >> 4, y = p.getY() >> 4, z = p.getZ() >> 4;
++         Direction from = hide && info.facing != null && built != CompiledChunk.DUMMY ? info.facing.getOpposite() : null;
++         for (int d = 0; d < 6; ++d) {
++            Direction to = FACINGS[d];
++            if (hide && info.hasDirection(to.getOpposite())) continue;
++            int nx = x + EO_X[d], ny = y + EO_Y[d], nz = z + EO_Z[d];
++            if (ny < 0 || ny >= high || nx - px > far || px - nx > far || nz - pz > far || pz - nz > far) continue;
++            int mx = Math.floorMod(nx, wide), mz = Math.floorMod(nz, deep), at = (mz * high + ny) * wide + mx;
++            if (seen[at] == mark) continue;
++            if (from != null && !built.isVisible(from, to)) continue;
++            int column = mz * wide + mx;
++            if (there[column] >> 1 != mark >> 1) {
++               there[column] = this.world.chunkExists(nx, nz) ? mark + 1 : mark;
++            }
++            if (there[column] == mark) continue;
++            ChunkRender next = all[at];
++            BlockPos np = next.getPosition();
++            if (np.getX() >> 4 != nx || np.getZ() >> 4 != nz) continue;
++            seen[at] = mark;
++            if (!camera.isBoundingBoxInFrustum(next.boundingBox)) continue;
++            LocalRenderInformationContainer more = this.acquireRenderInfo(next, to, info.counter + 1);
++            more.setDirection(info.setFacing, to);
++            this.renderInfos.add(more);
+          }
+-
+-         renderChunkBase.setNeighborChunk(facing, null);
+-         return null;
+-      } else {
+-         renderChunkBase.setNeighborChunk(facing, null);
+-         return null;
+       }
+    }
+ 
+@@ -981,6 +1001,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        int i = flag ? -1 : this.renderInfos.size();
        int j1 = flag ? -1 : 1;
        boolean markAnimatedSprites = p_215323_1_ == BlockRenderLayer.SOLID;
@@ -1765,7 +1870,7 @@ index 165f57d..08b1bb2 100644
  
        for(int j = i1; j != i; j += j1) {
           ChunkRender chunkrender = (this.renderInfos.get(j)).renderChunk;
-@@ -1482,7 +1500,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1482,7 +1512,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        }
        if (!this.chunksToUpdate.isEmpty()) {
           int processed = 0;
@@ -1774,7 +1879,7 @@ index 165f57d..08b1bb2 100644
           Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
  
           while(iterator.hasNext()) {
-@@ -1684,7 +1702,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1684,7 +1714,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
           if (!blockstate.isAir() && this.world.getWorldBorder().contains(blockpos)) {
              GlStateManager.enableBlend();
              GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
@@ -1785,7 +1890,7 @@ index 165f57d..08b1bb2 100644
              GlStateManager.disableTexture();
              GlStateManager.depthMask(false);
              GlStateManager.matrixMode(5889);
-@@ -1693,7 +1713,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1693,7 +1725,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
              double d0 = p_215325_1_.getProjectedView().x;
              double d1 = p_215325_1_.getProjectedView().y;
              double d2 = p_215325_1_.getProjectedView().z;
@@ -1794,7 +1899,7 @@ index 165f57d..08b1bb2 100644
              GlStateManager.popMatrix();
              GlStateManager.matrixMode(5888);
              GlStateManager.depthMask(true);
-@@ -1859,6 +1879,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1859,6 +1891,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
     @Override
     public void onChunkRemoved(int x, int z) {
@@ -1802,7 +1907,7 @@ index 165f57d..08b1bb2 100644
        this.scheduleRebuildForChunks(x - 1, 0, z - 1, x + 1, 15, z + 1);
        this.setDisplayListEntitiesDirty();
     }
-@@ -2302,7 +2323,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -2302,7 +2335,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
     }
  
     public boolean hasNoChunkUpdates() {

@@ -1805,7 +1805,7 @@ def main():
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
-                                  args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
+                                  args=["--disable-stack-profiler", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
             ctx = b.new_context(viewport={"width": W, "height": H})
             # tests never touch the live hub, the account server or anything else outside
             outside = set()

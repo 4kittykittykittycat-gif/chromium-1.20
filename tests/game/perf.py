@@ -105,6 +105,19 @@ def spikes(g, title, seconds, over=25):
     at = [(x + shift, n) for x, n in at]; frames = [f for f in frames if f[0] > sync[1]]
     slow = [f for f in frames if f[2] - f[0] > over]; l = sorted(f[2] - f[0] for f in frames)
     print(f"SPIKES {title}: {len(frames)} frames in {seconds} s, half under {l[len(l) // 2]:.1f} ms, 99% under {l[int(len(l) * .99)]:.1f}, worst {l[-1]:.0f}; {len(slow)} over {over} ms", flush=True)
+    # what the page's own thread really did in each frame: without waiting for the (here missing) graphics card
+    busy, k = [], 0
+    for f in frames:
+        b = m = 0
+        while k < len(at) and at[k][0] <= f[2]:
+            if k and at[k][0] > f[0]:
+                d = at[k][0] - at[k - 1][0]; w = name[at[k][1]]
+                if w == "(garbage collector)": m += d
+                elif w not in ("(idle)", "(program)"): b += d
+            k += 1
+        busy.append((b, m))
+    l = sorted((b for b, _ in busy), reverse=True); ms = sorted((m for _, m in busy), reverse=True)
+    print(f"BUSY {title}: the game's own work in the 12 worst frames " + " ".join(f"{x:.0f}" for x in l[:12]) + f" ms, half under {l[len(l) // 2]:.1f}; frames over 16 ms: {sum(x > 16 for x in l)}, over 30: {sum(x > 30 for x in l)}; memory cleaning at most " + " ".join(f"{x:.0f}" for x in ms[:6]) + f", together {sum(ms):.0f}", flush=True)
     selfs, alls, gc = {}, {}, []
     import bisect
     ts = [x for x, _ in at]
@@ -156,6 +169,18 @@ def t_spikes(g):
     for _ in range(2): go(10); stop(); g.pg.wait_for_timeout(25000); print("out", where(), flush=True)
     g.shot("out"); ask(g, "/tp @s ~ ~ ~ 180 25"); g.pg.wait_for_timeout(1000)
     go(3); spikes(g, "flying back", 25, 20); stop(); g.shot("flown"); print("state", where(), flush=True)
+    if __import__("os").environ.get("ALLOC"):  # who makes the garbage
+        cdp = g.ctx.new_cdp_session(g.pg); cdp.send("HeapProfiler.enable"); cdp.send("HeapProfiler.startSampling", {"samplingInterval": 32768, "includeObjectsCollectedByMajorGC": True, "includeObjectsCollectedByMinorGC": True})
+        ask(g, "/tp @s ~ ~ ~ 0 25"); go(10); p = cdp.send("HeapProfiler.stopSampling")["profile"]; stop(); own, every = {}, {}
+        def walk(n, up):
+            size = n["selfSize"]; w = P.named(n["callFrame"]["functionName"]) or "(js)"; up = up | {w}
+            own[w] = own.get(w, 0) + size
+            for u in up: every[u] = every.get(u, 0) + size
+            for c in n.get("children", ()): walk(c, up)
+        walk(p["head"], frozenset())
+        for t, d in (("itself", own), ("with what it calls", every)):
+            print(f"GARBAGE in 10 s, {t}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {v / 1048576:.1f} MB" for n, v in sorted(d.items(), key=lambda x: -x[1])[:40]), flush=True)
+    if __import__("os").environ.get("NOLIGHT"): return
     def light():
         for _ in range(60):
             g.pg.evaluate("window.__eoState = null; window.__eoTest = 'light'"); r = None
