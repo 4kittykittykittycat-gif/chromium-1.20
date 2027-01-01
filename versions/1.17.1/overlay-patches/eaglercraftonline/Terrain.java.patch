@@ -1,16 +1,16 @@
 --- a/eaglercraftonline/Terrain.java
 +++ b/eaglercraftonline/Terrain.java
-@@ -226,3 +226,3 @@
+@@ -227,3 +227,3 @@
  			was.version = s.eoVersion;
 -			if (!first || !s.hasOnlyAir()) {
 +			if (!first || !s.isEmpty()) {
  				was.colors = TerrainTables.blocks(s, blockIds);
-@@ -336,3 +336,3 @@
+@@ -361,3 +361,3 @@
  			if (!now && (!time || room <= 0)) continue;
 -			if (!s.hasAllNeighbors() || !level.getChunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4).isClientLightReady()) continue;
 +			if (!s.hasAllNeighbors()) continue;
  			s.setNotDirty();
-@@ -340,3 +340,3 @@
+@@ -365,3 +365,3 @@
  			int j = (s.getOrigin().getY() >> 4) - level.getMinSection();
 -			if (c == null || j < 0 || j >= level.getSectionsCount() || c.getSections()[j].hasOnlyAir()) {
 +			if (c == null || j < 0 || j >= level.getSectionsCount() || LevelChunkSection.isEmpty(c.getSections()[j])) {
