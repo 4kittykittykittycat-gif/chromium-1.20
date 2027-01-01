@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/ViewArea.java
++++ b/net/minecraft/client/renderer/ViewArea.java
+@@ -48,2 +48,3 @@
+ 			v0.reset();
++			eaglercraftonline.Terrain.release(v0);
+ 		}

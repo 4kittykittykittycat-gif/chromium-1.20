@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/renderer/block/model/multipart/MultiPartModel.java
++++ b/net/minecraft/client/renderer/block/model/multipart/MultiPartModel.java
+@@ -18,3 +18,3 @@
+ import net.minecraft.world.level.block.state.BlockState;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -35,2 +35,6 @@
+ 	}
++
++	public List<BlockStateModel> eoParts() {
++		return this.shared.selectModels(this.blockState);
++	}
+ 

@@ -10,7 +10,7 @@
 +import javax.annotation.Nullable;
  
 @@ -20,3 +19,6 @@
- final class WebPass implements RenderPass {
+ public final class WebPass implements RenderPass {
 -	record Bound(WebTextureView view, WebSampler sampler) {
 +	record Bound(WebTextureView view) {
 +		WebSampler sampler() {

@@ -121,7 +121,7 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
     let pic = if kind == 2 { [3, 4] } else { [0, 1] };
     let (still, moving, overlay) = (v.sprites[pic[0]], v.sprites[pic[1]], v.sprites[2]);
     let next: [usize; 6] = std::array::from_fn(|d| step(here, WALK[d]));
-    let side = |d: usize| (v.old_water || !full(v, s, d, 1.0)) && v.state(next[d]).fluid != kind;
+    let side = |d: usize| (v.old_water || v.baked || !full(v, s, d, 1.0)) && v.state(next[d]).fluid != kind;
     let top = v.state(next[1]).fluid != kind;
     let bottom = side(0) && !full(v, v.state(next[0]), 1, 1.0);
     let sides = [side(2), side(3), side(4), side(5)];
@@ -152,8 +152,8 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
     }
     let [x, y, z] = at;
     let low = if bottom && !v.old_water { 0.001 } else { 0.0 };
-    // 1.14's pieces of a model have their shade in their color already, so the table of shades is all 1 there
-    let (up, down, ns, we) = if v.bare_hides { (1.0, 0.5, 0.8, 0.6) } else { (v.shades[1], v.shades[0], v.shades[2], v.shades[4]) };
+    // 1.14's and 1.15's pieces of a model have their shade in their color already, so the table of shades is all 1 there
+    let (up, down, ns, we) = if v.bare_hides || v.baked { (1.0, 0.5, 0.8, 0.6) } else { (v.shades[1], v.shades[0], v.shades[2], v.shades[4]) };
     let mut vertex = |px: f32, py: f32, pz: f32, k: f32, u: f32, t: f32, light: u32| {
         put(out, &Vertex { pos: [px, py, pz], color: [(k * tint[0] * 255.0) as i32 as u8, (k * tint[1] * 255.0) as i32 as u8, (k * tint[2] * 255.0) as i32 as u8, 255], uv: [u, t], light, normal: [0, 127, 0] })
     };

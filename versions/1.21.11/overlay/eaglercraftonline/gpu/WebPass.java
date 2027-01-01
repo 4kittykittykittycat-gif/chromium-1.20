@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /** What the game has chosen for its next drawing: a program, values, pictures, corners. */
-final class WebPass implements RenderPass {
+public final class WebPass implements RenderPass {
 	record Bound(WebTextureView view, WebSampler sampler) {
 	}
 
@@ -126,6 +126,13 @@ final class WebPass implements RenderPass {
 	) {
 		this.checkOpen();
 		this.encoder.drawAll(this, draws, order, type, argument);
+	}
+
+	/** Everything is set up as for a draw call, but the vertices and the call are somebody else's (eaglercraftonline.Terrain). Each call gets the next place. */
+	public void lend(String block, GpuBufferSlice[] places, int from, int to, Runnable stroke) {
+		this.checkOpen();
+		this.encoder.lend(this, block, places, from, to, stroke);
+		this.changed.add(block);
 	}
 
 	@Override

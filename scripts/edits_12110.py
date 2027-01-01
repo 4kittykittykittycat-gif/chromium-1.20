@@ -71,7 +71,33 @@ skip('edit("net/minecraft/client/model/player/PlayerModel"')
 # the list of keys is written as it was before
 other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings = Stream.of(", swap(("Stream.of(", "ArrayUtils.addAll(")))
 other("net/minecraft/client/Options", "				this.keyQuickActions,", lambda o, n: ("			this.keyQuickActions\n", "			this.keyQuickActions,\n			this.keyVoice,\n			this.keyTalk\n"))
+# --- chunks in Rust: places are "DynamicTransforms" as before 1.21.11, pictures have no sampler of their own, and there is one layer more
+VIEW = "net/minecraft/client/renderer/LevelRenderer"
+other(VIEW, "		v1.push(\"populateSectionsToCompile\");\n", swap(("v0.position()", "v0.getPosition()")))
+other(VIEW, "	private ChunkSectionsToRender prepareChunkRenders(", lambda o, n: (o, o + "		if (eaglercraftonline.Terrain.ready()) {\n			return new ChunkSectionsToRender(new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3));\n		}\n\n"))
+other("net/minecraft/client/renderer/chunk/ChunkSectionsToRender", "			for (ChunkSectionLayer v10 : v5) {\n", lambda o, n: ("			for (ChunkSectionLayer v9 : v4) {\n", """			for (ChunkSectionLayer v9 : v4) {
+				if (eaglercraftonline.Terrain.ready()) {
+					v8.setPipeline(v6 ? RenderPipelines.WIREFRAME : v9.pipeline());
+					v8.bindSampler("Sampler0", v9.textureView());
+					eaglercraftonline.Terrain.draw(v8, v9, this.dynamicTransforms);
+					continue;
+				}
+
+"""))
 base("1.21.11")
+T = "eaglercraftonline/Terrain"
+rename(T, ("getMainCamera().position()", "getMainCamera().getPosition()"), ("t == ChunkSectionLayer.SOLID ? 0", "t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT_MIPPED ? 1"), ("i == 1 ? null", "i == 1 ? ChunkSectionLayer.CUTOUT_MIPPED"),
+       ('lend("ChunkSection"', 'lend("DynamicTransforms"'), ("double z, int width, int height) {\n", "double z) {\n		org.joml.Vector4f color = new org.joml.Vector4f(1.0F, 1.0F, 1.0F, 1.0F);\n		org.joml.Matrix4f texture = new org.joml.Matrix4f();\n"),
+       ("			while (step(0.0, 0.0, 0.0)) { // blocks count from the world's middle, the shader takes the camera away\n", "			while (step(x, y, z)) {\n"),
+       ("ChunkSectionInfo(view, (int) where(0), (int) where(1), (int) where(2), 1.0F, width, height)", "Transform(view, color, new org.joml.Vector3f((float) where(0), (float) where(1), (float) where(2)), texture, 1.0F)"),
+       ("DynamicUniforms.ChunkSectionInfo", "DynamicUniforms.Transform"), ("writeChunkSections(", "writeTransforms("))
+T = "eaglercraftonline/TerrainTables"
+ours(T, ("		f32(0.0F); // water's picture isn't drawn smaller any more\n", "		f32(s.uvShrinkRatio());\n"))
+f = OURS / (T + ".java")
+s = f.read_text()
+a = s.index("				for (int c = 0; c < 4; ++c) { // position, color")
+b = s.index("\n				}\n", a) + 7
+f.write_text(s[:a] + "				int[] v = q.vertices();\n				for (int c = 0; c < 4; ++c) for (int j = 0; j < 6; ++j) u32(v[c * 8 + j]); // position, color, place in the texture\n" + s[b:])
 
 for name in MOVED:
     (R / f"net/minecraft/util/{name}.java").rename(R / f"net/minecraft/{name}.java")

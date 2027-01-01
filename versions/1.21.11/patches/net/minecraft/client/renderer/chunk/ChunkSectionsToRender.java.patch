@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/chunk/ChunkSectionsToRender.java
++++ b/net/minecraft/client/renderer/chunk/ChunkSectionsToRender.java
+@@ -41,2 +41,9 @@
+ 			for (ChunkSectionLayer v10 : v5) {
++				if (eaglercraftonline.Terrain.ready()) {
++					v9.setPipeline(v7 ? RenderPipelines.WIREFRAME : v10.pipeline());
++					v9.bindTexture("Sampler0", this.textureView, v1);
++					eaglercraftonline.Terrain.draw(v9, v10, this.chunkSectionInfos);
++					continue;
++				}
++
+ 				List<RenderPass.Draw<GpuBufferSlice[]>> v11 = this.drawsPerLayer.get(v10);

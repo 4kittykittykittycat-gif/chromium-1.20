@@ -464,6 +464,23 @@ final class WebEncoder implements CommandEncoder {
 		}
 	}
 
+	/** See WebPass.lend. */
+	void lend(WebPass pass, String block, GpuBufferSlice[] places, int from, int to, Runnable stroke) {
+		if (!this.prepare(pass)) {
+			return;
+		}
+		this.arrays.forget();
+		for (int i = from; i < to; i++) {
+			for (WebProgram.Block b : pass.program.blocks) {
+				if (b.name().equals(block)) {
+					this.bindBlock(b, places[i]);
+				}
+			}
+			stroke.run();
+		}
+		this.gl.bindVertexArray(null);
+	}
+
 	private void draw(WebPass pass, int base, int first, int count, VertexFormat.@Nullable IndexType type, @Nullable WebBuffer order, int instances) {
 		RenderPipeline info = pass.program.info;
 		int mode = Gl.of(info.getVertexFormatMode());

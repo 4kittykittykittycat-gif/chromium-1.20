@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -116,3 +116,3 @@
+ import org.joml.Vector4f;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -253,2 +253,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -282,2 +283,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.sectionRenderDispatcher == null) {
+@@ -996,2 +998,7 @@
+ 	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {
++		if (eaglercraftonline.Terrain.ready()) {
++			GpuTextureView eo = this.minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
++			return new ChunkSectionsToRender(eo, new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3, eo.getWidth(0), eo.getHeight(0)));
++		}
++
+ 		ObjectListIterator<SectionRenderDispatcher.RenderSection> v4 = this.visibleSections.listIterator(0);
+@@ -1132,2 +1139,8 @@
+ 		ProfilerFiller v1 = Profiler.get();
++		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.position())) {
++			this.sectionRenderDispatcher.uploadAllPendingUploads();
++			this.scheduleTranslucentSectionResort(v0.position());
++			return;
++		}
++
+ 		v1.push("populateSectionsToCompile");

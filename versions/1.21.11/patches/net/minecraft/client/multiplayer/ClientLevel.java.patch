@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/multiplayer/ClientLevel.java
++++ b/net/minecraft/client/multiplayer/ClientLevel.java
+@@ -115,3 +115,3 @@
+ import net.minecraft.world.ticks.LevelTickAccess;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -374,2 +374,3 @@
+ 	public void unload(LevelChunk v0) {
++		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);
+ 		v0.clearAllBlockEntities();

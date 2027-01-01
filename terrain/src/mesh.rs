@@ -64,6 +64,7 @@ pub struct View<'a> {
     pub shades: &'a [f32; 7],
     pub sprites: &'a [[f32; 5]; 5],
     pub old_water: bool,
+    pub baked: bool,
     pub bare_hides: bool,
 }
 
@@ -277,7 +278,7 @@ pub fn build(w: &mut World, key: Key, region: [f32; 3]) -> (u32, u64) {
     let mut asked = std::mem::take(&mut w.asked);
     let none = [None, None, None, None];
     let colors = w.sections.get(&key).map_or(&none, |s| &s.tint);
-    let v = View { states: &w.states, masks: &w.masks, area: &area, shades: &w.shades, sprites: &w.sprites, old_water: w.old_water, bare_hides: w.bare_hides };
+    let v = View { states: &w.states, masks: &w.masks, area: &area, shades: &w.shades, sprites: &w.sprites, old_water: w.old_water, baked: w.baked, bare_hides: w.bare_hides };
     let luck = Luck { new_way: w.new_random, small: w.small_random };
     let (mut opaque, mut empty) = ([0u64; 64], 4096usize);
     let mut foreign = false;

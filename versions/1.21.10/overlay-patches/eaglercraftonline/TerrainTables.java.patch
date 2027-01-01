@@ -1,0 +1,21 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -116,3 +116,3 @@
+ 		f32(s.getV1());
+-		f32(0.0F); // water's picture isn't drawn smaller any more
++		f32(s.uvShrinkRatio());
+ 	}
+@@ -345,11 +345,4 @@
+ 			for (BakedQuad q : quads) {
+-				for (int c = 0; c < 4; ++c) { // position, color, place in the texture
+-					org.joml.Vector3fc p = q.position(c);
+-					f32(p.x());
+-					f32(p.y());
+-					f32(p.z());
+-					u32(-1);
+-					f32(net.minecraft.client.model.geom.builders.UVPair.unpackU(q.packedUV(c)));
+-					f32(net.minecraft.client.model.geom.builders.UVPair.unpackV(q.packedUV(c)));
+-				}
++				int[] v = q.vertices();
++				for (int c = 0; c < 4; ++c) for (int j = 0; j < 6; ++j) u32(v[c * 8 + j]); // position, color, place in the texture
+ 				u8(q.direction().get3DDataValue() | (q.shade() ? 8 : 0));

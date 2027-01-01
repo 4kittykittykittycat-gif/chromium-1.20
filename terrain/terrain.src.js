@@ -114,12 +114,12 @@
 		gl.bindVertexArray(this.vao);
 		var old = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
 		gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-		for (var i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
+		[0, 1, 2].concat(T.fixed ? [4, 5] : [3, 4]).forEach(function (i) { gl.enableVertexAttribArray(i); });
 		gl.vertexAttribPointer(0, 3, gl.FLOAT, false, STRIDE, 0);
 		gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, STRIDE, 12);
 		gl.vertexAttribPointer(2, 2, gl.FLOAT, false, STRIDE, 16);
-		gl.vertexAttribIPointer(3, 2, gl.SHORT, STRIDE, 24);
-		gl.vertexAttribPointer(4, 3, gl.BYTE, true, STRIDE, 28);
+		if (T.fixed) gl.vertexAttribPointer(4, 2, gl.SHORT, false, STRIDE, 24); else gl.vertexAttribIPointer(3, 2, gl.SHORT, STRIDE, 24);
+		gl.vertexAttribPointer(T.fixed ? 5 : 4, 3, gl.BYTE, true, STRIDE, 28);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
 		gl.bindBuffer(gl.ARRAY_BUFFER, old);
 	};
@@ -396,7 +396,7 @@
 		var program = gl.getParameter(gl.CURRENT_PROGRAM), where = offsets.get(program);
 		if (!program) return false;
 		if (where === undefined) {
-			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset"));
+			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset") || gl.getUniformLocation(program, "ModelOffset"));
 			["Position", "Color", "UV0", "UV2", "Normal"].forEach(function (n, i) { var at = gl.getAttribLocation(program, n); if (at >= 0 && at !== i) console.error("[terrain] " + n + " is at " + at); });
 		}
 		var l = layer === SEE_THROUGH ? far : near, any = false;
@@ -409,6 +409,18 @@
 		}
 		return any;
 	};
+	/* The same for the versions before 1.17: their matrices, fog and textures belong to a shader made for them (FixedFunction), and its vertex
+	   places are others. They go through the regions one by one: step() says whether there is one more, stroke() draws it. */
+	var nowList = [], nowLayer = 0, nowAt = 0;
+	T.from = function (layer) { if (listed !== order) lists(); nowList = layer === SEE_THROUGH ? far : near; nowLayer = layer; nowAt = -1; };
+	T.step = function (x, y, z) {
+		while (++nowAt < nowList.length) {
+			var p = nowLayer === SEE_THROUGH ? nowList[nowAt].p : nowList[nowAt].l[nowLayer], r = nowList[nowAt].region;
+			if (p.n) { T.dx = r.x * 128 - x; T.dy = r.y * 64 - y; T.dz = r.z * 128 - z; return true; }
+		}
+		return false;
+	};
+	T.stroke = function () { nowList[nowAt].region.bind(); strokes(nowLayer === SEE_THROUGH ? nowList[nowAt].p : nowList[nowAt].l[nowLayer]); };
 	T.stats = function () { return "built " + stats.built + ", on the card " + Math.round(stats.bytes / 1048576) + " MB in " + regions.size + " regions, waiting " + (waiting + results.length); };
 	T.numbers = stats;
 })();

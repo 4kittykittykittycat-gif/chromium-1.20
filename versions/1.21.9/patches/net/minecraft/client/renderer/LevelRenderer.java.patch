@@ -1,0 +1,26 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -225,2 +225,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -254,2 +255,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.sectionRenderDispatcher == null) {
+@@ -944,2 +946,6 @@
+ 	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {
++		if (eaglercraftonline.Terrain.ready()) {
++			return new ChunkSectionsToRender(new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3));
++		}
++
+ 		ObjectListIterator<SectionRenderDispatcher.RenderSection> v4 = this.visibleSections.listIterator(0);
+@@ -1076,2 +1082,8 @@
+ 		ProfilerFiller v1 = Profiler.get();
++		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
++			this.sectionRenderDispatcher.uploadAllPendingUploads();
++			this.scheduleTranslucentSectionResort(v0.getPosition());
++			return;
++		}
++
+ 		v1.push("populateSectionsToCompile");

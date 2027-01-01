@@ -1,0 +1,124 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -8,3 +8,3 @@
+ import net.minecraft.client.multiplayer.ClientLevel;
+-import net.minecraft.client.renderer.RenderType;
++import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
+@@ -77,5 +77,2 @@
+ 
+-	@JSBody(params = { "layer", "x", "y", "z" }, script = "__eoTerrain.draw(layer, x, y, z);")
+-	private static native void draw(int layer, double x, double y, double z);
+-
+ 	@JSBody(params = {}, script = "return __eoTerrain.stats();")
+@@ -171,3 +168,3 @@
+ 		if (state <= 0 || level == null) return;
+-		for (int y = level.getMinSection() - 1; y <= level.getMaxSection(); ++y) sent.remove(SectionPos.asLong(x, y, z));
++		for (int y = level.getMinSectionY() - 1; y <= (level.getMaxSectionY() + 1); ++y) sent.remove(SectionPos.asLong(x, y, z));
+ 		forget(x, Integer.MIN_VALUE, z);
+@@ -214,3 +211,3 @@
+ 	private static void sync(LevelChunk chunk, int x, int y, int z) {
+-		int i = y - level.getMinSection();
++		int i = y - level.getMinSectionY();
+ 		if (i < -1 || i > level.getSectionsCount()) return;
+@@ -280,3 +277,3 @@
+ 		if (all != 0) {
+-			for (int up = y + 1; up <= level.getMaxSection(); ++up) {
++			for (int up = y + 1; up <= (level.getMaxSectionY() + 1); ++up) {
+ 				DataLayer k = light(LightLayer.SKY, x, up, z);
+@@ -293,3 +290,3 @@
+ 	private static void build(RenderSection s, Vec3 camera) {
+-		BlockPos o = s.getOrigin();
++		BlockPos o = s.getRenderOrigin();
+ 		int x = o.getX() >> 4, y = o.getY() >> 4, z = o.getZ() >> 4;
+@@ -335,9 +332,9 @@
+ 			if (!now && (!time || room <= 0)) continue;
+-			if (!s.hasAllNeighbors() || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getOrigin()))) continue;
++			if (s.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED && !s.hasAllNeighbors()) continue;
+ 			s.setNotDirty();
+-			LevelChunk c = chunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4);
+-			int j = (s.getOrigin().getY() >> 4) - level.getMinSection();
++			LevelChunk c = chunk(s.getRenderOrigin().getX() >> 4, s.getRenderOrigin().getZ() >> 4);
++			int j = (s.getRenderOrigin().getY() >> 4) - level.getMinSectionY();
+ 			if (c == null || j < 0 || j >= level.getSectionsCount() || c.getSections()[j].hasOnlyAir()) {
+ 				clear(s.eoSlot);
+-				s.eoDone(ALL, 0, List.of(), List.of()); // nothing to build, and one can look through
++				s.eoDone(ALL, 0, List.of()); // nothing to build, and one can look through
+ 				continue;
+@@ -386,3 +383,3 @@
+ 		blockEntities(s, all, far);
+-		s.eoDone(result.get(2) & 0xFFFFFFFFL | (long) result.get(3) << 32, result.get(4), all, far);
++		s.eoDone(result.get(2) & 0xFFFFFFFFL | (long) result.get(3) << 32, result.get(4), all);
+ 	}
+@@ -391,3 +388,3 @@
+ 	private static void blockEntities(RenderSection s, List<BlockEntity> all, List<BlockEntity> far) {
+-		BlockPos o = s.getOrigin();
++		BlockPos o = s.getRenderOrigin();
+ 		LevelChunk c = chunk(o.getX() >> 4, o.getZ() >> 4);
+@@ -404,4 +401,5 @@
+ 
++	/** False: nothing is there to be put in order, or its place is not known yet. */
+ 	public static boolean resort(int slot) {
+-		Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
++		Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+ 		return resort(slot, c.x, c.y, c.z);
+@@ -413,8 +411,41 @@
+ 
+-	public static int layer(RenderType t) {
+-		return t == RenderType.solid() ? 0 : t == RenderType.cutoutMipped() ? 1 : t == RenderType.cutout() ? 2 : t == RenderType.translucent() ? 3 : 4;
++	public static int layer(ChunkSectionLayer t) {
++		return t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT ? 2 : t == ChunkSectionLayer.TRANSLUCENT ? 3 : 4;
++	}
++
++	public static ChunkSectionLayer layer(int i) {
++		return i == 0 ? ChunkSectionLayer.SOLID : i == 1 ? null : i == 2 ? ChunkSectionLayer.CUTOUT : i == 3 ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.TRIPWIRE;
++	}
++
++	@JSBody(params = { "layer" }, script = "__eoTerrain.from(layer);")
++	private static native void from(int layer);
++
++	@JSBody(params = { "x", "y", "z" }, script = "return __eoTerrain.step(x, y, z);")
++	private static native boolean step(double x, double y, double z);
++
++	@JSBody(params = { "i" }, script = "return i === 0 ? __eoTerrain.dx : i === 1 ? __eoTerrain.dy : __eoTerrain.dz;")
++	private static native double where(int i);
++
++	@JSBody(params = {}, script = "__eoTerrain.stroke();")
++	private static native void stroke();
++
++	/** The thread builds chunks, and frame() has told the page what is in view. */
++	public static boolean ready() {
++		return state > 0;
+ 	}
+ 
+-	public static RenderType layer(int i) {
+-		return i == 0 ? RenderType.solid() : i == 1 ? RenderType.cutoutMipped() : i == 2 ? RenderType.cutout() : i == 3 ? RenderType.translucent() : RenderType.tripwire();
++	private static final int[] first = new int[6];
++
++	/** Where the regions are, for all layers: all of it goes to the graphics card at once, before drawing begins. */
++	public static com.mojang.blaze3d.buffers.GpuBufferSlice[] places(org.joml.Matrix4fc view, double x, double y, double z, int width, int height) {
++		List<net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo> all = new ArrayList<>();
++		for (int i = 0; i < 5; ++i) {
++			first[i] = all.size();
++			from(i);
++			while (step(0.0, 0.0, 0.0)) { // blocks count from the world's middle, the shader takes the camera away
++				all.add(new net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo(view, (int) where(0), (int) where(1), (int) where(2), 1.0F, width, height));
++			}
++		}
++		first[5] = all.size();
++		return com.mojang.blaze3d.systems.RenderSystem.getDynamicUniforms().writeChunkSections(all.toArray(new net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo[0]));
+ 	}
+@@ -422,6 +453,9 @@
+ 	/** Draws one layer. The game has set up its shader, textures and blending. */
+-	public static boolean draw(RenderType t, double x, double y, double z) {
+-		if (state <= 0) return false;
+-		draw(layer(t), x, y, z);
+-		return true;
++	public static void draw(com.mojang.blaze3d.systems.RenderPass pass, ChunkSectionLayer t, com.mojang.blaze3d.buffers.GpuBufferSlice[] places) {
++		int layer = layer(t), at = first[layer];
++		if (at == first[layer + 1]) return;
++		from(layer);
++		((eaglercraftonline.gpu.WebPass) pass).lend("ChunkSection", places, at, first[layer + 1], () -> {
++			if (step(0.0, 0.0, 0.0)) stroke();
++		});
+ 	}
