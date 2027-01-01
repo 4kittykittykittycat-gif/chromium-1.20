@@ -92,6 +92,7 @@ other("net/minecraft/client/Camera", "		this.setRotation(v1.getViewYRot(v4),", l
     "		} else {\n			this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));\n",
     f"		}} else {{\n			if (v1 == net.minecraft.client.Minecraft.getInstance().player && {MODS}FREELOOK.looking()) {{\n				this.setRotation({MODS}FREELOOK.yaw(), {MODS}FREELOOK.pitch());\n			}} else {{\n				this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));\n			}}\n\n"))
 other("net/minecraft/client/renderer/LightTexture", "float v29 = this.minecraft", swap(("float v29", "float v17")))
+other("net/minecraft/client/multiplayer/ClientLevel", "	@Override\n	public float getShade(", swap(("return super.getRainLevel(1.0F)", "return this.dimensionType().hasSkyLight() && !this.dimensionType().hasCeiling() && super.getRainLevel(1.0F)")))  # as in Level
 other(VIEW, "				VertexConsumer v53 = v22.getBuffer(", lambda o, n: (
     "					VertexConsumer v12 = v1.getBuffer(RenderType.lines());\n					int v13 = v10 ?", f"					VertexConsumer v12 = v1.getBuffer({MODS}OUTLINE.line());\n					int v13 = {MODS}OUTLINE.isOn() ? {MODS}OUTLINE.argb() : v10 ?"))
 other(VIEW, "v6.getZ() - v5, 0.0F, 0.0F, 0.0F, 0.4F);", None)
