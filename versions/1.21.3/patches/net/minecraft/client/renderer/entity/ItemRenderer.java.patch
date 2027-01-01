@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/renderer/entity/ItemRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemRenderer.java
+@@ -135,3 +135,3 @@
+ 			VertexConsumer v10;
+-			if (hasAnimatedTexture(v0) && v0.hasFoil()) {
++			if (hasAnimatedTexture(v0) && v0.hasFoil() && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 				PoseStack.Pose v9 = v2.last().copy();
+@@ -163,3 +163,3 @@
+ 	public static VertexConsumer getArmorFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2) {
+-		return v2 ? VertexMultiConsumer.create(v0.getBuffer(RenderType.armorEntityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
++		return v2 && !eaglercraftonline.mods.Mods.GLINT.none(true) ? VertexMultiConsumer.create(v0.getBuffer(RenderType.armorEntityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
+ 	}
+@@ -171,3 +171,3 @@
+ 	public static VertexConsumer getFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		if (v3) {
++		if (v3 && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 			return Minecraft.useShaderTransparency() && v1 == Sheets.translucentItemSheet()

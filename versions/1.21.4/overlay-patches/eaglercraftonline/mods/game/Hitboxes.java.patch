@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/mods/game/Hitboxes.java
++++ b/eaglercraftonline/mods/game/Hitboxes.java
+@@ -6,3 +6,3 @@
+ import eaglercraftonline.mods.Setting;
+-import net.minecraft.client.renderer.LevelRenderer;
++import net.minecraft.client.renderer.ShapeRenderer;
+ import net.minecraft.client.renderer.MultiBufferSource;
+@@ -40,5 +40,5 @@
+ 		VertexConsumer v = to.getBuffer(ThickLines.of(this.wide.value));
+-		LevelRenderer.renderLineBox(p, v, -h, 0.0, -h, h, e.getBbHeight(), h, r, g, b, 1.0F);
++		ShapeRenderer.renderLineBox(p, v, -h, 0.0, -h, h, e.getBbHeight(), h, r, g, b, 1.0F);
+ 		float ey = e.getEyeHeight();
+-		if (this.eyes.on && e instanceof LivingEntity) LevelRenderer.renderLineBox(p, v, -h, ey - 0.01, -h, h, ey + 0.01, h, 1.0F, 0.3F, 0.3F, 1.0F);
++		if (this.eyes.on && e instanceof LivingEntity) ShapeRenderer.renderLineBox(p, v, -h, ey - 0.01, -h, h, ey + 0.01, h, 1.0F, 0.3F, 0.3F, 1.0F);
+ 		if (this.facing.on) {

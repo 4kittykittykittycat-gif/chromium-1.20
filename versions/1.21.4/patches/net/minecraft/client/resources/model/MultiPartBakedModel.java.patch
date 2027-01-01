@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/resources/model/MultiPartBakedModel.java
++++ b/net/minecraft/client/resources/model/MultiPartBakedModel.java
+@@ -17,2 +17,7 @@
+ 	private final List<MultiPartBakedModel.Selector> selectors;
++
++	public List<MultiPartBakedModel.Selector> eoSelectors() {
++		return this.selectors;
++	}
++
+ 	private final Map<BlockState, BitSet> selectorCache = new Reference2ObjectOpenHashMap<>();

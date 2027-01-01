@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.2
 
-From run 51578337461, and test hopper again in run 51615380328 (its first world had a mountain where the test stands). Made by `tests/game/report.py`.
+From U3: run 52133558244 (FULL), hopper again in 52169348796: a click is refused while the slow world still moves the player. Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -58,7 +58,7 @@ From run 51578337461, and test hopper again in run 51615380328 (its first world 
 | No memory leak: dimensions, rejoining, packs | passed (5) |
 | Out of memory | passed (2) |
 | The world crashes | passed (3) |
-| Packs, also broken ones | passed (10) |
+| Packs, also broken ones | passed (11) |
 | No freeze | passed (4) |
 | Browser too old | passed (1) |
 
@@ -66,7 +66,7 @@ From run 51578337461, and test hopper again in run 51615380328 (its first world 
 
 | Test | Result |
 |---|---|
-| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (7) |
+| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (9) |
 | Every GUI scale and 320x240 | passed (11) |
 
 ## Sound
@@ -83,7 +83,7 @@ From run 51578337461, and test hopper again in run 51615380328 (its first world 
 | Test | Result |
 |---|---|
 | Commands and Tab | passed (4) |
-| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (17) |
+| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (18) |
 | Water, crops, mobs | passed (3) |
 | 20 ticks a second | passed (1) |
 
@@ -93,7 +93,7 @@ From run 51578337461, and test hopper again in run 51615380328 (its first world 
 |---|---|
 | Clear messages | passed (9) |
 | Right version number | passed (1) |
-| Join and leave 10 times | passed (4) |
+| Join and leave 10 times | passed (5) |
 | Resource packs of servers | passed (3) |
 | Closing a realm | passed (1) |
 | Secure Mode without a flood | passed (1) |
@@ -105,4 +105,4 @@ From run 51578337461, and test hopper again in run 51615380328 (its first world 
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-547 of 547 checks passed.
+580 of 580 checks passed.

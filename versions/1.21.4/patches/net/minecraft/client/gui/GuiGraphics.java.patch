@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -57,3 +57,3 @@
+ 	private final PoseStack pose;
+-	private final MultiBufferSource.BufferSource bufferSource;
++	public final MultiBufferSource.BufferSource bufferSource;
+ 	private final GuiGraphics.ScissorStack scissorStack = new GuiGraphics.ScissorStack();

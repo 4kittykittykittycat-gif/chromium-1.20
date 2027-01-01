@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -301,3 +301,3 @@
+ 		public boolean mouseClicked(double x, double y, int button) {
+-			if (button != 1 || !this.active || !this.visible || !this.clicked(x, y)) return super.mouseClicked(x, y, button);
++			if (button != 1 || !this.active || !this.visible || !this.isMouseOver(x, y)) return super.mouseClicked(x, y, button);
+ 			click();

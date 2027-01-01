@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/Screen.java
++++ b/net/minecraft/client/gui/screens/Screen.java
+@@ -222,3 +222,3 @@
+ 	public static List<Component> getTooltipFromItem(Minecraft v0, ItemStack v1) {
+-		return v1.getTooltipLines(v0.player, v0.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
++		return eaglercraftonline.mods.Mods.tooltip(v1, v1.getTooltipLines(v0.player, v0.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+ 	}

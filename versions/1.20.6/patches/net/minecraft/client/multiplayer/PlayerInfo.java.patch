@@ -7,3 +7,8 @@
 +		}
 +
  		CompletableFuture<PlayerSkin> v3 = v2.getOrLoad(v0);
+@@ -96,3 +100,3 @@
+ 	public PlayerSkin getSkin() {
+-		return this.skinLookup.get();
++		return eaglercraftonline.ChromiumLook.of(this.profile, this.skinLookup.get());
+ 	}

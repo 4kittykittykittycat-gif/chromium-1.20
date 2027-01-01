@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/player/AbstractClientPlayer.java
++++ b/net/minecraft/client/player/AbstractClientPlayer.java
+@@ -18,2 +18,4 @@
+ public abstract class AbstractClientPlayer extends Player {
++	/** The emote this player dances (Emotes puts it here), nearly always null. */
++	public eaglercraftonline.emotes.Dance eoDance;
+ 	@Nullable

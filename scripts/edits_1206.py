@@ -86,7 +86,29 @@ other("net/minecraft/client/gui/Gui", "			if (!this.minecraft.options.keyPlayerL
 other("net/minecraft/client/renderer/entity/EntityRenderer", "v0.getNameTagOffsetY();", lambda o, n: ("Vec3 v7 = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5));", "Vec3 v7 = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5)));"))
 other("net/minecraft/client/renderer/LevelRenderer", "		while (v15 ? v16.hasNext() : v16.hasPrevious()) {\n", swap(("Terrain.draw(v0, v2, v3, v4)", "Terrain.draw(v0, v1, v2, v3)")))
 other("net/minecraft/client/gui/screens/TitleScreen", "		if (!this.minecraft.is64Bit()) {\n", lambda o, n: ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n", n[:n.index("		if (!this")] + "		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n"))
+# --- client mods and emotes: what is on the screen is drawn in layers here
+GUI = "net/minecraft/client/gui/Gui"
+MODS = "eaglercraftonline.mods.Mods."
+WHEEL = "eaglercraftonline.emotes.EmoteWheel."
+other(GUI, "					v0.blitSprite(CROSSHAIR_SPRITE,", swap(("this.screenWidth", "v0.guiWidth()"), ("this.screenHeight", "v0.guiHeight()")))
+other(GUI, "			this.renderHearts(v0, v1,", swap(("(v0, v1, v8, v10, v14, v18, v11, v2, v5, v12, v3)", "(v0, v1, v6, v8, v12, v14, v9, v2, v5, v10, v3)"), ("health(v0, v1, v8, v10, v14)", "health(v0, v1, v6, v8, v12)")))
+other(GUI, "				v16 -= 10;\n", lambda o, n: ("				this.renderFood(v0, v1, v8, v7);\n", "				this.renderFood(v0, v1, v8, v7);\n" + n[:n.index("				v16 -=")].replace("food(v0, v1, v9, v10)", "food(v0, v1, v7, v8)")))
+other(GUI, "		if (!v1.isEmpty() && !(this.minecraft.screen instanceof EffectRenderingInventoryScreen", swap(("!v1.isEmpty()", "!v2.isEmpty()")))
+other(GUI, "		this.renderEffects(v0);\n", lambda o, n: ("			.add(this::renderEffects)\n", f"			.add(this::renderEffects)\n			.add((v0x, v1x) -> {MODS}draw(v0x, v0x.guiWidth(), v0x.guiHeight()))\n"))
+TIP = "v1.getTooltipLines(\n			Item.TooltipContext.of(v0.level), v0.player, v0.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL\n		)"
+other(SCREENS + "Screen", "		return v1.getTooltipLines(v0.player,", lambda o, n: (f"		return {TIP};\n", f"		return {MODS}tooltip(v1, {TIP});\n"))
+other("net/minecraft/client/player/LocalPlayer", "v5 && this.minecraft.options.keySprint", swap(("v5 &&", "v6 &&")))
+other("net/minecraft/client/MouseHandler", "				this.minecraft.player.turn(", lambda o, n: tuple(x.replace("\n	", "\n")[1:].replace("v7, v8 * v13", "v6, v7 * v12") for x in (o, n)))
+other("net/minecraft/client/MouseHandler", "		this.lastMouseEventTime = v0;\n", lambda o, n: ("			if (this.isMouseGrabbed() && this.minecraft.player != null) {\n", f"			if (!{WHEEL}move(this.accumulatedDX, this.accumulatedDY) && this.isMouseGrabbed() && this.minecraft.player != null) {{\n"))
+other(MC, "		this.mouseHandler.turnPlayer();\n", swap(("turnPlayer()", "handleAccumulatedMovement()")))
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v53 = v22.getBuffer(", swap(("v53 = v22.", "v54 = v23.")))
+other("net/minecraft/client/renderer/GameRenderer", "				if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {\n					this.renderItem", lambda o, n: (
+    "				if (!this.minecraft.options.hideGui) {\n					this.renderItemActivationAnimation(", f"				if ({WHEEL}isOpen()) {{\n					{WHEEL}draw(v10);\n				}} else if (!this.minecraft.options.hideGui) {{\n					this.renderItemActivationAnimation("))
+other(SCREENS + "TitleScreen", "	@Override\n	public boolean keyPressed(int key,", swap(("		v0.flush();\n		this.panorama.render(this.minecraft.getDeltaFrameTime(), 1.0F);\n		RenderSystem.enableBlend();\n		v0.blit(PANORAMA_OVERLAY, 0, 0, v1, v2, 0.0F, 0.0F, 16, 128, 16, 128);\n",
+      "		v0.flush();\n		this.renderPanorama(v0, 0.0F);\n")))
 base("1.20.4")
+
+edit("net/minecraft/client/renderer/GameRenderer", ("				this.minecraft.gui.render(v10, v3);\n", f"				if (!{WHEEL}isOpen()) {{\n					this.minecraft.gui.render(v10, v3);\n				}}\n\n"))
 
 # --- entity values: the same fixed table, but now the game also asks how many there are
 edit("net/minecraft/network/syncher/SynchedEntityData",
@@ -222,6 +244,17 @@ ours("eaglercraftonline/RealmGuard",
      ("public CompoundTag save(CompoundTag tag) {", "public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {"))
 for name in ("EaglerProfileScreen", "EaglerImportExportScreen", "EaglerCapeScreen"):
     ours("net/lax1dude/eaglercraft/v1_8/profile/" + name, ("this.renderDirtBackground(graphics);", "super.renderBackground(graphics, mouseX, mouseY, a); // the panorama: this version has no dirt screens"))
+ours("eaglercraftonline/mods/FlatScreen", ("			this.renderDirtBackground(Flat.g);\n", "			this.renderPanorama(Flat.g, this.partial);\n			this.renderMenuBackground(Flat.g);\n"))
+rename("eaglercraftonline/mods/game/Hitboxes", (".normal(p.last().normal(), ", ".normal(p.last(), "))
+ours("eaglercraftonline/mods/Game",  # food is a part of the item, and an effect comes in a holder
+     ("e.getEffect().getDisplayName()", "e.getEffect().value().getDisplayName()"),
+     ("return s.isEdible() && s.getItem().getFoodProperties() != null;", "return food(s) != null;"),
+     ("	public static boolean eatable(ItemStack s) {\n", "	private static FoodProperties food(ItemStack s) {\n		return s.get(net.minecraft.core.component.DataComponents.FOOD);\n	}\n\n	public static boolean eatable(ItemStack s) {\n"),
+     ("s.getItem().getFoodProperties().canAlwaysEat()", "food(s).canAlwaysEat()"), ("s.getItem().getFoodProperties().getNutrition()", "food(s).nutrition()"),
+     ("		FoodProperties f = s.getItem().getFoodProperties();\n		return f.getNutrition() * f.getSaturationModifier() * 2.0F;\n", "		return food(s).saturation();\n"),
+     ("for (Pair<MobEffectInstance, Float> e : s.getItem().getFoodProperties().getEffects())\n			if (e.getFirst().getEffect() == MobEffects.REGENERATION) h += e.getFirst().getDuration() / Math.max(1, 50 >> e.getFirst().getAmplifier());",
+      "for (FoodProperties.PossibleEffect e : food(s).effects())\n			if (e.effect().is(MobEffects.REGENERATION)) h += e.effect().getDuration() / Math.max(1, 50 >> e.effect().getAmplifier());"),
+     ("import com.mojang.datafixers.util.Pair;\n", ""))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("pose.mulPoseMatrix(", "pose.mulPose("))
 # coming back to a screen no longer builds it again, so new packs have to be looked for
 edit(SCREENS + "packs/PackSelectionScreen", ("	private void reload() {\n", "	public void reload() {\n"))

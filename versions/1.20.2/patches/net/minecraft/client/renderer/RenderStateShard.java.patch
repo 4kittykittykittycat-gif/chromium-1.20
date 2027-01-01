@@ -1,0 +1,23 @@
+--- a/net/minecraft/client/renderer/RenderStateShard.java
++++ b/net/minecraft/client/renderer/RenderStateShard.java
+@@ -250,6 +250,18 @@
+ 	protected static final RenderStateShard.TexturingStateShard GLINT_TEXTURING = new RenderStateShard.TexturingStateShard(
+-		"glint_texturing", () -> setupGlintTexturing(8.0F), () -> RenderSystem.resetTextureMatrix()
++		"glint_texturing", () -> {
++			setupGlintTexturing(8.0F);
++			eaglercraftonline.mods.Mods.GLINT.begin();
++		}, () -> {
++			eaglercraftonline.mods.Mods.GLINT.end();
++			RenderSystem.resetTextureMatrix();
++		}
+ 	);
+ 	protected static final RenderStateShard.TexturingStateShard ENTITY_GLINT_TEXTURING = new RenderStateShard.TexturingStateShard(
+-		"entity_glint_texturing", () -> setupGlintTexturing(0.16F), () -> RenderSystem.resetTextureMatrix()
++		"entity_glint_texturing", () -> {
++			setupGlintTexturing(0.16F);
++			eaglercraftonline.mods.Mods.GLINT.begin();
++		}, () -> {
++			eaglercraftonline.mods.Mods.GLINT.end();
++			RenderSystem.resetTextureMatrix();
++		}
+ 	);

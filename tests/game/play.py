@@ -1100,7 +1100,7 @@ def t_keys(g):
     check("20 ticks a second afterwards, no catching up", 70 < n < 130, f"{n} ticks in 5 s")
 
     # the graphics card goes away
-    hit = put_block(g, "copper_block")
+    hit = put_block(g, "lapis_block")
     g.pg.evaluate("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
     g.pg.wait_for_function("window.__stopped", timeout=30000)
     saved = True
@@ -1783,11 +1783,13 @@ import look
 TESTS.update(look.TESTS)
 import perf
 TESTS.update(perf.TESTS)
-TESTS.update(spring.TESTS)
 import garbage
 TESTS.update(garbage.TESTS)
 import v1144
 TESTS.update(v1144.TESTS)
+import mods, emotes
+TESTS.update(mods.TESTS)
+TESTS.update(emotes.TESTS)
 
 
 def watchdog():

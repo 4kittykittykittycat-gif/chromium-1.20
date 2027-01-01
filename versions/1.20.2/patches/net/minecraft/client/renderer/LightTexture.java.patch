@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/LightTexture.java
++++ b/net/minecraft/client/renderer/LightTexture.java
+@@ -151,3 +151,3 @@
+ 
+-						float v29 = this.minecraft.options.gamma().get().floatValue();
++						float v29 = eaglercraftonline.mods.Mods.FULLBRIGHT.isOn() ? 15.0F : this.minecraft.options.gamma().get().floatValue();
+ 						Vector3f v30 = new Vector3f(this.notGamma(v14.x), this.notGamma(v14.y), this.notGamma(v14.z));

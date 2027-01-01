@@ -20,35 +20,75 @@
 -		GraphicsStatus.FANCY,
 +		GraphicsStatus.FAST,
  		v0x -> {}
-@@ -484,2 +484,4 @@
+@@ -432,6 +432,6 @@
+ 	private final OptionInstance<Boolean> toggleCrouch = new OptionInstance<>(
+-		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v0x)
+ 	);
+ 	private final OptionInstance<Boolean> toggleSprint = new OptionInstance<>(
+-		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v0x)
+ 	);
+@@ -453,4 +453,4 @@
+ 	public final KeyMapping keyJump = new KeyMapping("key.jump", 32, "key.categories.movement");
+-	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", this.toggleCrouch::get);
+-	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", this.toggleSprint::get);
++	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", () -> eaglercraftonline.mods.Mods.SNEAK.toggles());
++	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", () -> false);
+ 	public final KeyMapping keyInventory = new KeyMapping("key.inventory", 69, "key.categories.inventory");
+@@ -484,2 +484,14 @@
  	public final KeyMapping keyLoadHotbarActivator = new KeyMapping("key.loadToolbarActivator", 88, "key.categories.creative");
 +	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, "key.categories.misc");
 +	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", 71, "key.categories.misc");
++	public final KeyMapping keyMods = new KeyMapping("Client Mods", 344, "key.categories.misc");
++	public final KeyMapping keyZoom = new KeyMapping("Zoom", 67, "key.categories.misc");
++	public final KeyMapping keyHitboxes = new KeyMapping("Hitboxes On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFullbright = new KeyMapping("Fullbright On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySprintMod = new KeyMapping("Toggle Sprint On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySneakMod = new KeyMapping("Toggle Sneak On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFreelook = new KeyMapping("Freelook", 342, "key.categories.misc");
++	public final KeyMapping keyEmotes = new KeyMapping("Emote Wheel", 66, "key.categories.misc");
++	public String emoteSlices = "", emotesMet = "";
++	public boolean emoteFirstPerson;
  	public final KeyMapping[] keyMappings = ArrayUtils.addAll(
-@@ -510,3 +512,5 @@
+@@ -510,3 +522,13 @@
  			this.keyLoadHotbarActivator,
 -			this.keyAdvancements
 +			this.keyAdvancements,
 +			this.keyVoice,
-+			this.keyTalk
++			this.keyTalk,
++			this.keyMods,
++			this.keyZoom,
++			this.keyHitboxes,
++			this.keyFullbright,
++			this.keySprintMod,
++			this.keySneakMod,
++			this.keyFreelook,
++			this.keyEmotes
  		}),
-@@ -673,3 +677,3 @@
+@@ -673,3 +695,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	public boolean syncWrites;
-@@ -740,3 +744,3 @@
+@@ -740,3 +762,3 @@
  		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
 -		if (!v3.equals(v1)) {
 +		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
  			this.minecraft.reloadResourcePacks();
-@@ -1010,3 +1014,3 @@
+@@ -1010,3 +1032,3 @@
  			new OptionInstance.IntRange(2, v3 ? 32 : 16),
 -			v2 ? 12 : 8,
 +			6,
  			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
-@@ -1018,3 +1022,3 @@
+@@ -1018,3 +1040,3 @@
  			new OptionInstance.IntRange(5, v3 ? 32 : 16),
 -			v2 ? 12 : 8,
 +			5,
  			v0x -> {}
+@@ -1091,2 +1113,5 @@
+ 		this.lastMpIp = v0.process("lastServer", this.lastMpIp);
++		this.emoteSlices = v0.process("emoteSlices", this.emoteSlices);
++		this.emotesMet = v0.process("emotesMet", this.emotesMet);
++		this.emoteFirstPerson = v0.process("emoteFirstPerson", this.emoteFirstPerson);
+ 		this.languageCode = v0.process("lang", this.languageCode);

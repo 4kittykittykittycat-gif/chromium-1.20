@@ -50,6 +50,11 @@ public final class MenuPlayer extends EaglerCapedSkinWidget {
 	}
 
 	@Override
+	protected eaglercraftonline.emotes.Dance dance() {
+		return eaglercraftonline.emotes.Emotes.menu();
+	}
+
+	@Override
 	protected float tall() {
 		return Math.max(60.0F, this.tall);
 	}

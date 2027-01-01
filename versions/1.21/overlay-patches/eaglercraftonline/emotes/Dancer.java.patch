@@ -1,0 +1,31 @@
+--- a/eaglercraftonline/emotes/Dancer.java
++++ b/eaglercraftonline/emotes/Dancer.java
+@@ -26,4 +26,3 @@
+ 	private static VertexConsumer to;
+-	private static int light, overlay;
+-	private static float red, green, blue, alpha;
++	private static int light, overlay, color;
+ 
+@@ -33,3 +32,3 @@
+ 	/** Instead of the model's own boxes, where they would be drawn. */
+-	public static void draw(HumanoidModel<?> m, PoseStack p, VertexConsumer v, int lit, int over, float r, float g, float b, float a) {
++	public static void draw(HumanoidModel<?> m, PoseStack p, VertexConsumer v, int lit, int over, int argb) {
+ 		pose = p;
+@@ -38,6 +37,3 @@
+ 		overlay = over;
+-		red = r;
+-		green = g;
+-		blue = b;
+-		alpha = a;
++		color = argb;
+ 		Pose at = m.eoPose;
+@@ -68,3 +64,3 @@
+ 		turn(pose);
+-		r.render(pose, to, light, overlay, red, green, blue, alpha);
++		r.render(pose, to, light, overlay, color);
+ 		pose.popPose();
+@@ -128,3 +124,3 @@
+ 			P.set(R[AT[i]] * 0.0625F, R[AT[i] + 1] * 0.0625F, R[AT[i] + 2] * 0.0625F).mulPosition(pose.last().pose());
+-			to.vertex(P.x, P.y, P.z, red, green, blue, alpha, U[i], V[i], overlay, light, nx, ny, nz);
++			to.addVertex(P.x, P.y, P.z, color, U[i], V[i], overlay, light, nx, ny, nz);
+ 		}

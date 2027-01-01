@@ -1,0 +1,56 @@
+--- a/eaglercraftonline/emotes/Dancer.java
++++ b/eaglercraftonline/emotes/Dancer.java
+@@ -39,6 +39,5 @@
+ 		Pose at = m.eoPose;
+-		PlayerModel<?> skin = m instanceof PlayerModel<?> s ? s : null;
++		PlayerModel skin = m instanceof PlayerModel s ? s : null;
+ 		at.headMatrix(M);
+ 		box(m.head);
+-		if (skin == null) box(m.hat);
+ 		at.bodyMatrix(M);
+@@ -47,8 +46,3 @@
+ 		if (skin != null) {
+-			// the outer layer last: you can see through parts of it
+-			at.headMatrix(M);
+-			box(m.hat);
+ 			limbs(at, skin.rightSleeve, skin.leftSleeve, skin.rightPants, skin.leftPants);
+-			at.bodyMatrix(M);
+-			box(skin.jacket);
+ 		}
+@@ -90,8 +84,8 @@
+ 		float cx = (box.minX + box.maxX) * 0.5F, cy = (box.minY + box.maxY) * 0.5F, cz = (box.minZ + box.maxZ) * 0.5F;
+-		float grow = Math.abs(box.polygons[0].vertices[0].pos.y - cy) - (box.maxY - box.minY) * 0.5F;
++		float grow = Math.abs(box.polygons[0].vertices()[0].pos().y - cy) - (box.maxY - box.minY) * 0.5F;
+ 		p.rings(k, (box.maxX - box.minX) * 0.5F + grow, (box.maxZ - box.minZ) * 0.5F + grow, grow, cx - p.middle(k), k <= Pose.LEFT_ARM && r.y < 2.25F ? p.low : 0.0F, R);
+ 		for (ModelPart.Polygon q : box.polygons) {
+-			ModelPart.Vertex[] v = q.vertices;
+-			if (v[0].pos.y < cy == v[3].pos.y < cy) { // the top or the bottom
+-				for (int i = 0; i < 4; ++i) corner(i, v[i], v[i], v[i].pos.y < cy ? 0 : 24, cx, cz);
++			ModelPart.Vertex[] v = q.vertices();
++			if (v[0].pos().y < cy == v[3].pos().y < cy) { // the top or the bottom
++				for (int i = 0; i < 4; ++i) corner(i, v[i], v[i], v[i].pos().y < cy ? 0 : 24, cx, cz);
+ 				face();
+@@ -100,5 +94,5 @@
+ 			// a side: 0 and 3 are over each other, and so are 1 and 2. Half of it is above the joint
+-			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y < cy ? v[i] : v[3 - i], v[i].pos.y < cy ? 0 : 12, cx, cz);
++			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos().y < cy ? v[i] : v[3 - i], v[i].pos().y < cy ? 0 : 12, cx, cz);
+ 			face();
+-			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y < cy ? v[3 - i] : v[i], v[i].pos.y < cy ? 12 : 24, cx, cz);
++			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos().y < cy ? v[3 - i] : v[i], v[i].pos().y < cy ? 12 : 24, cx, cz);
+ 			face();
+@@ -109,6 +103,6 @@
+ 	private static void corner(int i, ModelPart.Vertex v, ModelPart.Vertex other, int ring, float cx, float cz) {
+-		boolean left = v.pos.x > cx;
+-		AT[i] = ring + 3 * (v.pos.z < cz ? left ? 1 : 0 : left ? 2 : 3);
+-		U[i] = (v.u + other.u) * 0.5F;
+-		V[i] = (v.v + other.v) * 0.5F;
++		boolean left = v.pos().x > cx;
++		AT[i] = ring + 3 * (v.pos().z < cz ? left ? 1 : 0 : left ? 2 : 3);
++		U[i] = (v.u() + other.u()) * 0.5F;
++		V[i] = (v.v() + other.v()) * 0.5F;
+ 	}
+@@ -152,3 +146,3 @@
+ 	/** On one of the model's parts, y pixels under its turning point. */
+-	public static void part(PlayerModel<?> m, ModelPart r, float y, PoseStack p) {
++	public static void part(PlayerModel m, ModelPart r, float y, PoseStack p) {
+ 		int k = r == m.rightArm || r == m.rightSleeve ? Pose.RIGHT_ARM : r == m.leftArm || r == m.leftSleeve ? Pose.LEFT_ARM

@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.java
+@@ -64,3 +64,6 @@
+ 
+-			this.getParentModel().getHead().translateAndRotate(v0);
++			if (!eaglercraftonline.emotes.Dancer.head(this.getParentModel(), v0)) {
++				this.getParentModel().getHead().translateAndRotate(v0);
++			}
++
+ 			if (v11 instanceof BlockItem && ((BlockItem)v11).getBlock() instanceof AbstractSkullBlock) {
