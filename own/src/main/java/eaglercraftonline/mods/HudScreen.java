@@ -100,7 +100,7 @@ public final class HudScreen extends Screen {
 		Flat.panel(x, 6, w, 24);
 		String say = this.chosen != null && this.chosen.isOn() ? this.chosen.name + "  " + Math.round(this.chosen.size.value * 100.0) + "%" : any ? "Move HUD" : "Nothing is on yet";
 		Flat.text(Flat.fit(say, w - 104), x + 9, 14, Flat.WHITE);
-		if (any && this.width > 340) {
+		if (any && this.chosen == null && this.width > 340) {
 			String help = "Drag to move, corners to resize, right click for settings";
 			this.font.drawStringWithShadow(help, (this.width - Flat.wide(help)) / 2, 37, 0xD0D4DC);
 		}
