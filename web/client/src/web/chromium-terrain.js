@@ -407,6 +407,7 @@
 			gl.uniform3f(where, r.x * 128 - x, r.y * 64 - y, r.z * 128 - z);
 			r.bind(); strokes(p);
 		}
+		gl.bindVertexArray(null); // the game unbinds its own index buffer next (1.17), not ours
 		return any;
 	};
 	T.stats = function () { return "built " + stats.built + ", on the card " + Math.round(stats.bytes / 1048576) + " MB in " + regions.size + " regions, waiting " + (waiting + results.length); };

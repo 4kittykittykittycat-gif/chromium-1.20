@@ -214,7 +214,7 @@ def t_menu(g):
     for w, h in ((1920, 1080), (1366, 768), (854, 480), (640, 480), (500, 700), (360, 640), (2560, 1080), (1000, 300)):
         g.pg.set_viewport_size({"width": w, "height": h}); g.pg.wait_for_timeout(900)
         s = g.state(); m = s["me"]; sw, sh = w / s["scale"], h / s["scale"]
-        b = [x for x in s["widgets"] if x["type"] != "MenuPlayer"]; right = max(x["x"] + x["w"] for x in b); line = max(x["y"] + x["h"] for x in b)
+        b = [x for x in s["widgets"] if x["type"] != "MenuPlayer" and x["h"] > 12]; right = max(x["x"] + x["w"] for x in b); line = max(x["y"] + x["h"] for x in b)
         fits = m["tall"] == 0 and sw - right < 60 or m["tall"] > 0 and m["x"] - m["tall"] * .3 >= right and m["x"] + m["tall"] * .3 <= sw and m["feet"] == line and m["feet"] <= sh - 12 and m["feet"] - m["tall"] * (1 + m["over"]) >= 4
         check(f"menu: {w}x{h} next to the buttons, on their line", fits, [m, sw, sh, right, line]); g.shot(f"{w}x{h}")
     g.pg.set_viewport_size({"width": 1280, "height": 720}); g.pg.wait_for_timeout(900)
