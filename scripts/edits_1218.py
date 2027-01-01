@@ -123,10 +123,26 @@ other("net/minecraft/world/entity/Entity", "	public void move(MoverType v0, Vec3
 
 skip('edit("com/mojang/blaze3d/vertex/VertexBuffer"')  # land and its sorted water belong together since 1.21.5 (B-806)
 
-other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
 other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
 other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
+# --- chunks in Rust draw with WebGL themselves, next to the game. Here the game draws through its new renderer, so it goes on building chunks itself
+# ("without" in version.json: Terrain and TerrainTables)
+DISPATCH = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
+for start in ("		private final Map<RenderType, VertexBuffer> buffers", "			this.origin.set(vw0, vw1, vw2);\n", "			this.buffers.values().forEach(VertexBuffer::close);\n", "		public boolean resortTransparency(",
+              "		return this.toBatchCount == 0 &&", "		return String.format(Locale.ROOT, \"pC:"):
+    other(DISPATCH, start, None)
+for start in ("		this.level = v0;\n		if (v0 != null) {\n			this.allChanged();", "			this.graphicsChanged();\n			this.level.clearTintCaches();\n", "		this.minecraft.getProfiler().push(\"populate_sections", "		while (v15 ? v16.hasNext()"):
+    other("net/minecraft/client/renderer/LevelRenderer", start, None)
+other("net/minecraft/client/multiplayer/ClientLevel", "	public void unload(LevelChunk v0) {\n", None)
+skip('edit("net/minecraft/client/resources/model/WeightedBakedModel"', 'edit("net/minecraft/client/resources/model/MultiPartBakedModel"')
+
+# --- voice chat. G is the game's own key for quick actions since 1.21.6, so push to talk begins without one
+other("net/minecraft/client/Options", "			this.keyAdvancements\n", swap(("this.keyAdvancements", "this.keyQuickActions")))
+other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings =", swap(("\"Push to Talk\", 71,", "\"Push to Talk\", InputConstants.UNKNOWN.getValue(),")))
+other("net/minecraft/client/gui/Gui", "			.add(this::renderChat)\n", lambda o, n: ("				this.renderChat(v0, v1);\n", "				eaglercraftonline.Room.draw(v0);\n				this.renderChat(v0, v1);\n"))
 base("1.21.1")
+for gone in ("Terrain", "TerrainTables"):
+    (OURS / "eaglercraftonline" / (gone + ".java")).unlink()
 
 edit("net/minecraft/server/level/ServerLevel", WAIT)
 # Mojang counts jobs that were called off as if they still had to be done, so "everything is drawn" is never true again
@@ -276,10 +292,17 @@ ours("com/mojang/blaze3d/font/TrueTypeGlyphProvider",
       "			try (NativeImage picture = new NativeImage(NativeImage.Format.LUMINANCE, this.width, this.height, false)) {\n				picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);\n"
       "				com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(sheet, picture, 0, 0, x, y, this.width, this.height, 0, 0);\n			}\n"))
 
-# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+# --- hats: players are drawn from a description of them
 edit("net/minecraft/client/model/PlayerModel",
-     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.texture());\n"))
-ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
-
-ours("eaglercraftonline/SantaHat", (""".getAllParts().anyMatch(p -> p == part)""", """.getAllParts().contains(part)"""))
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.Hats.show(this, v0.skin.texture(), v0);\n"))
+rename("eaglercraftonline/Hats", ("PlayerModel<?>", "PlayerModel"),
+     ("LivingEntity who) {\n		ItemStack head = who.getItemBySlot(EquipmentSlot.HEAD);\n		model.eoHat.wear(head.isEmpty() || head.getItem() instanceof ArmorItem ? ChromiumLook.hat(skin) : \"\", !head.isEmpty());",
+      "PlayerRenderState who) {\n		model.eoHat.wear(who.headItem.isEmpty() && who.wornHeadType == null ? ChromiumLook.hat(skin) : \"\", !who.headEquipment.isEmpty());"),
+     ("import net.minecraft.world.entity.EquipmentSlot;\nimport net.minecraft.world.entity.LivingEntity;\nimport net.minecraft.world.item.ArmorItem;\nimport net.minecraft.world.item.ItemStack;\n", "import net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"))
+ours("eaglercraftonline/voice/Flat",
+     ("		RenderSystem.enableBlend();\n		g.setColor(1.0F, 1.0F, 1.0F, alpha);\n		g.blit(ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16, Math.round(alpha * 255.0F) << 24 | 0xFFFFFF);\n"),
+     ("import com.mojang.blaze3d.systems.RenderSystem;\n", ""),
+     ("		float c = bright ? 1.0F : 0.45F;\n		g.setColor(c, c, c, 1.0F);\n		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);\n		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		PlayerFaceRenderer.draw(g, i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkin(), x, y, 16, bright ? -1 : 0xFF737373);\n"))
 finish()

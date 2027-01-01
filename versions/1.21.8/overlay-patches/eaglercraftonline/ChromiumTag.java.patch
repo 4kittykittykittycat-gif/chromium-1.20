@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/ChromiumTag.java
 +++ b/eaglercraftonline/ChromiumTag.java
-@@ -281,4 +281,5 @@
+@@ -297,4 +297,5 @@
  		ClickEvent click = style.getClickEvent();
 -		if (click != null && (click.getAction() == ClickEvent.Action.SUGGEST_COMMAND || click.getAction() == ClickEvent.Action.RUN_COMMAND)) {
 -			String[] w = click.getValue().trim().split(" ");
@@ -8,7 +8,7 @@
 +		if (does != null) {
 +			String[] w = does.trim().split(" ");
  			for (int i = 1; i < w.length; ++i) {
-@@ -288,6 +289,6 @@
+@@ -304,6 +305,6 @@
  		HoverEvent hover = style.getHoverEvent();
 -		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
 +		HoverEvent.EntityTooltipInfo e = hover instanceof HoverEvent.ShowEntity h ? h.entity() : null;

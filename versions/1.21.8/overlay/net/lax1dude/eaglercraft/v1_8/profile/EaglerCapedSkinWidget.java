@@ -1,6 +1,7 @@
 package net.lax1dude.eaglercraft.v1_8.profile;
 
 import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -18,54 +19,75 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * The player on Edit Profile, with cape. Looks at the mouse until it is turned by hand. Since 1.21.6 screens only say what to draw,
- * so this describes a player who stands still, and the game draws it like the one in the inventory.
+ * A player in a menu the way they look in game: skin with its outer layer, cape and hat, breathing a little. Hold the mouse on them
+ * and drag to turn. Since 1.21.6 screens only say what to draw, so this describes the player, and the game draws them like the one
+ * in the inventory.
  */
 public class EaglerCapedSkinWidget extends AbstractWidget {
 
 	private final Supplier<PlayerSkin> skin;
 	private final Supplier<ResourceLocation> capeTexture;
-	private float rotationX = -5.0F;
-	private float rotationY = 30.0F;
-	private boolean dragged;
-	private float side;
+	private final PlayerRenderState player = new PlayerRenderState();
+	private final Quaternionf upright = new Quaternionf().rotateZ((float) Math.PI);
+	protected Spin spin = new Spin(25.0F);
 
 	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 		super(0, 0, width, height, CommonComponents.EMPTY);
 		this.skin = skin;
 		this.capeTexture = capeTexture;
+		this.player.entityType = EntityType.PLAYER;
+		this.player.boundingBoxWidth = 0.6F;
+		this.player.boundingBoxHeight = 1.8F;
+		this.player.eyeHeight = 1.62F;
 	}
 
 	/** For capes: shows the player's back. */
 	public EaglerCapedSkinWidget fromBehind() {
-		this.side = 180.0F;
+		this.spin = new Spin(155.0F);
 		return this;
+	}
+
+	/** How much of their own height the hat needs on top. */
+	protected float over() {
+		return eaglercraftonline.Hats.over(eaglercraftonline.ChromiumLook.texture(this.skin.get())) / 2.0F;
+	}
+
+	/** How tall the player is, without a hat. */
+	protected float tall() {
+		return Math.min(this.getHeight() * 0.79F, (this.getHeight() - 12) / (1.0F + this.over()));
 	}
 
 	@Override
 	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float a) {
-		if (!this.dragged) {
-			this.rotationY = this.side + Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
-			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
-		}
+		float tall = this.tall();
+		this.draw(g, this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() - (this.getHeight() - tall * (1.0F + this.over())) / 2.0F, tall);
+	}
+
+	/** x: the middle, feet: where they stand, tall: how tall the player is without a hat. */
+	protected void draw(GuiGraphics g, float x, float feet, float tall) {
 		PlayerSkin s = this.skin.get();
 		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();
-		PlayerRenderState player = new PlayerRenderState();
-		player.entityType = EntityType.PLAYER;
-		player.skin = new PlayerSkin(s.texture(), s.textureUrl(), cape, null, s.model(), s.secure());
-		player.boundingBoxWidth = 0.6F;
-		player.boundingBoxHeight = 1.8F;
-		player.eyeHeight = 1.62F;
-		player.bodyRot = 180.0F + this.rotationY;
-		Quaternionf turn = new Quaternionf().rotateZ((float) Math.PI).rotateX(this.rotationX * (float) (Math.PI / 180.0));
-		g.submitEntityRenderState(player, 0.97F * this.getHeight() / (eaglercraftonline.ChromiumLook.hasHat(s) ? 2.55F : 2.125F), new Vector3f(0.0F, 0.9625F, 0.0F), turn, null, this.getX(), this.getY(), this.getRight(), this.getBottom());
+		PlayerSkin now = this.player.skin;
+		if (now.texture() != s.texture() || now.capeTexture() != cape || now.model() != s.model()) {
+			this.player.skin = new PlayerSkin(s.texture(), s.textureUrl(), cape, null, s.model(), s.secure());
+		}
+		// standing around, like the game does it: arms by themselves, head and cape from here
+		float t = (Util.getMillis() % 3600000L) / 50.0F;
+		this.player.ageInTicks = t;
+		this.player.xRot = Mth.sin(t * 0.045F) * 2.3F;
+		this.player.yRot = Mth.sin(t * 0.035F) * 6.9F;
+		this.player.capeFlap = 1.0F + Mth.sin(t * 0.085F) * 1.5F;
+		this.player.bodyRot = 180.0F + this.spin.yaw();
+		// the game makes players a bit smaller than their model (15/16), and it only draws inside of this box, around its middle
+		float scale = tall / 1.875F;
+		int x0 = Math.round(x - tall * 0.6F), x1 = Math.round(x + tall * 0.6F);
+		int y0 = Math.round(feet - tall * (1.0F + this.over())) - 6, y1 = Math.round(feet + tall * 0.1F) + 2;
+		g.submitEntityRenderState(this.player, scale, new Vector3f((x - (x0 + x1) / 2.0F) / scale, (feet - (y0 + y1) / 2.0F) / scale, 0.0F), this.upright, null, x0, y0, x1, y1);
 	}
 
 	@Override
 	protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
-		this.dragged = true;
-		this.rotationX = Mth.clamp(this.rotationX - (float) dy * 2.5F, -50.0F, 50.0F);
-		this.rotationY += (float) dx * 2.5F;
+		this.spin.drag(dx, this.tall());
 	}
 
 	@Override

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.function.Supplier;
+import net.minecraft.Util;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -13,6 +14,7 @@ import net.minecraft.client.model.PlayerCapeModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -23,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
-/** The player on Edit Profile, with cape. Looks at the mouse until it is turned by hand. */
+/** A player in a menu the way they look in game: skin with its outer layer, cape and hat, breathing a little. Hold the mouse on them and drag to turn. */
 public class EaglerCapedSkinWidget extends AbstractWidget {
 
 	private static final int FULL_BRIGHT = 15728880;
@@ -32,10 +34,7 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 	private final PlayerCapeModel<PlayerRenderState> cape;
 	private final Supplier<PlayerSkin> skin;
 	private final Supplier<ResourceLocation> capeTexture;
-	private float rotationX = -5.0F;
-	private float rotationY = 30.0F;
-	private boolean dragged;
-	private float side;
+	protected Spin spin = new Spin(25.0F);
 
 	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 		super(0, 0, width, height, CommonComponents.EMPTY);
@@ -49,31 +48,42 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 
 	/** For capes: shows the player's back. */
 	public EaglerCapedSkinWidget fromBehind() {
-		this.side = 180.0F;
+		this.spin = new Spin(155.0F);
 		return this;
+	}
+
+	/** How much of their own height the hat needs on top. */
+	protected float over() {
+		return eaglercraftonline.Hats.over(eaglercraftonline.ChromiumLook.texture(this.skin.get())) / 2.0F;
+	}
+
+	/** How tall the player is, without a hat. */
+	protected float tall() {
+		return Math.min(this.getHeight() * 0.79F, (this.getHeight() - 12) / (1.0F + this.over()));
 	}
 
 	@Override
 	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float a) {
-		if (!this.dragged) {
-			this.rotationY = this.side + Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
-			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
-		}
+		float tall = this.tall();
+		this.draw(g, this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() - (this.getHeight() - tall * (1.0F + this.over())) / 2.0F, tall);
+	}
+
+	/** x: the middle, feet: where they stand, tall: how tall the player is without a hat. */
+	protected void draw(GuiGraphics g, float x, float feet, float tall) {
 		PoseStack pose = g.pose();
 		pose.pushPose();
-		pose.translate(this.getX() + this.getWidth() / 2.0F, (float) (this.getY() + this.getHeight()), 100.0F);
-		float scale = 0.97F * this.getHeight() / (eaglercraftonline.ChromiumLook.hasHat(this.skin.get()) ? 2.55F : 2.125F);
+		pose.translate(x, feet, 100.0F);
+		float scale = tall / 2.0F;
 		pose.scale(scale, scale, scale);
-		pose.translate(0.0F, -0.0625F, 0.0F);
-		pose.last().pose().rotateAround(Axis.XP.rotationDegrees(this.rotationX), 0.0F, -1.0625F, 0.0F);
-		pose.mulPose(Axis.YP.rotationDegrees(this.rotationY));
+		pose.mulPose(Axis.YP.rotationDegrees(this.spin.yaw()));
 		g.flush();
 		Lighting.setupForEntityInInventory();
 		pose.mulPose(new Matrix4f().scaling(1.0F, 1.0F, -1.0F));
 		pose.translate(0.0F, -1.5F, 0.0F);
 		PlayerSkin s = this.skin.get();
 		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
-		eaglercraftonline.SantaHat.show(model.hat, s.texture());
+		eaglercraftonline.Hats.show(model, s.texture());
+		float t = this.stand(model);
 		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
 		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
 		if (capeTex != null) {
@@ -84,11 +94,25 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		Lighting.setupFor3DItems();
 	}
 
+	/** Standing around, like the game does it. */
+	private float stand(PlayerModel model) {
+		float t = (Util.getMillis() % 3600000L) / 50.0F;
+		turn(model.head, Mth.sin(t * 0.045F) * 0.04F, Mth.sin(t * 0.035F) * 0.12F, 0.0F);
+		float swing = Mth.sin(t * 0.067F) * 0.05F, out = Mth.cos(t * 0.09F) * 0.05F + 0.05F;
+		turn(model.rightArm, swing, 0.0F, out);
+		turn(model.leftArm, -swing, 0.0F, -out);
+		return t;
+	}
+
+	private static void turn(ModelPart part, float x, float y, float z) {
+		part.xRot = x;
+		part.yRot = y;
+		part.zRot = z;
+	}
+
 	@Override
 	protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
-		this.dragged = true;
-		this.rotationX = Mth.clamp(this.rotationX - (float) dy * 2.5F, -50.0F, 50.0F);
-		this.rotationY += (float) dx * 2.5F;
+		this.spin.drag(dx, this.tall());
 	}
 
 	@Override

@@ -52,6 +52,9 @@ other(SCREENS + "PauseScreen", "		v1.addChild(this.openScreenButton(OPTIONS,", l
 		}
 
 """ + o))
+other("net/minecraft/client/Options", "			this.keyQuickActions\n", swap(("this.keyQuickActions", "this.keyAdvancements")))
+other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings =", swap(("\"Push to Talk\", InputConstants.UNKNOWN.getValue(),", "\"Push to Talk\", 71,")))
+other("net/minecraft/client/gui/Gui", "				this.renderChat(v0, v1);\n", lambda o, n: ("			.add(this::renderChat)\n", "			.add((v0x, v1x) -> eaglercraftonline.Room.draw(v0x))\n			.add(this::renderChat)\n"))
 other(SCREENS + "multiplayer/JoinMultiplayerScreen", "v0.drawCenteredString(this.font, this.title,", swap(("20, -1)", "20, 16777215)")))
 other(SCREENS + "Screen", "		this.renderBlurredBackground(v0);", swap(("renderBlurredBackground(v0)", "renderBlurredBackground()")))
 other(SCREENS + "TitleScreen", "		if (Minecraft.checkModStatus()", lambda o, n: (
@@ -143,5 +146,5 @@ ours("net/minecraft/network/syncher/EntityDataLayout", ('		COUNTS.put("net.minec
 # there are no Realms of Mojang here, so there is nothing to ask and nothing to complain about
 edit("com/mojang/realmsclient/client/RealmsClient", ("	private Set<String> fetchFeatureFlags() {\n", "	private Set<String> fetchFeatureFlags() {\n		if (true) {\n			return Set.of();\n		}\n\n"))
 
-ours("eaglercraftonline/SantaHat", (".getAllParts().contains(part)", ".getAllParts().anyMatch(p -> p == part)"))
+ours("eaglercraftonline/voice/Flat", ("net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,", "net.minecraft.client.renderer.RenderType::guiTextured,"))
 finish()

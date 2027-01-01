@@ -5,24 +5,25 @@
 -		this.addRenderableWidget(Button.builder(Component.translatable("menu.quit"), v0x -> this.minecraft.stop()).bounds(this.width / 2 + 2, v3, 98, 20).build());
 +		this.addRenderableWidget(Button.builder(Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)).bounds(this.width / 2 + 2, v3, 98, 20).build());
  		SpriteIconButton v5 = this.addRenderableWidget(
-@@ -133,6 +133,2 @@
+@@ -133,6 +133,3 @@
  		);
 -		if (this.realmsNotificationsScreen == null) {
 -			this.realmsNotificationsScreen = new RealmsNotificationsScreen();
 -		}
 -
++		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));
  		if (this.realmsNotificationsEnabled()) {
-@@ -165,3 +161,3 @@
+@@ -165,3 +162,3 @@
  		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), v0x -> {
 -			Screen v1x = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
 +			Screen v1x = (Screen)(new JoinMultiplayerScreen(this));
  			this.minecraft.setScreen(v1x);
-@@ -169,3 +165,3 @@
+@@ -169,3 +166,3 @@
  		this.addRenderableWidget(
 -				Button.builder(Component.translatable("menu.online"), v0x -> this.minecraft.setScreen(new RealmsMainScreen(this)))
 +				Button.builder(Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))
  					.bounds(this.width / 2 - 100, v0 = var6 + v1, 200, 20)
-@@ -295,6 +291,9 @@
+@@ -295,6 +292,9 @@
  
 -		if (Minecraft.checkModStatus().shouldReportAsModified()) {
 -			v6 = v6 + I18n.get("menu.modded");

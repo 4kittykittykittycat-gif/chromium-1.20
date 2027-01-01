@@ -1,0 +1,28 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -2,3 +2,2 @@
+ 
+-import com.mojang.blaze3d.systems.RenderSystem;
+ import net.minecraft.client.Minecraft;
+@@ -18,3 +17,3 @@
+ 	public static final int MIC = 0, MUTED = 1, SPEAKER = 2, SOUND_OFF = 3, SLIDERS = 4;
+-	private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/chromium_voice.png");
++	private static final ResourceLocation ICONS = ResourceLocation.withDefaultNamespace("textures/gui/chromium_voice.png");
+ 	/** Where everything is drawn right now. */
+@@ -86,6 +85,3 @@
+ 	public static void icon(GuiGraphics g, int icon, int x, int y, float alpha) {
+-		RenderSystem.enableBlend();
+-		g.setColor(1.0F, 1.0F, 1.0F, alpha);
+-		g.blit(ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16);
+-		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
++		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16, Math.round(alpha * 255.0F) << 24 | 0xFFFFFF);
+ 	}
+@@ -98,7 +94,3 @@
+ 	static void face(PlayerInfo i, int x, int y, boolean bright) {
+-		float c = bright ? 1.0F : 0.45F;
+-		g.setColor(c, c, c, 1.0F);
+-		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);
+-		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);
+-		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
++		PlayerFaceRenderer.draw(g, i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkin(), x, y, 16, bright ? -1 : 0xFF737373);
+ 	}
