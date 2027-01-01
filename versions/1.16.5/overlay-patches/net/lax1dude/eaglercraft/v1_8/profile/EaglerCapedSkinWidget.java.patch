@@ -1,11 +1,11 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -12,4 +12,2 @@
+@@ -13,4 +13,2 @@
  import net.minecraft.client.model.PlayerModel;
 -import net.minecraft.client.model.geom.EntityModelSet;
 -import net.minecraft.client.model.geom.ModelLayers;
  import net.minecraft.client.model.geom.ModelPart;
-@@ -34,6 +32,6 @@
+@@ -36,6 +34,6 @@
  
 -	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 +	public EaglerCapedSkinWidget(int width, int height, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
@@ -15,7 +15,7 @@
 +		this.wide = new PlayerModel<>(0.0F, false);
 +		this.slim = new PlayerModel<>(0.0F, true);
  		this.wide.young = false;
-@@ -76,4 +74,9 @@
+@@ -78,4 +76,9 @@
  		g.flush();
 -		Lighting.setupForEntityInInventory();
 -		pose.mulPoseMatrix(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));

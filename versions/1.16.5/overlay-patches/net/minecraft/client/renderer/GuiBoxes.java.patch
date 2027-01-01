@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/GuiBoxes.java
++++ b/net/minecraft/client/renderer/GuiBoxes.java
+@@ -4,3 +4,2 @@
+ import com.mojang.blaze3d.vertex.VertexConsumer;
+-import com.mojang.blaze3d.vertex.VertexFormat;
+ import com.mojang.math.Matrix4f;
+@@ -9,5 +8,4 @@
+ public final class GuiBoxes extends RenderStateShard {
+-	public static final RenderType TYPE = RenderType.create("eo_boxes", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 4096,
++	public static final RenderType TYPE = RenderType.create("eo_boxes", DefaultVertexFormat.POSITION_COLOR, 7, 4096,
+ 		RenderType.CompositeState.builder()
+-			.setShaderState(POSITION_COLOR_SHADER)
+ 			.setTransparencyState(TRANSLUCENT_TRANSPARENCY)

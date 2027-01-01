@@ -148,7 +148,7 @@ def pause_rows(s, first):
     if s.count("this.height / 4 + 96 + -16") < 2 or s.count("this.height / 4 + 120 + -16") != 1:
         sys.exit("PauseScreen: other places")
     s = (s[:first[0]] + s[first[1]:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16")
-    add = re.search(r"\t\tthis\.(\w+)\(new Button\(this\.width / 2 - 102, this\.height / 4 \+ 120 \+ -16", s)
+    add = re.search(r"\t\t(?:Button \w+ = )?this\.(\w+)\(new Button\(this\.width / 2 - 102, this\.height / 4 \+ 120 \+ -16", s)
     return s[:add.start()] + f"""		this.{add[1]}(eaglercraftonline.mods.ModsScreen.button(this, this.width / 2 - 102, this.height / 4 + 96 + -16));
 		this.{add[1]}(new eaglercraftonline.voice.VoiceButton(this, this.width / 2 + 106, this.height / 4 + 96 + -16));
 """ + s[add.start():]

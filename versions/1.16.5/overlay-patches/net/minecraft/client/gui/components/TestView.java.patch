@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/components/TestView.java
 +++ b/net/minecraft/client/gui/components/TestView.java
-@@ -116,3 +116,3 @@
+@@ -117,3 +117,3 @@
  			b.append(",\"carried\":");
 -			text(b, item(c.getMenu().getCarried()));
 +			text(b, item(mc.player.inventory.getCarried()));

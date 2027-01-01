@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -41,4 +41,4 @@
+ 		if (this.gray[i] == null) this.gray[i] = gray(ItemRenderer.ENCHANT_GLINT_LOCATION);
+-		RenderSystem.setShaderTexture(0, this.gray[i].getId());
+-		RenderSystem.setShaderColor(this.part(16), this.part(8), this.part(0), 1.0F);
++		RenderSystem.bindTexture(this.gray[i].getId());
++		RenderSystem.color4f(this.part(16), this.part(8), this.part(0), 1.0F);
+ 		this.busy = true;
+@@ -49,3 +49,3 @@
+ 		this.busy = false;
+-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
++		RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+ 	}

@@ -129,7 +129,74 @@ other("net/minecraft/client/renderer/texture/SimpleTexture", "					NativeImage v
 other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(("b.getFirst().vertexBufferSize()", "b.getFirst().vertexCount() * b.getFirst().format().getVertexSize()")))
 other("net/minecraft/client/model/geom/ModelPart", "	public void setPos(float v0, float v1, float v2) {", None)
 other("ours eaglercraftonline/MenuPlayer", "	private static Component name() {", lambda o, n: (o, "	/** The shapes of players are made by hand here, they are always there. */\n	public static boolean ready() {\n		return true;\n	}\n\n" + o))
+# --- client mods, emotes, voice chat
+MODS = "eaglercraftonline.mods.Mods."
+GUI = "net/minecraft/client/gui/Gui"
+ICONS = "				this.minecraft.getTextureManager().bind(GUI_ICONS_LOCATION);\n"
+other(GUI, "			v0.pushPose();\n			v0.translate(0.0, this.screenHeight - 48", lambda o, n: tuple(
+    x + "			RenderSystem.enableBlend();\n			RenderSystem.defaultBlendFunc();\n			RenderSystem.disableAlphaTest();\n			RenderSystem.pushMatrix();\n			RenderSystem.translatef(0.0F, this.screenHeight - 48, 0.0F);\n"
+    for x in ("", "			eaglercraftonline.Room.draw(v0);\n")))
+other(GUI, "			this.renderHearts(v0, v1, v8,", lambda o, n: ("			LivingEntity v29 = this.getPlayerVehicleWithHealth();\n",
+    f"			if ({MODS}APPLE_SKIN.isOn()) {{\n				{MODS}APPLE_SKIN.health(v0, v1, v8, v10, v14);\n{ICONS}			}}\n\n			LivingEntity v29 = this.getPlayerVehicleWithHealth();\n"))
+other(GUI, "				v16 -= 10;\n", swap(("					RenderSystem.enableBlend();\n", "	" + ICONS)))
+other(GUI, "					this.blit(v0, (this.screenWidth - 15) / 2,", swap(("RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);", "this.minecraft.getTextureManager().bind(GUI_ICONS_LOCATION);")))
+other("net/minecraft/client/multiplayer/MultiPlayerGameMode", "		this.ensureHasSentCarriedItem();\n		this.connection.send(ServerboundInteractPacket", swap(("ServerboundInteractPacket.createAttackPacket(", "new ServerboundInteractPacket(v1, v0.isShiftKeyDown()));\n		if (this.localPlayerMode != GameType.SPECTATOR) {\n			v0.attack(")))
+other("net/minecraft/client/MouseHandler", "				this.minecraft.player.turn(v7,", swap(("v7, v8 * v13", "v6, v7 * v10")))
+other("net/minecraft/client/renderer/GameRenderer", "0.85714287F);", lambda o, n: ("				v3 = v3 * 60.0 / 70.0;\n			}\n\n			return v3;\n", f"				v3 = v3 * 60.0 / 70.0;\n			}}\n\n			return v3 * {MODS}ZOOM.factor();\n"))
+for name, much in (("glint_texturing", "8.0F"), ("entity_glint_texturing", "0.16F")):
+    other("net/minecraft/client/renderer/RenderStateShard", f'		"{name}"', lambda o, n, name=name, much=much: (
+        f'		"{name}", () -> setupGlintTexturing({much}), () -> {{\n', f'		"{name}", () -> {{\n			setupGlintTexturing({much});\n			{MODS}GLINT.begin();\n		}}, () -> {{\n			{MODS}GLINT.end();\n'))
+other("net/minecraft/client/renderer/entity/ItemRenderer", "				if (v0.is(Items.COMPASS)", swap(("v0.is(Items.COMPASS)", "v0.getItem() == Items.COMPASS")))
+HAND = "net/minecraft/client/renderer/ItemInHandRenderer"
+other(HAND, "		if (!v0.isScoping()) {\n", lambda o, n: ("		boolean v10 = v3 == InteractionHand.MAIN_HAND;\n", f"		if (v3 == InteractionHand.OFF_HAND && {MODS}OLD.hides(v0, v5)) {{\n			return;\n		}}\n\n		boolean v10 = v3 == InteractionHand.MAIN_HAND;\n"))
+for start in ("				boolean v23 = v11 == HumanoidArm.RIGHT;\n", "							this.applyEatTransform(", "							this.applyItemArmTransform(v7, v11, v6);\n							v7.translate(v24 * -0.2785682F"):
+    other(HAND, start, lambda o, n: tuple(x[1:].replace("\n	", "\n") for x in (o, n)))
+other("net/minecraft/client/Options", '		this.lastMpIp = v0.process("lastServer"', lambda o, n: ('					if ("lastServer".equals(v3)) {\n', """					if ("emoteSlices".equals(v3)) {
+						this.emoteSlices = v4;
+					}
+
+					if ("emotesMet".equals(v3)) {
+						this.emotesMet = v4;
+					}
+
+					if ("emoteFirstPerson".equals(v3)) {
+						this.emoteFirstPerson = "true".equals(v4);
+					}
+
+					if ("lastServer".equals(v3)) {
+"""))
+other("net/minecraft/client/renderer/GameRenderer", "				if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {\n", lambda o, n: tuple(
+    x.replace("					this.renderItemActivationAnimation(", "					RenderSystem.defaultAlphaFunc();\n").replace("EmoteWheel.draw(v8)", "EmoteWheel.draw(v6)") for x in (o, n)))
+other("net/minecraft/client/model/geom/ModelPart", "	private final List<ModelPart.Cube> cubes;", lambda o, n: ("	private final ObjectList<ModelPart.Cube> cubes =", "	public final ObjectList<ModelPart.Cube> cubes ="))
+for how, mod in (("toggleCrouch", "SNEAK"), ("toggleSprint", "SPRINT")):
+    other("net/minecraft/client/Option", f"(v0, v1, v2) -> v0.{how} = v2", lambda o, n, how=how, mod=mod: (
+        f"(v0, v1) -> v0.{how} = !v0.{how},\n", f"(v0, v1) -> {{\n			v0.{how} = !v0.{how};\n			{MODS}option({MODS}{mod}, v0.{how});\n		}},\n"))
+other("net/minecraft/client/model/PlayerModel", "		this.ear.x = 0.0F;\n", swap(("this.ear.setRotation(0.0F, 0.0F, 0.0F);", "this.ear.xRot = this.ear.yRot = this.ear.zRot = 0.0F;")))
 base("1.17")
+edit("net/minecraft/client/Options", ('			v0.println("lastServer:" + this.lastMpIp);\n', '			v0.println("lastServer:" + this.lastMpIp);\n			v0.println("emoteSlices:" + this.emoteSlices);\n			v0.println("emotesMet:" + this.emotesMet);\n			v0.println("emoteFirstPerson:" + this.emoteFirstPerson);\n'))
+edit(SCREENS + "Screen", ("	protected <T extends GuiEventListener> T addWidget(T v0) {\n", "	protected void removeWidget(GuiEventListener v0) {\n		this.buttons.remove(v0);\n		this.children.remove(v0);\n	}\n\n	protected <T extends GuiEventListener> T addWidget(T v0) {\n"))
+rename("eaglercraftonline/mods/game/OldAnimations", ("e.getUseItem().is(Items.SHIELD)", "e.getUseItem().getItem() == Items.SHIELD"), ("s.is(Items.SHIELD)", "s.getItem() == Items.SHIELD"))
+ours("eaglercraftonline/emotes/Picture",
+     ("import net.minecraft.client.model.geom.EntityModelSet;\nimport net.minecraft.client.model.geom.ModelLayers;\n", ""), ("			EntityModelSet m = mc.getEntityModels();\n", ""),
+     ("m.bakeLayer(ModelLayers.PLAYER), false", "0.0F, false"), ("m.bakeLayer(ModelLayers.PLAYER_SLIM), true", "0.0F, true"),
+     ("		Lighting.setupForEntityInInventory();\n", """		// the light from the front, as in 1.17
+		com.mojang.math.Matrix4f straight = new com.mojang.math.Matrix4f();
+		straight.setIdentity();
+		Vector3f one = new Vector3f(0.2F, -1.0F, -1.0F), two = new Vector3f(-0.2F, -1.0F, 0.0F);
+		one.normalize();
+		two.normalize();
+		RenderSystem.setupLevelDiffuseLighting(one, two, straight);
+"""),
+     ("		if (light < 1.0F) {\n			Flat.g.flush();\n			RenderSystem.setShaderColor(light, light, light, 1.0F);\n		}\n", ""),
+     ("		if (light < 1.0F) {\n			Flat.g.flush();\n			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);\n		}\n", ""),
+     ("OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);", "OverlayTexture.NO_OVERLAY, light, light, light, 1.0F);"))
+rename("eaglercraftonline/emotes/Picture", ("on.isModelPartEnabled(", "on.getModelParts().contains("))
+ours("net/minecraft/client/renderer/ThickLines", ("DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES,", "DefaultVertexFormat.POSITION_COLOR, 1,"), ("				.setShaderState(RENDERTYPE_LINES_SHADER)\n", ""), ("import com.mojang.blaze3d.vertex.VertexFormat;\n", ""))
+ours("net/minecraft/client/renderer/GuiBoxes", ("VertexFormat.Mode.QUADS,", "7,"), ("			.setShaderState(POSITION_COLOR_SHADER)\n", ""), ("import com.mojang.blaze3d.vertex.VertexFormat;\n", ""))
+rename("eaglercraftonline/mods/game/Hitboxes", (".normal(p.last().normal(), x, y, z)", ""))
+ours("eaglercraftonline/mods/game/Glint",
+     ("		RenderSystem.setShaderTexture(0, this.gray[i].getId());\n		RenderSystem.setShaderColor(this.part(16), this.part(8), this.part(0), 1.0F);\n", "		RenderSystem.bindTexture(this.gray[i].getId());\n		RenderSystem.color4f(this.part(16), this.part(8), this.part(0), 1.0F);\n"),
+     ("RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);", "RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);"))
 edit("net/minecraft/util/WeighedRandom", ("		protected final int weight;\n", "		protected final int weight;\n\n		public int eoWeight() {\n			return this.weight;\n		}\n\n"))
 ours("eaglercraftonline/TerrainTables", ("		@Override\n		public int getHeight() {\n			return 384;\n		}\n\n		@Override\n		public int getMinBuildHeight() {\n			return -64;\n		}\n", ""))
 ours("eaglercraftonline/MenuPlayer", ("Minecraft.getInstance().getEntityModels(), ", ""))
@@ -370,7 +437,11 @@ edit("net/minecraft/client/multiplayer/ServerStatusPinger",
 ours("eaglercraftonline/RealmsScreen", ("import net.minecraft.client.multiplayer.resolver.ServerAddress;", "import net.minecraft.client.multiplayer.ServerAddress;"))
 ours("net/minecraft/client/gui/GuiGraphics",
      ("		GuiComponent.drawString(this.pose, font, text, x, y, color);\n		return x + font.width(text);\n	}\n\n	public int drawString(Font font, String text, int x, int y, int color, boolean shadow)", "		font.drawShadow(this.pose, text, x, y, color);\n		return x + font.width(text);\n	}\n\n	public int drawString(Font font, String text, int x, int y, int color, boolean shadow)"),
-     ("		RenderSystem.setShader(GameRenderer::getPositionTexShader);\n		RenderSystem.setShaderTexture(0, texture);\n		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);\n", "		Minecraft.getInstance().getTextureManager().bind(texture);\n		RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);\n"),
+     ("		RenderSystem.setShader(GameRenderer::getPositionTexShader);\n		RenderSystem.setShaderTexture(0, texture);\n		RenderSystem.setShaderColor(red, green, blue, alpha);\n", "		Minecraft.getInstance().getTextureManager().bind(texture);\n		RenderSystem.color4f(red, green, blue, alpha);\n"),
+     ("RenderSystem.setShaderColor(r, g, b, a);", "RenderSystem.color4f(r, g, b, a);"),
+     ("			managed = before;\n", "			managed = before;\n			if (!before) { // what the game draws next is used to this\n				RenderSystem.enableBlend();\n				RenderSystem.defaultBlendFunc();\n				RenderSystem.enableAlphaTest();\n				RenderSystem.enableDepthTest();\n				RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);\n			}\n"),
+     ("		RenderSystem.getModelViewStack().pushPose();\n		RenderSystem.getModelViewStack().mulPoseMatrix(this.pose.last().pose());\n		RenderSystem.applyModelViewMatrix();\n", "		RenderSystem.pushMatrix();\n		RenderSystem.multMatrix(this.pose.last().pose());\n"),
+     ("		RenderSystem.getModelViewStack().popPose();\n		RenderSystem.applyModelViewMatrix();\n", "		RenderSystem.popMatrix();\n"),
      ("import net.minecraft.client.renderer.GameRenderer;\n", ""))
 GUARD = "eaglercraftonline/RealmGuard"
 TITLES = "net.minecraft.network.protocol.game.ClientboundSetTitlesPacket"

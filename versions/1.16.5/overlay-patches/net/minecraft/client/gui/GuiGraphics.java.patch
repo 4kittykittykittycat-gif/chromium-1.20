@@ -3,17 +3,46 @@
 @@ -5,3 +5,2 @@
  import net.minecraft.client.Minecraft;
 -import net.minecraft.client.renderer.GameRenderer;
- import net.minecraft.client.renderer.MultiBufferSource;
-@@ -46,3 +45,3 @@
+ import net.minecraft.client.renderer.GuiBoxes;
+@@ -49,2 +48,9 @@
+ 			managed = before;
++			if (!before) { // what the game draws next is used to this
++				RenderSystem.enableBlend();
++				RenderSystem.defaultBlendFunc();
++				RenderSystem.enableAlphaTest();
++				RenderSystem.enableDepthTest();
++				RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
++			}
+ 		}
+@@ -59,3 +65,3 @@
+ 		alpha = a;
+-		RenderSystem.setShaderColor(r, g, b, a);
++		RenderSystem.color4f(r, g, b, a);
+ 	}
+@@ -89,3 +95,3 @@
  	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color) {
 -		GuiComponent.drawString(this.pose, font, text, x, y, color);
 +		font.drawShadow(this.pose, text, x, y, color);
  		return x + font.width(text);
-@@ -63,5 +62,4 @@
- 	public void blit(ResourceLocation texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+@@ -125,5 +131,4 @@
+ 		if (managed) this.flush();
 -		RenderSystem.setShader(GameRenderer::getPositionTexShader);
 -		RenderSystem.setShaderTexture(0, texture);
--		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+-		RenderSystem.setShaderColor(red, green, blue, alpha);
 +		Minecraft.getInstance().getTextureManager().bind(texture);
-+		RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
- 		GuiComponent.blit(this.pose, x, y, u, v, width, height, textureWidth, textureHeight);
++		RenderSystem.color4f(red, green, blue, alpha);
+ 	}
+@@ -152,5 +157,4 @@
+ 	private void begin() {
+-		RenderSystem.getModelViewStack().pushPose();
+-		RenderSystem.getModelViewStack().mulPoseMatrix(this.pose.last().pose());
+-		RenderSystem.applyModelViewMatrix();
++		RenderSystem.pushMatrix();
++		RenderSystem.multMatrix(this.pose.last().pose());
+ 	}
+@@ -158,4 +162,3 @@
+ 	private void end() {
+-		RenderSystem.getModelViewStack().popPose();
+-		RenderSystem.applyModelViewMatrix();
++		RenderSystem.popMatrix();
+ 	}

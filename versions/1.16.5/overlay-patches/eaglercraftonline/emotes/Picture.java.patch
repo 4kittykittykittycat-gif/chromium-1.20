@@ -1,0 +1,57 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -13,4 +13,2 @@
+ import net.minecraft.client.model.PlayerModel;
+-import net.minecraft.client.model.geom.EntityModelSet;
+-import net.minecraft.client.model.geom.ModelLayers;
+ import net.minecraft.client.player.AbstractClientPlayer;
+@@ -37,5 +35,4 @@
+ 		if (wide == null) {
+-			EntityModelSet m = mc.getEntityModels();
+-			wide = new PlayerModel<>(m.bakeLayer(ModelLayers.PLAYER), false);
+-			slim = new PlayerModel<>(m.bakeLayer(ModelLayers.PLAYER_SLIM), true);
++			wide = new PlayerModel<>(0.0F, false);
++			slim = new PlayerModel<>(0.0F, true);
+ 			wide.young = slim.young = false;
+@@ -49,10 +46,16 @@
+ 		Options on = mc.options;
+-		model.hat.visible = on.isModelPartEnabled(PlayerModelPart.HAT);
+-		model.jacket.visible = on.isModelPartEnabled(PlayerModelPart.JACKET);
+-		model.rightSleeve.visible = on.isModelPartEnabled(PlayerModelPart.RIGHT_SLEEVE);
+-		model.leftSleeve.visible = on.isModelPartEnabled(PlayerModelPart.LEFT_SLEEVE);
+-		model.rightPants.visible = on.isModelPartEnabled(PlayerModelPart.RIGHT_PANTS_LEG);
+-		model.leftPants.visible = on.isModelPartEnabled(PlayerModelPart.LEFT_PANTS_LEG);
++		model.hat.visible = on.getModelParts().contains(PlayerModelPart.HAT);
++		model.jacket.visible = on.getModelParts().contains(PlayerModelPart.JACKET);
++		model.rightSleeve.visible = on.getModelParts().contains(PlayerModelPart.RIGHT_SLEEVE);
++		model.leftSleeve.visible = on.getModelParts().contains(PlayerModelPart.LEFT_SLEEVE);
++		model.rightPants.visible = on.getModelParts().contains(PlayerModelPart.RIGHT_PANTS_LEG);
++		model.leftPants.visible = on.getModelParts().contains(PlayerModelPart.LEFT_PANTS_LEG);
+ 		Flat.g.flush();
+-		Lighting.setupForEntityInInventory();
++		// the light from the front, as in 1.17
++		com.mojang.math.Matrix4f straight = new com.mojang.math.Matrix4f();
++		straight.setIdentity();
++		Vector3f one = new Vector3f(0.2F, -1.0F, -1.0F), two = new Vector3f(-0.2F, -1.0F, 0.0F);
++		one.normalize();
++		two.normalize();
++		RenderSystem.setupLevelDiffuseLighting(one, two, straight);
+ 	}
+@@ -70,6 +73,2 @@
+ 	static void draw(float x, float feet, float tall, float yaw, float pitch, Pose pose, float light) {
+-		if (light < 1.0F) {
+-			Flat.g.flush();
+-			RenderSystem.setShaderColor(light, light, light, 1.0F);
+-		}
+ 		PoseStack p = Flat.g.pose();
+@@ -92,9 +91,5 @@
+ 		}
+-		model.renderToBuffer(p, Flat.g.bufferSource().getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
++		model.renderToBuffer(p, Flat.g.bufferSource().getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY, light, light, light, 1.0F);
+ 		model.eoPose = null;
+ 		p.popPose();
+-		if (light < 1.0F) {
+-			Flat.g.flush();
+-			RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+-		}
+ 	}

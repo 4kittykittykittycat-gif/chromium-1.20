@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/game/OldAnimations.java
++++ b/eaglercraftonline/mods/game/OldAnimations.java
+@@ -26,3 +26,3 @@
+ 	public boolean blocks(LivingEntity e) {
+-		return this.isOn() && this.block.on && e.isUsingItem() && e.getUsedItemHand() == InteractionHand.OFF_HAND && e.getUseItem().is(Items.SHIELD) && e.getMainHandItem().getItem() instanceof SwordItem;
++		return this.isOn() && this.block.on && e.isUsingItem() && e.getUsedItemHand() == InteractionHand.OFF_HAND && e.getUseItem().getItem() == Items.SHIELD && e.getMainHandItem().getItem() instanceof SwordItem;
+ 	}
+@@ -30,3 +30,3 @@
+ 	public boolean hides(LivingEntity e, ItemStack s) {
+-		return this.isOn() && this.block.on && s.is(Items.SHIELD) && s == e.getOffhandItem() && e.getMainHandItem().getItem() instanceof SwordItem;
++		return this.isOn() && this.block.on && s.getItem() == Items.SHIELD && s == e.getOffhandItem() && e.getMainHandItem().getItem() instanceof SwordItem;
+ 	}
