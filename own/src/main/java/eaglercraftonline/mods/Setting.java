@@ -144,6 +144,56 @@ public abstract class Setting {
 		}
 	}
 
+	/** A key, the same one that stands in Minecraft's own Controls: it is saved there, and changing it in one place changes it in the other. */
+	public static final class Key extends Setting {
+		private final java.util.function.Function<net.minecraft.client.GameSettings, net.minecraft.client.settings.KeyBinding> which;
+
+		public Key(String id, String name, java.util.function.Function<net.minecraft.client.GameSettings, net.minecraft.client.settings.KeyBinding> which) {
+			super(id, name);
+			this.which = which;
+		}
+
+		public net.minecraft.client.settings.KeyBinding key() {
+			return this.which.apply(Mod.mc.gameSettings);
+		}
+
+		void put(net.minecraft.client.util.InputMappings.Input to) {
+			Mod.mc.gameSettings.setKeyBindingCode(this.key(), to);
+			net.minecraft.client.settings.KeyBinding.resetKeyBindingArrayAndHash();
+		}
+
+		/** Another key binding uses the same key. */
+		boolean clashes() {
+			net.minecraft.client.settings.KeyBinding me = this.key();
+			if (me.isInvalid()) return false;
+			for (net.minecraft.client.settings.KeyBinding k : Mod.mc.gameSettings.keyBindings) if (k != me && k.conflicts(me)) return true;
+			return false;
+		}
+
+		@Override
+		String save() {
+			return ""; // options.txt has it
+		}
+
+		@Override
+		void load(String s) {
+		}
+
+		@Override
+		void reset() {
+			this.put(this.key().getDefault());
+		}
+
+		@Override
+		String label() {
+			return this.name + ": " + (this.key().isInvalid() ? "None" : this.key().getLocalizedName());
+		}
+
+		@Override
+		void next(boolean back) {
+		}
+	}
+
 	/** Minecraft's own text colors. */
 	public static final class Color extends Setting {
 		static final int[] RGB = { 0xFFFFFF, 0xAAAAAA, 0x555555, 0x000000, 0xFF5555, 0xAA0000, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x00AA00, 0x55FFFF, 0x00AAAA, 0x5555FF, 0x0000AA, 0xFF55FF, 0xAA00AA };

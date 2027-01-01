@@ -26,6 +26,7 @@ public final class Mods {
 	public static final ShieldStatus SHIELD = add(new ShieldStatus());
 	public static final Reach REACH = add(new Reach(), "PvP");
 	public static final TotemPop TOTEM_POP = add(new TotemPop());
+	public static final OldAnimations OLD = add(new OldAnimations());
 	public static final NoShake NO_SHAKE = add(new NoShake(), "PvP");
 
 	public static final AppleSkin APPLE_SKIN = add(new AppleSkin());
@@ -122,7 +123,7 @@ public final class Mods {
 		for (Mod m : ALL) {
 			b.append(m.id).append('\t').append(m.isOn() ? 1 : 0);
 			if (m instanceof HudMod) b.append("\tx=").append(((HudMod) m).x).append("\ty=").append(((HudMod) m).y);
-			for (Setting s : m.settings) b.append('\t').append(s.id).append('=').append(s.save());
+			for (Setting s : m.settings) if (!(s instanceof Setting.Key)) b.append('\t').append(s.id).append('=').append(s.save());
 			b.append('\n');
 		}
 		EaglercraftOnlineNet.call("__eaglercraftOnlineMods", b.toString());
@@ -149,7 +150,22 @@ public final class Mods {
 		if (mc.world == null || mc.player == null) return;
 		load();
 		while (mc.gameSettings.keyBindMods.isPressed()) if (mc.currentScreen == null) mc.displayGuiScreen(new ModsScreen(null));
+		net.minecraft.client.GameSettings g = mc.gameSettings;
+		flip(g.keyBindHitboxes, HITBOXES);
+		flip(g.keyBindFullbright, FULLBRIGHT);
+		flip(g.keyBindSprintMod, SPRINT);
+		flip(g.keyBindSneakMod, SNEAK);
 		for (Mod m : ALL) if (m.isOn()) m.tick();
+	}
+
+	/** A key that turns a mod on and off while you play. */
+	private static void flip(net.minecraft.client.settings.KeyBinding k, Mod m) {
+		boolean any = false;
+		while (k.isPressed()) any = !any;
+		if (!any || Minecraft.getInstance().currentScreen != null) return;
+		m.set(!m.isOn());
+		save();
+		Minecraft.getInstance().ingameGUI.setOverlayMessage(m.name + (m.isOn() ? ": On" : ": Off"), false);
 	}
 
 	/** With the rest of what is on the screen in a world. */

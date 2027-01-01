@@ -12,7 +12,7 @@ public final class TotemCounter extends HudMod {
 	private static final ItemStack TOTEM = new ItemStack(Items.TOTEM_OF_UNDYING);
 
 	public TotemCounter() {
-		super("totems", "Totem Counter", "How many totems you have left", false, 0.3, 1.0);
+		super("totems", "Totem Counter", "How many totems you have left", false, 0.0, 1.0);
 	}
 
 	private static int count() {

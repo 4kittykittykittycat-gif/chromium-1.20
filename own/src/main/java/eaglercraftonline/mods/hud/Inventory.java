@@ -11,7 +11,7 @@ public final class Inventory extends HudMod {
 	private final Setting.Toggle empty = this.add(new Setting.Toggle("empty", "Hide When Empty", true));
 
 	public Inventory() {
-		super("inventory", "Inventory", "What is in your inventory, all the time", false, 1.0, 1.0);
+		super("inventory", "Inventory", "What is in your inventory, all the time", false, 1.0, 0.94);
 	}
 
 	private static boolean nothing() {

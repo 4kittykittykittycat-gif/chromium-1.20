@@ -206,7 +206,7 @@ public final class TestView {
 		if (mc.player != null && mc.world != null) {
 			b.append(",\"world\":{\"dim\":");
 			text(b, net.minecraft.world.dimension.DimensionType.getKey(mc.world.getDimension().getType()).getPath());
-			b.append(",\"x\":").append(mc.player.posX).append(",\"y\":").append(mc.player.posY).append(",\"z\":").append(mc.player.posZ);
+			b.append(",\"x\":").append(mc.player.posX).append(",\"y\":").append(mc.player.posY).append(",\"z\":").append(mc.player.posZ).append(",\"yaw\":").append(mc.player.rotationYaw);
 			b.append(",\"yaw\":").append(mc.player.rotationYaw).append(",\"pitch\":").append(mc.player.rotationPitch);
 			b.append(",\"health\":").append(mc.player.getHealth()).append(",\"food\":").append(mc.player.getFoodStats().getFoodLevel());
 			b.append(",\"onGround\":").append(mc.player.onGround).append(",\"time\":").append(mc.world.getDayTime());

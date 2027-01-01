@@ -17,7 +17,7 @@ import net.minecraft.util.Hand;
 public final class ShieldStatus extends HudMod {
 	private static final long OFF = 5_000_000_000L; // 100 ticks
 	private static final ItemStack SHIELD = new ItemStack(Items.SHIELD);
-	private final Setting.Toggle enemy = this.add(new Setting.Toggle("enemy", "Your Opponent's Too", true));
+	private final Setting.Toggle enemy = this.add(new Setting.Toggle("enemy", "Opponent's Too", true));
 	private final Map<Integer, Long> broken = new HashMap<>();
 	private PlayerEntity last;
 	private long lastAt;

@@ -201,6 +201,11 @@ public final class ModsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(double x, double y, int button) {
+		if (asking != null) { // a mouse button can be the key too
+			asking.put(net.minecraft.client.util.InputMappings.Type.MOUSE.getOrMakeInput(button));
+			asking = null;
+			return true;
+		}
 		int sx = this.sideLeft() + this.sideWide() - 18;
 		if (button == 0 && x >= sx - 2 && x < sx + 20 && y >= this.top + 10 && y < this.top + 24) {
 			this.mod.set(!this.mod.isOn());
@@ -214,6 +219,17 @@ public final class ModsScreen extends Screen {
 		Mod.mc.getSoundHandler().play(net.minecraft.client.audio.SimpleSound.master(net.minecraft.util.SoundEvents.UI_BUTTON_CLICK, 1.0F));
 	}
 
+	/** The key somebody is about to change. */
+	private static Setting.Key asking;
+
+	@Override
+	public boolean keyPressed(int key, int scan, int mods) {
+		if (asking == null) return super.keyPressed(key, scan, mods);
+		asking.put(key == 256 ? net.minecraft.client.util.InputMappings.INPUT_INVALID : net.minecraft.client.util.InputMappings.getInputByCode(key, scan));
+		asking = null;
+		return true;
+	}
+
 	@Override
 	public void onClose() {
 		this.mc.displayGuiScreen(this.back);
@@ -221,6 +237,7 @@ public final class ModsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		asking = null;
 		Mods.save();
 	}
 
@@ -283,6 +300,7 @@ public final class ModsScreen extends Screen {
 
 		@Override
 		public void onPress() {
+			if (this.s instanceof Setting.Key) asking = (Setting.Key) this.s;
 			this.s.next(Screen.hasShiftDown());
 			this.setMessage(this.s.label());
 		}
@@ -295,8 +313,8 @@ public final class ModsScreen extends Screen {
 				Flat.box(r - 18, this.y + 3, 18, 10, 0x60FFFFFF);
 				AbstractGui.fill(r - 17, this.y + 4, r - 1, this.y + 12, 0xFF000000 | ((Setting.Color) this.s).rgb());
 			} else {
-				String v = this.s.label().substring(this.s.name.length() + 2);
-				Flat.right(v, r, this.y + 4, Flat.TEXT);
+				String v = asking == this.s ? "> ... <" : this.s.label().substring(this.s.name.length() + 2);
+				Flat.right(v, r, this.y + 4, asking == this.s ? 0x7ABEFF : this.s instanceof Setting.Key && ((Setting.Key) this.s).clashes() ? 0xFF6A6A : Flat.TEXT);
 				room = this.width - Flat.wide(v) - 5;
 			}
 			Flat.text(Flat.fit(this.s.name, room), this.x, this.y + 4, c);

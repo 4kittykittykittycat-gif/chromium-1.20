@@ -4,6 +4,7 @@ import eaglercraftonline.mods.Mod;
 import eaglercraftonline.mods.Setting;
 
 public final class Freelook extends Mod {
+	public final Setting.Key key = this.add(new Setting.Key("key", "Key", g -> g.keyBindFreelook));
 	private final Setting.Choice view = this.add(new Setting.Choice("view", "View", 0, "From Behind", "From the Front", "First Person"));
 	private boolean looking;
 	private float yaw, pitch;

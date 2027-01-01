@@ -26,6 +26,7 @@ public final class Hitboxes extends Mod {
 		super(elytra ? "elytrabox" : "hitboxes", elytra ? "Elytra Hitbox" : "Hitboxes", elytra ? "Boxes only around players who fly" : "The box you have to hit, and where they look", false);
 		this.elytra = elytra;
 		this.group("PvP");
+		if (!elytra) this.add(new Setting.Key("key", "On/Off Key", g -> g.keyBindHitboxes));
 		this.players = elytra ? null : this.add(new Setting.Toggle("players", "Only Players", false));
 	}
 

@@ -1,11 +1,11 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..81b5c5d 100644
+index d99e90e..e522732 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+37
++38
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
 index 6bfe5e7..18ab9f8 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
@@ -1362,22 +1362,26 @@ index cfba014..4c755ae 100644
     private BlockState.Cache cache;
     private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/GameSettings.java b/src/main/java/net/minecraft/client/GameSettings.java
-index 22fa9a9..1a775c0 100644
+index 22fa9a9..90d4a6d 100644
 --- a/src/main/java/net/minecraft/client/GameSettings.java
 +++ b/src/main/java/net/minecraft/client/GameSettings.java
-@@ -143,8 +143,10 @@ public class GameSettings {
+@@ -143,8 +143,14 @@ public class GameSettings {
     public final KeyBinding keyBindSaveToolbar = new KeyBinding("key.saveToolbarActivator", 67, "key.categories.creative");
     public final KeyBinding keyBindLoadToolbar = new KeyBinding("key.loadToolbarActivator", 88, "key.categories.creative");
      public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
++    public final KeyBinding keyBindHitboxes = new KeyBinding("Hitboxes On/Off", -1, "key.categories.misc");
++    public final KeyBinding keyBindFullbright = new KeyBinding("Fullbright On/Off", -1, "key.categories.misc");
++    public final KeyBinding keyBindSprintMod = new KeyBinding("Toggle Sprint On/Off", -1, "key.categories.misc");
++    public final KeyBinding keyBindSneakMod = new KeyBinding("Toggle Sneak On/Off", -1, "key.categories.misc");
 +    public final KeyBinding keyBindFreelook = new KeyBinding("Freelook", 342, "key.categories.misc");
 +    public final KeyBinding keyBindMods = new KeyBinding("Client Mods", 344, "key.categories.misc");
      public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
 -    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
-+    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindFreelook, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
++    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindFreelook, this.keyBindHitboxes, this.keyBindFullbright, this.keyBindSprintMod, this.keyBindSneakMod, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
     protected Minecraft mc;
     public final VFile2 optionsFile;
     public Difficulty difficulty = Difficulty.NORMAL;
-@@ -676,6 +678,7 @@ if ("maxFps".equals(s1)) {
+@@ -676,6 +682,7 @@ if ("maxFps".equals(s1)) {
                 }
              } catch (Exception var11) {
                 LOGGER.warn("Skipping bad option: {}:{}", s1, s2);
@@ -1439,7 +1443,7 @@ index 25a2e85..793fb37 100644
          }
  
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..9b19647 100644
+index 3b1ef6a..7886660 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -813,10 +813,15 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
@@ -1469,6 +1473,15 @@ index 3b1ef6a..9b19647 100644
  
          this.mouseHelper.updatePlayerLook();
          this.mainWindow.setRenderPhase("Render");
+@@ -849,7 +858,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+             this.profiler.endStartSection("gameRenderer");
+             this.gameRenderer.updateCameraAndRender(this.isGamePaused ? this.renderPartialTicksPaused : this.timer.renderPartialTicks, i, renderWorldIn);
+             this.profiler.endStartSection("toasts");
+-            this.toastGui.render();
++            if (!(this.currentScreen instanceof eaglercraftonline.mods.ModsScreen) && !(this.currentScreen instanceof eaglercraftonline.mods.HudScreen)) this.toastGui.render();
+             this.profiler.endSection();
+         }
+ 
 @@ -870,7 +879,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              this.touchOverlayRenderer.render(this.mainWindow.getFramebufferWidth(), this.mainWindow.getFramebufferHeight(), this.mainWindow);
          }
@@ -1488,6 +1501,15 @@ index 3b1ef6a..9b19647 100644
          } catch (Throwable t) {
          }
          if (this.rightClickDelayTimer > 0) {
+@@ -1532,7 +1545,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+             }
+ 
+             while (this.gameSettings.keyBindAttack.isPressed()) {
+-                ;
++                eaglercraftonline.mods.Mods.OLD.punch();
+             }
+ 
+             while (this.gameSettings.keyBindUseItem.isPressed()) {
 diff --git a/src/main/java/net/minecraft/client/MouseHelper.java b/src/main/java/net/minecraft/client/MouseHelper.java
 index 75442d2..09d3c3e 100644
 --- a/src/main/java/net/minecraft/client/MouseHelper.java
@@ -2014,10 +2036,46 @@ index 3ea4de3..3d35711 100644
        if (thirdPersonIn) {
           if (thirdPersonReverseIn) {
 diff --git a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java b/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
-index 9a1a81f..1cb7362 100644
+index 9a1a81f..3948ddd 100644
 --- a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
-@@ -552,6 +552,7 @@ public class FirstPersonRenderer {
+@@ -325,6 +325,7 @@ public class FirstPersonRenderer {
+     public void renderItemInFirstPerson(AbstractClientPlayerEntity player, float partialTicks, float pitch, Hand hand, float swingProgress, ItemStack stack, float equippedProgress) {
+         boolean flag = hand == Hand.MAIN_HAND;
+         HandSide handside = flag ? player.getPrimaryHand() : player.getPrimaryHand().opposite();
++        if (!flag && eaglercraftonline.mods.Mods.OLD.hides(player, stack)) return;
+         GlStateManager.pushMatrix();
+         if (stack.isEmpty()) {
+             if (flag && !player.isInvisible()) {
+@@ -378,7 +379,11 @@ public class FirstPersonRenderer {
+             this.renderItemSide(player, stack, flag2 ? ItemCameraTransforms.TransformType.FIRST_PERSON_RIGHT_HAND : ItemCameraTransforms.TransformType.FIRST_PERSON_LEFT_HAND, !flag2);
+         } else {
+             boolean flag3 = handside == HandSide.RIGHT;
+-            if (player.isHandActive() && player.getItemInUseCount() > 0 && player.getActiveHand() == hand) {
++            if (flag && eaglercraftonline.mods.Mods.OLD.blocks(player)) {
++                this.transformSideFirstPerson(handside, equippedProgress);
++                this.transformFirstPerson(handside, swingProgress);
++                eaglercraftonline.mods.game.OldAnimations.pose(flag3 ? 1 : -1);
++            } else if (player.isHandActive() && player.getItemInUseCount() > 0 && player.getActiveHand() == hand) {
+                 int k = flag3 ? 1 : -1;
+                 switch (stack.getUseAction()) {
+                     case NONE:
+@@ -388,12 +393,14 @@ public class FirstPersonRenderer {
+                     case DRINK:
+                         this.transformEatFirstPerson(partialTicks, handside, stack);
+                         this.transformSideFirstPerson(handside, equippedProgress);
++                        if (eaglercraftonline.mods.Mods.OLD.isOn() && swingProgress > 0.0F) this.transformFirstPerson(handside, swingProgress);
+                         break;
+                     case BLOCK:
+                         this.transformSideFirstPerson(handside, equippedProgress);
+                         break;
+                     case BOW:
+                         this.transformSideFirstPerson(handside, equippedProgress);
++                        if (eaglercraftonline.mods.Mods.OLD.isOn() && swingProgress > 0.0F) this.transformFirstPerson(handside, swingProgress);
+                         GlStateManager.translatef((float) k * -0.2785682F, 0.18344387F, 0.15731531F);
+                         GlStateManager.rotatef(-13.935F, 1.0F, 0.0F, 0.0F);
+                         GlStateManager.rotatef((float) k * 35.3F, 0.0F, 1.0F, 0.0F);
+@@ -552,6 +559,7 @@ public class FirstPersonRenderer {
      }
  
      private void renderFireInFirstPerson() {
@@ -2025,7 +2083,7 @@ index 9a1a81f..1cb7362 100644
          Tessellator tessellator = Tessellator.getInstance();
          BufferBuilder bufferbuilder = tessellator.getBuffer();
          GlStateManager.color4f(1.0F, 1.0F, 1.0F, 0.9F);
-@@ -574,7 +575,7 @@ public class FirstPersonRenderer {
+@@ -574,7 +582,7 @@ public class FirstPersonRenderer {
              float f7 = -0.5F;
              float f8 = 0.5F;
              float f9 = -0.5F;
@@ -2034,6 +2092,15 @@ index 9a1a81f..1cb7362 100644
              GlStateManager.rotatef((float) (i * 2 - 1) * 10.0F, 0.0F, 1.0F, 0.0F);
              bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
              bufferbuilder.pos(-0.5D, -0.5D, -0.5D).tex((double) f2, (double) f4).endVertex();
+@@ -601,7 +609,7 @@ public class FirstPersonRenderer {
+             this.equippedProgressMainHand = MathHelper.clamp(this.equippedProgressMainHand - 0.4F, 0.0F, 1.0F);
+             this.equippedProgressOffHand = MathHelper.clamp(this.equippedProgressOffHand - 0.4F, 0.0F, 1.0F);
+         } else {
+-            float f = clientplayerentity.getCooledAttackStrength(1.0F);
++            float f = eaglercraftonline.mods.Mods.OLD.still() ? 1.0F : clientplayerentity.getCooledAttackStrength(1.0F);
+             this.equippedProgressMainHand += MathHelper.clamp((Objects.equals(this.itemStackMainHand, itemstack) ? f * f * f : 0.0F) - this.equippedProgressMainHand, -0.4F, 0.4F);
+             this.equippedProgressOffHand += MathHelper.clamp((float) (Objects.equals(this.itemStackOffHand, itemstack1) ? 1 : 0) - this.equippedProgressOffHand, -0.4F, 0.4F);
+         }
 diff --git a/src/main/java/net/minecraft/client/renderer/GameRenderer.java b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
 index 12dd0c9..f3842d4 100644
 --- a/src/main/java/net/minecraft/client/renderer/GameRenderer.java
@@ -2731,7 +2798,7 @@ index b3d4c54..ce0853a 100644
              GlStateManager.alphaFunc(516, 0.1F);
              this.renderEntityName(entity, x, y, z, s, d0);
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
-index c2bf0fb..fd67680 100644
+index c2bf0fb..e82b1f1 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 @@ -57,6 +57,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
@@ -2742,6 +2809,14 @@ index c2bf0fb..fd67680 100644
          if (clientPlayer.isSpectator()) {
              playermodel.setVisible(false);
              playermodel.bipedHead.showModel = true;
+@@ -86,6 +87,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
+     }
+ 
+     private BipedModel.ArmPose func_217766_a(AbstractClientPlayerEntity p_217766_1_, ItemStack p_217766_2_, ItemStack p_217766_3_, Hand p_217766_4_) {
++        if (eaglercraftonline.mods.Mods.OLD.blocks(p_217766_1_)) return p_217766_4_ == Hand.MAIN_HAND ? BipedModel.ArmPose.BLOCK : BipedModel.ArmPose.EMPTY;
+         BipedModel.ArmPose bipedmodel$armpose = BipedModel.ArmPose.EMPTY;
+         ItemStack itemstack = p_217766_4_ == Hand.MAIN_HAND ? p_217766_2_ : p_217766_3_;
+         if (!itemstack.isEmpty()) {
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java
 index 4745799..cdb9064 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java
@@ -2763,6 +2838,19 @@ index 4745799..cdb9064 100644
              GlStateManager.matrixMode(5890);
              GlStateManager.loadIdentity();
              float f3 = 0.33333334F;
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java
+index fdde3cb..fec5955 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/HeldItemLayer.java
+@@ -37,7 +37,7 @@ public class HeldItemLayer<T extends LivingEntity, M extends EntityModel<T> & IH
+     }
+ 
+     private void renderHeldItem(LivingEntity p_188358_1_, ItemStack p_188358_2_, ItemCameraTransforms.TransformType p_188358_3_, HandSide handSide) {
+-        if (!p_188358_2_.isEmpty()) {
++        if (!p_188358_2_.isEmpty() && !eaglercraftonline.mods.Mods.OLD.hides(p_188358_1_, p_188358_2_)) {
+             GlStateManager.pushMatrix();
+             this.translateToHand(handSide);
+             if (p_188358_1_.shouldRenderSneaking()) {
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
 index cbf61ad..c613d1c 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java

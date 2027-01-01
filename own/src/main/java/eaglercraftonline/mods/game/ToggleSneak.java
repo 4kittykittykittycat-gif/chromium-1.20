@@ -1,8 +1,10 @@
 package eaglercraftonline.mods.game;
 
 import eaglercraftonline.mods.Mod;
+import eaglercraftonline.mods.Setting;
 
 public final class ToggleSneak extends Mod {
+	public final Setting.Key key = this.add(new Setting.Key("key", "On/Off Key", g -> g.keyBindSneakMod));
 	private boolean down, was;
 
 	public ToggleSneak() {

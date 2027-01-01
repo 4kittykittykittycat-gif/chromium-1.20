@@ -67,7 +67,7 @@ def t_again(g):
         P.leave(g)
 
 
-GROUPS = {"PvP": ["Hitboxes", "Elytra Hitbox", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "Totem Pop", "Hurt Cam"],
+GROUPS = {"PvP": ["Hitboxes", "Elytra Hitbox", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "Totem Pop", "Old Animations", "Hurt Cam"],
     "HUD": ["AppleSkin", "Armor", "Effect Timers", "CPS", "Keystrokes", "Inventory", "Totem Counter", "Coordinates", "Direction", "Clock", "FPS", "Ping"],
     "Visuals": ["Block Outline", "Enchant Glint", "No Shading", "Low Fire", "Fullbright", "Time and Weather"],
     "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook"]}
@@ -93,7 +93,7 @@ def t_mods(g):
     new_world(g, "Mods")
     ask(g, "/gamemode survival", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/setblock 8 99 11 stone", "/replaceitem entity @s armor.chest diamond_chestplate{Damage:400}",
         "/replaceitem entity @s armor.feet iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/replaceitem entity @s weapon.offhand shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
-        "/effect give @s hunger 8 200", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}")
+        "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}")
     g.pg.wait_for_timeout(8500)
     g.shot("before")
     g.key("ShiftRight")
@@ -125,15 +125,23 @@ def t_mods(g):
     g.shot("hit")
     g.pg.keyboard.press("2"); g.pg.wait_for_timeout(500)
     for i in range(3): g.pg.wait_for_timeout(350); g.shot(f"food{i}")
-    yaw = g.state()["yaw"]
     g.pg.keyboard.down("AltLeft"); g.pg.wait_for_timeout(300); g.pg.mouse.move(900, 400, steps=5); g.pg.wait_for_timeout(300); g.shot("freelook-off"); g.pg.keyboard.up("AltLeft")
     g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Freelook", True); pick(g, "Toggle Sneak", True); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(500)
     a = g.state(); g.pg.keyboard.down("AltLeft"); g.pg.wait_for_timeout(300)
-    for i in range(20): g.pg.evaluate("document.querySelector('canvas').dispatchEvent(new MouseEvent('mousemove', {movementX: 20, movementY: 2, bubbles: true}))"); g.pg.wait_for_timeout(20)
+    for i in range(20): g.pg.mouse.move(640 + i * 12, 360 + i); g.pg.wait_for_timeout(20)
     g.pg.wait_for_timeout(300); g.shot("freelook"); b = g.state(); g.pg.keyboard.up("AltLeft"); g.pg.wait_for_timeout(300); c = g.state()
-    check("mods: freelook doesn't turn the player", abs(a["yaw"] - b["yaw"]) < 0.01 and abs(a["yaw"] - c["yaw"]) < 0.01, [a["yaw"], b["yaw"], c["yaw"]])
+    check("mods: freelook doesn't turn the player", abs(a["world"]["yaw"] - b["world"]["yaw"]) < 0.01 and abs(a["world"]["yaw"] - c["world"]["yaw"]) < 0.01, [a["world"]["yaw"], b["world"]["yaw"], c["world"]["yaw"]])
     g.shot("freelook-after")
     g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(600); g.shot("sneaking"); g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(400)
+    # a key: changed in the mods menu, and it is the same one in Minecraft's own Controls
+    g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Fullbright"); g.click("On/Off Key"); g.pg.wait_for_timeout(200); g.shot("key-asking"); g.pg.keyboard.press("k", delay=60); g.pg.wait_for_timeout(300)
+    check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
+    g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(300); was = saved(g)["fullbright"][0]; g.pg.keyboard.press("k", delay=80); g.pg.wait_for_timeout(500); g.shot("key-pressed")
+    check("mods: the key turns it on and off in the game", saved(g)["fullbright"][0] != was, [was, saved(g)["fullbright"]])
+    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400); g.pg.mouse.wheel(0, 4000); g.pg.wait_for_timeout(600); g.shot("controls")
+    for _ in range(4):
+        if g.state()["screen"] == "": break
+        g.key("Escape"); g.pg.wait_for_timeout(300)
     g.key("e"); g.pg.wait_for_timeout(700)
     s = g.state(); g.shot("inventory"); g.key("Escape")
     onoff = lambda: {k: v[0] for k, v in saved(g).items()}
@@ -146,7 +154,7 @@ def t_mods(g):
 def t_menumods(g):
     """Everything about the mods from the main menu, where there is no world and no player: every mod on, every mod's settings, moving each one, small windows."""
     check = P.check
-    ids = "hitboxes elytrabox crosshair centered shield reach totempop noshake appleskin armor effects cps keystrokes inventory totems coordinates direction clock fps ping outline glint lowfire fullbright sky sprint sneak zoom freelook".split()
+    ids = "hitboxes elytrabox crosshair centered shield reach totempop oldanimations noshake appleskin armor effects cps keystrokes inventory totems coordinates direction clock fps ping outline glint lowfire fullbright sky sprint sneak zoom freelook".split()
     g.menu()
     for biome in (0, 1):
         g.pg.evaluate("s => localStorage.setItem('eaglercraftOnline.mods.v1', s)", "".join(f"{i}\t1" + ("\tbiome=1\twhole=1" if i == "coordinates" and biome else "") + ("\tback=1" if biome else "") + "\n" for i in ids))
