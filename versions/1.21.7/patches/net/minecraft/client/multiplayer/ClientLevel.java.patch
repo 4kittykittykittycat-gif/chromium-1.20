@@ -19,7 +19,7 @@
 +	/** The sky is only painted dry: a trident still flies in the rain that there is. */
 +	@Override
 +	public boolean isRaining() {
-+		return super.getRainLevel(1.0F) > 0.2;
++		return this.dimensionType().hasSkyLight() && !this.dimensionType().hasCeiling() && super.getRainLevel(1.0F) > 0.2;
 +	}
 +
 +	@Override
