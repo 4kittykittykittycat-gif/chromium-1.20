@@ -224,8 +224,9 @@
 	/* ---- other players ---- */
 	var timer = 0, wait = 0;
 	function want(name, java) {
-		var p = players.get(name), now = Date.now();
+		var p = players.get(name), now = Date.now(), user = window.__eaglercraftOnlineWho ? window.__eaglercraftOnlineWho(name) : name;
 		if (!p) players.set(name, p = { at: 0, asked: 0, look: null, java: false, skin: "" });
+		if (p.user !== user) { p.user = user; p.at = 0; }
 		p.asked = now;
 		if (java && !p.java) { p.java = true; if (!p.skin) p.at = 0; }
 		if (now - p.at > FRESH && !timer) timer = setTimeout(load, Math.max(300, wait - now));
@@ -235,16 +236,18 @@
 		var now = Date.now(), names = [];
 		players.forEach(function (p, name) {
 			if (now - p.asked > GONE) players.delete(name);
-			else if (now - p.at > FRESH && now - p.asked < 5000 && names.length < 20) names.push(name);
+			else if (now - p.at > FRESH && now - p.asked < 5000 && names.length < 10) names.push(name);
 		});
 		if (!names.length) { timer = 0; return; }
 		names.forEach(function (name) { players.get(name).at = now; });
 		var j = names.filter(function (name) { return players.get(name).java; });
-		fetch(API + "/api/wardrobe?u=" + names.join(",") + (j.length ? "&j=" + j.join(",") : ""), { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (d) {
+		var all = {};
+		names.forEach(function (name) { all[name] = 1; all[players.get(name).user || name] = 1; });
+		fetch(API + "/api/wardrobe?u=" + Object.keys(all).join(",") + (j.length ? "&j=" + j.join(",") : ""), { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (d) {
 			timer = 0;
 			if (!d || !d.ok) { wait = Date.now() + 30000; return; }
 			names.forEach(function (name) {
-				var p = players.get(name), l = (d.players || {})[name], own = (d.java || {})[name];
+				var p = players.get(name), l = (d.players || {})[p && p.user || name], own = (d.java || {})[name];
 				if (!p) return;
 				p.look = l ? { skin: png(l.skin), model: l.model === "slim" ? "slim" : "classic", cape: String(l.cape || ""), crown: !!l.crown, hat: l.hat === undefined ? undefined : String(l.hat || "") } : null;
 				if (own && own.skin) { p.skin = png(own.skin); p.model = own.model === "slim" ? "slim" : "classic"; }
@@ -264,6 +267,8 @@
 		else {
 			if (!window.__eaglercraftOnlineHere || !window.__eaglercraftOnlineHere(name)) return "";
 			p = want(name, false); l = p.look;
+			// the same account in another tab: what you wear is known here already
+			if (l && window.__eaglercraftOnlineIsMe && window.__eaglercraftOnlineIsMe(p.user)) l = { skin: l.skin, model: l.model, cape: mine ? mine.cape : l.cape, crown: mine ? mine.crown : l.crown, hat: mine && mine.hat !== undefined ? mine.hat : l.hat };
 			// on a server that checks accounts a player keeps their real skin
 			if (l && l.skin && who !== "java") src = l.skin;
 		}

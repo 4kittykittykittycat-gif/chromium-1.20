@@ -1,13 +1,13 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..8f92bfd 100644
+index d99e90e..7facc89 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+35
++36
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
-index 6bfe5e7..c06f88c 100644
+index 6bfe5e7..18ab9f8 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
 +++ b/eaglercraftonline/eaglercraft-online-net.js
 @@ -274,6 +274,7 @@
@@ -27,16 +27,76 @@ index 6bfe5e7..c06f88c 100644
  		setInterval(function () { if (launcher && launcher.kind === "java" && session.expires && session.expires - Date.now() < 3600000) askLauncher(); }, 600000);
  	}
  	window.__eaglercraftOnlineInLauncher = function () { return inLauncher ? "1" : ""; };
-@@ -483,6 +484,8 @@
+@@ -459,7 +460,26 @@
+ 	if (window.__eaglercraftOnlineTag) return;
+ 	var API = (location.protocol === "https:" && /(^|\.)(eaglercraft\.online|eaglercraftonline\.com|chromiumclient\.com)$/.test(location.hostname)) ? "" : "https://eaglercraft.online";
+ 	var EVERY = 30000, RETRY = 5000;
+-	var S = { key: null, out: "", at: 0, wait: 0, busy: false, told: false };
++	var S = { key: null, out: "", at: 0, wait: 0, busy: false, told: false, who: {}, count: "" };
++	function me() { try { var a = JSON.parse(localStorage.getItem("chromium.account.v1") || "null"); return a && a.user && a.user.username ? String(a.user.username).toLowerCase() : ""; } catch (e) { return ""; } }
++	/* Games in other tabs of this browser, also with the same account: they tell each other, without the account server. */
++	var TABS = "eaglercraftOnline.here.v1", tabs = { at: 0, name: "", list: [] };
++	function readTabs() { try { var o = JSON.parse(localStorage.getItem(TABS) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
++	function shareTabs(key, name) {
++		var now = Date.now(), my = name.toLowerCase(), o, k;
++		if (now - tabs.at < 3000 && tabs.name === my && tabs.key === key) return;
++		tabs.at = now; o = readTabs();
++		for (k in o) if (!o[k] || !(now - o[k].at < 90000)) delete o[k]; // a tab in the background only gets to say it once a minute
++		if (tabs.name && tabs.name !== my) delete o[tabs.name];
++		if (key && /^[a-z0-9_]{3,16}$/.test(my)) o[my] = { at: now, key: key, kind: own, user: me() }; else delete o[my];
++		tabs.name = my; tabs.key = key; tabs.list = [];
++		for (k in o) if (k !== my && key && o[k].key === key && /^[a-z0-9_]{3,16}$/.test(k)) tabs.list.push({ mc: k, kind: o[k].kind === "owner" || o[k].kind === "media" ? o[k].kind : "player", user: String(o[k].user || "") });
++		try { localStorage.setItem(TABS, JSON.stringify(o)); } catch (e) { }
++	}
++	window.addEventListener("pagehide", function () { if (!tabs.name) return; var o = readTabs(); delete o[tabs.name]; try { localStorage.setItem(TABS, JSON.stringify(o)); } catch (e) { } });
++	/* Which Chromium account plays under this name here: the account's look is theirs, whatever they call themselves. */
++	window.__eaglercraftOnlineWho = function (name) { var t = tabs.list.filter(function (x) { return x.mc === name; })[0]; return S.who[name] || t && t.user || name; };
++	window.__eaglercraftOnlineIsMe = function (user) { return !!user && user === me(); };
+ 	function token() { try { var a = JSON.parse(localStorage.getItem("chromium.account.v1") || "null"); return a && a.token && a.user ? String(a.token) : ""; } catch (e) { return ""; } }
+ 	function serverKey(addr) {
+ 		var a = String(addr || "").trim().toLowerCase();
+@@ -483,21 +503,30 @@
  		if (/^[A-Za-z0-9_]{3,16}$/.test(name)) b.mcName = name;
  		return fetch(API + "/api/inbox", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
  	}
 +	/* Is this player on the same server on Chromium Client? (chromium-look.js) */
-+	window.__eaglercraftOnlineHere = function (name) { return ("\n" + S.out).indexOf("\n" + name + ":") >= 0; };
++	window.__eaglercraftOnlineHere = function (name) { return ("\n" + S.out).indexOf("\n" + name + ":") >= 0 || tabs.list.some(function (x) { return x.mc === name; }); };
  	/* My own logo's color: the last one the account server gave, kept on this device. Gray until it answered once. */
  	var MINE = "eaglercraftOnline.tag.mine", own = "player";
  	try { var o0 = localStorage.getItem(MINE); if (o0 === "owner" || o0 === "media") own = o0; } catch (e) { }
-@@ -511,3 +514,21 @@
+ 	function remember(kind) { if (kind === own) return; own = kind; try { localStorage.setItem(MINE, kind); } catch (e) { } }
+ 	/* arg: "<server address or empty>\t<name in game>". Returns "name:kind" lines (kind: owner, media, player); "*" is me. */
+-	window.__eaglercraftOnlineTag = function (arg) { var r = others(arg); return "*:" + own + (r ? "\n" + r : ""); };
++	window.__eaglercraftOnlineTag = function (arg) {
++		var p = String(arg).split("\t"), r = others(arg);
++		shareTabs(serverKey(p[0]), p[1] || "");
++		tabs.list.forEach(function (x) { if (("\n" + r).indexOf("\n" + x.mc + ":") < 0) r += (r ? "\n" : "") + x.mc + ":" + x.kind; });
++		return "*:" + own + (r ? "\n" + r : "");
++	};
+ 	function others(arg) {
+ 		var p = String(arg).split("\t"), key = serverKey(p[0]), name = p[1] || "", now = Date.now(), tok = token();
+-		if (key !== S.key) { S.key = key; S.out = ""; S.at = 0; S.wait = 0; }
++		if (key !== S.key) { S.key = key; S.out = ""; S.at = 0; S.wait = 0; S.who = {}; S.count = ""; }
+ 		if (!tok) { S.out = ""; return ""; }
+ 		if (!key) {
+ 			// left the server: say so once, so the tag doesn't stay behind for others
+ 			if (S.told && !S.busy) { S.told = false; post(tok, "", name).catch(function () { }); }
+ 			return "";
+ 		}
++		// somebody came or went: ask sooner, they may be on Chromium Client
++		if (p[2] !== undefined && p[2] !== S.count) { S.count = p[2]; S.wait = Math.min(S.wait, Math.max(12000, now - S.at + 2500)); }
+ 		if (S.busy || now - S.at < S.wait) return S.out;
+ 		S.busy = true; S.at = now; S.wait = EVERY;
+ 		publicName(key).then(function (srv) { return post(tok, srv, name); }).then(function (d) {
+@@ -505,9 +534,29 @@
+ 			if (S.key !== key) return;
+ 			if (!d || !d.ok) { S.out = ""; return; }
+ 			(d.here || []).forEach(function (h) { if (h && h.mc && h.mc === name.toLowerCase()) remember(h.icon === "owner" || h.icon === "media" ? h.icon : "player"); });
++			S.who = {};
++			(d.here || []).forEach(function (h) { if (h && h.mc && typeof h.username === "string" && /^[A-Za-z0-9_]{1,16}$/.test(h.username)) S.who[h.mc] = h.username.toLowerCase(); });
+ 			S.out = (d.here || []).filter(function (h) { return h && /^[a-z0-9_]{3,16}$/.test(h.mc); })
+ 				.map(function (h) { return h.mc + ":" + (h.icon === "owner" || h.icon === "media" ? h.icon : "player"); }).join("\n");
+ 		}, function () { S.busy = false; if (S.key === key) S.wait = RETRY; });
  		return S.out;
  	}
  })();
@@ -72,10 +132,20 @@ index acee216..15b1a82 100644
  for n in names:
      js = open(os.path.join(here, n), encoding="utf-8").read()
 diff --git a/src/main/java/eaglercraftonline/ChromiumTag.java b/src/main/java/eaglercraftonline/ChromiumTag.java
-index a4f688c..4cc8a80 100644
+index a4f688c..ed34f4e 100644
 --- a/src/main/java/eaglercraftonline/ChromiumTag.java
 +++ b/src/main/java/eaglercraftonline/ChromiumTag.java
-@@ -63,6 +63,11 @@ public final class ChromiumTag {
+@@ -35,7 +35,8 @@ public final class ChromiumTag {
+ 	/** Every client tick; asks the page once a second (the page itself asks the server every 30 seconds). */
+ 	public static void tick() {
+ 		if (++ticks % 20 != 0) return;
+-		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineTag", server() + "\t" + myName());
++		Minecraft mc = Minecraft.getInstance();
++		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineTag", server() + "\t" + myName() + "\t" + (mc.getConnection() == null ? 0 : mc.getConnection().getPlayerInfoMap().size()));
+ 		if (r == null) r = "";
+ 		if (r.equals(last)) return;
+ 		last = r;
+@@ -63,6 +64,11 @@ public final class ChromiumTag {
  		return mc.player == null ? "" : mc.player.getGameProfile().getName();
  	}
  
@@ -87,7 +157,7 @@ index a4f688c..4cc8a80 100644
  	private static Character logo(String name) {
  		if (name == null || name.isEmpty()) return null;
  		if (name.equalsIgnoreCase(myName())) return mine;
-@@ -70,6 +75,11 @@ public final class ChromiumTag {
+@@ -70,6 +76,11 @@ public final class ChromiumTag {
  	}
  
  	/** Logo and a space for this player, or "" (put it before the name; it resets the text style). */
@@ -1354,10 +1424,21 @@ index 569b0a6..268f2c1 100644
        NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
        return networkplayerinfo == null ? SkinModel.STEVE : networkplayerinfo.getEaglerSkinModel();
 diff --git a/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
-index c62b82d..c93a977 100644
+index c62b82d..9caba08 100644
 --- a/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
 +++ b/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
-@@ -626,7 +626,7 @@ public class ClientPlayerEntity extends AbstractClientPlayerEntity {
+@@ -602,6 +602,10 @@ public class ClientPlayerEntity extends AbstractClientPlayerEntity {
+          this.sprintToggleTimer = 0;
+       }
+ 
++      if (this.movementInput.eoTapped) {
++         this.jumpTicks = 0; // let go and pressed again, even if that was quicker than a tick
++      }
++
+       boolean flag4 = false;
+       if (this.autoJumpTime > 0) {
+          --this.autoJumpTime;
+@@ -626,7 +630,7 @@ public class ClientPlayerEntity extends AbstractClientPlayerEntity {
           }
        }
  
@@ -2517,6 +2598,19 @@ index 99b1c98..79914d5 100644
        }
  
     }
+diff --git a/src/main/java/net/minecraft/entity/LivingEntity.java b/src/main/java/net/minecraft/entity/LivingEntity.java
+index 362da4f..0817416 100644
+--- a/src/main/java/net/minecraft/entity/LivingEntity.java
++++ b/src/main/java/net/minecraft/entity/LivingEntity.java
+@@ -136,7 +136,7 @@ public abstract class LivingEntity extends Entity {
+     private LivingEntity lastAttackedEntity;
+     private int lastAttackedEntityTime;
+     private float landMovementFactor;
+-    private int jumpTicks;
++    protected int jumpTicks;
+     private float absorptionAmount;
+     protected ItemStack activeItemStack = ItemStack.EMPTY;
+     protected int activeItemStackUseCount;
 diff --git a/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java b/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java
 index 2516aa1..a081537 100644
 --- a/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java
@@ -2583,6 +2677,36 @@ index 2516aa1..a081537 100644
 +		recievedPacketBufferCounter = handled = 0;
  	}
  }
+diff --git a/src/main/java/net/minecraft/util/MovementInput.java b/src/main/java/net/minecraft/util/MovementInput.java
+index ff460bb..f86cce0 100644
+--- a/src/main/java/net/minecraft/util/MovementInput.java
++++ b/src/main/java/net/minecraft/util/MovementInput.java
+@@ -12,6 +12,8 @@ public class MovementInput {
+     public boolean backKeyDown;
+     public boolean leftKeyDown;
+     public boolean rightKeyDown;
++    /** Space went down since the last tick. */
++    public boolean eoTapped;
+     public boolean jump;
+     public boolean sneak;
+ 
+diff --git a/src/main/java/net/minecraft/util/MovementInputFromOptions.java b/src/main/java/net/minecraft/util/MovementInputFromOptions.java
+index 1398639..35c447e 100644
+--- a/src/main/java/net/minecraft/util/MovementInputFromOptions.java
++++ b/src/main/java/net/minecraft/util/MovementInputFromOptions.java
+@@ -25,7 +25,11 @@ public class MovementInputFromOptions extends MovementInput {
+                 || TouchControls.isPressed(EnumTouchControl.DPAD_UP_RIGHT);
+         this.moveForward = this.forwardKeyDown == this.backKeyDown ? 0.0F : (float) (this.forwardKeyDown ? 1 : -1);
+         this.moveStrafe = this.leftKeyDown == this.rightKeyDown ? 0.0F : (float) (this.leftKeyDown ? 1 : -1);
+-        this.jump = this.gameSettings.keyBindJump.isKeyDown() || TouchControls.isPressed(EnumTouchControl.JUMP)
++        // a quick tap that started and ended between two ticks is a jump too
++        boolean tapped = false;
++        while (this.gameSettings.keyBindJump.isPressed()) tapped = true;
++        this.eoTapped = tapped;
++        this.jump = tapped || this.gameSettings.keyBindJump.isKeyDown() || TouchControls.isPressed(EnumTouchControl.JUMP)
+                 || TouchControls.isPressed(EnumTouchControl.FLY_UP);
+         this.sneak = this.gameSettings.keyBindSneak.isKeyDown() || TouchControls.getSneakToggled()
+                 || TouchControls.isPressed(EnumTouchControl.FLY_DOWN);
 diff --git a/src/main/java/net/minecraft/util/WeightedRandom.java b/src/main/java/net/minecraft/util/WeightedRandom.java
 index 0deb1b1..8cfb14e 100644
 --- a/src/main/java/net/minecraft/util/WeightedRandom.java
@@ -3202,7 +3326,7 @@ index 986a776..dda103d 100644
          if (this.blockLight != null) {
              this.blockLight.func_215620_a(p_215571_1_, p_215571_2_);
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
-index 67aa76a..676edd4 100644
+index 67aa76a..e11d774 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 +++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 @@ -68,6 +68,7 @@ public class PlatformInput {
@@ -3235,7 +3359,7 @@ index 67aa76a..676edd4 100644
  					if (s.length() == 1) {
  						c = s.charAt(0);
 -					} else if (s.equals("Unidentified")) {
-+					} else if (s.equals("Unidentified") && type != EVENT_KEY_UP) {
++					} else if (s.equals("Unidentified") && type != EVENT_KEY_UP && keyCode == null) {
  						break;
  					} else {
  						c = '\0';
@@ -4054,7 +4178,7 @@ index 3743c83..55f3784 100755
  }
 \ No newline at end of file
 diff --git a/src/wasm-gc-teavm/js/platformInput.js b/src/wasm-gc-teavm/js/platformInput.js
-index 0448615..dc5a50b 100644
+index 0448615..ec659c2 100644
 --- a/src/wasm-gc-teavm/js/platformInput.js
 +++ b/src/wasm-gc-teavm/js/platformInput.js
 @@ -103,6 +103,7 @@ async function initPlatformInput(inputImports) {
@@ -4065,7 +4189,7 @@ index 0448615..dc5a50b 100644
  		mousemove: null,
  		mouseenter: null,
  		mouseleave: null,
-@@ -232,13 +233,85 @@ async function initPlatformInput(inputImports) {
+@@ -232,13 +233,88 @@ async function initPlatformInput(inputImports) {
  		evt.stopPropagation();
  	});
  
@@ -4077,7 +4201,10 @@ index 0448615..dc5a50b 100644
 +	var lastMouseX = 0;
 +	var lastMouseY = 0;
 +
++	const letGo = {}; // keys that were let go here (the page lost the focus) while a finger may still be on them
++
 +	function releaseHeldKey(id) {
++		letGo[id] = 1;
 +		const evt = heldKeys[id];
 +		if(evt) {
 +			delete heldKeys[id];
@@ -4151,7 +4278,7 @@ index 0448615..dc5a50b 100644
  		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
  			"eventType": EVENT_MOUSE_DOWN,
  			"posX": evt.offsetX,
-@@ -250,6 +323,7 @@ async function initPlatformInput(inputImports) {
+@@ -250,6 +326,7 @@ async function initPlatformInput(inputImports) {
  	canvasElement.addEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseup = function(/** MouseEvent */ evt) {
  		evt.preventDefault();
  		evt.stopPropagation();
@@ -4159,7 +4286,7 @@ index 0448615..dc5a50b 100644
  		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
  			"eventType": EVENT_MOUSE_UP,
  			"posX": evt.offsetX,
-@@ -258,6 +332,20 @@ async function initPlatformInput(inputImports) {
+@@ -258,6 +335,20 @@ async function initPlatformInput(inputImports) {
  		});
  	}));
  
@@ -4180,7 +4307,7 @@ index 0448615..dc5a50b 100644
  	// Browsers sometimes report one huge jump right after the lock is taken (the camera snaps): drop those
  	function spikeFilter(v) {
  		v = +v || 0;
-@@ -269,6 +357,10 @@ async function initPlatformInput(inputImports) {
+@@ -269,6 +360,10 @@ async function initPlatformInput(inputImports) {
  	canvasElement.addEventListener("mousemove", /** @type {function(Event)} */ (currentEventListeners.mousemove = function(/** MouseEvent */ evt) {
  		evt.preventDefault();
  		evt.stopPropagation();
@@ -4191,7 +4318,7 @@ index 0448615..dc5a50b 100644
  		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_MOUSE, {
  			"eventType": EVENT_MOUSE_MOVE,
  			"posX": evt.offsetX,
-@@ -358,6 +450,7 @@ async function initPlatformInput(inputImports) {
+@@ -358,6 +453,7 @@ async function initPlatformInput(inputImports) {
  	}));
  
  	window.addEventListener("blur", currentEventListeners.blur = function(/** Event */ evt) {
@@ -4199,7 +4326,7 @@ index 0448615..dc5a50b 100644
  		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_BLUR, null);
  	});
  
-@@ -366,6 +459,7 @@ async function initPlatformInput(inputImports) {
+@@ -366,6 +462,7 @@ async function initPlatformInput(inputImports) {
  	});
  
  	document.addEventListener("visibilitychange", currentEventListeners.visibilitychange = function(/** Event */ evt) {
@@ -4207,7 +4334,7 @@ index 0448615..dc5a50b 100644
  		if (handleVisibilityChange)
  			handleVisibilityChange();
  	});
-@@ -388,6 +482,10 @@ async function initPlatformInput(inputImports) {
+@@ -388,6 +485,10 @@ async function initPlatformInput(inputImports) {
  		};
  	}
  
@@ -4218,22 +4345,31 @@ index 0448615..dc5a50b 100644
  	window.addEventListener("keydown", /** @type {function(Event)} */ (currentEventListeners.keydown = function(/** KeyboardEvent */ evt) {
  		if(!integratedServerCrashPanelShowing) {
  			evt.preventDefault();
-@@ -397,6 +495,8 @@ async function initPlatformInput(inputImports) {
+@@ -397,17 +498,34 @@ async function initPlatformInput(inputImports) {
  			toggleFullscreenImpl();
  			return;
  		}
+-		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(evt.repeat ? EVENT_KEY_REPEAT : EVENT_KEY_DOWN, evt));
 +		syncModifiers(evt);
-+		if(evt.key !== "Unidentified") heldKeys[physicalKey(evt)] = createKeyEvent(EVENT_KEY_UP, evt);
- 		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(evt.repeat ? EVENT_KEY_REPEAT : EVENT_KEY_DOWN, evt));
++		// "again" for a key that isn't down here: its first press never came, so this is it
++		const again = evt.repeat && heldKeys[physicalKey(evt)] !== undefined;
++		delete letGo[physicalKey(evt)];
++		if(evt.key !== "Unidentified" || evt.code) heldKeys[physicalKey(evt)] = createKeyEvent(EVENT_KEY_UP, evt);
++		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(again ? EVENT_KEY_REPEAT : EVENT_KEY_DOWN, evt));
  		if(evt.timeStamp && evt.key !== "Unidentified") lastTouchKeyboardEvtA = evt.timeStamp;
  	}));
-@@ -404,10 +504,17 @@ async function initPlatformInput(inputImports) {
+ 
  	window.addEventListener("keyup", /** @type {function(Event)} */ (currentEventListeners.keyup = function(/** KeyboardEvent */ evt) {
  		if(!integratedServerCrashPanelShowing) {
  			evt.preventDefault();
 -			evt.stopPropagation();
  		}
++		if(evt.isTrusted && evt.code === "Space" && pointerLockFlag && heldKeys["Space"] === undefined && letGo["Space"] === undefined) {
++			// some computers keep Ctrl+Space for themselves and only tell about the end of it: the jump still counts
++			pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(EVENT_KEY_DOWN, evt));
++		}
 +		delete heldKeys[physicalKey(evt)];
++		delete letGo[physicalKey(evt)];
  		pushEvent(EVENT_TYPE_INPUT, EVENT_INPUT_KEYBOARD, createKeyEvent(EVENT_KEY_UP, evt));
 -	}));
 +		syncModifiers(evt);
@@ -4247,7 +4383,7 @@ index 0448615..dc5a50b 100644
  
  	touchKeyboardOpenZone.addEventListener("touchstart", /** @type {function(Event)} */ (currentEventListeners.touchKeyboardOpenZone_touchstart = function(/** TouchEvent */ evt) {
  		evt.preventDefault();
-@@ -753,6 +860,14 @@ async function initPlatformInput(inputImports) {
+@@ -753,6 +871,14 @@ async function initPlatformInput(inputImports) {
  	/**
  	 * @return {boolean}
  	 */
@@ -4262,7 +4398,7 @@ index 0448615..dc5a50b 100644
  	inputImports["isVSyncSupported"] = function() {
  		return vsyncSupport;
  	}
-@@ -1190,6 +1305,7 @@ async function initPlatformInput(inputImports) {
+@@ -1190,6 +1316,7 @@ async function initPlatformInput(inputImports) {
  			}
  			if(currentEventListeners.mouseup) {
  				canvasElement.removeEventListener("mouseup", /** @type {function(Event)} */ (currentEventListeners.mouseup));
@@ -4270,7 +4406,7 @@ index 0448615..dc5a50b 100644
  				currentEventListeners.mouseup = null;
  			}
  			if(currentEventListeners.mousemove) {
-@@ -1233,7 +1349,7 @@ async function initPlatformInput(inputImports) {
+@@ -1233,7 +1360,7 @@ async function initPlatformInput(inputImports) {
  				currentEventListeners.keydown = null;
  			}
  			if(currentEventListeners.keyup) {
@@ -4279,7 +4415,7 @@ index 0448615..dc5a50b 100644
  				currentEventListeners.keyup = null;
  			}
  			if(currentEventListeners.touchKeyboardOpenZone_touchstart) {
-@@ -1289,6 +1405,7 @@ function initNoPlatformInput(inputImports) {
+@@ -1289,6 +1416,7 @@ function initNoPlatformInput(inputImports) {
  	setUnsupportedFunc(inputImports, platfInputName, "updateCanvasSize");
  	setUnsupportedFunc(inputImports, platfInputName, "updatePlatformAndSleep");
  	setUnsupportedFunc(inputImports, platfInputName, "isVSyncSupported");

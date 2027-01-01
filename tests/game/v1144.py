@@ -266,3 +266,52 @@ def t_menu(g):
 
 
 TESTS = {"again": t_again, "mods": t_mods, "menumods": t_menumods, "menu": t_menu, "resize": t_resize} if P.bot.PROTOCOL == 498 else {"wardrobe": t_menu, "resize": t_resize}
+
+
+def t_jump(g):
+    """Every press of Space while sprinting is a jump, however the sprint started: key held, W twice, or the mod."""
+    from long import ask
+    g.menu(); new_world(g, "Jump")
+    ask(g, "/gamemode creative", "/difficulty peaceful", "/time set noon", "/tp @s 8 150 36 0 0"); g.pg.wait_for_timeout(6000)
+    ask(g, "/fill 4 148 4 12 148 40 stone", "/fill 4 148 40 12 148 76 stone", "/tp @s 8 149 8 0 60"); g.pg.wait_for_timeout(1500); g.shot("way"); P.check("jump: a place to run", g.state()["world"]["onGround"], g.state()["world"]["y"])
+    ask(g, "/gamemode survival", "/effect give @s saturation 999 5")
+    k = g.pg.keyboard
+    g.pg.evaluate("""() => { const look = () => { if (!window.__rec) return; window.__eoTest = 1; }; window.__ys = []; }""")
+    def run(name, start, stop, hold):
+        ask(g, "/tp @s 8 149 8 0 0"); g.pg.wait_for_timeout(600); start(); g.pg.wait_for_timeout(700); good = 0; miss = []
+        for i in range(9):
+            k.down("Space"); t = time.time(); top = 0
+            g.pg.wait_for_timeout(hold); k.up("Space")
+            while time.time() - t < .42: top = max(top, g.state()["world"]["y"])
+            good += top > 149.3; miss += [] if top > 149.3 else [i]
+            g.pg.wait_for_timeout(330)
+        w = g.state()["world"]; stop(); g.pg.wait_for_timeout(400)
+        P.check(f"jump: {name}, Space for {hold} ms", good == 9, [good, miss, round(w["z"])])
+    W = lambda: k.down("w"); off = lambda: k.up("w")
+    def twice(): k.down("w"); g.pg.wait_for_timeout(70); k.up("w"); g.pg.wait_for_timeout(70); k.down("w")
+    for hold in (90, 40, 15):
+        run("walking", W, off, hold)
+        run("Ctrl held", lambda: (k.down("ControlLeft"), k.down("w")), lambda: (k.up("w"), k.up("ControlLeft")), hold)
+        run("W twice", twice, off, hold)
+    # what computers do to the keys: one that only tells when Space is let go (Ctrl+Space belongs to something else), one without a name for it, one that says "again" at once
+    cdp = g.ctx.new_cdp_session(g.pg); key = dict(code="Space", windowsVirtualKeyCode=32, nativeVirtualKeyCode=32, modifiers=2)
+    def odd(name, *events):
+        ask(g, "/tp @s 8 149 8 0 0"); g.pg.wait_for_timeout(600); k.down("w"); g.pg.wait_for_timeout(500); good = 0
+        for i in range(6):
+            t = time.time(); top = 0
+            for e in events: cdp.send("Input.dispatchKeyEvent", {**key, **e}); g.pg.wait_for_timeout(60)
+            while time.time() - t < .45: top = max(top, g.state()["world"]["y"])
+            good += top > 149.3; g.pg.wait_for_timeout(330)
+        k.up("w"); P.check(f"jump: {name}", good == 6, good)
+    odd("only the end of Space comes", dict(type="keyUp", key=" "))
+    odd("Space without a name", dict(type="keyDown", key="Unidentified"), dict(type="keyUp", key="Unidentified"))
+    odd("Space that says again at once", dict(type="keyDown", key=" ", autoRepeat=True), dict(type="keyUp", key=" "))
+    # Space stays down: it has to go on jumping
+    ask(g, "/tp @s 8 149 8 0 0"); g.pg.wait_for_timeout(600)
+    k.down("ControlLeft"); k.down("w"); k.down("Space"); ys = []; t = time.time()
+    while time.time() - t < 6: ys.append(g.state()["world"]["y"])
+    k.up("Space"); k.up("w"); k.up("ControlLeft")
+    P.check("jump: Space held goes on", sum(a < 149.2 <= b for a, b in zip(ys, ys[1:])) >= 7, [round(y, 1) for y in ys][:60])
+
+
+TESTS["jump"] = t_jump

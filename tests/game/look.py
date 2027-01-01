@@ -52,7 +52,7 @@ def t_look(g):
     FACE = (222, 170, 135, 255)
     players = {
         "santaguy": {"skin": skin(GREEN, FACE), "model": "classic", "cape": "s_santa", "crown": False},
-        "kinggirl": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ember", "crown": True},
+        "kingy": {"username": "Kingy", "skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ember", "crown": True},
         "wizboy": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ocean", "crown": False, "hat": "wizard"},
         "plainsanta": {"skin": None, "model": "classic", "cape": "s_santa", "crown": False}}
     asked, wear = [], {}
@@ -65,14 +65,16 @@ def t_look(g):
             asked.append(u)
             return r.fulfill(json={"ok": True, "players": players}, headers=cors)
         if "/api/inbox" in u:
-            return r.fulfill(json={"ok": True, "here": [{"mc": n, "icon": "player"} for n in wear]}, headers=cors)
+            return r.fulfill(json={"ok": True, "here": [{"mc": n, "icon": "player", "username": {"kinggirl": "Kingy"}.get(n, n)} for n in wear]}, headers=cors)
         r.fulfill(json={"ok": True, "realms": [], "servers": []}, headers=cors)
 
     mine = {"type": "eo:account", "account": {"kind": "default", "name": "LookTester", "uuid": ""}, "skin": skin(ORANGE, FACE), "model": "classic", "cape": "s_santa", "crown": False,
             "capes": [{"id": "ember", "name": "Ember"}, {"id": "s_santa", "name": "Santa"}, {"id": "vip_gold", "name": "Gold"}], "edit": "name skin cape"}
     g.ctx.add_init_script(LAUNCHER.replace("WEAR", json.dumps(mine)))
     g.ctx.route("https://eaglercraft.online/**", server)
-    wear.update(dict.fromkeys(players))
+    wear.update(dict.fromkeys(["santaguy", "kinggirl", "wizboy"]))
+    # PlainSanta plays in another tab of this browser: the account server doesn't say anything about that one
+    g.ctx.add_init_script("""setInterval(() => { if (!document.querySelector('canvas')) return; const k = 'eaglercraftOnline.here.v1', o = JSON.parse(localStorage.getItem(k) || '{}'); o.plainsanta = { at: Date.now(), key: 'play.example.com', kind: 'owner', user: 'plainsanta' }; localStorage.setItem(k, JSON.stringify(o)); }, 1000)""")
     g.pg.evaluate("""localStorage.setItem('chromium.account.v1', JSON.stringify({token: 'test', user: {username: 'tester'}}));
         localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');""")
     g.reload()
