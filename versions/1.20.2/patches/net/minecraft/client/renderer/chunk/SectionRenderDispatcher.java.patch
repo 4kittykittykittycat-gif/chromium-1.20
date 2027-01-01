@@ -1,0 +1,95 @@
+--- a/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
++++ b/net/minecraft/client/renderer/chunk/SectionRenderDispatcher.java
+@@ -163,3 +163,3 @@
+ 	public String getStats() {
+-		return String.format(Locale.ROOT, "pC: %03d, pU: %02d, aB: %02d", this.toBatchCount, this.toUpload.size(), this.freeBufferCount);
++		return eaglercraftonline.Terrain.active() ? eaglercraftonline.Terrain.stats() : String.format(Locale.ROOT, "pC: %03d, pU: %02d, aB: %02d", this.toBatchCount, this.toUpload.size(), this.freeBufferCount);
+ 	}
+@@ -243,3 +243,3 @@
+ 	public boolean isQueueEmpty() {
+-		return this.toBatchCount == 0 && this.toUpload.isEmpty();
++		return this.toBatchCount == 0 && this.toUpload.isEmpty() && eaglercraftonline.Terrain.idle();
+ 	}
+@@ -292,3 +292,5 @@
+ 		private final Set<BlockEntity> globalBlockEntities = Sets.newHashSet();
+-		private final Map<RenderType, VertexBuffer> buffers = RenderType.chunkBufferLayers()
++		/** Its number for the chunk thread, -1: the game builds chunks itself. */
++		public final int eoSlot = eaglercraftonline.Terrain.slot(this);
++		private final Map<RenderType, VertexBuffer> buffers = eaglercraftonline.Terrain.active() ? Map.of() : RenderType.chunkBufferLayers()
+ 			.stream()
+@@ -337,2 +339,3 @@
+ 			this.origin.set(vw0, vw1, vw2);
++			eaglercraftonline.Terrain.moved(this.eoSlot, vw0, vw1, vw2);
+ 			this.bb = new AABB(vw0, vw1, vw2, vw0 + 16, vw1 + 16, vw2 + 16);
+@@ -369,2 +372,3 @@
+ 			this.buffers.values().forEach(VertexBuffer::close);
++			eaglercraftonline.Terrain.release(this);
+ 		}
+@@ -398,3 +402,67 @@
+ 
++		/** The thread has built this section: what can be seen through it, and which layers have something in them. */
++		public void eoDone(long sides, int layers, List<BlockEntity> all, List<BlockEntity> far) {
++			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
++			if (sides == (1L << 36) - 1) {
++				c.visibilitySet.setAll(true);
++			} else {
++				for (int i = 0; i < 36; i++) {
++					if ((sides >> i & 1L) != 0L) {
++						c.visibilitySet.set(Direction.from3DDataValue(i / 6), Direction.from3DDataValue(i % 6), true);
++					}
++				}
++			}
++
++			for (int i = 0; i < 5; i++) {
++				if ((layers >> i & 1) != 0) {
++					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
++				}
++			}
++
++			this.eoDone(c, all, far);
++		}
++
++		private void eoDone(SectionRenderDispatcher.CompiledSection c, List<BlockEntity> all, List<BlockEntity> far) {
++			c.renderableBlockEntities.addAll(all);
++			if (!far.isEmpty() || !this.globalBlockEntities.isEmpty()) {
++				this.updateGlobalBlockEntities(far);
++			}
++
++			this.compiled.set(c);
++			this.initialCompilationCancelCount.set(0);
++			SectionRenderDispatcher.this.renderer.addRecentlyCompiledSection(this);
++		}
++
++		/** A section with models that only the game can build (from mods). */
++		public void eoBuildHere() {
++			SectionRenderDispatcher.RenderSection.RebuildTask task = (SectionRenderDispatcher.RenderSection.RebuildTask)this.createCompileTask(new RenderRegionCache());
++			Vec3 from = SectionRenderDispatcher.this.getCameraPosition();
++			SectionBufferBuilderPack pack = SectionRenderDispatcher.this.fixedBuffers;
++			SectionRenderDispatcher.RenderSection.RebuildTask.CompileResults r = task.compile((float)from.x, (float)from.y, (float)from.z, pack);
++			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
++			c.visibilitySet = r.visibilitySet;
++			int[] size = new int[6];
++			byte[] data = new byte[0];
++			for (int i = 0; i < 5; i++) {
++				BufferBuilder.RenderedBuffer b = r.renderedLayers.get(eaglercraftonline.Terrain.layer(i));
++				if (b != null) {
++					java.nio.ByteBuffer v = b.vertexBuffer();
++					size[i] = v.remaining();
++					int at = data.length;
++					data = java.util.Arrays.copyOf(data, at + size[i]);
++					v.get(data, at, size[i]);
++					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
++					b.release();
++				}
++			}
++
++			eaglercraftonline.Terrain.own(this.eoSlot, size, data);
++			this.eoDone(c, r.blockEntities, r.globalBlockEntities);
++		}
++
+ 		public boolean resortTransparency(RenderType vw0, SectionRenderDispatcher vw1) {
++			if (this.eoSlot >= 0) {
++				return eaglercraftonline.Terrain.resort(this.eoSlot);
++			}
++
+ 			SectionRenderDispatcher.CompiledSection vw2 = this.getCompiled();

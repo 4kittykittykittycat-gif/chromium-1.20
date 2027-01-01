@@ -238,12 +238,12 @@ def t_looks(g):
     # frames, armor, glowing, enchanted, elytra
     ask(g, f"/fill {x - 6} {y} {z + 9} {x + 6} {y + 4} {z + 9} smooth_stone",
         *[f'/summon item_frame {x - 5 + 2 * i} {y + 3} {z + 8} {{Facing:2b,Item:{{id:"minecraft:{n}",Count:1b}}}}' for i, n in enumerate(("diamond_sword", "clock", "red_wool", "blue_wool", "apple"))],
-        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f],Glowing:1b,Tags:[b]}}",
+        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f,0f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f,0f],Glowing:1b,Tags:[b]}}",
         *[f"/item replace entity @e[tag={t}] {where} with {what}" for t, where, what in (
             ("a", "armor.feet", "netherite_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
             ("a", "weapon.mainhand", "diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}"), ("a", "weapon.offhand", "shield"),
             ("b", "armor.chest", "elytra"), ("b", "armor.head", "leather_helmet{display:{color:255}}"))],
-        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f],Glowing:1b}}", at + " 0 8", wait=400)
+        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f,0f],Glowing:1b}}", at + " 0 8", wait=400)
     g.pg.wait_for_timeout(2500)
     g.shot("armor-and-frames")
     ask(g, "/kill @e[type=!player]", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air")
@@ -256,10 +256,10 @@ def t_looks(g):
     g.pg.wait_for_timeout(2500)
     g.shot("portal")
     # light over a chunk border: torches on both sides at night, then one is broken
-    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {(x // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
+    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {((x + 8) // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
     g.pg.wait_for_timeout(2500)
     g.shot("torches")
-    ask(g, f"/setblock {(x // 16) * 16} {y} {z + 5} air")
+    ask(g, f"/setblock {((x + 8) // 16) * 16} {y} {z + 5} air")
     g.pg.wait_for_timeout(2000)
     g.shot("torch-broken")
     # sky
@@ -973,7 +973,7 @@ def t_rest(g):
         g.until("the end of reloading", lambda s: not s["overlay"], 180)
         g.pg.wait_for_timeout(2500)
         memory.append(g.memory())
-    check("rest: memory doesn't climb with every reload of the packs", memory[-1] < memory[1] * 1.4 + 80, memory)
+    check("rest: memory doesn't climb with every reload of the packs", min(memory[-3:]) < min(memory[:3]) * 1.4 + 80, memory)  # the browser cleans up when it likes: compare the low points
     play_on(g)
 
     # almost no memory left
@@ -1300,7 +1300,7 @@ def t_every(g):
         ask(g, f"/setblock {x} {y} {z + 2} air", wait=300)
     # golems, made of blocks
     a = says(g, "/kill @e[type=!player]")
-    ask(g, f"/fillbiome {x - 8} {y - 4} {z - 4} {x + 8} {y + 6} {z + 12} minecraft:plains", wait=1500)  # snow golems melt in deserts and savannas
+    ask(g, "/weather clear", f"/fillbiome {x - 8} {y - 4} {z - 4} {x + 8} {y + 6} {z + 12} minecraft:plains", wait=1500)  # snow golems melt in deserts, savannas and rain
     ask(g, f"/fill {x} {y} {z + 4} {x} {y + 1} {z + 4} snow_block", f"/setblock {x} {y + 2} {z + 4} carved_pumpkin", wait=2500)
     golem = passed(g, "/execute if entity @e[type=snow_golem]", 40)
     if not golem:
@@ -2020,6 +2020,7 @@ def t_hopper(g):
     passed(g, "/execute if loaded 0 160 0 if loaded -3 160 -3", 90)  # /fill refuses where the land isn't there yet
     ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/fill -3 160 -3 3 170 3 air", "/tp @s 0.5 160 0.5 0 50")  # air: some worlds have a mountain here. The second time because the player fell until the floor was there
     g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)
+    g.pg.wait_for_timeout(5000)  # a click is refused while the world still moves the player
     hit = P.put_block(g, "hopper")
     P.check("hopper: it's there", hit.startswith("hopper "), hit)
     g.shot("open-hopper")

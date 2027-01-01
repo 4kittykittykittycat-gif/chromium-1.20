@@ -16,7 +16,11 @@
 +		if (this.minecraft.hasSingleplayerServer()) {
 +			v1.addChild(this.openScreenButton(Component.literal("Realms"), () -> new eaglercraftonline.RealmHostScreen(this)));
  		} else {
-@@ -95,2 +87,3 @@
+@@ -87,2 +79,3 @@
+ 
++		v1.addChild(Button.builder(Component.literal("Client Mods"), v0x -> this.minecraft.setScreen(new eaglercraftonline.mods.ModsScreen(this))).width(204).build(), 2);
+ 		Component v2 = this.minecraft.isLocalServer() ? RETURN_TO_MENU : CommonComponents.GUI_DISCONNECT;
+@@ -95,2 +88,3 @@
  		v0.visitWidgets(this::addRenderableWidget);
 +		this.addRenderableWidget(new eaglercraftonline.voice.VoiceButton(this, this.disconnectButton.getX() + this.disconnectButton.getWidth() + 4, this.disconnectButton.getY() - 24));
  	}

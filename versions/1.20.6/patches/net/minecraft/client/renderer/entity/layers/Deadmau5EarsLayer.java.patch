@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/entity/layers/Deadmau5EarsLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/Deadmau5EarsLayer.java
+@@ -27,2 +27,6 @@
+ 				v0.pushPose();
++				if (eaglercraftonline.emotes.Dancer.head(this.getParentModel(), v0)) {
++					v13 = v14 = 0.0F;
++				}
++
+ 				v0.mulPose(Axis.YP.rotationDegrees(v13));

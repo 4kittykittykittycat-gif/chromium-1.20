@@ -1,10 +1,18 @@
 --- a/net/minecraft/client/gui/screens/Screen.java
 +++ b/net/minecraft/client/gui/screens/Screen.java
-@@ -357,2 +357,7 @@
- 
+@@ -241,5 +241,5 @@
+ 	public static List<Component> getTooltipFromItem(Minecraft v0, ItemStack v1) {
+-		return v1.getTooltipLines(
++		return eaglercraftonline.mods.Mods.tooltip(v1, v1.getTooltipLines(
+ 			Item.TooltipContext.of(v0.level), v0.player, v0.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL
+-		);
++		));
+ 	}
+@@ -356,2 +356,7 @@
+ 		}
++
 +		if (this.minecraft.level != null && this.minecraft.options.getMenuBackgroundBlurriness() < 0.1) {
 +			this.renderTransparentBackground(v0);
 +			return;
 +		}
-+
- 		this.renderBlurredBackground(v3);
+ 

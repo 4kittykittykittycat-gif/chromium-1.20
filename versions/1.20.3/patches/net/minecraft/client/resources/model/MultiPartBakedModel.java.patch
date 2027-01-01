@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/resources/model/MultiPartBakedModel.java
++++ b/net/minecraft/client/resources/model/MultiPartBakedModel.java
+@@ -21,2 +21,7 @@
+ 	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;
++
++	public List<Pair<Predicate<BlockState>, BakedModel>> eoSelectors() {
++		return this.selectors;
++	}
++
+ 	protected final boolean hasAmbientOcclusion;

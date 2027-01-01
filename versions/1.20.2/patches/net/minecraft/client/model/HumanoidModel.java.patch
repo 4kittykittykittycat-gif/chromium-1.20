@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/model/HumanoidModel.java
++++ b/net/minecraft/client/model/HumanoidModel.java
+@@ -38,2 +38,4 @@
+ 	public boolean crouching;
++	/** Somebody dances: where the body is then. null: the boxes are where their angles say, like always. */
++	public eaglercraftonline.emotes.Pose eoPose;
+ 	public float swimAmount;
+@@ -81,2 +83,11 @@
+ 	@Override
++	public void renderToBuffer(PoseStack v0, com.mojang.blaze3d.vertex.VertexConsumer v1, int v2, int v3, float v4, float v5, float v6, float v7) {
++		if (this.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.draw(this, v0, v1, v2, v3, v4, v5, v6, v7);
++		} else {
++			super.renderToBuffer(v0, v1, v2, v3, v4, v5, v6, v7);
++		}
++	}
++
++	@Override
+ 	protected Iterable<ModelPart> headParts() {
+@@ -380,2 +391,3 @@
+ 		v0.crouching = this.crouching;
++		v0.eoPose = this.eoPose;
+ 		v0.head.copyFrom(this.head);
+@@ -401,3 +413,7 @@
+ 	public void translateToHand(HumanoidArm v0, PoseStack v1) {
+-		this.getArm(v0).translateAndRotate(v1);
++		if (this.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.hand(this, v0, v1);
++		} else {
++			this.getArm(v0).translateAndRotate(v1);
++		}
+ 	}

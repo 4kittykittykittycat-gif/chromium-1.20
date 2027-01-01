@@ -1,0 +1,28 @@
+--- a/eaglercraftonline/mods/Game.java
++++ b/eaglercraftonline/mods/Game.java
+@@ -15,5 +15,6 @@
+ public final class Game {
+-	private static final ResourceLocation[] FOOD = { new ResourceLocation("hud/food_empty"), new ResourceLocation("hud/food_half"), new ResourceLocation("hud/food_full") };
+-	private static final ResourceLocation[] HUNGER = { new ResourceLocation("hud/food_empty_hunger"), new ResourceLocation("hud/food_half_hunger"), new ResourceLocation("hud/food_full_hunger") };
+-	private static final ResourceLocation HEART = new ResourceLocation("hud/heart/full"), HALF_HEART = new ResourceLocation("hud/heart/half");
++	private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
++	private static final int[] FOOD = { 16 << 8 | 27, 61 << 8 | 27, 52 << 8 | 27 };
++	private static final int[] HUNGER = { 133 << 8 | 27, 97 << 8 | 27, 88 << 8 | 27 };
++	private static final int HEART = 52 << 8, HALF_HEART = 61 << 8;
+ 
+@@ -24,3 +25,3 @@
+ 
+-	private static void picture(ResourceLocation p, int x, int y) {
++	private static void picture(int p, int x, int y) {
+ 		Flat.g.flush(); // pictures are drawn at once, and everything before has to be there first
+@@ -28,3 +29,3 @@
+ 		RenderSystem.defaultBlendFunc();
+-		Flat.g.blitSprite(p, x, y, 9, 9);
++		Flat.g.blit(ICONS, x, y, p >> 8, p & 255, 9, 9);
+ 	}
+@@ -61,4 +62,3 @@
+ 	public static String time(MobEffectInstance e) {
+-		Minecraft mc = Minecraft.getInstance();
+-		return MobEffectUtil.formatDuration(e, 1.0F, mc.level == null ? 20.0F : mc.level.tickRateManager().tickrate()).getString();
++		return MobEffectUtil.formatDuration(e, 1.0F).getString();
+ 	}

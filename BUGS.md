@@ -100,6 +100,54 @@ Tested again in build: run 51994007943 (1.21.4 SIMPLE), pictures looked at: day,
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-1306 | fixed | online | all versions
+What happens: "invalid uri character" when joining; wss:// says that nothing answers though the server is there; "Invalid session" without any help.
+How to make it happen: a space or https:// in the address; wss:// for a server that only has the Java way in; a name that belongs to a Microsoft account on a server that checks such names.
+Found in build: by maz_35, 1.21.1 U4.
+Fix, and commit: WispTcp.address cleans the address; server-net.js takes the Java way when no websocket answers at a wss:// address, and says what to do when the server wants a Microsoft account. The first server in the list may take 6 seconds instead of 2.5 before the others start (B-1302 on slow computers).
+Tested again in build: the page's script against real servers. The builds: see PROGRESS.md.
+
+## B-1303 | fixed | online | all versions
+What happens: no server answers any more until the page is loaded again.
+How to make it happen: the connection to the Wisp region is lost once (sleep, another Wi-Fi, a long time without use).
+Found in build: 26.2, then shown in every version with tests outside the game.
+Real cause: the Wisp library never opens a new connection: "Multiplexor task ended", forever.
+Fix, and commit: wispcraft-login.js opens a new one when it is needed next, and tries again.
+Tested again in build: the connection cut on purpose, the next try answers after 0.2 s.
+
+## B-1302 | fixed | online | all versions
+What happens: in the server list some servers stay at "Pinging...", others come after seconds, and after Refresh it is others.
+How to make it happen: open Multiplayer with several servers in the list, right after a start.
+Found in build: by maz_35. Shown in 1.15.2 U2 (two of three) and 1.20.1 (all of them, also after Refresh).
+Real cause: the list starts several threads at once. The first use of a class sets it up, and a second thread that comes in between sees it half finished: "NullPointerException: key". What was set up wrong stayed wrong.
+Fix, and commit: WispTcp: the very first connection goes alone until its answer is there. server-net.js: looks names up at two name servers and remembers them for 5 minutes, and asks a silent server once more.
+Tested again in build: test list, and the real list of 1.15.2 and 1.20.1.
+
+## B-1301 | fixed | online | all versions
+What happens: "Invalid session" on servers that other Eaglercraft games can join, and wss:// addresses don't work at all.
+How to make it happen: join play.goofysmp.com without a Microsoft account.
+Found in build: by maz_35. Shown in 1.15.2 U2.
+Real cause: the ports only had the Java way in (over Wisp). The Eaglercraft login over a websocket was never brought along, so the game always came to the server's Java side, which wants a Microsoft account.
+Fix, and commit: server-net.js speaks the Eaglercraft login (versions 3 to 5) for wss:// and ws:// addresses. A plain address stays a Java server. Only when it wants a Microsoft account and nobody is signed in, the Eaglercraft entrance at the same name is used, if there is one.
+Tested again in build: test eagler, and real joins of play.goofysmp.com.
+
+## B-1300 | fixed | big | all versions
+What happens: a held key or button stays pressed after its release: the player goes on jumping, crouching or walking.
+How to make it happen: hold Space on a slow moment, leave the window and come back before the game's next frame, let go meanwhile. Or let go in front of a flood of key repeats.
+Found in build: by maz_35. Shown in 1.18.2 U1 and 1.14.4 U29 with the test held.
+Real cause: the page forgot its keys when the focus was lost but didn't tell the game when the focus was back within a frame; a full list of key events dropped releases; a release without a key name was dropped; a mouse button let go outside the canvas wasn't seen; a release the browser never sends was never made up for.
+Fix, and commit: PlatformInput and GLFW: "let go of everything" is an event in the same order as the keys, releases are never dropped, a key lets go of what it pressed, and Shift, Ctrl and the buttons are compared with what the browser says in later events. Keys that are really down stay down.
+Tested again in build: test held (tests/game/held.py) in every version.
+
+## B-807 | fixed | crash | all versions, also 1.20 to 1.20.6
+What happens: the game crashes while a sound that starts over and over is played: the air of the Nether and being under water (the only sounds of the game that are streamed and loop). "requested new array is too large", in LoopingAudioStream.
+How to make it happen: stay in one biome of the Nether for 4 to 7 minutes, or under water for 4 to 5 (worked out from the length of the real sounds; in the run about 5 minutes).
+Found in build: run 52065781409 (1.21, aa9a9b4), test uses.
+Real cause: TeaVM's BufferedInputStream doubles its memory at every end of the sound, also when nothing is missing. Shown with the class itself: 100 KB read 14 times, 1 GB of memory, then the crash. Before that it takes more and more memory.
+Fix, and commit: LoopingAudioStream keeps the bytes of the sound once (edits_121.py). For 1.20 to 1.20.6 on branch sound-1.20 (edits_1204.py), b813078.
+Tested again in build:
+- Tested again in the finished builds of all seven 1.20 versions (Dec 27): 1.20 U3, 1.20.1 U5, 1.20.2 U3, 1.20.3 U5, 1.20.4 U5, 1.20.5 U2, 1.20.6 U2.
+
 ## B-075 | open | small | all versions, seen in 1.20.1
 What happens: very rarely the text of a new sign is lost. The player sees it until the world is opened again, but the world has an empty sign: "tried to change non-editable sign".
 How to make it happen: put down a sign on a very slow page. One click is then long enough to place the sign and to use it.
@@ -899,3 +947,7 @@ Found in build: run 51437545143
 Real cause: since 1.20.5 the world shows a note on the screen when a chunk can't be read or written. Our world runs in a worker without a screen.
 Fix, and commit: the world tells the page, and the page shows the note (edits_1206.py).
 Tested again in build: run 51469925481 (1.20.6 FULL): the storage is full, the world goes on and opens again afterwards. Run 51524902144 (1.20.5 FULL): the same.
+
+## B-1304: 26.3 WASM and Rust 26.3: servers that want a Java account
+- WASM U1: a plain address without a Java account ended in "needs a Java account". U2 (branch wasm-26.3) then joins the server's Eaglercraft entrance, and shows the first reason when there is none. Seen working in the finished file.
+- Rust U4: `wss://` was not an address, and plain addresses had no Eaglercraft login. U5 (branch rust-26.3) adds both. Tested: address unit test and the page's connection script against a real server. Not tested: joining in the whole game, which needs a player's prepared game files.

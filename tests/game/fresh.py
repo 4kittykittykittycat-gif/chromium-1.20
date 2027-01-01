@@ -19,7 +19,7 @@ def t_fresh(g):
 
     # wolves: all nine kinds next to each other
     since = more.log_now()
-    ask(g, *(f'/summon wolf {x - 6 + i * 1.5} {y} {z + 6} {{NoAI:1b,variant:"minecraft:{n}",Tags:[{n}],Rotation:[180f]}}' for i, n in enumerate(WOLVES)), at + " 0 10", wait=400)
+    ask(g, *(f'/summon wolf {x - 6 + i * 1.5} {y} {z + 6} {{NoAI:1b,variant:"minecraft:{n}",Tags:[{n}],Rotation:[180f,0f]}}' for i, n in enumerate(WOLVES)), at + " 0 10", wait=400)
     g.pg.wait_for_timeout(2500)
     g.shot("wolves")
     there = [n for n in WOLVES if passed(g, f'/execute if data entity @e[type=wolf,tag={n},limit=1] {{variant:"minecraft:{n}"}}', 20)]

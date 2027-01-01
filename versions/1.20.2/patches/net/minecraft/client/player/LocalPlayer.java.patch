@@ -6,3 +6,8 @@
 +		if (this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
 +			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger()) {
  			super.tick();
+@@ -695,3 +696,3 @@
+ 
+-		if ((!this.isInWater() || this.isUnderWater()) && v5 && this.minecraft.options.keySprint.isDown()) {
++		if ((!this.isInWater() || this.isUnderWater()) && v5 && (this.minecraft.options.keySprint.isDown() || eaglercraftonline.mods.Mods.SPRINT.isOn())) {
+ 			this.setSprinting(true);

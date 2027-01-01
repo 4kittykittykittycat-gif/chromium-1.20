@@ -4,3 +4,9 @@
  		this.shouldRenderShadow = v0;
 +		eaglercraftonline.ChromiumTag.picture = !v0;
  	}
+@@ -150,3 +151,4 @@
+ 
+-			if (this.renderHitBoxes && !v0.isInvisible() && !Minecraft.getInstance().showOnlyReducedInfo()) {
++			boolean boxed = this.shouldRenderShadow && (eaglercraftonline.mods.Mods.HITBOXES.draw(v0, v6, v7, v5) || eaglercraftonline.mods.Mods.ELYTRA_HITBOX.draw(v0, v6, v7, v5));
++			if (!boxed && this.renderHitBoxes && !v0.isInvisible() && !Minecraft.getInstance().showOnlyReducedInfo()) {
+ 				renderHitbox(v6, v7.getBuffer(RenderType.lines()), v0, v5);

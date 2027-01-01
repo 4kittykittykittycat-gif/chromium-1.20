@@ -96,6 +96,13 @@ skip('f = R / "net/minecraft/commands/ParserUtils.java"', 'edit("net/minecraft/s
 
 skip("edit(DISPATCH,")  # chunks: older names
 other("net/minecraft/client/renderer/LevelRenderer", '		this.minecraft.getProfiler().push("populate_sections_to_compile");\n', swap(("populate_sections_to_compile", "populate_chunks_to_compile"), ("this.visibleSections", "this.renderChunksInFrustum")))
+# --- client mods: no sprites yet, and the wheel only goes up and down
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v53 = v22.getBuffer(", swap(("v53 = v22.", "v50 = v20.")))  # the block outline
+SPRITE = ("v0.blitSprite(CROSSHAIR_SPRITE, (this.screenWidth - 15) / 2, (this.screenHeight - 15) / 2, 15, 15);", "v0.blit(GUI_ICONS_LOCATION, (this.screenWidth - 15) / 2, (this.screenHeight - 15) / 2, 0, 0, 15, 15);")
+other("net/minecraft/client/gui/Gui", "					v0.blitSprite(CROSSHAIR_SPRITE,", swap(SPRITE))
+WHEEL = ("			boolean v3 = this.minecraft.options.discreteMouseScroll().get();\n", "			double v3 = (this.minecraft.options.discreteMouseScroll().get()")
+other("net/minecraft/client/MouseHandler", "			boolean v3 = this.minecraft.options.discreteMouseScroll()", swap(WHEEL))
+other("net/minecraft/client/renderer/GameRenderer", "				if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {\n					this.renderItem", swap(("EmoteWheel.draw(v10)", "EmoteWheel.draw(v8)")))
 base("1.20.4")
 
 # --- only for graphics drivers that mix up commas and points
@@ -205,6 +212,17 @@ ours("eaglercraftonline/RealmGuard",
 ours("eaglercraftonline/RealmPeers",
      ("PacketFlow.SERVERBOUND, null)", "PacketFlow.SERVERBOUND)"),
      ("		c.configurePacketHandler(pipeline);\n		c.setListenerForServerboundHandshake(", "		pipeline.addLast(\"packet_handler\", c);\n		c.setListener("))
+ours("eaglercraftonline/mods/Game", ("formatDuration(e, 1.0F, mc.level == null ? 20.0F : mc.level.tickRateManager().tickrate())", "formatDuration(e, 1.0F)"), ("		Minecraft mc = Minecraft.getInstance();\n", ""))
+ours("eaglercraftonline/mods/Mods", ("mc.getDebugOverlay().showDebugScreen()", "mc.options.renderDebug"))
+ours("eaglercraftonline/mods/FlatScreen", ("mouseScrolled(double x, double y, double dx, double by)", "mouseScrolled(double x, double y, double by)"))
+ours("eaglercraftonline/mods/Game",  # where the pictures are in icons.png
+     ('{ new ResourceLocation("hud/food_empty"), new ResourceLocation("hud/food_half"), new ResourceLocation("hud/food_full") }', "{ 16 << 8 | 27, 61 << 8 | 27, 52 << 8 | 27 }"),
+     ('{ new ResourceLocation("hud/food_empty_hunger"), new ResourceLocation("hud/food_half_hunger"), new ResourceLocation("hud/food_full_hunger") }', "{ 133 << 8 | 27, 97 << 8 | 27, 88 << 8 | 27 }"),
+     ('HEART = new ResourceLocation("hud/heart/full"), HALF_HEART = new ResourceLocation("hud/heart/half")', "HEART = 52 << 8, HALF_HEART = 61 << 8"),
+     ("	private static final ResourceLocation[] FOOD", '	private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");\n	private static final int[] FOOD'),
+     ("	private static final ResourceLocation[] HUNGER", "	private static final int[] HUNGER"), ("	private static final ResourceLocation HEART", "	private static final int HEART"),
+     ("	private static void picture(ResourceLocation p,", "	private static void picture(int p,"),
+     ("Flat.g.blitSprite(p, x, y, 9, 9);", "Flat.g.blit(ICONS, x, y, p >> 8, p & 255, 9, 9);"))
 ours("eaglercraftonline/RealmsScreen", ("super(mc, width, height, y, 36);", "super(mc, width, height, y, y + height, 36);"))
 ours("eaglercraftonline/EaglercraftOnlineAccounts",
      ("new User(name, id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id, start", "new User(name, UndashedUuid.toString(id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id), start"))

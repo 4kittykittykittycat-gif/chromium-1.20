@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/renderer/LevelRenderer.java
 +++ b/net/minecraft/client/renderer/LevelRenderer.java
-@@ -681,6 +681,6 @@
+@@ -672,2 +672,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -681,6 +682,6 @@
  			if (this.chunkRenderDispatcher != null) {
 -				this.chunkRenderDispatcher.dispose();
 +				this.chunkRenderDispatcher.blockUntilClear();
@@ -9,3 +13,37 @@
  
 -			this.chunkRenderDispatcher = null;
  			this.globalBlockEntities.clear();
+@@ -703,2 +704,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.chunkRenderDispatcher == null) {
+@@ -1284,3 +1286,3 @@
+ 			if (!v49.isAir() && this.level.getWorldBorder().isWithinBounds(v48)) {
+-				VertexConsumer v50 = v20.getBuffer(RenderType.lines());
++				VertexConsumer v50 = v20.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
+ 				this.renderHitOutline(v0, v50, v4.getEntity(), v10, v11, v12, v48, v49);
+@@ -1476,3 +1478,4 @@
+ 
+-		while (v15 ? v16.hasNext() : v16.hasPrevious()) {
++		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v2, v3, v4);
++		while (!eoDrawn && (v15 ? v16.hasNext() : v16.hasPrevious())) {
+ 			LevelRenderer.RenderChunkInfo v21 = v15 ? v16.next() : v16.previous();
+@@ -2134,2 +2137,6 @@
+ 	private void compileChunks(Camera v0) {
++		if (eaglercraftonline.Terrain.frame(this.renderChunksInFrustum, v0.getPosition())) {
++			return;
++		}
++
+ 		this.minecraft.getProfiler().push("populate_chunks_to_compile");
+@@ -2288,3 +2295,3 @@
+ 	private void renderHitOutline(PoseStack v0, VertexConsumer v1, Entity v2, double v3, double v4, double v5, BlockPos v6, BlockState v7) {
+-		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, 0.0F, 0.0F, 0.0F, 0.4F);
++		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, eaglercraftonline.mods.Mods.OUTLINE.part(16), eaglercraftonline.mods.Mods.OUTLINE.part(8), eaglercraftonline.mods.Mods.OUTLINE.part(0), eaglercraftonline.mods.Mods.OUTLINE.alpha());
+ 	}
+@@ -3109,4 +3116,4 @@
+ 
+-	static class RenderChunkInfo {
+-		final ChunkRenderDispatcher.RenderChunk chunk;
++	public static class RenderChunkInfo {
++		public final ChunkRenderDispatcher.RenderChunk chunk;
+ 		private byte sourceDirections;
