@@ -22,6 +22,12 @@ public final class Game {
 
 	// ---- pictures ----
 
+	/** How much of the pictures shows from now on, 0 to 1. */
+	public static void see(float much) {
+		Flat.g.flush();
+		Flat.g.setColor(1.0F, 1.0F, 1.0F, much);
+	}
+
 	private static void picture(ResourceLocation p, int x, int y) {
 		Flat.g.flush(); // pictures are drawn at once, and everything before has to be there first
 		RenderSystem.enableBlend();

@@ -1089,7 +1089,7 @@ edit("net/minecraft/client/gui/screens/TitleScreen",
 	@Override
 	public void tick() {
 """))
-edit("net/minecraft/client/renderer/GameRenderer", ("this.minecraft.getToasts().render(", "if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen)) this.minecraft.getToasts().render("))
+edit("net/minecraft/client/renderer/GameRenderer", ("this.minecraft.getToasts().render(", "if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen) && !eaglercraftonline.emotes.EmoteWheel.isOpen()) this.minecraft.getToasts().render("))
 
 # --- client mods: what they change in the game itself
 edit("net/minecraft/client/Options",
@@ -1182,6 +1182,7 @@ edit("net/minecraft/client/renderer/entity/ItemRenderer",
      ("		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint()", f"		return v3 && !{MODS}GLINT.none(true) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint()"),
      ("		if (v3) {\n			return Minecraft.useShaderTransparency()", f"		if (v3 && !{MODS}GLINT.none(false)) {{\n			return Minecraft.useShaderTransparency()"),
      ("		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect()", f"		return v3 && !{MODS}GLINT.none(false) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect()"))
+edit("net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer", ("				if (v6.hasFoil()) {\n", f"				if (v6.hasFoil() && !{MODS}GLINT.none(true)) {{\n"))
 edit("net/minecraft/client/renderer/entity/player/PlayerRenderer",
      ("		ItemStack v2 = v0.getItemInHand(v1);\n		if (v2.isEmpty()) {\n", f"		if ({MODS}OLD.blocks(v0)) {{\n			return v1 == InteractionHand.MAIN_HAND ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;\n		}}\n\n		ItemStack v2 = v0.getItemInHand(v1);\n		if (v2.isEmpty()) {{\n"))
 edit("net/minecraft/client/renderer/entity/layers/ItemInHandLayer",

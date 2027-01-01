@@ -14,6 +14,17 @@ public final class Flat {
 	private Flat() {
 	}
 
+	/** Everything that r draws goes to the graphics card at once. */
+	public static void together(GuiGraphics on, Runnable r) {
+		g = on;
+		on.drawManaged(r);
+	}
+
+	/** What comes now is in front of items and little players, until pop(). */
+	public static void front(float z) {
+		g.pose().translate(0.0F, 0.0F, z);
+	}
+
 	public static void fill(int x, int y, int to, int down, int argb) {
 		g.fill(x, y, to, down, argb);
 	}

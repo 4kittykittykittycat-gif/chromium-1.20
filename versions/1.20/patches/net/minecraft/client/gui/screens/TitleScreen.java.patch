@@ -40,7 +40,7 @@
  		if (this.realmsNotificationsEnabled()) {
 @@ -174,2 +193,3 @@
  
-+		if (eaglercraftonline.MenuPlayer.ready()) this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));
++		if (eaglercraftonline.MenuPlayer.ready()) this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, this.height / 4 + 152, this.width));
  		if (!this.minecraft.is64Bit()) {
 @@ -191,3 +211,3 @@
  		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), v0x -> {

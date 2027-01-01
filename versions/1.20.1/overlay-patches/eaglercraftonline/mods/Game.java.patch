@@ -10,17 +10,17 @@
 +	private static final int[] HUNGER = { 133 << 8 | 27, 97 << 8 | 27, 88 << 8 | 27 };
 +	private static final int HEART = 52 << 8, HALF_HEART = 61 << 8;
  
-@@ -24,3 +25,3 @@
+@@ -30,3 +31,3 @@
  
 -	private static void picture(ResourceLocation p, int x, int y) {
 +	private static void picture(int p, int x, int y) {
  		Flat.g.flush(); // pictures are drawn at once, and everything before has to be there first
-@@ -28,3 +29,3 @@
+@@ -34,3 +35,3 @@
  		RenderSystem.defaultBlendFunc();
 -		Flat.g.blitSprite(p, x, y, 9, 9);
 +		Flat.g.blit(ICONS, x, y, p >> 8, p & 255, 9, 9);
  	}
-@@ -61,4 +62,3 @@
+@@ -67,4 +68,3 @@
  	public static String time(MobEffectInstance e) {
 -		Minecraft mc = Minecraft.getInstance();
 -		return MobEffectUtil.formatDuration(e, 1.0F, mc.level == null ? 20.0F : mc.level.tickRateManager().tickrate()).getString();

@@ -123,8 +123,7 @@ public final class EmoteWheel {
 
 	/** Over the world, instead of everything else that is on the screen there. */
 	public static void draw(GuiGraphics g) {
-		Flat.g = g;
-		g.drawManaged(ALL);
+		Flat.together(g, ALL);
 	}
 
 	private static final Runnable ALL = EmoteWheel::all;
@@ -133,7 +132,7 @@ public final class EmoteWheel {
 		draw(Flat.g.guiWidth(), Flat.g.guiHeight());
 		if (WHEEL.over == Wheel.MIDDLE && Emotes.plays()) return; // there is a word in the middle
 		Flat.push();
-		Flat.g.pose().translate(0.0F, 0.0F, 300.0F); // in front of the little players
+		Flat.front(300.0F); // in front of the little players
 		Shape.begin();
 		Shape.dot(WHEEL.x + px * WHEEL.size, WHEEL.y + py * WHEEL.size, 2.9F, Shape.fade(0xB0000000, shown));
 		Shape.dot(WHEEL.x + px * WHEEL.size, WHEEL.y + py * WHEEL.size, 2.1F, Shape.fade(0xFFFFFFFF, shown));

@@ -162,7 +162,7 @@ public final class EmotesScreen extends FlatScreen {
 		this.widgets();
 		if (!this.drags || this.held.isEmpty()) return;
 		Flat.push();
-		Flat.g.pose().translate(0.0F, 0.0F, 200.0F); // in front of the others
+		Flat.front(200.0F); // in front of the others
 		Wheel.Me.dress();
 		Wheel.Me.draw(Clip.of(this.held), mouseX, mouseY, 62.0F * this.wheel.size, Emotes.now, 1.0F);
 		Wheel.Me.done();
