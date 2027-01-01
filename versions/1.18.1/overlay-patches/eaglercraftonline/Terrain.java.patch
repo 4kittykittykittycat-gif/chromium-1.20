@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -288,3 +288,3 @@
+ 				at.set(x - r + i - 1, y, z - r + j - 1);
+-				if (!TintMemo.at(c, at)) TintMemo.put(c.getColor(level.getBiome(at).value(), at.getX(), at.getZ()));
++				if (!TintMemo.at(c, at)) TintMemo.put(c.getColor(level.getBiome(at), at.getX(), at.getZ()));
+ 				int rgb = TintMemo.color, k = j * 31 + i;

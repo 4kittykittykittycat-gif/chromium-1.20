@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -283,3 +283,3 @@
+ 	private static void tints(ColorResolver c, int x, int y, int z) {
+-		int r = Minecraft.getInstance().options.biomeBlendRadius().get(), w = 17 + 2 * r, n = (2 * r + 1) * (2 * r + 1);
++		int r = Minecraft.getInstance().options.biomeBlendRadius, w = 17 + 2 * r, n = (2 * r + 1) * (2 * r + 1);
+ 		for (int j = 1; j < w; ++j) {

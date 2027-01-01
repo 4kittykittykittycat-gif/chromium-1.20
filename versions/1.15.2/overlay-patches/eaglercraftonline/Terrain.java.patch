@@ -1,21 +1,21 @@
 --- a/eaglercraftonline/Terrain.java
 +++ b/eaglercraftonline/Terrain.java
-@@ -245,3 +245,3 @@
+@@ -246,3 +246,3 @@
  		}
 -		DataLayer l = light(LightLayer.BLOCK, x, y, z), k = level.dimensionType().hasSkyLight() ? light(LightLayer.SKY, x, y, z) : null;
 +		DataLayer l = light(LightLayer.BLOCK, x, y, z), k = level.dimension.isHasSkyLight() ? light(LightLayer.SKY, x, y, z) : null;
  		if (l != was.light || !was.lit) {
-@@ -252,3 +252,3 @@
+@@ -253,3 +253,3 @@
  		}
 -		if (k != was.sky || !was.lit || k == null && level.dimensionType().hasSkyLight()) {
 +		if (k != was.sky || !was.lit || k == null && level.dimension.isHasSkyLight()) {
  			if (k != null) System.arraycopy(k.getData(), 0, packet, n, 2048);
-@@ -288,3 +288,3 @@
+@@ -313,3 +313,3 @@
  	private static void above(int x, int y, int z, int n) {
 -		byte all = (byte) (level.dimensionType().hasSkyLight() ? 0xFF : 0);
 +		byte all = (byte) (level.dimension.isHasSkyLight() ? 0xFF : 0);
  		if (all != 0) {
-@@ -428,3 +428,3 @@
+@@ -453,3 +453,3 @@
  	public static RenderType layer(int i) {
 -		return i == 0 ? RenderType.solid() : i == 1 ? RenderType.cutoutMipped() : i == 2 ? RenderType.cutout() : i == 3 ? RenderType.translucent() : RenderType.tripwire();
 +		return i == 0 ? RenderType.solid() : i == 1 ? RenderType.cutoutMipped() : i == 2 ? RenderType.cutout() : RenderType.translucent();

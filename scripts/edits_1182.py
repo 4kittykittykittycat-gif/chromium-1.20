@@ -138,6 +138,7 @@ base("1.19")
 edit("net/minecraft/client/Option",  # Minecraft's two options and the mods are one switch
      ("(v0, v1, v2) -> v0.toggleCrouch = v2\n", "(v0, v1, v2) -> {\n			v0.toggleCrouch = v2;\n			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v2);\n		}\n"),
      ("(v0, v1, v2) -> v0.toggleSprint = v2\n", "(v0, v1, v2) -> {\n			v0.toggleSprint = v2;\n			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v2);\n		}\n"))
+ours("eaglercraftonline/Terrain", ("options.biomeBlendRadius().get()", "options.biomeBlendRadius"))
 ours("eaglercraftonline/mods/Mods", ("o.toggleCrouch().get()", "o.toggleCrouch"), ("o.toggleCrouch().set(SNEAK.isOn())", "o.toggleCrouch = SNEAK.isOn()"), ("o.toggleSprint().set(SPRINT.isOn())", "o.toggleSprint = SPRINT.isOn()"))
 ours("eaglercraftonline/mods/game/Glint", ("mc.getResourceManager().open(from)", "mc.getResourceManager().getResource(from).getInputStream()"))
 ours("eaglercraftonline/emotes/Dancer", ("if (!r.visible || r.skipDraw) return;", "if (!r.visible) return;"))

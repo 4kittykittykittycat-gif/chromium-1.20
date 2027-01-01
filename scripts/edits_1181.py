@@ -30,6 +30,7 @@ other("net/minecraft/client/gui/screens/TitleScreen", "		if (!this.minecraft.is6
 other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(("			this.initialCompilationCancelCount.set(0);\n", "")))
 other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v55 = v21.getBuffer(", swap(("v55 = v21.", "v54 = v21.")))
 base("1.18.2")
+ours("eaglercraftonline/Terrain", ("level.getBiome(at).value()", "level.getBiome(at)"))
 ours("eaglercraftonline/AirParticles", (".value().getAmbientParticle()", ".getAmbientParticle()"))
 ours("eaglercraftonline/mods/hud/Coordinates", ("mc.level.getBiome(at).unwrapKey()", "mc.level.registryAccess().registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY).getResourceKey(mc.level.getBiome(at))"))
 
