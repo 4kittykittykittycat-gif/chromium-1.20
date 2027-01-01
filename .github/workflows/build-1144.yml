@@ -16,6 +16,7 @@ jobs:
           git clone -q https://github.com/4kittykittykittycat-gif/1.14 src
           git -C src checkout -q 3c6ea09
           git -C src apply --whitespace=nowarn ../held.patch
+          cp -r own/. src/
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -44,10 +45,14 @@ jobs:
         with: { name: locked, path: locked, retention-days: 2 }
       - name: Test
         timeout-minutes: 60
+        env: { GAME_VERSION: 1.14.4, SERVER_DIR: /tmp/server, TEST_SECONDS: 3300 }
         run: |
-          [ -f held_1144.py ] || exit 0
-          pip install -q playwright pillow
-          python3 held_1144.py out/*.html test-out
+          T=$(grep -v '^#' tests/run.txt | tr '\n' ' '); [ -n "$T" ] || exit 0
+          pip install -q playwright pillow websockets
+          mkdir -p dist /tmp/server; cp out/*.html dist/; touch dist/index.html dist/classes.wasm dist/assets.epk dist/sounds.epk
+          (setsid bash tests/game/server.sh /tmp/server > /tmp/server.log 2>&1 &); (setsid python3 tests/game/wisp.py > /tmp/wisp.log 2>&1 &)
+          for i in $(seq 90); do grep -q "Done (" /tmp/server.log && break; sleep 2; done; tail -2 /tmp/server.log
+          python3 tests/game/play.py dist test-out file $T
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: test-pictures, path: test-out, retention-days: 7, if-no-files-found: ignore }

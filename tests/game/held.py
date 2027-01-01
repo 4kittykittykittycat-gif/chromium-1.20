@@ -7,7 +7,7 @@ from long import ask
 P = sys.modules["__main__"]
 
 MOVES = {"w": "key.forward", "a": "key.left", "s": "key.back", "d": "key.right", "Space": "key.jump", "ShiftLeft": "key.sneak", "ControlLeft": "key.sprint"}
-CODE = {"w": "KeyW", "a": "KeyA", "s": "KeyS", "d": "KeyD"}
+CODE = {"w": "KeyW", "a": "KeyA", "s": "KeyS", "d": "KeyD", "j": "KeyJ"}
 BUTTONS = {"left": "key.attack", "right": "key.use", "middle": "key.pickItem"}
 
 # What a page can do to the game's events. "eat" keeps the real event from the game: the browser never told.
@@ -24,7 +24,8 @@ HELPERS = """(() => { let eat = new Set();
 
 
 def down(s):
-    return {k for k in s["down"] if k != "key.saveToolbarActivator" and not k.startswith("key.debug.")} if "down" in s else None  # 1.21.9 has debug actions on the same keys (with F3)
+    # only what is tested here: 1.21.9 has debug actions on the same keys (with F3), and mods have their own on W
+    return set(s["down"]) & {*MOVES.values(), *BUTTONS.values()} if "down" in s else None
 
 
 def t_held(g):
@@ -37,6 +38,9 @@ def t_held(g):
     import more
     x, y, z = more.flat(g, 30)
     ask(g, "/difficulty peaceful", "/gamemode survival", f"/tp @s {x + 0.5} {y} {z + 0.5} 0 0")
+    import pathlib
+    if "Cobblemon" in pathlib.Path("README.md").read_text()[:40]:
+        ask(g, "/gamerule doPokemonSpawning false", "/kill @e[type=!player]")  # they push the player
     knows = down(g.state()) is not None
     print("the game tells which keys it holds:", knows, flush=True)
     kb, mouse = pg.keyboard, pg.mouse
@@ -342,7 +346,7 @@ def t_held(g):
     kb.up("ShiftLeft")
     case("down again with Shift", lambda: None)
 
-    # 9. other keys: Jump on G, Sneak on the right Shift, and sneaking that is switched on and off
+    # 9. other keys: Jump on J, Sneak on the right Shift, and sneaking that is switched on and off
     def options(*path):
         g.key("Escape"); g.screen("PauseScreen", 20)
         g.click("Options")
@@ -371,12 +375,12 @@ def t_held(g):
     options("Controls", *(() if old else ("Key Binds",)))
     g.shot("keys")
     try:
-        bind("Space", "g")
+        bind("Space", "j")
         bind("Left Shift", "ShiftRight")
         g.shot("keys-changed")
         out()
-        MOVES.update({"g": "key.jump", "ShiftRight": "key.sneak"})
-        for k in ("g", "ShiftRight"):
+        MOVES.update({"j": "key.jump", "ShiftRight": "key.sneak"})
+        for k in ("j", "ShiftRight"):
             def other():
                 press(k)
                 pg.wait_for_timeout(400)
@@ -389,9 +393,63 @@ def t_held(g):
         P.check("held: the key that was replaced does nothing", ok, said)
         kb.up("Space")
     finally:
-        for k in ("g", "ShiftRight"):
+        for k in ("j", "ShiftRight"):
             MOVES.pop(k, None)
         out()
 
 
 TESTS = {"held": t_held}
+
+
+def t_toggle(g):
+    """Sneaking that is switched on with one press: it stays after the release, also when the window is left and is back at once."""
+    pg = g.pg
+    pg.add_init_script(HELPERS)
+    pg.reload()
+    g.menu()
+    P.new_world(g, "Toggle")
+    pg.wait_for_timeout(3000)
+    import more
+    more.flat(g, 15)
+    g.key("Escape"); g.screen("PauseScreen", 20)
+    g.click("Options"); pg.wait_for_timeout(800)
+    g.click("Controls" if P.bot.PROTOCOL >= 773 else "Accessibility"); pg.wait_for_timeout(800)  # moved in 1.21.9
+    for _ in range(40):
+        w = next((w for w in g.state()["widgets"] if w["text"].startswith("Sneak")), None)
+        if w and 50 < w["y"] < g.state()["height"] - 60 if "height" in g.state() else w:
+            break
+        pg.mouse.wheel(0, 60); pg.wait_for_timeout(150)
+    s = g.state()
+    print([w["text"] for w in s["widgets"]], flush=True)
+    g.shot("toggle-options")
+    g.click("Sneak"); pg.wait_for_timeout(300)
+    g.shot("toggle-set")
+    for _ in range(8):
+        if g.state()["screen"] == "":
+            break
+        g.key("Escape"); pg.wait_for_timeout(300)
+    on = lambda: "key.sneak" in down(g.state())
+    g.key("ShiftLeft", 200); pg.wait_for_timeout(600)
+    P.check("toggle: one press starts to sneak, and it stays after the release", on())
+    pg.evaluate("window.__held.blink()"); pg.wait_for_timeout(600)
+    P.check("toggle: it stays when the window is left for a moment", on())
+    g.key("w", 500); pg.wait_for_timeout(300)
+    P.check("toggle: other keys don't end it", on() and down(g.state()) == {"key.sneak"}, down(g.state()))
+    g.shot("toggle-on")
+    g.key("ShiftLeft", 200); pg.wait_for_timeout(600)
+    P.check("toggle: the next press ends it", not on())
+
+    # Shift and a click moves a stack; both are let go after it
+    import long as L
+    ask(g, "/gamemode survival", "/clear @s", "/give @s minecraft:stone 5")
+    g.key("e", 60)
+    s = g.until("inventory", lambda s: "Inventory" in s["screen"], 20)
+    i = next(i for i, q in enumerate(s["slots"]) if q["item"].startswith("stone"))
+    L.slot(g, i, shift=True); pg.wait_for_timeout(800)
+    now = [j for j, q in enumerate(g.state()["slots"]) if q["item"].startswith("stone")]
+    P.check("toggle: Shift and a click moves the stack", len(now) == 1 and now != [i], f"{i} -> {now}")
+    g.key("e", 60); g.screen("", 20); pg.wait_for_timeout(500)
+    P.check("toggle: nothing is held after it", down(g.state()) == set(), down(g.state()))
+
+
+TESTS["toggle"] = t_toggle

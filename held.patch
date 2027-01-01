@@ -1,12 +1,573 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..8580e7b 100644
+index d99e90e..1758ddd 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+31
++32
 \ No newline at end of file
+diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
+index 6bfe5e7..360e915 100644
+--- a/eaglercraftonline/eaglercraft-online-net.js
++++ b/eaglercraftonline/eaglercraft-online-net.js
+@@ -483,6 +483,8 @@
+ 		if (/^[A-Za-z0-9_]{3,16}$/.test(name)) b.mcName = name;
+ 		return fetch(API + "/api/inbox", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+ 	}
++	/* Is this player on the same server on Chromium Client? (chromium-look.js) */
++	window.__eaglercraftOnlineHere = function (name) { return ("\n" + S.out).indexOf("\n" + name + ":") >= 0; };
+ 	/* My own logo's color: the last one the account server gave, kept on this device. Gray until it answered once. */
+ 	var MINE = "eaglercraftOnline.tag.mine", own = "player";
+ 	try { var o0 = localStorage.getItem(MINE); if (o0 === "owner" || o0 === "media") own = o0; } catch (e) { }
+@@ -511,3 +513,11 @@
+ 		return S.out;
+ 	}
+ })();
++
++/* Our own browser tests (window.__eoTesting, set by the test before the page loads) ask the game what it shows. */
++window.__eaglercraftOnlineTesting = function () { return window.__eoTesting ? "1" : ""; };
++if (window.__eoTesting) window.__eaglercraftOnlineTest = function (s) {
++	if (!s) return window.__eoTest ? "1" : "";
++	window.__eoTest = 0; window.__eoState = s;
++	return "";
++};
+diff --git a/eaglercraftonline/inject.py b/eaglercraftonline/inject.py
+index acee216..7b6b40e 100644
+--- a/eaglercraftonline/inject.py
++++ b/eaglercraftonline/inject.py
+@@ -5,7 +5,7 @@ import os, re, sys
+ 
+ here = os.path.dirname(os.path.abspath(__file__))
+ html_path = sys.argv[1]
+-names = ["eaglercraft-online-net.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
++names = ["eaglercraft-online-net.js", "chromium-look.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
+ tags = ""
+ for n in names:
+     js = open(os.path.join(here, n), encoding="utf-8").read()
+diff --git a/src/main/java/eaglercraftonline/ChromiumTag.java b/src/main/java/eaglercraftonline/ChromiumTag.java
+index a4f688c..3ac70d2 100644
+--- a/src/main/java/eaglercraftonline/ChromiumTag.java
++++ b/src/main/java/eaglercraftonline/ChromiumTag.java
+@@ -63,6 +63,11 @@ public final class ChromiumTag {
+ 		return mc.player == null ? "" : mc.player.getGameProfile().getName();
+ 	}
+ 
++	/** Is this player here on Chromium Client too? */
++	static boolean isHere(String name) {
++		return !here.isEmpty() && name != null && here.containsKey(name.toLowerCase(Locale.ROOT));
++	}
++
+ 	private static Character logo(String name) {
+ 		if (name == null || name.isEmpty()) return null;
+ 		if (name.equalsIgnoreCase(myName())) return mine;
+diff --git a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
+index 129ca3d..ce82065 100644
+--- a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
++++ b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
+@@ -105,11 +105,29 @@ public final class EaglercraftOnlineAccounts {
+ 		EaglercraftOnlineNet.call("__eaglercraftOnlineOpenAccounts", "");
+ 	}
+ 
+-	/** true while the account in use brings its own skin (a Java account, or the launcher's profile), so it can't be changed */
++	/** true while the account in use brings its own skin that can't be changed here (a Java account) */
+ 	public static boolean skinLocked() {
+-		return lockedSkin;
++		return lockedSkin && !(inLauncher() && ChromiumLook.canEdit("skin"));
+ 	}
+ 
++	/** Can the name be typed in Edit Profile? In the launcher it goes back there. */
++	public static boolean nameFree() {
++		String[] a = active();
++		return "default".equals(a[0]) || a[1] == null || a[1].isEmpty() || inLauncher() && ChromiumLook.canEdit("name");
++	}
++
++	/** Goes up when the launcher or an account puts another skin on, so that Edit Profile can follow. */
++	public static int skinChanges() {
++		return skinChanges;
++	}
++
++	/** This skin went to the launcher from here: when it comes back there is nothing to do. */
++	static void skinSent(String skin) {
++		if (skin != null && skin.indexOf('|') > 0) lastSkin = skin;
++	}
++
++	private static int skinChanges;
++
+ 	private static String lastRev = "";
+ 	private static String lastSkin = "";
+ 	private static boolean lockedSkin = false;
+@@ -178,6 +196,8 @@ public final class EaglercraftOnlineAccounts {
+ 			EaglerProfile.customSkinId = idx;
+ 			EaglerProfile.presetSkinId = -1;
+ 			net.lax1dude.eaglercraft.profile.ServerSkinCache.needReloadClientSkin = true;
++			ChromiumLook.skinKnown();
++			++skinChanges;
+ 			try {
+ 				EaglerProfile.save();
+ 			} catch (Throwable t) {
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
+index 2015ff4..0faec4b 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
+@@ -32,11 +32,24 @@ public class GuiScreenEditCape extends Screen {
+         this.parent = parent;
+     }
+ 
++    /** The capes from the launcher's Wardrobe: id, name, "1" if worn, picture. They come first, after your own files. */
++    private final java.util.List<String[]> wardrobe = eaglercraftonline.ChromiumLook.capes();
++
++    private String[] fromWardrobe() {
++        int i = selectedSlot - GuiScreenEditProfile.customCapes.size();
++        return i >= 0 && i < wardrobe.size() ? wardrobe.get(i) : null;
++    }
++
+     @Override
+     protected void init() {
+         this.mc.keyboardListener.enableRepeatEvents(true);
+         screenTitle = I18n.format("editCape.title");
+-        selectedSlot = EaglerProfile.presetCapeId == -1 ? GuiScreenEditProfile.customCapeId : (EaglerProfile.presetCapeId + GuiScreenEditProfile.customCapes.size());
++        selectedSlot = EaglerProfile.presetCapeId == -1 ? GuiScreenEditProfile.customCapeId : (EaglerProfile.presetCapeId + GuiScreenEditProfile.customCapes.size() + wardrobe.size());
++        for (int i = 0; i < wardrobe.size(); ++i) {
++            if (wardrobe.get(i)[2].equals("1")) {
++                selectedSlot = GuiScreenEditProfile.customCapes.size() + i;
++            }
++        }
+         addButton(new Button(width / 2 - 100, height / 6 + 168, 200, 20, I18n.format("gui.done"), (btn) -> {
+             safeProfile();
+             this.mc.displayGuiScreen(parent);
+@@ -55,10 +68,13 @@ public class GuiScreenEditCape extends Screen {
+ 
+     private void updateOptions() {
+         int numCustom = GuiScreenEditProfile.customCapes.size();
+-        String[] n = new String[numCustom + DefaultCapes.defaultCapesMap.length];
++        String[] n = new String[numCustom + wardrobe.size() + DefaultCapes.defaultCapesMap.length];
+         for (int i = 0; i < numCustom; ++i) {
+             n[i] = GuiScreenEditProfile.customCapes.get(i).name;
+         }
++        for (String[] cape : wardrobe) {
++            n[numCustom++] = cape[1];
++        }
+         int numDefault = DefaultCapes.defaultCapesMap.length;
+         for (int j = 0; j < numDefault; ++j) {
+             n[numCustom + j] = DefaultCapes.defaultCapesMap[j].name;
+@@ -183,8 +199,10 @@ public class GuiScreenEditCape extends Screen {
+         ResourceLocation capeTexture;
+         if (selectedSlot < numberOfCustomCapes) {
+             capeTexture = GuiScreenEditProfile.customCapes.get(selectedSlot).getResource();
++        } else if (fromWardrobe() != null) {
++            capeTexture = eaglercraftonline.ChromiumLook.capePicture(fromWardrobe());
+         } else {
+-            capeTexture = DefaultCapes.getCapeFromId(selectedSlot - numberOfCustomCapes).location;
++            capeTexture = DefaultCapes.getCapeFromId(selectedSlot - numberOfCustomCapes - wardrobe.size()).location;
+         }
+ 
+         SkinPreviewRenderer.renderPreview(xx, yy, mx, my, true, model, skinTexture, capeTexture);
+@@ -327,9 +345,17 @@ public class GuiScreenEditCape extends Screen {
+             EaglerProfile.presetCapeId = -1;
+             GuiScreenEditProfile.customCapeId = selectedSlot;
+         } else {
+-            EaglerProfile.presetCapeId = selectedSlot - customLen;
++            EaglerProfile.presetCapeId = fromWardrobe() != null ? 0 : selectedSlot - customLen - wardrobe.size();
+             GuiScreenEditProfile.customCapeId = -1;
+         }
++        String now = fromWardrobe() != null ? fromWardrobe()[0] : "", worn = "";
++        for (String[] cape : wardrobe) {
++            if (cape[2].equals("1")) worn = cape[0];
++            cape[2] = cape[0].equals(now) ? "1" : "";
++        }
++        if (!now.equals(worn)) {
++            eaglercraftonline.ChromiumLook.wearCape(now); // the launcher, every other version and the other players get it too
++        }
+     }
+ 
+ }
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
+index 1945e59..ee02960 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
+@@ -38,10 +38,12 @@ public class GuiScreenEditProfile extends Screen {
+     private int mousex = 0;
+     private int mousey = 0;
+     private boolean newSkinWaitSteveOrAlex = false;
++    private int skinSeen;
+ 
+     public GuiScreenEditProfile(Screen parent) {
+         super(new TranslationTextComponent("editProfile.title"));
+         this.parent = parent;
++        eaglercraftonline.ChromiumLook.skinKnown();
+     }
+ 
+     public static int addCustomSkin(String name, byte[] rawSkin) {
+@@ -82,6 +84,7 @@ public class GuiScreenEditProfile extends Screen {
+         addButton(new Button(width / 2 - 100, Math.min(height / 6 + 168, height - 48), 200, 20, I18n.format("gui.done"), (btn) -> {
+             safeProfile();
+             this.mc.gameSettings.saveOptions();
++            eaglercraftonline.ChromiumLook.profilePicked();
+             eaglercraftonline.EaglercraftOnlineAccounts.applyName();
+             NetworkHandler.sendSkinUpdate();
+             if (!this.mc.gameSettings.hideDefaultUsernameWarning && EaglerProfile.isDefaultUsername(EaglerProfile.getName())) {
+@@ -112,8 +115,8 @@ public class GuiScreenEditProfile extends Screen {
+             eoAddSkin.active = false;
+             eoClearSkin.active = false;
+         }
+-        String[] eoAcct = eaglercraftonline.EaglercraftOnlineAccounts.active();
+-        if (!"default".equals(eoAcct[0]) && eoAcct[1] != null && !eoAcct[1].isEmpty()) {
++        skinSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
++        if (!eaglercraftonline.EaglercraftOnlineAccounts.nameFree()) {
+             usernameField.setText(EaglerProfile.username);
+             usernameField.setEnabled(false);
+         }
+@@ -297,7 +300,7 @@ public class GuiScreenEditProfile extends Screen {
+             }
+ 
+             SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.STEVE, newSkin.getResource(),
+-                    EaglerProfile.getActiveCapeResourceLocation());
++                    eaglercraftonline.ChromiumLook.myCape());
+ 
+             skinX = width / 2 + 20;
+             skinY = height / 4;
+@@ -322,7 +325,7 @@ public class GuiScreenEditProfile extends Screen {
+             }
+ 
+             SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.ALEX, newSkin.getResource(),
+-                    EaglerProfile.getActiveCapeResourceLocation());
++                    eaglercraftonline.ChromiumLook.myCape());
+         } else {
+             skinX = this.width / 2 - 120;
+             skinY = this.height / 6 + 8;
+@@ -338,7 +341,7 @@ public class GuiScreenEditProfile extends Screen {
+ 
+             SkinPreviewRenderer.renderPreview(xx, yy, newSkinWaitSteveOrAlex ? width / 2 : mx,
+                     newSkinWaitSteveOrAlex ? height / 2 : my, false, selectedSkinModel, texture,
+-                    EaglerProfile.getActiveCapeResourceLocation());
++                    eaglercraftonline.ChromiumLook.myCape());
+         }
+ 
+     }
+@@ -365,6 +368,13 @@ public class GuiScreenEditProfile extends Screen {
+         if (usernameField != null) {
+             usernameField.tick();
+         }
++        // the launcher sent another skin while this is open
++        if (skinSeen != eaglercraftonline.EaglercraftOnlineAccounts.skinChanges()) {
++            skinSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
++            selectedSlot = EaglerProfile.presetSkinId == -1 ? customSkinId : (EaglerProfile.presetSkinId + customSkins.size());
++            newSkinWaitSteveOrAlex = false;
++            updateOptions();
++        }
+         if (EagRuntime.fileChooserHasResult()) {
+             FileChooserResult result = EagRuntime.getFileChooserResult();
+             if (result != null) {
+@@ -626,7 +636,7 @@ public class GuiScreenEditProfile extends Screen {
+                 resource = new ResourceLocation("eagler:capes/custom/" + Integer.toHexString(System.identityHashCode(this)));
+                 byte[] dataRGBA = new byte[4096];
+                 SkinConverter.convertCape23x17RGBto32x32RGBA(data, dataRGBA);
+-                Minecraft.getInstance().getTextureManager().loadTexture(resource, new EaglerSkinTexture(dataRGBA, 32, 32));
++                Minecraft.getInstance().getTextureManager().loadTexture(resource, new EaglerSkinTexture(SkinConverter.cape64(dataRGBA), 64, 32));
+             }
+             return resource;
+         }
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java b/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
+index f076164..3fca7fa 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
+@@ -109,7 +109,7 @@ public class ServerCapeCache {
+             byte[] pixels32x32 = new byte[4096];
+             SkinConverter.convertCape23x17RGBto32x32RGBA(pixels, pixels32x32);
+             try {
+-                etr = new CapeCacheEntry(new EaglerSkinTexture(pixels32x32, 32, 32),
++                etr = new CapeCacheEntry(new EaglerSkinTexture(SkinConverter.cape64(pixels32x32), 64, 32),
+                         new ResourceLocation("eagler:capes/multiplayer/tex_" + texId++));
+             } catch (Throwable t) {
+                 etr = new CapeCacheEntry(0);
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
+index c51b8f8..7992877 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
+@@ -20,6 +20,13 @@ public class SkinConverter {
+         copyRawPixels(skinIn.pixels, skinOut.pixels, 48, 52, 44, 64, 52, 20, 56, 32, 64, 64);
+     }
+ 
++    /** A 32x32 cape as the 64x32 picture that this version's cape shape is drawn from. */
++    public static byte[] cape64(byte[] cape32) {
++        byte[] out = new byte[64 * 32 * 4];
++        for (int y = 0; y < 32; ++y) System.arraycopy(cape32, y * 128, out, y * 256, 128);
++        return out;
++    }
++
+     public static void convertCape32x32RGBAto23x17RGB(ImageData skinIn, byte[] skinOut) {
+         int i, j;
+         for (int y = 0; y < 17; ++y) {
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
+index 479fda4..96452b0 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
+@@ -58,6 +58,18 @@ public class SkinPreviewRenderer {
+                 break;
+         }
+ 
++        float size = 50.0f;
++        if (skinTexture != null && model instanceof PlayerModel) {
++            ResourceLocation worn = eaglercraftonline.ChromiumLook.preview(skinTexture).skin;
++            if (worn != null) {
++                skinTexture = worn;
++            }
++            eaglercraftonline.SantaHat.show((PlayerModel<?>) model, skinTexture);
++            if (eaglercraftonline.ChromiumLook.hasHat(skinTexture)) {
++                size = 42.0f; // the hat fits in the picture too
++            }
++        }
++
+         GlStateManager.enableDepth();
+         GlStateManager.enableTexture2D();
+         GlStateManager.disableBlend();
+@@ -65,8 +77,8 @@ public class SkinPreviewRenderer {
+         GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+ 
+         GlStateManager.pushMatrix();
+-        GlStateManager.translate(x, y - 80.0f, 100.0f);
+-        GlStateManager.scale(50.0f, 50.0f, 50.0f);
++        GlStateManager.translate(x, y - 80.0f * size / 50.0f, 100.0f);
++        GlStateManager.scale(size, size, size);
+         GlStateManager.rotate(180.0f, 1.0f, 0.0f, 0.0f);
+         GlStateManager.scale(1.0f, -1.0f, 1.0f);
+ 
+diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
+index 3b1ef6a..fd17c79 100644
+--- a/src/main/java/net/minecraft/client/Minecraft.java
++++ b/src/main/java/net/minecraft/client/Minecraft.java
+@@ -828,6 +828,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+             }
+         }
+         eaglercraftonline.RealmHost.frame(); // realm players' packets every frame
++        eaglercraftonline.TestView.frame(); // only for our own tests
+ 
+         this.mouseHelper.updatePlayerLook();
+         this.mainWindow.setRenderPhase("Render");
+@@ -1275,6 +1276,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+             eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
+             eaglercraftonline.RealmHost.tick(); // players in this world's realm
+             eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
++            eaglercraftonline.ChromiumLook.tick(); // the launcher's Wardrobe in the game
+         } catch (Throwable t) {
+         }
+         if (this.rightClickDelayTimer > 0) {
+diff --git a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
+index 569b0a6..268f2c1 100644
+--- a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
++++ b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
+@@ -81,7 +81,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+ 
+    public ResourceLocation getLocationSkin() {
+       if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
+-         return net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinResourceLocation();
++         ResourceLocation worn = eaglercraftonline.ChromiumLook.me().skin;
++         return worn != null ? worn : net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinResourceLocation();
+       }
+       NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
+       return networkplayerinfo == null ? DefaultPlayerSkin.getDefaultSkin(this.getUniqueID()) : networkplayerinfo.getLocationSkin();
+@@ -89,7 +90,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+ 
+    public ResourceLocation getLocationCape() {
+       if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
+-          return net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveCapeResourceLocation();
++          return eaglercraftonline.ChromiumLook.myCape();
+       }
+       NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
+       return networkplayerinfo == null ? null : networkplayerinfo.getLocationCape();
+@@ -121,7 +122,7 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+ 
+    public String getSkinType() {
+       if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
+-          return net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinModel().profileSkinType;
++          return this.getEaglerSkinModel().profileSkinType;
+       } else {
+           NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
+           return networkplayerinfo == null ? DefaultPlayerSkin.getSkinType(this.getUniqueID()) : networkplayerinfo.getSkinType();
+@@ -130,7 +131,8 @@ public abstract class AbstractClientPlayerEntity extends PlayerEntity {
+ 
+    public SkinModel getEaglerSkinModel() {
+       if (net.lax1dude.eaglercraft.profile.EaglerProfile.getPlayerUUID().equals(this.getUniqueID()) || this == Minecraft.getInstance().player) {
+-         return net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinModel();
++         net.lax1dude.eaglercraft.profile.SkinModel worn = eaglercraftonline.ChromiumLook.me().model;
++         return worn != null ? worn : net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinModel();
+       }
+       NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
+       return networkplayerinfo == null ? SkinModel.STEVE : networkplayerinfo.getEaglerSkinModel();
+diff --git a/src/main/java/net/minecraft/client/gui/NewChatGui.java b/src/main/java/net/minecraft/client/gui/NewChatGui.java
+index f99dc0f..31655f2 100644
+--- a/src/main/java/net/minecraft/client/gui/NewChatGui.java
++++ b/src/main/java/net/minecraft/client/gui/NewChatGui.java
+@@ -27,6 +27,13 @@ public class NewChatGui extends AbstractGui {
+     private int scrollPos;
+     private boolean isScrolled;
+ 
++    /** The newest messages, for the tests. */
++    public List<String> eoLines(int n) {
++        List<String> out = Lists.newArrayList();
++        for (int i = 0; i < n && i < this.chatLines.size(); ++i) out.add(this.chatLines.get(i).getChatComponent().getString());
++        return out;
++    }
++
+     public NewChatGui(Minecraft mcIn) {
+         this.mc = mcIn;
+     }
+diff --git a/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java b/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java
+index 2f9e6be..827a6fe 100644
+--- a/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java
++++ b/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java
+@@ -33,6 +33,14 @@ public abstract class ContainerScreen<T extends Container> extends Screen implem
+    protected final PlayerInventory playerInventory;
+    protected int guiLeft;
+    protected int guiTop;
++
++   public int eoLeft() {
++      return this.guiLeft;
++   }
++
++   public int eoTop() {
++      return this.guiTop;
++   }
+    protected Slot hoveredSlot;
+    private Slot clickedSlot;
+    private boolean isRightMouseClick;
+diff --git a/src/main/java/net/minecraft/client/gui/widget/Widget.java b/src/main/java/net/minecraft/client/gui/widget/Widget.java
+index 3ec065f..d286961 100644
+--- a/src/main/java/net/minecraft/client/gui/widget/Widget.java
++++ b/src/main/java/net/minecraft/client/gui/widget/Widget.java
+@@ -49,6 +49,10 @@ public abstract class Widget extends AbstractGui implements IRenderable, IGuiEve
+         this.message = msg;
+     }
+ 
++    public int eoHeight() {
++        return this.height;
++    }
++
+     protected int getYImage(boolean p_getYImage_1_) {
+         int i = 1;
+         if (!this.active) {
+diff --git a/src/main/java/net/minecraft/client/gui/widget/list/AbstractList.java b/src/main/java/net/minecraft/client/gui/widget/list/AbstractList.java
+index c910661..3bdb597 100644
+--- a/src/main/java/net/minecraft/client/gui/widget/list/AbstractList.java
++++ b/src/main/java/net/minecraft/client/gui/widget/list/AbstractList.java
+@@ -63,6 +63,16 @@ public abstract class AbstractList<E extends AbstractList.AbstractListEntry<E>>
+ 
+     }
+ 
++    /** Where the list is (left, top, width, height, height of a row), for the tests. */
++    public int[] eoBox() {
++        return new int[] { this.x0, this.y0, this.x1 - this.x0, this.y1 - this.y0, this.itemHeight };
++    }
++
++    /** Where row i is (left, top). */
++    public int[] eoRow(int i) {
++        return new int[] { this.getRowLeft(), this.getRowTop(i) };
++    }
++
+     public int getRowWidth() {
+         return 220;
+     }
+diff --git a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java b/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
+index e20ee8d..8a66b7e 100644
+--- a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
++++ b/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
+@@ -72,7 +72,7 @@ public class NetworkPlayerInfo {
+         if (Minecraft.getInstance().getConnection() != null) {
+             net.lax1dude.eaglercraft.profile.ServerSkinCache cache = Minecraft.getInstance().getConnection().getSkinCache();
+             if (cache != null) {
+-                return cache.getSkin(this.gameProfile).getSkinModel().profileSkinType;
++                return this.getEaglerSkinModel().profileSkinType;
+             }
+         }
+         return DefaultPlayerSkin.getSkinType(this.gameProfile.getId());
+@@ -82,7 +82,8 @@ public class NetworkPlayerInfo {
+         if (Minecraft.getInstance().getConnection() != null) {
+             net.lax1dude.eaglercraft.profile.ServerSkinCache cache = Minecraft.getInstance().getConnection().getSkinCache();
+             if (cache != null) {
+-                return cache.getSkin(this.gameProfile).getSkinModel();
++                SkinModel worn = eaglercraftonline.ChromiumLook.of(this.gameProfile, cache.getSkin(this.gameProfile).getResourceLocation()).model;
++                return worn != null ? worn : cache.getSkin(this.gameProfile).getSkinModel();
+             }
+         }
+         return SkinModel.STEVE;
+@@ -92,7 +93,8 @@ public class NetworkPlayerInfo {
+         if (Minecraft.getInstance().getConnection() != null) {
+             net.lax1dude.eaglercraft.profile.ServerSkinCache cache = Minecraft.getInstance().getConnection().getSkinCache();
+             if (cache != null) {
+-                return cache.getSkin(this.gameProfile).getResourceLocation();
++                ResourceLocation given = cache.getSkin(this.gameProfile).getResourceLocation(), worn = eaglercraftonline.ChromiumLook.of(this.gameProfile, given).skin;
++                return worn != null ? worn : given;
+             }
+         }
+         return DefaultPlayerSkin.getDefaultSkin(this.gameProfile.getId());
+@@ -102,7 +104,9 @@ public class NetworkPlayerInfo {
+         if (Minecraft.getInstance().getConnection() != null) {
+             net.lax1dude.eaglercraft.profile.ServerCapeCache cache = Minecraft.getInstance().getConnection().getCapeCache();
+             if (cache != null) {
+-                return cache.getCape(this.gameProfile.getId()).getResourceLocation();
++                net.lax1dude.eaglercraft.profile.ServerSkinCache skins = Minecraft.getInstance().getConnection().getSkinCache();
++                ResourceLocation worn = skins == null ? null : eaglercraftonline.ChromiumLook.of(this.gameProfile, skins.getSkin(this.gameProfile).getResourceLocation()).cape;
++                return worn != null ? worn : cache.getCape(this.gameProfile.getId()).getResourceLocation();
+             }
+         }
+         return null;
+diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
+index 165f57d..9d44277 100644
+--- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
+@@ -722,7 +722,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       return String.format("C: %d/%d %sD: %d, %s", j, i, this.mc.renderChunksMany ? "(s) " : "", this.renderDistanceChunks, this.renderDispatcher == null ? "null" : this.renderDispatcher.getDebugInfo());
+    }
+ 
+-   protected int getRenderedChunks() {
++   public int getRenderedChunks() {
+       int i = 0;
+ 
+       for(int j = 0, l = this.renderInfos.size(); j < l; ++j) {
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
+index 99f2fbd..bea4640 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
+@@ -301,6 +301,9 @@ public abstract class EntityRenderer<T extends Entity> {
+          float f = this.renderManager.playerViewY;
+          float f1 = this.renderManager.playerViewX;
+          float f2 = entityIn.getHeight() + 0.5F - (flag ? 0.25F : 0.0F);
++         if (entityIn instanceof net.minecraft.client.entity.player.AbstractClientPlayerEntity && eaglercraftonline.ChromiumLook.hasHat(((net.minecraft.client.entity.player.AbstractClientPlayerEntity) entityIn).getLocationSkin())) {
++            f2 += 0.35F; // the name floats over the hat
++         }
+          int i = "deadmau5".equals(str) ? -10 : 0;
+          GameRenderer.drawNameplate(this.getFontRendererFromRenderManager(), str, (float)x, (float)y + f2, (float)z, i, f, f1, flag);
+ 
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
+index c2bf0fb..d18a954 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
+@@ -57,6 +57,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
+ 
+     private void setModelVisibilities(AbstractClientPlayerEntity clientPlayer) {
+         PlayerModel<AbstractClientPlayerEntity> playermodel = this.getEntityModel();
++        eaglercraftonline.SantaHat.show(playermodel, clientPlayer.getLocationSkin());
+         if (clientPlayer.isSpectator()) {
+             playermodel.setVisible(false);
+             playermodel.bipedHead.showModel = true;
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
+index cbf61ad..2c52fda 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
+@@ -16,10 +16,12 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
+    private final RendererModel bipedCape;
+    private final RendererModel bipedDeadmau5Head;
+    private final boolean smallArms;
++   public final RendererModel eoSanta;
+ 
+    public PlayerModel(float modelSize, boolean smallArmsIn) {
+       super(modelSize, 0.0F, 64, 64);
+       this.smallArms = smallArmsIn;
++      this.eoSanta = eaglercraftonline.SantaHat.on(this);
+       this.bipedDeadmau5Head = new RendererModel(this, 24, 0);
+       this.bipedDeadmau5Head.addBox(-3.0F, -6.0F, -1.0F, 6, 6, 1, modelSize);
+       this.bipedCape = new RendererModel(this, 0, 0);
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..5ea996c 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
