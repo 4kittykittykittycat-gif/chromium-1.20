@@ -77,8 +77,8 @@ public final class VoiceVolumesScreen extends VoiceUi {
 		}
 
 		@Override
-		protected boolean clicked(double x, double y) { // not on the name: a finger that scrolls shouldn't change anything
-			return super.clicked(x, y) && x >= this.from() - 4 && y >= this.getY() + 11;
+		public boolean mouseClicked(double x, double y, int button) { // not on the name: a finger that scrolls shouldn't change anything
+			return x >= this.from() - 4 && y >= this.getY() + 11 && super.mouseClicked(x, y, button);
 		}
 
 		@Override

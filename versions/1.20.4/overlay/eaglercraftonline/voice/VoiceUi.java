@@ -227,7 +227,7 @@ public abstract class VoiceUi extends Screen {
 
 		@Override
 		public boolean mouseClicked(double x, double y, int button) {
-			if (button != 1 || !this.clicked(x, y)) return super.mouseClicked(x, y, button);
+			if (button != 1 || !this.isMouseOver(x, y)) return super.mouseClicked(x, y, button);
 			this.playDownSound(Minecraft.getInstance().getSoundManager());
 			this.next(true);
 			return true;
