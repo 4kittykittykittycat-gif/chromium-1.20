@@ -9,8 +9,77 @@
 +	public CloudStatus renderClouds = CloudStatus.FAST;
 +	public boolean fancyGraphics = false;
  	public AmbientOcclusionStatus ambientOcclusion = AmbientOcclusionStatus.MAX;
-@@ -206,3 +206,3 @@
+@@ -121,4 +121,4 @@
+ 	public final KeyMapping keyJump = new KeyMapping("key.jump", 32, "key.categories.movement");
+-	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", () -> this.toggleCrouch);
+-	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", () -> this.toggleSprint);
++	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", () -> eaglercraftonline.mods.Mods.SNEAK.toggles());
++	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", () -> false);
+ 	public final KeyMapping keyInventory = new KeyMapping("key.inventory", 69, "key.categories.inventory");
+@@ -151,2 +151,14 @@
+ 	public final KeyMapping keyLoadHotbarActivator = new KeyMapping("key.loadToolbarActivator", 88, "key.categories.creative");
++	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, "key.categories.misc");
++	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", 71, "key.categories.misc");
++	public final KeyMapping keyMods = new KeyMapping("Client Mods", 344, "key.categories.misc");
++	public final KeyMapping keyZoom = new KeyMapping("Zoom", 67, "key.categories.misc");
++	public final KeyMapping keyHitboxes = new KeyMapping("Hitboxes On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFullbright = new KeyMapping("Fullbright On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySprintMod = new KeyMapping("Toggle Sprint On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySneakMod = new KeyMapping("Toggle Sneak On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFreelook = new KeyMapping("Freelook", 342, "key.categories.misc");
++	public final KeyMapping keyEmotes = new KeyMapping("Emote Wheel", 66, "key.categories.misc");
++	public String emoteSlices = "", emotesMet = "";
++	public boolean emoteFirstPerson;
+ 	public final KeyMapping[] keyMappings = ArrayUtils.addAll(
+@@ -176,3 +188,13 @@
+ 			this.keyLoadHotbarActivator,
+-			this.keyAdvancements
++			this.keyAdvancements,
++			this.keyVoice,
++			this.keyTalk,
++			this.keyMods,
++			this.keyZoom,
++			this.keyHitboxes,
++			this.keyFullbright,
++			this.keySprintMod,
++			this.keySneakMod,
++			this.keyFreelook,
++			this.keyEmotes
+ 		},
+@@ -185,2 +207,10 @@
+ 	public int thirdPersonView;
++
++	public CameraType getCameraType() {
++		return CameraType.ALL[this.thirdPersonView];
++	}
++
++	public void setCameraType(CameraType v0) {
++		this.thirdPersonView = v0.ordinal();
++	}
+ 	public boolean renderDebug;
+@@ -206,3 +236,3 @@
  
 -		this.renderDistance = v0.is64Bit() ? 12 : 8;
 +		this.renderDistance = 6;
  		this.load();
+@@ -410,2 +440,14 @@
+ 
++					if ("emoteSlices".equals(v3)) {
++						this.emoteSlices = v4;
++					}
++
++					if ("emotesMet".equals(v3)) {
++						this.emotesMet = v4;
++					}
++
++					if ("emoteFirstPerson".equals(v3)) {
++						this.emoteFirstPerson = "true".equals(v4);
++					}
++
+ 					if ("lastServer".equals(v3)) {
+@@ -604,2 +646,5 @@
+ 			v0.println("lastServer:" + this.lastMpIp);
++			v0.println("emoteSlices:" + this.emoteSlices);
++			v0.println("emotesMet:" + this.emotesMet);
++			v0.println("emoteFirstPerson:" + this.emoteFirstPerson);
+ 			v0.println("lang:" + this.languageCode);

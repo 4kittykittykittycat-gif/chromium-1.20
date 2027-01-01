@@ -1,17 +1,17 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -59,4 +59,4 @@
+@@ -61,4 +61,4 @@
  	@Override
 -	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
 -		GuiGraphics g = new GuiGraphics(poses);
 +	public void renderButton(int mouseX, int mouseY, float a) {
 +		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
  		float tall = this.tall();
-@@ -76,2 +76,3 @@
+@@ -78,2 +78,3 @@
  		straight.setIdentity();
 +		straight.multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, -1.0F, 1.0F));
  		com.mojang.math.Vector3f one = new com.mojang.math.Vector3f(0.2F, -1.0F, -1.0F), two = new com.mojang.math.Vector3f(-0.2F, -1.0F, 0.0F);
-@@ -79,3 +80,3 @@
+@@ -81,3 +82,3 @@
  		two.normalize();
 -		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);
 +		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(straight);

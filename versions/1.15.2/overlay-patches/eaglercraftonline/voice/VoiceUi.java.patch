@@ -1,0 +1,96 @@
+--- a/eaglercraftonline/voice/VoiceUi.java
++++ b/eaglercraftonline/voice/VoiceUi.java
+@@ -14,4 +14,2 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.network.chat.FormattedText;
+-import net.minecraft.network.chat.MutableComponent;
+ import net.minecraft.network.chat.Style;
+@@ -157,4 +155,4 @@
+ 	@Override
+-	public void renderBackground(com.mojang.blaze3d.vertex.PoseStack poses) {
+-		GuiGraphics g = new GuiGraphics(poses);
++	public void renderBackground() {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 		Flat.g = g;
+@@ -166,5 +164,5 @@
+ 	@Override
+-	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-		GuiGraphics g = new GuiGraphics(poses);
+-		super.render(g.pose(), mouseX, mouseY, partialTicks);
++	public void render(int mouseX, int mouseY, float partialTicks) {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
++		super.render(mouseX, mouseY, partialTicks);
+ 		if (this.most() > 0) {
+@@ -175,8 +173,8 @@
+ 		if (say.isEmpty()) return;
+-		List<FormattedText> l = this.font.getSplitter().splitLines(say, Math.min(300, this.width - 24), Style.EMPTY);
++		List<String> l = this.font.split(say, Math.min(300, this.width - 24));
+ 		int w = 0, y = Math.min(this.top + this.tall + 7, this.height - 6 - l.size() * 10);
+-		for (FormattedText s : l) w = Math.max(w, Flat.wide(s.getString()));
++		for (String s : l) w = Math.max(w, Flat.wide(s));
+ 		Flat.box((this.width - w) / 2 - 6, y - 4, w + 12, l.size() * 10 + 6, 0xC0141519);
+-		for (FormattedText s : l) {
+-			Flat.middle(s.getString(), this.width / 2, y, Flat.TEXT);
++		for (String s : l) {
++			Flat.middle(s, this.width / 2, y, Flat.TEXT);
+ 			y += 10;
+@@ -202,6 +200,6 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			if (!this.strong && !this.chosen) Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-			super.renderButton(g.pose(), mouseX, mouseY, partialTicks);
++			super.renderButton(mouseX, mouseY, partialTicks);
+ 		}
+@@ -222,3 +220,3 @@
+ 		private String name() {
+-			return this.getMessage().getString();
++			return this.getMessage();
+ 		}
+@@ -241,5 +239,5 @@
+ 		@Override
+-		protected MutableComponent createNarrationMessage() {
++		protected String getNarrationMessage() {
+ 			String v = this.value();
+-			return Component.literal(this.name() + ": " + (v.equals("1") ? "On" : v.equals("0") ? "Off" : v));
++			return this.name() + ": " + (v.equals("1") ? "On" : v.equals("0") ? "Off" : v);
+ 		}
+@@ -247,4 +245,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			String v = this.value();
+@@ -321,4 +319,4 @@
+ 		@Override
+-		protected MutableComponent createNarrationMessage() {
+-			return Component.literal(this.getMessage().getString() + ": " + this.label());
++		protected String getNarrationMessage() {
++			return this.getMessage() + ": " + this.label();
+ 		}
+@@ -346,6 +344,6 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			String v = this.label();
+-			Flat.text(Flat.fit(this.getMessage().getString(), this.width - Flat.wide(v) - 5), this.getX(), this.getY() + 4, Flat.over(this.isHovered(), this.isFocused()) ? Flat.TEXT : Flat.DIM);
++			Flat.text(Flat.fit(this.getMessage(), this.width - Flat.wide(v) - 5), this.getX(), this.getY() + 4, Flat.over(this.isHovered(), this.isFocused()) ? Flat.TEXT : Flat.DIM);
+ 			Flat.right(v, this.getX() + this.width, this.getY() + 4, Flat.TEXT);
+@@ -371,8 +369,8 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			Flat.box(this.getX() - 6, this.getY() - 6, this.width + 12, 20, this.isFocused() ? 0x707ABEFF : 0x30FFFFFF);
+ 			Flat.box(this.getX() - 5, this.getY() - 5, this.width + 10, 18, 0xFF0E0F12);
+-			if (this.getValue().isEmpty() && !this.isFocused()) Flat.text(this.getMessage().getString(), this.getX(), this.getY(), Flat.FAINT);
+-			super.renderButton(g.pose(), mouseX, mouseY, partialTicks);
++			if (this.getValue().isEmpty() && !this.isFocused()) Flat.text(this.getMessage(), this.getX(), this.getY(), Flat.FAINT);
++			super.renderButton(mouseX, mouseY, partialTicks);
+ 		}

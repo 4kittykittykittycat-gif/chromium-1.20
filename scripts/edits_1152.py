@@ -144,7 +144,34 @@ other(STYLE, "	public Style withColor(@Nullable ChatFormatting", None)
 other(STYLE, "	public Style withStrikethrough(Boolean v0) {\n", None)
 other("net/minecraft/world/entity/Entity", "	public BlockPos blockPosition() {\n", lambda o, n: ("	public BlockPos getCommandSenderBlockPosition() {\n", n.replace("	public BlockPos blockPosition() {\n", "	public BlockPos blockPosition() {\n		return new BlockPos(this);\n	}\n\n	public BlockPos getCommandSenderBlockPosition() {\n")))
 other("net/minecraft/client/multiplayer/ServerStatusPinger", "Connection.connectToServer(InetAddress", swap(("v2.getHost()", "v1.getHost()"), ("v2.getPort()", "v1.getPort()")))
+# --- client mods, emotes, voice chat
+MODS = "eaglercraftonline.mods.Mods."
+GUI = "net/minecraft/client/gui/Gui"
+other(GUI, "					this.blit(v0, (this.screenWidth - 15) / 2,", lambda o, n: tuple(x.replace("blit(v0, ", "blit(") for x in (o, n.replace("v0.pushPose();", "RenderSystem.pushMatrix();").replace("v0.popPose();", "RenderSystem.popMatrix();")
+    .replace("v0.translate(" + MODS + "CENTERED.x(), " + MODS + "CENTERED.y(), 0.0);", "RenderSystem.translated(" + MODS + "CENTERED.x(), " + MODS + "CENTERED.y(), 0.0);"))))
+other(GUI, "		if (!v1.isEmpty()) {\n", lambda o, n: tuple(x.replace("v1.", "v0.").replace("int v2 = 0;", "int v1 = 0;") for x in (o, n)))
+other(GUI, "		this.renderEffects(v0);\n", swap(("this.renderEffects(v0);", "this.renderEffects();")))
+TIP = "v0.getTooltipLines(\n			this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL\n		)"
+other(SCREENS + "Screen", "		return v0.getTooltipLines(", lambda o, n: (f"		List<Component> v1 = {TIP};\n", f"		List<Component> v1 = {MODS}tooltip(v0, {TIP});\n"))
+other("net/minecraft/client/multiplayer/MultiPlayerGameMode", "		this.ensureHasSentCarriedItem();\n", swap(("ServerboundInteractPacket(v1, v0.isShiftKeyDown())", "ServerboundInteractPacket(v1)")))
+other("net/minecraft/client/multiplayer/ClientLevel", "		boolean v2 = this.effects().constantAmbientLight();\n", None)  # the shades are baked into the models here: FaceBakery
+other("net/minecraft/client/multiplayer/ClientLevel", "	@Override\n	public float getShade(", swap(("	@Override\n	public float getShade(", "	public float getSkyDarken(float v0) {\n"), ("this.dimensionType().timeOfDay(v1)", "this.dimension.getTimeOfDay(v1, v0)")))
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v62 = v29.getBuffer(", swap(("v62 = v29.", "v60 = v29.")))
+ITEMS = "net/minecraft/client/renderer/entity/ItemRenderer"
+other(ITEMS, "				if (v0.getItem() == Items.COMPASS", None)
+other(ITEMS, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint()", None)
+other(ITEMS, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect()", None)
+other(ITEMS, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() :", swap(("GLINT.none(false)", "GLINT.none(!v2)")))
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "		ItemStack v2 = v0.getItemInHand(v1);\n", lambda o, n: ("		HumanoidModel.ArmPose v4 = HumanoidModel.ArmPose.EMPTY;\n", n[:n.index("		ItemStack v2")].replace("v1 ==", "v3 ==") + "		HumanoidModel.ArmPose v4 = HumanoidModel.ArmPose.EMPTY;\n"))
+other(SCREENS + "Screen", "	protected <T extends GuiEventListener> T addWidget(T v0) {\n", swap(("	protected <T extends GuiEventListener> T addWidget(T v0) {\n", "	protected <T extends AbstractWidget> T addButton(T v0) {\n")))
 base("1.16")
+edit("net/minecraft/client/renderer/block/model/FaceBakery", ("	private int getShadeValue(Direction v0) {\n", "	private int getShadeValue(Direction v0) {\n		if (eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.NO_SHADING)) {\n			return -1;\n		}\n\n"))
+ours("eaglercraftonline/mods/Mods", ("	/** One that Minecraft's own options switch too. */\n", "	/** Is it on? This one can be asked before anything else is there. */\n	public static boolean option(Mod m) {\n		load();\n		return m.isOn();\n	}\n\n	/** One that Minecraft's own options switch too. */\n"))
+ours("eaglercraftonline/mods/game/NoShading", ("if (mc.level != null && mc.levelRenderer != null) mc.levelRenderer.allChanged(); // the sides' brightness is part of the chunks", "if (mc.screen instanceof eaglercraftonline.mods.ModsScreen) mc.execute(() -> mc.reloadResourcePacks()); // the sides' brightness is part of the block models"))
+for name in ("net/minecraft/client/gui/Gui", "net/minecraft/client/renderer/GameRenderer"):
+    f = R / (name + ".java")
+    s = re.sub(r"GuiGraphics\.of\(v\d+\)", "GuiGraphics.SCREEN", f.read_text())
+    f.write_text(re.sub(r"(APPLE_SKIN\.(?:health|food)\([\w.]+), v1,", r"\1, v0,", s))
 # the chunk thread: shades are in the colors of a model's pieces, and worlds have a dimension instead of a type
 ours("eaglercraftonline/TerrainTables",
      ("(level.dimensionType().hasSkyLight() ? 4 : 0));\n		for (Direction d : SIDES) f32(level.getShade(d, true));\n		f32(level.getShade(Direction.UP, false));\n",
@@ -309,8 +336,47 @@ for f in OURS.rglob("*.java"):
     s = s.replace("import net.minecraft.network.chat.MutableComponent;\n", "" if "import net.minecraft.network.chat.Component;" in s else "import net.minecraft.network.chat.Component;\n")
     s = re.sub(r"\bMutableComponent\b", "Component", s)
     s = s.replace(", net.minecraft.Util.NIL_UUID)", ")").replace("Style.EMPTY", "new Style()").replace(".isOnGround()", ".onGround")
+    if "/eaglercraftonline/" in str(f):
+        s = s.replace(".getMessage().getString()", ".getMessage()").replace(".getTranslatedKeyMessage().getString()", ".getTranslatedKeyMessage()")
+        s = re.sub(r"\bsuper\.renderButton\(g\.pose\(\), ", "super.renderButton(", s).replace("r.render(Flat.g.pose(), ", "r.render(")
+        s = re.sub(r"\brenderBackground\(com\.mojang\.blaze3d\.vertex\.PoseStack \w+\)", "renderBackground()", s)
+        s = re.sub(r"protected Component createNarrationMessage\(\) \{(.*?)return Component\.literal\(([^\n]*)\);\n", r"protected String getNarrationMessage() {\1return \2;\n", s, flags=re.S)
     if s != t:
         f.write_text(s)
+ours("eaglercraftonline/voice/VoiceScreen", ("protected Component createNarrationMessage() {\n			return this.on == null ? super.createNarrationMessage() : Component.literal(this.getMessage() + \": \" + (this.on.getAsBoolean() ? \"On\" : \"Off\"));", "protected String getNarrationMessage() {\n			return this.on == null ? super.getNarrationMessage() : this.getMessage() + \": \" + (this.on.getAsBoolean() ? \"On\" : \"Off\");"))
+ours("eaglercraftonline/voice/VoiceUi", ("		List<FormattedText> l = this.font.getSplitter().splitLines(say, Math.min(300, this.width - 24), new Style());\n", "		List<String> l = this.font.split(say, Math.min(300, this.width - 24));\n"),
+     ("for (FormattedText s : l) w = Math.max(w, Flat.wide(s.getString()));", "for (String s : l) w = Math.max(w, Flat.wide(s));"), ("		for (FormattedText s : l) {\n			Flat.middle(s.getString(), ", "		for (String s : l) {\n			Flat.middle(s, "), ("import net.minecraft.network.chat.FormattedText;\n", ""))
+ours("eaglercraftonline/mods/ModsScreen", ("for (FormattedText l : this.font.split(", "for (String l : this.font.split("), ("import net.minecraft.network.chat.FormattedText;\n", ""))
+ours("eaglercraftonline/mods/Game", ("import com.mojang.datafixers.util.Pair;", "import org.apache.commons.lang3.tuple.Pair;"))
+rename("eaglercraftonline/mods/Game", ("e.getFirst()", "e.getLeft()"))
+ours("net/minecraft/client/renderer/ThickLines", ("				.setOutputState(ITEM_ENTITY_TARGET)\n", ""), ("VIEW_OFFSET_Z_LAYERING", "PROJECTION_LAYERING"))
+(OURS / "eaglercraftonline/voice/VoiceButton.java").write_text("""package eaglercraftonline.voice;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+
+/** The microphone on the pause screen, for everybody who doesn't know the key. */
+public final class VoiceButton extends Button {
+	private final Screen back;
+
+	public VoiceButton(Screen back, int x, int y) {
+		super(x, y, 20, 20, "Voice Chat", b -> Minecraft.getInstance().setScreen(new VoiceScreen(back)));
+		this.back = back;
+	}
+
+	@Override
+	public void renderButton(int mouseX, int mouseY, float partialTicks) {
+		String name = this.getMessage();
+		this.setMessage(""); // the button itself without its words
+		super.renderButton(mouseX, mouseY, partialTicks);
+		this.setMessage(name);
+		Flat.icon(GuiGraphics.SCREEN, Flat.MIC, this.x + 2, this.y + 2, 1.0F);
+		if (this.isHovered()) this.back.renderTooltip(name, mouseX, mouseY);
+	}
+}
+""")
 ours("net/minecraft/client/main/WebMain", ('"release", false, false)', '"release")'))
 ours("net/minecraft/client/gui/components/PlainTextButton", ("		Component text = this.isHoveredOrFocused() ? this.getMessage().copy().withStyle(ChatFormatting.UNDERLINE) : this.getMessage();\n		drawString(pose, this.font, text, this.x, this.y, 0xFFFFFF);\n", "		this.drawString(this.font, (this.isHoveredOrFocused() ? ChatFormatting.UNDERLINE.toString() : \"\") + this.getMessage(), this.x, this.y, 0xFFFFFF);\n"))
 ours("net/minecraft/client/gui/components/StringWidget", ("drawString(pose, this.font, ", "this.drawString(this.font, "))
@@ -470,7 +536,8 @@ ours("com/mojang/realmsclient/client/FileUpload", ("UploadInfo info, User user, 
 
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.16", "1.15.2"))
-ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",  # 1.15 has its two lights inside. Turned over they come from the front
+for name in ("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", "eaglercraftonline/emotes/Picture"):
+    ours(name,  # 1.15 has its two lights inside. Turned over they come from the front
      ("straight.setIdentity();\n", "straight.setIdentity();\n		straight.multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, -1.0F, 1.0F));\n"), ("setupLevelDiffuseLighting(one, two, straight)", "setupLevelDiffuseLighting(straight)"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.16"', '"made_in_1.15.2"'))
 finish()

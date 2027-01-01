@@ -47,7 +47,11 @@
 +		}
 +
  		File v1 = new File(getInstance().gameDirectory, "crash-reports");
-@@ -839,3 +870,6 @@
+@@ -832,2 +863,3 @@
+ 
++		eaglercraftonline.emotes.Emotes.frame();
+ 		this.mouseHandler.turnPlayer();
+@@ -839,3 +871,6 @@
  		RenderSystem.pushMatrix();
 -		RenderSystem.clear(16640, ON_OSX);
 +		if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
@@ -55,7 +59,12 @@
 +		}
 +
  		this.mainRenderTarget.bindWrite(true);
-@@ -869,6 +903,6 @@
+@@ -849,3 +884,3 @@
+ 			this.profiler.popPush("toasts");
+-			this.toast.render();
++			if (!(this.screen instanceof eaglercraftonline.mods.FlatScreen)) this.toast.render();
+ 			this.profiler.pop();
+@@ -869,6 +904,6 @@
  		this.window.updateDisplay();
 +		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.pump();
 +		eaglercraftonline.EaglercraftOnline.frame();
@@ -65,7 +74,7 @@
 -		}
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v5 < 260 ? v5 : 0;
  
-@@ -880,4 +914,5 @@
+@@ -880,4 +915,5 @@
  		boolean v6 = this.hasSingleplayerServer()
 -			&& (this.screen != null && this.screen.isPauseScreen() || this.overlay != null && this.overlay.isPauseScreen())
 -			&& !this.singleplayerServer.isPublished();
@@ -73,7 +82,7 @@
 +				|| eaglercraftonline.EaglercraftOnline.away())
 +			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests
  		if (this.pause != v6) {
-@@ -937,2 +972,7 @@
+@@ -937,2 +973,7 @@
  	public void emergencySave() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
 +			net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.order("stop"); // the world is in another thread and saves itself
@@ -81,16 +90,24 @@
 +		}
 +
  		try {
-@@ -1092,3 +1132,3 @@
+@@ -1092,3 +1133,3 @@
  		if (this.screen == null) {
 -			boolean v1 = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
 +			boolean v1 = this.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting();
  			if (v1) {
-@@ -1226,2 +1266,3 @@
+@@ -1226,2 +1267,3 @@
  	public void tick() {
 +		eaglercraftonline.EaglercraftOnline.tick();
  		if (this.rightClickDelay > 0) {
-@@ -1449,2 +1490,50 @@
+@@ -1342,2 +1384,3 @@
+ 		this.keyboardHandler.tick();
++		eaglercraftonline.Room.keys();
+ 		this.profiler.pop();
+@@ -1421,2 +1464,3 @@
+ 			while (this.options.keyAttack.consumeClick()) {
++				eaglercraftonline.mods.Mods.OLD.punch();
+ 			}
+@@ -1449,2 +1493,50 @@
  
 +	private void handleDelayedCrash() {
 +		if (this.delayedCrash != null) {
@@ -141,11 +158,11 @@
 +	}
 +
  	public void selectLevel(String v0, String v1, @Nullable LevelSettings v2) {
-@@ -1453,2 +1542,3 @@
+@@ -1453,2 +1545,3 @@
  		LevelData v4 = v3.prepareLevel();
 +		boolean eoNew = v4 == null;
  		if (v4 == null && v2 != null) {
-@@ -1462,2 +1552,15 @@
+@@ -1462,2 +1555,15 @@
  
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +			if (eoNew) {
@@ -161,37 +178,37 @@
 +		}
 +
  		this.progressListener.set(null);
-@@ -1489,2 +1592,3 @@
+@@ -1489,2 +1595,3 @@
  		while (this.progressListener.get() == null) {
 +			this.handleDelayedCrash();
  			Thread.yield();
-@@ -1552,2 +1656,6 @@
+@@ -1552,2 +1659,6 @@
  		this.updateScreenAndTick(v0);
 +		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.finish(() -> {
 +			this.runTick(false);
 +			this.handleDelayedCrash();
 +		});
  		if (this.level != null) {
-@@ -1581,2 +1689,3 @@
+@@ -1581,2 +1692,3 @@
  	private void updateLevelInEngines(@Nullable ClientLevel v0) {
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world++;
  		this.levelRenderer.setLevel(v0);
-@@ -1757,3 +1866,3 @@
+@@ -1757,3 +1869,3 @@
  				} else {
 -					return Minecraft.class.getSigners() == null
 +					return false
  						? "Very likely; Jar signature invalidated"
-@@ -1849,3 +1958,3 @@
+@@ -1849,3 +1961,3 @@
  	public boolean hasSingleplayerServer() {
 -		return this.isLocalServer && this.singleplayerServer != null;
 +		return this.isLocalServer && (this.singleplayerServer != null || net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active());
  	}
-@@ -1862,3 +1971,3 @@
+@@ -1862,3 +1974,3 @@
  	public User getUser() {
 -		return this.user;
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? eaglercraftonline.EaglercraftOnlineAccounts.user(this.user) : this.user;
  	}
-@@ -1867,3 +1976,3 @@
+@@ -1867,3 +1979,3 @@
  		if (this.profileProperties.isEmpty()) {
 -			GameProfile v0 = this.getMinecraftSessionService().fillProfileProperties(this.user.getGameProfile(), false);
 +			GameProfile v0 = this.getMinecraftSessionService().fillProfileProperties(this.getUser().getGameProfile(), false);

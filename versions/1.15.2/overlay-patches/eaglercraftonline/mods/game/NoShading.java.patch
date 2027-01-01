@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/game/NoShading.java
++++ b/eaglercraftonline/mods/game/NoShading.java
+@@ -12,3 +12,3 @@
+ 	protected void switched() {
+-		if (mc.level != null && mc.levelRenderer != null) mc.levelRenderer.allChanged(); // the sides' brightness is part of the chunks
++		if (mc.screen instanceof eaglercraftonline.mods.ModsScreen) mc.execute(() -> mc.reloadResourcePacks()); // the sides' brightness is part of the block models
+ 	}

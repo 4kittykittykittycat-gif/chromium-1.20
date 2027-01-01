@@ -51,7 +51,7 @@
 -				this.height / 4 + 96 + -16,
 +				this.height / 4 + 72 + -16,
  				98,
-@@ -87,7 +65,7 @@
+@@ -87,7 +65,9 @@
  		);
 -		Button v3 = this.addButton(
 -			new Button(this.width / 2 + 4, this.height / 4 + 96 + -16, 98, 20, I18n.get("menu.shareToLan"), v0x -> this.minecraft.setScreen(new ShareToLanScreen(this)))
@@ -61,5 +61,7 @@
 -		v3.active = this.minecraft.hasSingleplayerServer() && !this.minecraft.getSingleplayerServer().isPublished();
 -		Button v4 = this.addButton(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
 +		v3.active = this.minecraft.hasSingleplayerServer();
-+		Button v4 = this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 96 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
++		this.addRenderableWidget(eaglercraftonline.mods.ModsScreen.button(this, this.width / 2 - 102, this.height / 4 + 96 + -16));
++		this.addRenderableWidget(new eaglercraftonline.voice.VoiceButton(this, this.width / 2 + 106, this.height / 4 + 96 + -16));
++		Button v4 = this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, I18n.get("menu.returnToMenu"), v0x -> {
  			boolean v1x = this.minecraft.isLocalServer();

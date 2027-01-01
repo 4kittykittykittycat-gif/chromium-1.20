@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/emotes/EmoteWheel.java
++++ b/eaglercraftonline/emotes/EmoteWheel.java
+@@ -153,3 +153,3 @@
+ 			word = Clip.of(id).name;
+-			below = (stays ? "Click to play" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage().getString() + " to play");
++			below = (stays ? "Click to play" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage() + " to play");
+ 		} else if (slice >= 0) {
+@@ -161,3 +161,3 @@
+ 			color = 0xFF8C8C;
+-			below = stays ? "Click to stop" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage().getString() + " to stop";
++			below = stays ? "Click to stop" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage() + " to stop";
+ 		}

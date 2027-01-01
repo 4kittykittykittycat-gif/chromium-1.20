@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/voice/VoiceSettingsScreen.java
++++ b/eaglercraftonline/voice/VoiceSettingsScreen.java
+@@ -152,3 +152,3 @@
+ 		KeyMapping k = this.minecraft.options.keyTalk;
+-		if (!sound && Room.push && !k.isUnbound()) for (KeyMapping o : this.minecraft.options.keyMappings) if (o != k && o.same(k)) return "Another control uses " + k.getTranslatedKeyMessage().getString() + " too. Choose a different key.";
++		if (!sound && Room.push && !k.isUnbound()) for (KeyMapping o : this.minecraft.options.keyMappings) if (o != k && o.same(k)) return "Another control uses " + k.getTranslatedKeyMessage() + " too. Choose a different key.";
+ 		return super.message();
+@@ -250,3 +250,3 @@
+ 			KeyMapping k = VoiceSettingsScreen.this.minecraft.options.keyTalk;
+-			return VoiceSettingsScreen.this.asking ? "> ... <" : k.isUnbound() ? "None" : k.getTranslatedKeyMessage().getString();
++			return VoiceSettingsScreen.this.asking ? "> ... <" : k.isUnbound() ? "None" : k.getTranslatedKeyMessage();
+ 		}

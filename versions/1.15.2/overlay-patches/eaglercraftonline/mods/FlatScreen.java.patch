@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/mods/FlatScreen.java
++++ b/eaglercraftonline/mods/FlatScreen.java
+@@ -24,4 +24,4 @@
+ 	@Override
+-	public final void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-		GuiGraphics g = new GuiGraphics(poses);
++	public final void render(int mouseX, int mouseY, float partialTicks) {
++		GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 		Flat.g = g;
+@@ -44,3 +44,3 @@
+ 	protected final void widgets() {
+-		for (GuiEventListener w : this.children()) if (w instanceof Widget r) r.render(Flat.g.pose(), this.mouseX, this.mouseY, this.partial);
++		for (GuiEventListener w : this.children()) if (w instanceof Widget r) r.render(this.mouseX, this.mouseY, this.partial);
+ 	}

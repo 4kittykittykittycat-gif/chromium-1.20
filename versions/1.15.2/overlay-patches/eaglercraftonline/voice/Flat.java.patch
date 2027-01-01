@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -115,4 +115,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			boolean over = over(this.isHovered(), this.isFocused());
+@@ -120,3 +120,3 @@
+ 			else if (this.chosen || over) box(this.getX(), this.getY(), this.width, this.height, this.chosen ? LIGHTER : LIGHT);
+-			middle(this.getMessage().getString(), this.getX() + this.width / 2, this.getY() + (this.height - 8) / 2, this.strong ? 0x10121A : over ? WHITE : TEXT);
++			middle(this.getMessage(), this.getX() + this.width / 2, this.getY() + (this.height - 8) / 2, this.strong ? 0x10121A : over ? WHITE : TEXT);
+ 		}

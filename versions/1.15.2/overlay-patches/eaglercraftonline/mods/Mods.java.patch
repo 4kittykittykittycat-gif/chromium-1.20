@@ -1,0 +1,11 @@
+--- a/eaglercraftonline/mods/Mods.java
++++ b/eaglercraftonline/mods/Mods.java
+@@ -147,2 +147,8 @@
+ 
++	/** Is it on? This one can be asked before anything else is there. */
++	public static boolean option(Mod m) {
++		load();
++		return m.isOn();
++	}
++
+ 	/** One that Minecraft's own options switch too. */

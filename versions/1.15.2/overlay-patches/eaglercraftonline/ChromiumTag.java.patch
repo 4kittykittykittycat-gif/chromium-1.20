@@ -12,25 +12,25 @@
 +	private static final Style LOGO = new Style().setColor(net.minecraft.ChatFormatting.WHITE).setItalic(false).setBold(false)
 +			.setUnderlined(false).setStrikethrough(false).setObfuscated(false);
  	/** Between a name and what it says: "Bob: hi", "Bob » hi", "Bob ➜ hi". */
-@@ -165,2 +163,6 @@
+@@ -181,2 +179,6 @@
  
 +	private static void visit(Component c, java.util.function.BiConsumer<Style, String> to) {
 +		c.stream().forEach(p -> to.accept(p.getStyle(), p.getContents()));
 +	}
 +
  	/** The text of a line without color codes, and its parts: where each one begins and its style. */
-@@ -174,3 +176,3 @@
+@@ -190,3 +192,3 @@
  			StringBuilder b = new StringBuilder();
 -			c.visit((style, s) -> {
 +			visit(c, (style, s) -> {
  				styles.add(style);
-@@ -183,4 +185,3 @@
+@@ -199,4 +201,3 @@
  				}
 -				return Optional.empty();
 -			}, Style.EMPTY);
 +				});
  			this.text = b.toString();
-@@ -292,10 +293,16 @@
+@@ -308,10 +309,16 @@
  		HoverEvent hover = style.getHoverEvent();
 -		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
 -		if (e != null && e.type == EntityType.PLAYER) {
@@ -55,7 +55,7 @@
 +				// not in the form the game itself writes
 +			}
  		}
-@@ -316,12 +323,11 @@
+@@ -332,12 +339,11 @@
  		boolean[] fake = new boolean[1];
 -		c.visit((style, s) -> {
 -			if (FONT.equals(style.getFont())) {
@@ -74,7 +74,7 @@
 +		visit(c, (style, s) -> {
 +			{
  				StringBuilder b = new StringBuilder();
-@@ -331,4 +337,3 @@
+@@ -347,4 +353,3 @@
  			out.append(Component.literal(s).setStyle(style));
 -			return Optional.empty();
 -		}, Style.EMPTY);

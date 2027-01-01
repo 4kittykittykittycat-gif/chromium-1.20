@@ -1,0 +1,25 @@
+--- a/eaglercraftonline/voice/VoiceScreen.java
++++ b/eaglercraftonline/voice/VoiceScreen.java
+@@ -8,3 +8,2 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.network.chat.MutableComponent;
+ 
+@@ -48,4 +47,4 @@
+ 		@Override
+-		protected MutableComponent createNarrationMessage() {
+-			return this.on == null ? super.createNarrationMessage() : Component.literal(this.getMessage().getString() + ": " + (this.on.getAsBoolean() ? "On" : "Off"));
++		protected String getNarrationMessage() {
++			return this.on == null ? super.getNarrationMessage() : this.getMessage() + ": " + (this.on.getAsBoolean() ? "On" : "Off");
+ 		}
+@@ -53,4 +52,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			boolean lit = this.on != null && this.on.getAsBoolean();
+@@ -60,3 +59,3 @@
+ 			Flat.icon(this.on == null || lit ? this.icon : this.icon + 1, this.getX() + 19, this.getY() + 5); // the crossed one comes right after it
+-			Flat.middle(this.getMessage().getString(), this.getX() + 27, this.getY() + 26, lit ? Flat.TEXT : Flat.DIM);
++			Flat.middle(this.getMessage(), this.getX() + 27, this.getY() + 26, lit ? Flat.TEXT : Flat.DIM);
+ 		}

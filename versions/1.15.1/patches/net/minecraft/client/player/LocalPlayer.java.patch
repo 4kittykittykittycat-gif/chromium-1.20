@@ -6,3 +6,8 @@
 +		if (this.level.getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
 +			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger()) {
  			super.tick();
+@@ -672,3 +673,3 @@
+ 			&& !this.hasEffect(MobEffects.BLINDNESS)
+-			&& this.minecraft.options.keySprint.isDown()) {
++			&& (this.minecraft.options.keySprint.isDown() || eaglercraftonline.mods.Mods.SPRINT.isOn())) {
+ 			this.setSprinting(true);

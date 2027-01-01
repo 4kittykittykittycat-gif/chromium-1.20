@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/block/model/FaceBakery.java
++++ b/net/minecraft/client/renderer/block/model/FaceBakery.java
+@@ -110,2 +110,6 @@
+ 	private int getShadeValue(Direction v0) {
++		if (eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.NO_SHADING)) {
++			return -1;
++		}
++
+ 		float v1 = this.getShade(v0);

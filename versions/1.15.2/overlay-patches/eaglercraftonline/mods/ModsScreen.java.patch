@@ -1,0 +1,42 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -12,3 +12,2 @@
+ import net.minecraft.sounds.SoundEvents;
+-import net.minecraft.network.chat.FormattedText;
+ 
+@@ -70,6 +69,6 @@
+ 			@Override
+-			public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-				GuiGraphics g = new GuiGraphics(poses);
++			public void renderButton(int mouseX, int mouseY, float partialTicks) {
++				GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderButton(g.pose(), mouseX, mouseY, partialTicks);
++				super.renderButton(mouseX, mouseY, partialTicks);
+ 			}
+@@ -202,3 +201,3 @@
+ 			int y = this.top + 29;
+-			for (FormattedText l : this.font.split(Component.literal(this.mod.about), w)) {
++			for (String l : this.font.split(Component.literal(this.mod.about), w)) {
+ 				Flat.g.drawString(this.font, l, x, y, Flat.DIM, false);
+@@ -283,4 +282,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			long now = System.nanoTime();
+@@ -323,4 +322,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			if (this.s instanceof Setting.Key) this.setMessage(Component.literal(this.s.label()));
+@@ -365,4 +364,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			String v = this.s.label().substring(this.s.name.length() + 2);

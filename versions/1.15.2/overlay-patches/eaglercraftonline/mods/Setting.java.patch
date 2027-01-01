@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/Setting.java
++++ b/eaglercraftonline/mods/Setting.java
+@@ -188,3 +188,3 @@
+ 		String label() {
+-			return this.name + ": " + (this.key().isUnbound() ? "None" : this.key().getTranslatedKeyMessage().getString());
++			return this.name + ": " + (this.key().isUnbound() ? "None" : this.key().getTranslatedKeyMessage());
+ 		}

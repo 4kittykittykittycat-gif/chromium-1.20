@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/ThickLines.java
++++ b/net/minecraft/client/renderer/ThickLines.java
+@@ -25,5 +25,4 @@
+ 				.setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(wide == 1.0 ? 1.01 : wide))) // it takes 1 for "leave it"
+-				.setLayeringState(VIEW_OFFSET_Z_LAYERING)
++				.setLayeringState(PROJECTION_LAYERING)
+ 				.setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+-				.setOutputState(ITEM_ENTITY_TARGET)
+ 				.setWriteMaskState(COLOR_DEPTH_WRITE)

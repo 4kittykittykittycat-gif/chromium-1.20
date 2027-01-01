@@ -4,12 +4,38 @@
  import net.minecraft.client.resources.language.I18n;
 +import net.minecraft.network.chat.Component;
  import net.minecraft.network.chat.TranslatableComponent;
-@@ -119,3 +120,3 @@
+@@ -61,2 +62,25 @@
+ 
++	/** The picture behind the menu, for what opens over it. */
++	public void eoBehind(net.minecraft.client.gui.GuiGraphics v0, int v1, int v2) {
++		v0.flush();
++		this.panorama.render(this.minecraft.getDeltaFrameTime(), 1.0F);
++		RenderSystem.enableBlend();
++		v0.blit(PANORAMA_OVERLAY, 0, 0, v1, v2, 0.0F, 0.0F, 16, 128, 16, 128);
++	}
++
++	@Override
++	public boolean keyPressed(int key, int scan, int modifiers) {
++		if (this.minecraft.options.keyMods.matches(key, scan)) {
++			this.minecraft.setScreen(new eaglercraftonline.mods.ModsScreen(this));
++			return true;
++		}
++
++		if (this.minecraft.options.keyEmotes.matches(key, scan)) {
++			eaglercraftonline.emotes.EmoteWheel.openOver(this);
++			return true;
++		}
++
++		return super.keyPressed(key, scan, modifiers);
++	}
++
+ 	@Override
+@@ -119,3 +143,3 @@
  		);
 -		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, I18n.get("menu.quit"), v0x -> this.minecraft.stop()));
 +		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)));
  		this.addButton(
-@@ -136,9 +137,4 @@
+@@ -136,9 +160,4 @@
  		);
 +		if (eaglercraftonline.MenuPlayer.ready()) this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v1 + 104, this.width));
  		this.minecraft.setConnectedToRealms(false);
@@ -20,17 +46,17 @@
 -		}
 -
  		if (this.realmsNotificationsEnabled()) {
-@@ -151,3 +147,3 @@
+@@ -151,3 +170,3 @@
  		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 1, 200, 20, I18n.get("menu.multiplayer"), v0x -> {
 -			if (this.minecraft.options.skipMultiplayerWarning) {
 +			if (true) {
  				this.minecraft.setScreen(new JoinMultiplayerScreen(this));
-@@ -157,3 +153,3 @@
+@@ -157,3 +176,3 @@
  		}));
 -		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, I18n.get("menu.online"), v0x -> this.realmsButtonClicked()));
 +		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this)));
  	}
-@@ -256,6 +252,9 @@
+@@ -256,6 +275,9 @@
  
 -			if (this.minecraft.isProbablyModded()) {
 -				v10 = v10 + I18n.get("menu.modded");

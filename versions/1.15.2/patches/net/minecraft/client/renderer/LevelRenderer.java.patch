@@ -30,12 +30,22 @@
 +		}
 +
  		this.minecraft.getProfiler().popPush("rebuildNear");
+@@ -1068,3 +1075,3 @@
+ 			if (!v59.isAir() && this.level.getWorldBorder().isWithinBounds(v58)) {
+-				VertexConsumer v60 = v29.getBuffer(RenderType.lines());
++				VertexConsumer v60 = v29.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
+ 				this.renderHitOutline(v0, v60, v4.getEntity(), v10, v11, v12, v58, v59);
 @@ -1153,3 +1160,4 @@
  
 -		while (v10 ? v11.hasNext() : v11.hasPrevious()) {
 +		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v1, this.format, v2, v3, v4);
 +		while (!eoDrawn && (v10 ? v11.hasNext() : v11.hasPrevious())) {
  			LevelRenderer.RenderChunkInfo v12 = v10 ? v11.next() : v11.previous();
+@@ -1970,3 +1978,3 @@
+ 	private void renderHitOutline(PoseStack v0, VertexConsumer v1, Entity v2, double v3, double v4, double v5, BlockPos v6, BlockState v7) {
+-		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, 0.0F, 0.0F, 0.0F, 0.4F);
++		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, eaglercraftonline.mods.Mods.OUTLINE.part(16), eaglercraftonline.mods.Mods.OUTLINE.part(8), eaglercraftonline.mods.Mods.OUTLINE.part(0), eaglercraftonline.mods.Mods.OUTLINE.alpha());
+ 	}
 @@ -2633,4 +2641,4 @@
  
 -	class RenderChunkInfo {

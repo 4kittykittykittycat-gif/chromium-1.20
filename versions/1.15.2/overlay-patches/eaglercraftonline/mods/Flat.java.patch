@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/mods/Flat.java
++++ b/eaglercraftonline/mods/Flat.java
+@@ -95,3 +95,3 @@
+ 		public final String says() {
+-			return this.getMessage().getString();
++			return this.getMessage();
+ 		}
+@@ -104,4 +104,4 @@
+ 		@Override
+-		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+-			GuiGraphics g = new GuiGraphics(poses);
++		public void renderButton(int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(new com.mojang.blaze3d.vertex.PoseStack());
+ 			boolean over = this.isOver();

@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/ItemRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemRenderer.java
+@@ -119,3 +119,3 @@
+ 	public static VertexConsumer getFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() : RenderType.entityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
++		return v3 && !eaglercraftonline.mods.Mods.GLINT.none(!v2) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() : RenderType.entityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
+ 	}

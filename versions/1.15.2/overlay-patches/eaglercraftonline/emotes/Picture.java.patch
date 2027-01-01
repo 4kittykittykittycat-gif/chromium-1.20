@@ -1,0 +1,11 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -56,2 +56,3 @@
+ 		straight.setIdentity();
++		straight.multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, -1.0F, 1.0F));
+ 		Vector3f one = new Vector3f(0.2F, -1.0F, -1.0F), two = new Vector3f(-0.2F, -1.0F, 0.0F);
+@@ -59,3 +60,3 @@
+ 		two.normalize();
+-		RenderSystem.setupLevelDiffuseLighting(one, two, straight);
++		RenderSystem.setupLevelDiffuseLighting(straight);
+ 	}

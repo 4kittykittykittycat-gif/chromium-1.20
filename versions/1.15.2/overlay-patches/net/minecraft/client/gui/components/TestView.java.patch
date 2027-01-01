@@ -5,17 +5,17 @@
 -					widget(b, w, w instanceof EditBox e ? e.getValue() : w.getMessage().getString(), w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.active);
 +					widget(b, w, w instanceof EditBox e ? e.getValue() : net.minecraft.ChatFormatting.stripFormatting(w.getMessage()), w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.active);
  				}
-@@ -142,3 +142,3 @@
+@@ -143,3 +143,3 @@
  			b.append(",\"world\":{\"dim\":");
 -			text(b, mc.level.dimension().location().getPath());
 +			text(b, net.minecraft.world.level.dimension.DimensionType.getName(mc.level.dimension.getType()).getPath());
  			b.append(",\"x\":").append(mc.player.getX()).append(",\"y\":").append(mc.player.getY()).append(",\"z\":").append(mc.player.getZ());
-@@ -146,3 +146,3 @@
+@@ -147,3 +147,3 @@
  			b.append(",\"health\":").append(mc.player.getHealth()).append(",\"food\":").append(mc.player.getFoodData().getFoodLevel());
 -			b.append(",\"onGround\":").append(mc.player.isOnGround()).append(",\"time\":").append(mc.level.getDayTime());
 +			b.append(",\"onGround\":").append(mc.player.onGround).append(",\"time\":").append(mc.level.getDayTime());
  			b.append(",\"chunks\":").append(mc.level.getChunkSource().getLoadedChunksCount());
-@@ -166,3 +166,3 @@
+@@ -167,3 +167,3 @@
  				b.append(",\"vehicle\":");
 -				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.isOnGround() + " wall " + v.horizontalCollision
 +				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround + " wall " + v.horizontalCollision

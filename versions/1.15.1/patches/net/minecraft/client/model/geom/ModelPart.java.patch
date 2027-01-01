@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/model/geom/ModelPart.java
++++ b/net/minecraft/client/model/geom/ModelPart.java
+@@ -27,3 +27,3 @@
+ 	public boolean visible = true;
+-	private final ObjectList<ModelPart.Cube> cubes = new ObjectArrayList<>();
++	public final ObjectList<ModelPart.Cube> cubes = new ObjectArrayList<>();
+ 	private final ObjectList<ModelPart> children = new ObjectArrayList<>();
+@@ -173,3 +173,3 @@
+ 	public static class Cube {
+-		private final ModelPart.Polygon[] polygons;
++		public final ModelPart.Polygon[] polygons;
+ 		public final float minX;
+@@ -232,3 +232,3 @@
+ 
+-	static class Polygon {
++	public static class Polygon {
+ 		public final ModelPart.Vertex[] vertices;
+@@ -261,3 +261,3 @@
+ 
+-	static class Vertex {
++	public static class Vertex {
+ 		public final Vector3f pos;

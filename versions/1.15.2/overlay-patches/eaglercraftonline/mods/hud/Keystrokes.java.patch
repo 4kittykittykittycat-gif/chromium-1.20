@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/hud/Keystrokes.java
++++ b/eaglercraftonline/mods/hud/Keystrokes.java
+@@ -41,3 +41,3 @@
+ 	private static String name(KeyMapping k) {
+-		String s = k.getTranslatedKeyMessage().getString();
++		String s = k.getTranslatedKeyMessage();
+ 		return s.length() > 3 ? s.substring(0, 3) : s.toUpperCase(java.util.Locale.ROOT);
