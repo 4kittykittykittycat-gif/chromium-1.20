@@ -9,11 +9,10 @@ import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.util.ResourceLocation;
 
-/** You in the main menu, in everything you wear: standing next to the buttons, on the same line, with your name above. Hold the mouse on yourself and drag to turn. */
+/** You in the main menu, in everything you wear: standing next to the buttons, on the same line, as tall as they are together, with your name above. Hold the mouse on yourself and drag to turn. */
 public final class MenuPlayer {
 	private static final Spin spin = new Spin(-24.0F); // a bit towards the buttons. Stays the way it was left when you come back to the menu
-	private static final ResourceLocation SHADOW = new ResourceLocation("textures/misc/shadow.png");
-	private static final float TALL = 122.0F, GAP = 12.0F;
+	private static final float TALL = 104.0F, GAP = 12.0F;
 
 	static float x, feet, tall, over; // for the tests
 
@@ -42,13 +41,16 @@ public final class MenuPlayer {
 		if (x + half > width - 4.0F) x = Math.max(right + GAP + tall * 0.3F, width - 4.0F - half);
 		feet = bottom;
 
-		GlStateManager.enableBlend();
-		GlStateManager.enableTexture();
-		GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-		GlStateManager.color4f(1.0F, 1.0F, 1.0F, 0.85F);
-		Minecraft.getInstance().getTextureManager().bindTexture(SHADOW);
-		int sw = Math.round(tall * 0.62F), sh = Math.round(tall * 0.13F);
-		AbstractGui.blit(Math.round(x) - sw / 2, Math.round(feet) - sh / 2, 0.0F, 0.0F, sw, sh, sw, sh);
+		// a soft shadow on the ground
+		int sh = Math.max(2, Math.round(tall * 0.05F));
+		for (int ring = 0; ring < 6; ++ring) {
+			double r = 1.0 - ring * 0.13;
+			for (int y = -sh; y < sh; ++y) {
+				double d = (y + 0.5) / (sh * r);
+				int w = d * d >= 1.0 ? 0 : (int) Math.round(Math.sqrt(1.0 - d * d) * tall * 0.3 * r);
+				if (w > 0) AbstractGui.fill(Math.round(x) - w, Math.round(feet) + y, Math.round(x) + w, Math.round(feet) + y + 1, 0x1C000000);
+			}
+		}
 		GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
 
 		SkinPreviewRenderer.render(x, feet, tall, spin.yaw(), EaglerProfile.getActiveSkinModel(), skin, ChromiumLook.myCape());

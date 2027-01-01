@@ -5,7 +5,7 @@ import net.minecraft.client.network.play.NetworkPlayerInfo;
 
 public final class Ping extends HudMod.Lines {
 	public Ping() {
-		super("ping", "Ping", "How far the server is", false, 0.0, 0.11);
+		super("ping", "Ping", "How far the server is", false, 0.0, 0.14);
 	}
 
 	@Override

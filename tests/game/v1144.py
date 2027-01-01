@@ -157,7 +157,8 @@ def t_menumods(g):
         check("menumods: no mod had a problem", "has a problem" not in (P.OUT / "console.txt").read_text(errors="replace"))
 
 
-WATCH = """(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; })()"""
+WATCH = """(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); };
+  for (const n of ['drawElements', 'drawArrays']) { const f = p[n]; p[n] = function (...a) { f.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; } })()"""
 
 
 def resize(g, name):

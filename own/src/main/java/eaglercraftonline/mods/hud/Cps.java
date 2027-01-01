@@ -8,7 +8,7 @@ public final class Cps extends HudMod.Lines {
 	private final Setting.Toggle right = this.add(new Setting.Toggle("right", "Right Button Too", true));
 
 	public Cps() {
-		super("cps", "CPS", "Clicks per second", false, 0.0, 0.16);
+		super("cps", "CPS", "Clicks per second", false, 0.0, 0.19);
 	}
 
 	@Override
