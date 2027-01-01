@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/model/PlayerModel.java
++++ b/net/minecraft/client/model/PlayerModel.java
+@@ -35,2 +35,3 @@
+ 	private final boolean slim;
++	public final eaglercraftonline.Hats.Hat eoHat;
+ 
+@@ -39,2 +40,3 @@
+ 		this.slim = v1;
++		this.eoHat = eaglercraftonline.Hats.on(this.head);
+ 		this.ear = v0.getChild("ear");

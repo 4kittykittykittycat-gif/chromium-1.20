@@ -1,0 +1,9 @@
+--- a/net/minecraft/world/level/block/state/BlockBehaviour.java
++++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
+@@ -591,2 +591,6 @@
+ 
++		public boolean eoMoves() {
++			return this.offsetType != BlockBehaviour.OffsetType.NONE;
++		}
++
+ 		public Vec3 getOffset(BlockGetter vw0, BlockPos vw1) {

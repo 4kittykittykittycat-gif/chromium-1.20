@@ -40,10 +40,7 @@ other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();
 other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphics v0", swap(("GuiGraphics", "PoseStack")))
 
 other("net/minecraft/client/renderer/entity/EntityRenderer", "v0.getNameTagOffsetY();", swap(("v0.getNameTagOffsetY()", "v0.getBbHeight() + 0.5F")))
-<<<<<<< held-117/scripts/edits_1194.py
-=======
 skip('edit("net/minecraft/world/level/lighting/LightEngine"')
->>>>>>> held-119/scripts/edits_1194.py
 base("1.20")
 edit("net/minecraft/world/level/lighting/LayerLightEngine",
      ("		return this.storage.getDataLayerData(v0.asLong());\n	}\n", "		return this.storage.getDataLayerData(v0.asLong());\n	}\n\n	/** What the game shows now, not what waits to be worked in. */\n	public DataLayer eoShown(long v0) {\n		return this.storage.getDataLayer(v0, false);\n	}\n"))

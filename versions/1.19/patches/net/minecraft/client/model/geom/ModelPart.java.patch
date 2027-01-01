@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/model/geom/ModelPart.java
++++ b/net/minecraft/client/model/geom/ModelPart.java
+@@ -90,2 +90,6 @@
+ 
++	public void eoAdd(String v0, ModelPart v1) {
++		this.children.put(v0, v1);
++	}
++
+ 	public void setPos(float v0, float v1, float v2) {

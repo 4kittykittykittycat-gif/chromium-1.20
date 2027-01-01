@@ -77,7 +77,24 @@ skip('for name in ("net/minecraft/util/DirectoryLock"')
 # Like in 1.18.2 it comes after the queue. 1.17.1 has nothing to start there yet
 other("net/minecraft/server/level/ChunkMap", "v2.thenApplyAsync(v0x -> v0x.flatMap(v0xx -> {\n", lambda o, n: (
     o.replace("			this.level.startTickingChunk(v1x);\n", ""), n.replace("				this.level.startTickingChunk(v0xx);\n", "")))
+# --- chunks in Rust: the list of what to build is made in setupRender here, and the blocks of a section lie open
+LR = "net/minecraft/client/renderer/LevelRenderer"
+other(LR, "		this.level = v0;\n		if (v0 != null) {\n			this.allChanged", lambda o, n: (
+    "		this.level = v0;\n		if (v0 != null) {\n			this.renderChunks.ensureCapacity(", "		this.level = v0;\n		eaglercraftonline.Terrain.world(v0);\n		if (v0 != null) {\n			this.renderChunks.ensureCapacity("))
+other(LR, '		this.minecraft.getProfiler().push("populate_', lambda o, n: (
+    '		this.minecraft.getProfiler().popPush("rebuildNear");\n',
+    '		if (eaglercraftonline.Terrain.frame(this.renderChunks, v5)) {\n			this.minecraft.getProfiler().pop();\n			return;\n		}\n\n		this.minecraft.getProfiler().popPush("rebuildNear");\n'))
+other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(
+    ("			ChunkRenderDispatcher.this.renderer.addRecentlyCompiledChunk(this);\n", "			ChunkRenderDispatcher.this.renderer.needsUpdate();\n"),
+    ("this.createCompileTask(new RenderRegionCache())", "this.createCompileTask()")))
+other("net/minecraft/world/level/chunk/PalettedContainer", "v2x -> v2x.", None)
+other("net/minecraft/world/level/chunk/PalettedContainer", "	private volatile PalettedContainer.Data<T> data;", lambda o, n: (
+    "	private Palette<T> palette;\n", "	private Palette<T> palette;\n\n	public BitStorage eoStorage() {\n		return this.storage;\n	}\n\n	public Palette<T> eoPalette() {\n		return this.palette;\n	}\n\n"))
+
 base("1.18")
+ours("eaglercraftonline/TerrainTables", ("		s.getStates().eoStorage().unpack(raw);\n", "		net.minecraft.util.BitStorage store = s.getStates().eoStorage();\n		for (int i = 0; i < 4096; ++i) raw[i] = store.get(i);\n"))
+rename("eaglercraftonline/Terrain", ("!s.hasOnlyAir()", "!s.isEmpty()"), ("c.getSections()[j].hasOnlyAir()", "LevelChunkSection.isEmpty(c.getSections()[j])"),
+       (" || !level.getChunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4).isClientLightReady()", ""))
 
 for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/storage/LevelStorageSource", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager",
              SCREENS + "worldselection/EditWorldScreen", SCREENS + "worldselection/CreateWorldScreen"):

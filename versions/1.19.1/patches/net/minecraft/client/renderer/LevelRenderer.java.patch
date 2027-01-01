@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/renderer/LevelRenderer.java
 +++ b/net/minecraft/client/renderer/LevelRenderer.java
-@@ -680,6 +680,6 @@
+@@ -671,2 +671,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -680,6 +681,6 @@
  			if (this.chunkRenderDispatcher != null) {
 -				this.chunkRenderDispatcher.dispose();
 +				this.chunkRenderDispatcher.blockUntilClear();
@@ -9,3 +13,27 @@
  
 -			this.chunkRenderDispatcher = null;
  			this.globalBlockEntities.clear();
+@@ -702,2 +703,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.chunkRenderDispatcher == null) {
+@@ -1471,3 +1473,4 @@
+ 
+-		while (v11 ? v12.hasNext() : v12.hasPrevious()) {
++		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v2, v3, v4);
++		while (!eoDrawn && (v11 ? v12.hasNext() : v12.hasPrevious())) {
+ 			LevelRenderer.RenderChunkInfo v17 = v11 ? v12.next() : v12.previous();
+@@ -2187,2 +2190,6 @@
+ 	private void compileChunks(Camera v0) {
++		if (eaglercraftonline.Terrain.frame(this.renderChunksInFrustum, v0.getPosition())) {
++			return;
++		}
++
+ 		this.minecraft.getProfiler().push("populate_chunks_to_compile");
+@@ -3142,4 +3149,4 @@
+ 
+-	static class RenderChunkInfo {
+-		final ChunkRenderDispatcher.RenderChunk chunk;
++	public static class RenderChunkInfo {
++		public final ChunkRenderDispatcher.RenderChunk chunk;
+ 		private byte sourceDirections;

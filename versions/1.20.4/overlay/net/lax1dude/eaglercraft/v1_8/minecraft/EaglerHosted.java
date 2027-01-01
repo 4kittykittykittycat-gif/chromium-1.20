@@ -42,6 +42,8 @@ public final class EaglerHosted {
 
 	/** Width of the texture that NativeImage is about to read back. */
 	public static int textureWidth;
+	/** The vertices that are drawn next, in 1.16.5 and older: there they go to the graphics card without a buffer of the game (FixedFunction). */
+	public static java.nio.ByteBuffer vertices;
 
 	/** Ends the game's loop after a crash has been shown. Not a new problem, so nothing reports it again. */
 	public static final class Stopped extends Error {
