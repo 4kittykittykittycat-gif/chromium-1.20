@@ -1,11 +1,11 @@
 --- a/eaglercraftonline/EaglercraftOnline.java
 +++ b/eaglercraftonline/EaglercraftOnline.java
-@@ -61,3 +61,3 @@
+@@ -76,3 +76,3 @@
  			if (!warning.isEmpty()) {
 -				mc.setScreen(new AlertScreen(() -> mc.setScreen(list), Component.literal("Your worlds may not be kept"), Component.literal(warning), Component.literal("Continue"), true));
 +				mc.setScreen(new AlertScreen(() -> mc.setScreen(list), Component.literal("Your worlds may not be kept"), Component.literal(warning), Component.literal("Continue")));
  			}
-@@ -68,3 +68,3 @@
+@@ -83,3 +83,3 @@
  				mc.setScreen(new AlertScreen(() -> mc.setScreen(title), Component.literal("The browser stopped the game last time"),
 -					Component.literal("This mostly happens when the computer runs out of memory. Your world is kept as it was at the last save, at most 45 seconds before. Fewer open tabs and a lower render distance help."), Component.literal("Continue"), true));
 +					Component.literal("This mostly happens when the computer runs out of memory. Your world is kept as it was at the last save, at most 45 seconds before. Fewer open tabs and a lower render distance help."), Component.literal("Continue")));

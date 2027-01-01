@@ -1,8 +1,57 @@
 --- a/net/minecraft/client/gui/Gui.java
 +++ b/net/minecraft/client/gui/Gui.java
-@@ -350,4 +350,3 @@
+@@ -249,2 +249,3 @@
+ 		this.renderEffects(v0);
++		eaglercraftonline.mods.Mods.draw(net.minecraft.client.gui.GuiGraphics.of(v0), this.screenWidth, this.screenHeight);
+ 		if (this.minecraft.options.renderDebug) {
+@@ -343,2 +344,3 @@
+ 			RenderSystem.defaultBlendFunc();
++			eaglercraftonline.Room.draw(net.minecraft.client.gui.GuiGraphics.of(v0));
+ 			v0.pushPose();
+@@ -350,4 +352,3 @@
  			v25 = v21.getDisplayObjective(0);
 -			if (!this.minecraft.options.keyPlayerList.isDown()
 -				|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getOnlinePlayers().size() <= 1 && v25 == null) {
 +			if (!this.minecraft.options.keyPlayerList.isDown()) {
  				this.tabList.setVisible(false);
+@@ -396,3 +397,19 @@
+ 					int v4 = 15;
+-					this.blit(v0, (this.screenWidth - 15) / 2, (this.screenHeight - 15) / 2, 0, 0, 15, 15);
++					v0.pushPose();
++					v0.translate(eaglercraftonline.mods.Mods.CENTERED.x(), eaglercraftonline.mods.Mods.CENTERED.y(), 0.0);
++					if (eaglercraftonline.mods.Mods.CROSSHAIR.now()) {
++						eaglercraftonline.mods.Mods.CROSSHAIR.draw(net.minecraft.client.gui.GuiGraphics.of(v0), (this.screenWidth - 15) / 2 + 7, (this.screenHeight - 15) / 2 + 7);
++						RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);
++						RenderSystem.enableBlend();
++						RenderSystem.blendFuncSeparate(
++							GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR,
++							GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
++							GlStateManager.SourceFactor.ONE,
++							GlStateManager.DestFactor.ZERO
++						);
++					} else {
++						this.blit(v0, (this.screenWidth - 15) / 2, (this.screenHeight - 15) / 2, 0, 0, 15, 15);
++					}
++
++					v0.popPose();
+ 					if (this.minecraft.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
+@@ -436,3 +453,3 @@
+ 		Collection<MobEffectInstance> v1 = this.minecraft.player.getActiveEffects();
+-		if (!v1.isEmpty() && !(this.minecraft.screen instanceof EffectRenderingInventoryScreen v2 && v2.canSeeEffects())) {
++		if (!eaglercraftonline.mods.Mods.EFFECTS.isOn() && !v1.isEmpty() && !(this.minecraft.screen instanceof EffectRenderingInventoryScreen v2 && v2.canSeeEffects())) {
+ 			RenderSystem.enableBlend();
+@@ -794,2 +811,6 @@
+ 			this.renderHearts(v0, v1, v8, v10, v14, v18, v11, v2, v5, v12, v3);
++			if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) {
++				eaglercraftonline.mods.Mods.APPLE_SKIN.health(net.minecraft.client.gui.GuiGraphics.of(v0), v1, v8, v10, v14);
++			}
++
+ 			LivingEntity v21 = this.getPlayerVehicleWithHealth();
+@@ -822,2 +843,7 @@
+ 				}
++
++				if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) {
++					eaglercraftonline.mods.Mods.APPLE_SKIN.food(net.minecraft.client.gui.GuiGraphics.of(v0), v1, v9, v10);
++					RenderSystem.enableBlend();
++				}
+ 

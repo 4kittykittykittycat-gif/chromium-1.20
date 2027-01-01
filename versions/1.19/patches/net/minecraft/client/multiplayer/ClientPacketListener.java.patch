@@ -7,7 +7,19 @@
 +		}
 +
  		this.minecraft.gui.handleSystemChat(v2, v0.content());
-@@ -1381,3 +1385,3 @@
+@@ -903,2 +907,6 @@
+ 		if (v1 != null) {
++			if (v0.getEventId() == 30) {
++				eaglercraftonline.mods.Mods.SHIELD.broke(v1);
++			}
++
+ 			if (v0.getEventId() == 21) {
+@@ -907,3 +915,3 @@
+ 				int v2 = 40;
+-				this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, 30);
++				this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, eaglercraftonline.mods.Mods.TOTEM_POP.dust());
+ 				this.level.playLocalSound(v1.getX(), v1.getY(), v1.getZ(), SoundEvents.TOTEM_USE, v1.getSoundSource(), 1.0F, 1.0F, false);
+@@ -1381,3 +1389,3 @@
  			Map<TagKey<T>, List<Holder<T>>> v4 = new HashMap<>();
 -			TagNetworkSerialization.deserializeTagsFromNetwork(v0, v2, v1, v4::put);
 +			TagNetworkSerialization.deserializeTagsFromNetwork((ResourceKey<? extends Registry<T>>)v0, v2, v1, v4::put);
