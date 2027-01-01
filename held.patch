@@ -396,18 +396,58 @@ index cfba014..4c755ae 100644
     private BlockState.Cache cache;
     private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/KeyboardListener.java b/src/main/java/net/minecraft/client/KeyboardListener.java
-index 25a2e85..26f4f77 100644
+index 25a2e85..793fb37 100644
 --- a/src/main/java/net/minecraft/client/KeyboardListener.java
 +++ b/src/main/java/net/minecraft/client/KeyboardListener.java
-@@ -391,7 +391,7 @@ public class KeyboardListener {
-             int glfwKey = net.lax1dude.eaglercraft.KeyboardConstants.getGLFWKeyFromEagler(eaglerKey);
-             int action = pressed ? 1 : 0;
-             this.onKeyEvent(0L, glfwKey, 0, action, 0);
+@@ -383,16 +383,39 @@ public class KeyboardListener {
+         EagRuntime.setClipboard(string);
+     }
+ 
++    /** Shift, Ctrl, Alt and the system key (340 to 347) as they were when the key being worked off was pressed, -1: none is now. */
++    private static int eoMods = -1;
++    private int eoLastMods;
++
++    /** Is one of these eight down, at the moment that counts? A quick Ctrl+A is over before the game gets to see the A. */
++    public static boolean eoDown(int key) {
++        return eoMods < 0 ? InputMappings.isKeyDown(key) : (eoMods >> key - 340 & 1) != 0;
++    }
++
+     public void tick() {
+-        while (Keyboard.next()) {
+-            int eaglerKey = Keyboard.getEventKey();
+-            boolean pressed = Keyboard.getEventKeyState();
+-            char eventChar = Keyboard.getEventCharacter();
+-            int glfwKey = net.lax1dude.eaglercraft.KeyboardConstants.getGLFWKeyFromEagler(eaglerKey);
+-            int action = pressed ? 1 : 0;
+-            this.onKeyEvent(0L, glfwKey, 0, action, 0);
 -            if (eventChar != 0 && pressed) {
-+            if (eventChar != 0 && pressed && (!Screen.hasControlDown() || Screen.hasAltDown())) { // Ctrl+A selects, it does not type an a
-                 this.onCharEvent(0L, eventChar, 0);
+-                this.onCharEvent(0L, eventChar, 0);
++        eoMods = this.eoLastMods;
++        try {
++            while (Keyboard.next()) {
++                int eaglerKey = Keyboard.getEventKey();
++                boolean pressed = Keyboard.getEventKeyState();
++                char eventChar = Keyboard.getEventCharacter();
++                int glfwKey = net.lax1dude.eaglercraft.KeyboardConstants.getGLFWKeyFromEagler(eaglerKey);
++                if (glfwKey >= 340 && glfwKey <= 347) {
++                    eoMods = pressed ? eoMods | 1 << glfwKey - 340 : eoMods & ~(1 << glfwKey - 340);
++                }
++                int action = pressed ? 1 : 0;
++                this.onKeyEvent(0L, glfwKey, 0, action, 0);
++                if (eventChar != 0 && pressed && (!Screen.hasControlDown() || Screen.hasAltDown())) { // Ctrl+A selects, it does not type an a
++                    this.onCharEvent(0L, eventChar, 0);
++                }
++            }
++        } finally {
++            eoMods = -1;
++            this.eoLastMods = 0;
++            for (int key = 340; key <= 347; ++key) {
++                if (InputMappings.isKeyDown(key)) {
++                    this.eoLastMods |= 1 << key - 340;
++                }
              }
          }
+ 
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
 index 3b1ef6a..61a27e1 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
@@ -501,6 +541,33 @@ index f99dc0f..31655f2 100644
      public NewChatGui(Minecraft mcIn) {
          this.mc = mcIn;
      }
+diff --git a/src/main/java/net/minecraft/client/gui/screen/Screen.java b/src/main/java/net/minecraft/client/gui/screen/Screen.java
+index 4932762..1e12722 100644
+--- a/src/main/java/net/minecraft/client/gui/screen/Screen.java
++++ b/src/main/java/net/minecraft/client/gui/screen/Screen.java
+@@ -616,18 +616,18 @@ public abstract class Screen extends FocusableGui implements IRenderable {
+ 
+     public static boolean hasControlDown() {
+         if (Minecraft.IS_RUNNING_ON_MAC) {
+-            return InputMappings.isKeyDown(343) || InputMappings.isKeyDown(347);
++            return net.minecraft.client.KeyboardListener.eoDown(343) || net.minecraft.client.KeyboardListener.eoDown(347);
+         } else {
+-            return InputMappings.isKeyDown(341) || InputMappings.isKeyDown(345);
++            return net.minecraft.client.KeyboardListener.eoDown(341) || net.minecraft.client.KeyboardListener.eoDown(345);
+         }
+     }
+ 
+     public static boolean hasShiftDown() {
+-        return InputMappings.isKeyDown(340) || InputMappings.isKeyDown(344);
++        return net.minecraft.client.KeyboardListener.eoDown(340) || net.minecraft.client.KeyboardListener.eoDown(344);
+     }
+ 
+     public static boolean hasAltDown() {
+-        return InputMappings.isKeyDown(342) || InputMappings.isKeyDown(346);
++        return net.minecraft.client.KeyboardListener.eoDown(342) || net.minecraft.client.KeyboardListener.eoDown(346);
+     }
+ 
+     public static boolean isCut(int p_isCut_0_) {
 diff --git a/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java b/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java
 index 2f9e6be..827a6fe 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/inventory/ContainerScreen.java

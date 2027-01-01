@@ -40,6 +40,7 @@ jobs:
         run: |
           mkdir locked && cd out
           sha256sum *.html | tee ../locked/sha256.txt
+          tar -C ../src/target_teavm_wasm_gc/javascript -cz classes.wasm.teadbg classes.wasm-deobfuscator.wasm classes.wasm-runtime.js classes.wasm | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out ../locked/names.tgz.locked ../.github/keys/builds.pem
           for f in *.html; do gzip -9 -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "../locked/$f.gz.locked" ../.github/keys/builds.pem; done
       - uses: actions/upload-artifact@v4
         with: { name: locked, path: locked, retention-days: 2 }
