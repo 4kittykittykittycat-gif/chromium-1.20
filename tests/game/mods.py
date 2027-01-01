@@ -119,7 +119,11 @@ def t_mods(g):
     for i in range(5): g.shot("totem")
     ask(g, "/effect give @s minecraft:fire_resistance 20", "/setblock 8 99 8 fire"); g.pg.wait_for_timeout(500); g.shot("fire"); ask(g, "/setblock 8 99 8 air", "/gamemode creative")
     g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Fullbright"); g.click("On/Off Key"); g.pg.wait_for_timeout(200); g.shot("key-asking"); g.pg.keyboard.press("k", delay=60); g.pg.wait_for_timeout(300)
-    check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
+    key = lambda: any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"])
+    for i in range(20):  # a slow picture shows it a moment later
+        if key(): break
+        g.pg.wait_for_timeout(250)
+    check("mods: the key shows in the menu", key(), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
     g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(300); was = saved(g)["fullbright"][0]; g.pg.keyboard.press("k", delay=80); g.pg.wait_for_timeout(500); g.shot("key-pressed")
     check("mods: the key turns it on and off in the game", saved(g)["fullbright"][0] != was, [was, saved(g)["fullbright"]])
     g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.click("Key Binds..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400)
