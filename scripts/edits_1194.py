@@ -129,4 +129,7 @@ edit("com/mojang/blaze3d/vertex/VertexFormat",
 edit("com/mojang/blaze3d/systems/RenderSystem",
      ("		private VertexFormat.IndexType type = VertexFormat.IndexType.BYTE;\n", "		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;\n"))
 
+# making the window another size turns the depth test on. The main menu paints itself white first, so the panorama was "behind" it for one picture
+edit("net/minecraft/client/renderer/CubeMap", ("		RenderSystem.depthMask(false);\n", "		RenderSystem.depthMask(false);\n		RenderSystem.disableDepthTest();\n"))
+
 finish()

@@ -176,7 +176,7 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacke
 
 # --- main menu: Singleplayer, Multiplayer, Realms, then Options and Edit Profile. No Mojang notices, no quit.
 edit("net/minecraft/client/gui/screens/TitleScreen",
-     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
+     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, this.height / 4 + 152, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
      ('Component.translatable("menu.quit"), v0x -> this.minecraft.stop())', 'Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this))'),
      ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", ""),
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),

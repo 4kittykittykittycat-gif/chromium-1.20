@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/CubeMap.java
++++ b/net/minecraft/client/renderer/CubeMap.java
+@@ -38,2 +38,3 @@
+ 		RenderSystem.depthMask(false);
++		RenderSystem.disableDepthTest();
+ 		RenderSystem.defaultBlendFunc();
