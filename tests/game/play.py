@@ -1772,6 +1772,10 @@ import eagler
 TESTS.update(eagler.TESTS)
 
 
+import wmove
+TESTS.update(wmove.TESTS)
+
+
 def watchdog():
     """Asking a frozen page anything waits forever, so end the test from outside."""
     time.sleep(LIMIT)
