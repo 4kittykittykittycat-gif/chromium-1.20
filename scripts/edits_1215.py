@@ -143,4 +143,5 @@ ours("net/minecraft/network/syncher/EntityDataLayout", ('		COUNTS.put("net.minec
 # there are no Realms of Mojang here, so there is nothing to ask and nothing to complain about
 edit("com/mojang/realmsclient/client/RealmsClient", ("	private Set<String> fetchFeatureFlags() {\n", "	private Set<String> fetchFeatureFlags() {\n		if (true) {\n			return Set.of();\n		}\n\n"))
 
+ours("eaglercraftonline/SantaHat", (".getAllParts().contains(part)", ".getAllParts().anyMatch(p -> p == part)"))
 finish()

@@ -18,43 +18,40 @@ package net.lax1dude.eaglercraft.v1_8.profile;
 
 import net.minecraft.resources.ResourceLocation;
 
-/** The skins to pick from without a file: 1.20.4's own nine, each for both arm sizes. They come from the game's files. */
+/** The skins to pick from without a file: 1.20.4's own nine, all with the big arms. They come from the game's files. */
 public enum DefaultSkins {
 
-	STEVE_WIDE(0, "Steve", "wide/steve", SkinModel.STEVE),
-	STEVE_SLIM(1, "Steve (Slim)", "slim/steve", SkinModel.ALEX),
-	ALEX_SLIM(2, "Alex", "slim/alex", SkinModel.ALEX),
-	ALEX_WIDE(3, "Alex (Classic)", "wide/alex", SkinModel.STEVE),
-	ARI_WIDE(4, "Ari", "wide/ari", SkinModel.STEVE),
-	ARI_SLIM(5, "Ari (Slim)", "slim/ari", SkinModel.ALEX),
-	EFE_WIDE(6, "Efe", "wide/efe", SkinModel.STEVE),
-	EFE_SLIM(7, "Efe (Slim)", "slim/efe", SkinModel.ALEX),
-	KAI_WIDE(8, "Kai", "wide/kai", SkinModel.STEVE),
-	KAI_SLIM(9, "Kai (Slim)", "slim/kai", SkinModel.ALEX),
-	MAKENA_WIDE(10, "Makena", "wide/makena", SkinModel.STEVE),
-	MAKENA_SLIM(11, "Makena (Slim)", "slim/makena", SkinModel.ALEX),
-	NOOR_WIDE(12, "Noor", "wide/noor", SkinModel.STEVE),
-	NOOR_SLIM(13, "Noor (Slim)", "slim/noor", SkinModel.ALEX),
-	SUNNY_WIDE(14, "Sunny", "wide/sunny", SkinModel.STEVE),
-	SUNNY_SLIM(15, "Sunny (Slim)", "slim/sunny", SkinModel.ALEX),
-	ZURI_WIDE(16, "Zuri", "wide/zuri", SkinModel.STEVE),
-	ZURI_SLIM(17, "Zuri (Slim)", "slim/zuri", SkinModel.ALEX);
+	STEVE(0, "Steve", "wide/steve"),
+	ALEX(3, "Alex", "wide/alex"),
+	ARI(4, "Ari", "wide/ari"),
+	EFE(6, "Efe", "wide/efe"),
+	KAI(8, "Kai", "wide/kai"),
+	MAKENA(10, "Makena", "wide/makena"),
+	NOOR(12, "Noor", "wide/noor"),
+	SUNNY(14, "Sunny", "wide/sunny"),
+	ZURI(16, "Zuri", "wide/zuri");
 
-	public static final DefaultSkins[] defaultSkinsMap = values();
+	/** What can be picked. */
+	public static final DefaultSkins[] shown = values();
+	/** By number. There were two of each once, for both arm sizes: both numbers are the same skin now. */
+	public static final DefaultSkins[] defaultSkinsMap = new DefaultSkins[shown.length * 2];
+
+	static {
+		for (int i = 0; i < defaultSkinsMap.length; ++i) defaultSkinsMap[i] = shown[i >> 1];
+	}
 
 	public final int id;
 	public final String name;
 	public final ResourceLocation location;
-	public final SkinModel model;
+	public final SkinModel model = SkinModel.STEVE;
 
-	private DefaultSkins(int id, String name, String file, SkinModel model) {
+	private DefaultSkins(int id, String name, String file) {
 		this.id = id;
 		this.name = name;
 		this.location = new ResourceLocation("textures/entity/player/" + file + ".png");
-		this.model = model;
 	}
 
 	public static DefaultSkins getSkinFromId(int id) {
-		return id >= 0 && id < defaultSkinsMap.length ? defaultSkinsMap[id] : STEVE_WIDE;
+		return id >= 0 && id < defaultSkinsMap.length ? defaultSkinsMap[id] : STEVE;
 	}
 }

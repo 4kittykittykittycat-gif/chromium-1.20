@@ -5,7 +5,6 @@ import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
 import net.lax1dude.eaglercraft.v1_8.opengl.ImageData;
 import net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile;
 import net.lax1dude.eaglercraft.v1_8.profile.SkinConverter;
-import net.lax1dude.eaglercraft.v1_8.profile.SkinModel;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -99,7 +98,6 @@ public class JavaSkinScreen extends Screen {
 			SkinConverter.convert64x32to64x64(img, full);
 			img = full;
 		}
-		boolean slim = (img.pixels[20 * 64 + 54] >>> 24 & 255) == 0; // the arm's 4th column is empty on slim skins
 		byte[] raw = new byte[16384];
 		for (int i = 0; i < 4096; i++) {
 			int p = img.pixels[i];
@@ -114,7 +112,6 @@ public class JavaSkinScreen extends Screen {
 			say("That skin couldn't be saved", 0xFFFF6060);
 			return;
 		}
-		EaglerProfile.customSkins.get(slot).model = slim ? SkinModel.ALEX : SkinModel.STEVE;
 		this.picked.accept(slot);
 		this.onClose();
 	}

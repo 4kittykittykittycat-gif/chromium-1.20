@@ -55,6 +55,18 @@ other("net/minecraft/server/level/ChunkMap", "|| this.toDrop.size() > 2000)", No
 
 other("net/minecraft/client/gui/screens/Screen", "		this.renderBlurredBackground(v3);\n", swap(("this.renderBlurredBackground(v3);", "this.renderBlurredBackground();")))
 
+CHUNKS = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
+other(CHUNKS, "			this.origin.set(vw0, vw1, vw2);\n", swap(("vw0, vw1, vw2", "vw1, vw2, vw3")))
+other(CHUNKS, "		public boolean resortTransparency(", swap(("public boolean resortTransparency(RenderType vw0, SectionRenderDispatcher vw1) {", "public void resortTransparency(SectionRenderDispatcher vw0) {"), ("			this.initialCompilationCancelCount.set(0);\n", ""), ("				return eaglercraftonline.Terrain.resort(this.eoSlot);\n", "				eaglercraftonline.Terrain.resort(this.eoSlot);\n				return;\n")))
+VIEW = "net/minecraft/client/renderer/LevelRenderer"
+other(VIEW, "			this.graphicsChanged();\n", swap(("			this.graphicsChanged();\n", "")))
+other(VIEW, '		this.minecraft.getProfiler().push("populate_sections_to_compile");\n', swap(("this.minecraft.getProfiler().push", "v1.push")))
+other(VIEW, "		while (v15 ? ", lambda o, n: ("			while (v7 ? v8.hasNext() : v8.hasPrevious()) {\n", "			boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v1, v2, v3);\n			while (!eoDrawn && (v7 ? v8.hasNext() : v8.hasPrevious())) {\n"))
+MODEL = "net/minecraft/client/resources/model/"
+other(MODEL + "WeightedBakedModel", "	private final List<", lambda o, n: ("	private final SimpleWeightedRandomList<BakedModel> list;\n", "	private final SimpleWeightedRandomList<BakedModel> list;\n\n	public java.util.List<net.minecraft.util.random.WeightedEntry.Wrapper<BakedModel>> eoVariants() {\n		return this.list.unwrap();\n	}\n\n"))
+other(MODEL + "MultiPartBakedModel", "	private final List<", lambda o, n: ("	private final List<MultiPartBakedModel.Selector> selectors;\n", "	private final List<MultiPartBakedModel.Selector> selectors;\n\n	public List<MultiPartBakedModel.Selector> eoSelectors() {\n		return this.selectors;\n	}\n\n"))
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
+other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
 base("1.21")
 
 edit("net/minecraft/client/renderer/texture/SkinTextureDownloader",
@@ -110,12 +122,14 @@ ours(P + "profile/EaglerCapedSkinWidget",
      ("""			// same place as CapeLayer for a player who stands still
 			pose.pushPose();
 			pose.translate(0.0F, 0.0F, 0.125F);
-			pose.mulPose(Axis.XP.rotationDegrees(6.0F));
+			pose.mulPose(Axis.XP.rotationDegrees(7.0F + Mth.sin(t * 0.085F) * 1.5F));
 			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
 			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 			pose.popPose();
 """, "			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));\n"),
      ("import net.minecraft.client.player.AbstractClientPlayer;\n", "import net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"),
+     ("		model.hat.copyFrom(model.head);\n		model.rightSleeve.copyFrom(model.rightArm);\n		model.leftSleeve.copyFrom(model.leftArm);\n", ""),
+     ("float stand(PlayerModel<AbstractClientPlayer> model)", "float stand(PlayerModel model)"),
      ("import net.minecraft.client.model.PlayerModel;\n", "import net.minecraft.client.model.PlayerCapeModel;\nimport net.minecraft.client.model.PlayerModel;\n"))
 T = '		COUNTS.put("net.minecraft.world.entity.'
 ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_layout.py 1.21.4
@@ -124,5 +138,17 @@ ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_lay
      (T + 'vehicle.Boat", 4);', T + 'vehicle.AbstractBoat", 3);'), ("protocol 767", "protocol 769"))
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.21", "1.21.4"))
+
+# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+edit("net/minecraft/client/model/PlayerModel",
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.Hats.show(this, v0.skin.texture(), v0);\n"))
+rename("eaglercraftonline/Terrain", ("getMinSection()", "getMinSectionY()"), ("level.getMaxSection()", "(level.getMaxSectionY() + 1)"),
+       ("if (!s.hasAllNeighbors() || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getOrigin()))) continue;", "if (!s.hasAllNeighbors()) continue;"))
+rename("eaglercraftonline/TerrainTables", ("s.isSolidRender(none, SPOT)", "s.isSolidRender()"), ("s.getLightBlock(none, SPOT)", "s.getLightBlock()"), ("s.getFaceOcclusionShape(none, SPOT, d)", "s.getFaceOcclusionShape(d)"),
+       ("s.getOffset(none, p)", "s.getOffset(p)"), ("getMinBuildHeight()", "getMinY()"), ("Pair<Predicate<BlockState>, BakedModel> p :", "MultiPartBakedModel.Selector p :"), ("p.getLeft().test(s)", "p.condition().test(s)"), ("p.getRight()", "p.model()"))
+rename("eaglercraftonline/Hats", ("PlayerModel<?>", "PlayerModel"),
+     ("LivingEntity who) {\n		ItemStack head = who.getItemBySlot(EquipmentSlot.HEAD);\n		model.eoHat.wear(head.isEmpty() || head.getItem() instanceof ArmorItem ? ChromiumLook.hat(skin) : \"\", !head.isEmpty());",
+      "PlayerRenderState who) {\n		model.eoHat.wear(who.headItem.isEmpty() && who.wornHeadType == null ? ChromiumLook.hat(skin) : \"\", !who.headEquipment.isEmpty());"),
+     ("import net.minecraft.world.entity.EquipmentSlot;\nimport net.minecraft.world.entity.LivingEntity;\nimport net.minecraft.world.item.ArmorItem;\nimport net.minecraft.world.item.ItemStack;\n", "import net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"))
 
 finish()

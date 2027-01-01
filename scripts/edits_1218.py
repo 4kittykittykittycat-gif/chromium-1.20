@@ -123,6 +123,9 @@ other("net/minecraft/world/entity/Entity", "	public void move(MoverType v0, Vec3
 
 skip('edit("com/mojang/blaze3d/vertex/VertexBuffer"')  # land and its sorted water belong together since 1.21.5 (B-806)
 
+other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
+other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
 base("1.21.1")
 
 edit("net/minecraft/server/level/ServerLevel", WAIT)
@@ -273,4 +276,10 @@ ours("com/mojang/blaze3d/font/TrueTypeGlyphProvider",
       "			try (NativeImage picture = new NativeImage(NativeImage.Format.LUMINANCE, this.width, this.height, false)) {\n				picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);\n"
       "				com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(sheet, picture, 0, 0, x, y, this.width, this.height, 0, 0);\n			}\n"))
 
+# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+edit("net/minecraft/client/model/PlayerModel",
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.texture());\n"))
+ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
+
+ours("eaglercraftonline/SantaHat", (""".getAllParts().anyMatch(p -> p == part)""", """.getAllParts().contains(part)"""))
 finish()

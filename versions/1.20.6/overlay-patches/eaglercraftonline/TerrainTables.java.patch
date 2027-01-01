@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -325,4 +325,4 @@
+ 			for (var v : w.eoVariants()) {
+-				if (!(v.getData() instanceof SimpleBakedModel)) return false;
+-				out.add(new int[] { v.getWeight().asInt(), shape(v.getData(), s) });
++				if (!(v.data() instanceof SimpleBakedModel)) return false;
++				out.add(new int[] { v.getWeight().asInt(), shape(v.data(), s) });
+ 			}

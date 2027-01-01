@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/SantaHat.java
++++ b/eaglercraftonline/SantaHat.java
+@@ -39,3 +39,3 @@
+ 		try {
+-			return hat.getChild("santa").getAllParts().contains(part);
++			return hat.getChild("santa").getAllParts().anyMatch(p -> p == part);
+ 		} catch (java.util.NoSuchElementException e) {

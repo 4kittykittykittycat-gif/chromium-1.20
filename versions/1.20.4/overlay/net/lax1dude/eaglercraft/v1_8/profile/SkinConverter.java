@@ -86,6 +86,35 @@ public class SkinConverter {
 		}
 	}
 
+	/** Is this 64x64 skin (alpha first) made for the thin arms? Then the back of the arm stops two pixels early. */
+	public static boolean isSlim(int[] skin) {
+		for(int y = 20; y < 32; ++y) {
+			if(skin[y * 64 + 54] >>> 24 != 0 || skin[y * 64 + 55] >>> 24 != 0 || skin[y * 64 + 45] >>> 24 == 0) return false;
+		}
+		return true;
+	}
+
+	/** A skin for thin arms becomes one for the big arms: every side of an arm that is 3 pixels wide gets its middle twice. */
+	public static void bigArms(int[] skin) {
+		int[] from = skin.clone();
+		int[][] arms = { { 40, 16 }, { 40, 32 }, { 32, 48 }, { 48, 48 } };
+		int[] wide = { 0, 1, 1, 2 };
+		for(int[] a : arms) {
+			for(int y = 0; y < 16; ++y) {
+				int row = (a[1] + y) * 64 + a[0];
+				for(int x = 0; x < 4; ++x) {
+					skin[row + 4 + x] = from[row + 4 + wide[x]];
+					if(y < 4) {
+						skin[row + 8 + x] = from[row + 7 + wide[x]];
+					}else {
+						skin[row + 8 + x] = from[row + 7 + x];
+						skin[row + 12 + x] = from[row + 11 + wide[x]];
+					}
+				}
+			}
+		}
+	}
+
 	private static void copyRawPixels(int[] imageIn, int[] imageOut, int dx1, int dy1, int dx2, int dy2, int sx1,
 			int sy1, int sx2, int sy2, int imgSrcWidth, int imgDstWidth) {
 		if(dx1 > dx2) {

@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/model/geom/LayerDefinitions.java
++++ b/net/minecraft/client/model/geom/LayerDefinitions.java
+@@ -344,3 +344,3 @@
+ 		v0.put(ModelLayers.PILLAGER, v12);
+-		v0.put(ModelLayers.PLAYER, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64));
++		v0.put(ModelLayers.PLAYER, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, false)), 64, 64));
+ 		v0.put(ModelLayers.PLAYER_EARS, PlayerEarsModel.createEarsLayer());
+@@ -350,3 +350,3 @@
+ 		v0.put(ModelLayers.PLAYER_OUTER_ARMOR, v2);
+-		v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64));
++		v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, true)), 64, 64));
+ 		v0.put(ModelLayers.PLAYER_SLIM_INNER_ARMOR, v4);

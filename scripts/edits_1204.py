@@ -176,6 +176,7 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacke
 
 # --- main menu: Singleplayer, Multiplayer, Realms, then Options and Edit Profile. No Mojang notices, no quit.
 edit("net/minecraft/client/gui/screens/TitleScreen",
+     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
      ('Component.translatable("menu.quit"), v0x -> this.minecraft.stop())', 'Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this))'),
      ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", ""),
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
@@ -588,6 +589,113 @@ edit("net/minecraft/client/multiplayer/PlayerInfo",
      ("		Minecraft v1 = Minecraft.getInstance();\n		SkinManager v2 = v1.getSkinManager();\n", "		Minecraft v1 = Minecraft.getInstance();\n		SkinManager v2 = v1.getSkinManager();\n		if (" + HOSTED + "EaglerHosted.isActive()) { // signatures can't be checked here, and a skin is only a picture\n			return v2.lookupInsecure(v0);\n		}\n\n"))
 edit("net/minecraft/client/Minecraft",
      ("		return v0.equals(this.getUser().getProfileId());", "		return v0.equals(this.getUser().getProfileId())\n			|| this.getConnection() != null && v0.equals(this.getConnection().getLocalGameProfile().getId()); // servers may give another id"))
+
+# --- what players picked in the launcher's Wardrobe: skin, cape and hat (ChromiumLook, Hats, chromium-look.js)
+edit("net/minecraft/client/multiplayer/PlayerInfo",
+     ("		return this.skinLookup.get();", "		return eaglercraftonline.ChromiumLook.of(this.profile, this.skinLookup.get());"))
+edit("net/minecraft/client/model/geom/ModelPart",
+     ("	public void setPos(float v0, float v1, float v2) {\n", "	public void eoAdd(String v0, ModelPart v1) {\n		this.children.put(v0, v1);\n	}\n\n	public void setPos(float v0, float v1, float v2) {\n"))
+edit("net/minecraft/client/model/PlayerModel",
+     ("	private final boolean slim;\n", "	private final boolean slim;\n	public final eaglercraftonline.Hats.Hat eoHat;\n"),
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		this.eoHat = eaglercraftonline.Hats.on(this.head);\n"))
+edit("net/minecraft/client/renderer/entity/EntityRenderer",  # the name floats over the hat
+     ("v0.getNameTagOffsetY();", "v0.getNameTagOffsetY() + eaglercraftonline.ChromiumLook.lift(v0);"))
+edit("net/minecraft/client/renderer/entity/player/PlayerRenderer",
+     ("	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n", "	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n		eaglercraftonline.Hats.show(v1, this.getTextureLocation(v0), v0);\n"))
+
+# --- chunks are built by a thread of their own, in Rust, and drawn a region at a time (Terrain, TerrainTables, terrain/)
+DISPATCH = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
+edit(DISPATCH,
+     ("		private final Map<RenderType, VertexBuffer> buffers = RenderType.chunkBufferLayers()\n", "		/** Its number for the chunk thread, -1: the game builds chunks itself. */\n		public final int eoSlot = eaglercraftonline.Terrain.slot(this);\n		private final Map<RenderType, VertexBuffer> buffers = eaglercraftonline.Terrain.active() ? Map.of() : RenderType.chunkBufferLayers()\n"),
+     ("			this.origin.set(vw0, vw1, vw2);\n", "			this.origin.set(vw0, vw1, vw2);\n			eaglercraftonline.Terrain.moved(this.eoSlot, vw0, vw1, vw2);\n"),
+     ("			this.buffers.values().forEach(VertexBuffer::close);\n", "			this.buffers.values().forEach(VertexBuffer::close);\n			eaglercraftonline.Terrain.release(this);\n"),
+     ("		public boolean resortTransparency(RenderType vw0, SectionRenderDispatcher vw1) {\n", """		/** The thread has built this section: what can be seen through it, and which layers have something in them. */
+		public void eoDone(long sides, int layers, List<BlockEntity> all, List<BlockEntity> far) {
+			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
+			if (sides == (1L << 36) - 1) {
+				c.visibilitySet.setAll(true);
+			} else {
+				for (int i = 0; i < 36; i++) {
+					if ((sides >> i & 1L) != 0L) {
+						c.visibilitySet.set(Direction.from3DDataValue(i / 6), Direction.from3DDataValue(i % 6), true);
+					}
+				}
+			}
+
+			for (int i = 0; i < 5; i++) {
+				if ((layers >> i & 1) != 0) {
+					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
+				}
+			}
+
+			this.eoDone(c, all, far);
+		}
+
+		private void eoDone(SectionRenderDispatcher.CompiledSection c, List<BlockEntity> all, List<BlockEntity> far) {
+			c.renderableBlockEntities.addAll(all);
+			if (!far.isEmpty() || !this.globalBlockEntities.isEmpty()) {
+				this.updateGlobalBlockEntities(far);
+			}
+
+			this.compiled.set(c);
+			this.initialCompilationCancelCount.set(0);
+			SectionRenderDispatcher.this.renderer.addRecentlyCompiledSection(this);
+		}
+
+		/** A section with models that only the game can build (from mods). */
+		public void eoBuildHere() {
+			SectionRenderDispatcher.RenderSection.RebuildTask task = (SectionRenderDispatcher.RenderSection.RebuildTask)this.createCompileTask(new RenderRegionCache());
+			Vec3 from = SectionRenderDispatcher.this.getCameraPosition();
+			SectionBufferBuilderPack pack = SectionRenderDispatcher.this.fixedBuffers;
+			SectionRenderDispatcher.RenderSection.RebuildTask.CompileResults r = task.compile((float)from.x, (float)from.y, (float)from.z, pack);
+			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
+			c.visibilitySet = r.visibilitySet;
+			int[] size = new int[6];
+			byte[] data = new byte[0];
+			for (int i = 0; i < 5; i++) {
+				BufferBuilder.RenderedBuffer b = r.renderedLayers.get(eaglercraftonline.Terrain.layer(i));
+				if (b != null) {
+					java.nio.ByteBuffer v = b.vertexBuffer();
+					size[i] = v.remaining();
+					int at = data.length;
+					data = java.util.Arrays.copyOf(data, at + size[i]);
+					v.get(data, at, size[i]);
+					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
+					b.release();
+				}
+			}
+
+			eaglercraftonline.Terrain.own(this.eoSlot, size, data);
+			this.eoDone(c, r.blockEntities, r.globalBlockEntities);
+		}
+
+		public boolean resortTransparency(RenderType vw0, SectionRenderDispatcher vw1) {
+			if (this.eoSlot >= 0) {
+				return eaglercraftonline.Terrain.resort(this.eoSlot);
+			}
+
+"""),
+     ("		return this.toBatchCount == 0 && this.toUpload.isEmpty();\n", "		return this.toBatchCount == 0 && this.toUpload.isEmpty() && eaglercraftonline.Terrain.idle();\n"),
+     ("		return String.format(Locale.ROOT, \"pC: %03d, pU: %02d, aB: %02d\",", "		return eaglercraftonline.Terrain.active() ? eaglercraftonline.Terrain.stats() : String.format(Locale.ROOT, \"pC: %03d, pU: %02d, aB: %02d\","))
+edit("net/minecraft/client/renderer/LevelRenderer",
+     ("		this.level = v0;\n		if (v0 != null) {\n			this.allChanged();\n", "		this.level = v0;\n		eaglercraftonline.Terrain.world(v0);\n		if (v0 != null) {\n			this.allChanged();\n"),
+     ("			this.graphicsChanged();\n			this.level.clearTintCaches();\n", "			this.graphicsChanged();\n			this.level.clearTintCaches();\n			eaglercraftonline.Terrain.everything();\n"),
+     ("		this.minecraft.getProfiler().push(\"populate_sections_to_compile\");\n", "		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {\n			return;\n		}\n\n		this.minecraft.getProfiler().push(\"populate_sections_to_compile\");\n"),
+     ("		while (v15 ? v16.hasNext() : v16.hasPrevious()) {\n", "		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v2, v3, v4);\n		while (!eoDrawn && (v15 ? v16.hasNext() : v16.hasPrevious())) {\n"))
+edit("net/minecraft/world/level/lighting/LightEngine",
+     ("		return this.storage.getDataLayerData(v0.asLong());\n	}\n", "		return this.storage.getDataLayerData(v0.asLong());\n	}\n\n	/** What the game shows now, not what waits to be worked in. */\n	public DataLayer eoShown(long v0) {\n		return this.storage.getDataLayer(v0, false);\n	}\n"))
+edit("net/minecraft/client/multiplayer/ClientLevel",
+     ("	public void unload(LevelChunk v0) {\n", "	public void unload(LevelChunk v0) {\n		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);\n"))
+edit("net/minecraft/world/level/chunk/LevelChunkSection",
+     ("	public BlockState setBlockState(int v0, int v1, int v2, BlockState v3, boolean v4) {\n", "	/** Goes up when a block changes, so the chunk thread gets the new ones. */\n	public int eoVersion;\n\n	public BlockState setBlockState(int v0, int v1, int v2, BlockState v3, boolean v4) {\n		this.eoVersion++;\n"),
+     ("	public void read(FriendlyByteBuf v0) {\n", "	public void read(FriendlyByteBuf v0) {\n		this.eoVersion++;\n"))
+edit("net/minecraft/world/level/chunk/PalettedContainer",
+     ("v2x -> v2x.pack(v0, v2));", "v2x -> ((PalettedContainerRO<T>)v2x).pack(v0, v2));"),
+     ("	private volatile PalettedContainer.Data<T> data;\n", "	private volatile PalettedContainer.Data<T> data;\n\n	public BitStorage eoStorage() {\n		return this.data.storage();\n	}\n\n	public Palette<T> eoPalette() {\n		return this.data.palette();\n	}\n\n"))
+edit("net/minecraft/client/resources/model/WeightedBakedModel",
+     ("	private final List<WeightedEntry.Wrapper<BakedModel>> list;\n", "	private final List<WeightedEntry.Wrapper<BakedModel>> list;\n\n	public List<WeightedEntry.Wrapper<BakedModel>> eoVariants() {\n		return this.list;\n	}\n\n"))
+edit("net/minecraft/client/resources/model/MultiPartBakedModel",
+     ("	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n", "	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n\n	public List<Pair<Predicate<BlockState>, BakedModel>> eoSelectors() {\n		return this.selectors;\n	}\n\n"))
 
 # --- a browser can't look for worlds on the local network
 edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",

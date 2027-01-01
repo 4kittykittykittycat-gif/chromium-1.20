@@ -79,6 +79,11 @@ public final class ChromiumTag {
 		return mc.player != null ? mc.player.getGameProfile().getName() : mc.getUser() != null ? mc.getUser().getName() : "";
 	}
 
+	/** Is this player here on Chromium Client too? */
+	static boolean isHere(String name) {
+		return !here.isEmpty() && name != null && here.containsKey(name.toLowerCase(Locale.ROOT));
+	}
+
 	private static Character logo(String name) {
 		if (name == null || name.isEmpty()) return null;
 		return name.equalsIgnoreCase(myName()) ? Character.valueOf(mine) : here.get(name.toLowerCase(Locale.ROOT));

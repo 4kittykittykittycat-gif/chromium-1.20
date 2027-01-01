@@ -5,12 +5,12 @@
 -public class EaglerCapeScreen extends Screen {
 +public class EaglerCapeScreen extends Screen implements eaglercraftonline.OwnScreen {
  
-@@ -125,3 +125,3 @@
+@@ -143,3 +143,3 @@
  	@Override
 -	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
 +	public void renderBackground(GuiGraphics graphics) {
  		// upstream edit cape screen uses the classic tiled dirt background
-@@ -145,7 +145,7 @@
+@@ -163,7 +163,7 @@
  	@Override
 -	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 +	public boolean mouseScrolled(double x, double y, double scrollY) {
