@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlas.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlas.java
+@@ -113,2 +113,6 @@
+ 	public void cycleAnimationFrames() {
++		if (this.location == LOCATION_BLOCKS && net.minecraft.client.Minecraft.getInstance().level == null) {
++			return; // no blocks in the menu
++		}
++
+ 		if (this.texture != null) {

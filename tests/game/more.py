@@ -248,12 +248,12 @@ def t_looks(g):
     # frames, armor, glowing, enchanted, elytra
     ask(g, f"/fill {x - 6} {y} {z + 9} {x + 6} {y + 4} {z + 9} smooth_stone",
         *[f'/summon item_frame {x - 5 + 2 * i} {y + 3} {z + 8} {{Facing:2b,Item:{{id:"minecraft:{n}",Count:1b}}}}' for i, n in enumerate(("diamond_sword", "clock", "red_wool", "blue_wool", "apple"))],
-        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f],Glowing:1b,Tags:[b]}}",
+        f"/summon armor_stand {x - 2} {y} {z + 4} {{Rotation:[180f,0f],ShowArms:1b,Tags:[a]}}", f"/summon armor_stand {x + 2} {y} {z + 4} {{Rotation:[0f,0f],Glowing:1b,Tags:[b]}}",
         *[f"/item replace entity @e[tag={t}] {where} with {what}" for t, where, what in (
             ("a", "armor.feet", "netherite_boots"), ("a", "armor.legs", "diamond_leggings"), ("a", "armor.chest", "iron_chestplate"), ("a", "armor.head", "golden_helmet"),
             ("a", "weapon.mainhand", "diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}"), ("a", "weapon.offhand", "shield"),
             ("b", "armor.chest", "elytra"), ("b", "armor.head", "leather_helmet{display:{color:255}}"))],
-        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f],Glowing:1b}}", at + " 0 8", wait=400)
+        f"/summon cow {x} {y} {z + 3} {{NoAI:1b,Rotation:[90f,0f],Glowing:1b}}", at + " 0 8", wait=400)
     g.pg.wait_for_timeout(2500)
     g.shot("armor-and-frames")
     ask(g, "/kill @e[type=!player]", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air")
@@ -266,10 +266,10 @@ def t_looks(g):
     g.pg.wait_for_timeout(2500)
     g.shot("portal")
     # light over a chunk border: torches on both sides at night, then one is broken
-    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {(x // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
+    ask(g, "/time set midnight", f"/fill {x - 9} {y} {z + 2} {x + 9} {y + 5} {z + 9} air", *[f"/setblock {((x + 8) // 16) * 16 + i} {y} {z + 5} torch" for i in (-3, 0, 4)], at + " 0 25")
     g.pg.wait_for_timeout(2500)
     g.shot("torches")
-    ask(g, f"/setblock {(x // 16) * 16} {y} {z + 5} air")
+    ask(g, f"/setblock {((x + 8) // 16) * 16} {y} {z + 5} air")
     g.pg.wait_for_timeout(2000)
     g.shot("torch-broken")
     # sky
@@ -1186,7 +1186,7 @@ def every_pack(version):
         look["flash"] = "{color:[1.0,1.0,1.0,1.0]}"
     out["particles"] = [f"particle minecraft:{n}{look.get(n, '')} ~ ~1 ~4 1 1 1 0.1 20" for n in files("assets/minecraft/particles/") if n not in ("block", "block_crumble", "dust_pillar", "block_marker", "dust", "dust_color_transition", "falling_dust", "item", "sculk_charge", "shriek", "vibration", *(("ambient_entity_effect",) if P.bot.PROTOCOL >= 766 else ()))]
     structures = files("data/minecraft/worldgen/structure/")
-    pack = {"pack.mcmeta": json.dumps({"pack": {"min_format": 94, "max_format": 94, "description": "everything"} if P.bot.PROTOCOL >= 774 else {"min_format": 88, "max_format": 88, "description": "everything"} if P.bot.PROTOCOL >= 773 else {"pack_format": 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
+    pack = {"pack.mcmeta": json.dumps({"pack": {"min_format": 94, "max_format": 94, "description": "everything"} if P.bot.PROTOCOL >= 774 else {"min_format": 88, "max_format": 88, "description": "everything"} if P.bot.PROTOCOL >= 773 else {"pack_format": 81 if P.bot.PROTOCOL >= 772 else 80 if P.bot.PROTOCOL >= 771 else 71 if P.bot.PROTOCOL >= 770 else 61 if P.bot.PROTOCOL >= 769 else 57 if P.bot.PROTOCOL >= 768 else 48 if P.bot.PROTOCOL >= 767 else 41 if P.bot.PROTOCOL >= 766 else 26 if version == "1.20.4" else 15, "supported_formats": [1, 99], "description": "everything"}})}
     for n, lines in out.items():
         pack[f"data/eo/{'function' if P.bot.PROTOCOL >= 767 else 'functions'}/{n}.mcfunction"] = "\n".join(P.words.now(line, P.bot.PROTOCOL) for line in lines)
     return pack, sorted(out), structures
@@ -2041,6 +2041,7 @@ def t_hopper(g):
     passed(g, "/execute if loaded 0 160 0 if loaded -3 160 -3", 90)  # /fill refuses where the land isn't there yet
     ask(g, "/tp @s 0.5 160 0.5 0 50", "/fill -3 159 -3 3 159 3 stone", "/fill -3 160 -3 3 170 3 air", "/tp @s 0.5 160 0.5 0 50")  # air: some worlds have a mountain here. The second time because the player fell until the floor was there
     g.until("the ground", lambda s: s["world"]["hit"].startswith("stone "), 120)
+    g.pg.wait_for_timeout(5000)  # a click is refused while the world still moves the player
     hit = P.put_block(g, "hopper")
     P.check("hopper: it's there", hit.startswith("hopper "), hit)
     g.shot("open-hopper")

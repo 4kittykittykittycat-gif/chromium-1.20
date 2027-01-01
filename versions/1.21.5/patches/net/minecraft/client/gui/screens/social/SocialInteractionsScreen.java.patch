@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/screens/social/SocialInteractionsScreen.java
++++ b/net/minecraft/client/gui/screens/social/SocialInteractionsScreen.java
+@@ -260,3 +260,3 @@
+ 			if (v0.isLocalServer()) {
+-				v2 = v0.getSingleplayerServer().getMotd();
++				v2 = "Realm";
+ 			} else if (v3 != null) {

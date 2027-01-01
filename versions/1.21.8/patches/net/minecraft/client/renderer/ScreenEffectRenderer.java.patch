@@ -1,0 +1,24 @@
+--- a/net/minecraft/client/renderer/ScreenEffectRenderer.java
++++ b/net/minecraft/client/renderer/ScreenEffectRenderer.java
+@@ -42,3 +42,3 @@
+ 		if (this.itemActivationTicks > 0) {
+-			this.itemActivationTicks--;
++			this.itemActivationTicks = Math.max(0, this.itemActivationTicks - eaglercraftonline.mods.Mods.TOTEM_POP.step());
+ 			if (this.itemActivationTicks == 0) {
+@@ -79,3 +79,3 @@
+ 			int v2 = 40 - this.itemActivationTicks;
+-			float v3 = (v2 + v1) / 40.0F;
++			float v3 = Math.min(1.0F, (v2 + v1 * eaglercraftonline.mods.Mods.TOTEM_POP.step()) / 40.0F);
+ 			float v4 = v3 * v3;
+@@ -89,4 +89,4 @@
+ 			v0.translate(v9 * Mth.abs(Mth.sin(v7 * 2.0F)), v10 * Mth.abs(Mth.sin(v7 * 2.0F)), -10.0F + 9.0F * Mth.sin(v7));
+-			float v11 = 0.8F;
+-			v0.scale(0.8F, 0.8F, 0.8F);
++			float v11 = Math.max(0.001F, 0.8F * eaglercraftonline.mods.Mods.TOTEM_POP.size());
++			v0.scale(v11, v11, v11);
+ 			v0.mulPose(Axis.YP.rotationDegrees(900.0F * Mth.abs(Mth.sin(v7))));
+@@ -194,3 +194,3 @@
+ 			float v21 = -0.5F;
+-			v0.translate(-(v16 * 2 - 1) * 0.24F, -0.3F, 0.0F);
++			v0.translate(-(v16 * 2 - 1) * 0.24F, eaglercraftonline.mods.Mods.LOW_FIRE.isOn() ? -0.55F : -0.3F, 0.0F);
+ 			v0.mulPose(Axis.YP.rotationDegrees((v16 * 2 - 1) * 10.0F));

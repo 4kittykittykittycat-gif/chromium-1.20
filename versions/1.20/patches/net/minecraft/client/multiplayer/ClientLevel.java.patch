@@ -1,0 +1,30 @@
+--- a/net/minecraft/client/multiplayer/ClientLevel.java
++++ b/net/minecraft/client/multiplayer/ClientLevel.java
+@@ -287,2 +287,3 @@
+ 	public void unload(LevelChunk v0) {
++		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);
+ 		v0.clearAllBlockEntities();
+@@ -711,5 +712,22 @@
+ 	@Override
++	public float getTimeOfDay(float v0) {
++		long v1 = eaglercraftonline.mods.Mods.SKY.time();
++		return v1 < 0L ? super.getTimeOfDay(v0) : this.dimensionType().timeOfDay(v1);
++	}
++
++	@Override
++	public float getRainLevel(float v0) {
++		return eaglercraftonline.mods.Mods.SKY.dry() ? 0.0F : super.getRainLevel(v0);
++	}
++
++	/** The sky is only painted dry: a trident still flies in the rain that there is. */
++	@Override
++	public boolean isRaining() {
++		return super.getRainLevel(1.0F) > 0.2;
++	}
++
++	@Override
+ 	public float getShade(Direction v0, boolean v1) {
+ 		boolean v2 = this.effects().constantAmbientLight();
+-		if (!v1) {
++		if (!v1 || eaglercraftonline.mods.Mods.NO_SHADING.isOn()) {
+ 			return v2 ? 0.9F : 1.0F;

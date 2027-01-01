@@ -1,0 +1,40 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -12,2 +12,3 @@
+ import net.minecraft.client.Options;
++import net.minecraft.client.model.PlayerCapeModel;
+ import net.minecraft.client.model.PlayerModel;
+@@ -15,4 +16,4 @@
+ import net.minecraft.client.model.geom.ModelLayers;
+-import net.minecraft.client.player.AbstractClientPlayer;
+ import net.minecraft.client.renderer.RenderType;
++import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+ import net.minecraft.client.renderer.texture.OverlayTexture;
+@@ -25,3 +26,4 @@
+ 	private static final int BRIGHT = 15728880;
+-	private static PlayerModel<AbstractClientPlayer> wide, slim, model;
++	private static PlayerModel wide, slim, model;
++	private static PlayerCapeModel<PlayerRenderState> cloak;
+ 	private static ResourceLocation skin, cape;
+@@ -38,5 +40,6 @@
+ 			EntityModelSet m = mc.getEntityModels();
+-			wide = new PlayerModel<>(m.bakeLayer(ModelLayers.PLAYER), false);
+-			slim = new PlayerModel<>(m.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+-			wide.young = slim.young = false;
++			wide = new PlayerModel(m.bakeLayer(ModelLayers.PLAYER), false);
++			slim = new PlayerModel(m.bakeLayer(ModelLayers.PLAYER_SLIM), true);
++			cloak = new PlayerCapeModel<>(m.bakeLayer(ModelLayers.PLAYER_CAPE));
++			cloak.setupAnim(new PlayerRenderState()); // as on somebody who stands still
+ 		}
+@@ -86,9 +89,6 @@
+ 			Dancer.body(model, p);
+-			p.translate(0.0F, 0.0F, 0.125F);
+-			p.mulPose(Axis.XP.rotationDegrees(7.0F));
+-			p.mulPose(Axis.YP.rotationDegrees(180.0F));
+-			model.renderCloak(p, Flat.g.bufferSource().getBuffer(RenderType.entitySolid(cape)), BRIGHT, OverlayTexture.NO_OVERLAY);
++			cloak.renderToBuffer(p, Flat.g.bufferSource.getBuffer(RenderType.entitySolid(cape)), BRIGHT, OverlayTexture.NO_OVERLAY);
+ 			p.popPose();
+ 		}
+-		model.renderToBuffer(p, Flat.g.bufferSource().getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY);
++		model.renderToBuffer(p, Flat.g.bufferSource.getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY);
+ 		model.eoPose = null;

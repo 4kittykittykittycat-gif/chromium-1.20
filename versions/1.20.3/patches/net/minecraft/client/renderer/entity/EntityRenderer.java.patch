@@ -6,3 +6,8 @@
 +			Component name = v0.getDisplayName();
 +			this.renderNameTag(v0, v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name, v3, v4, v5);
  		}
+@@ -81,3 +82,3 @@
+ 			boolean v6 = !v0.isDiscrete();
+-			float v7 = v0.getNameTagOffsetY();
++			float v7 = v0.getNameTagOffsetY() + eaglercraftonline.ChromiumLook.lift(v0);
+ 			int v8 = "deadmau5".equals(v1.getString()) ? -10 : 0;

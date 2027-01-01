@@ -216,7 +216,7 @@ class Game:
         self.pg.keyboard.up(k)
         self.pg.wait_for_timeout(150)
 
-    def command(self, text, again_after=False):
+    def command(self, text, again_after=False, opens=False):
         text = words.now(text, bot.PROTOCOL)
         for last in (0, 0, 1):  # a screen of the game itself can come in between, like while changing dimension
             try:
@@ -237,6 +237,8 @@ class Game:
         self.pg.keyboard.press("Control+a")  # a second T may have been typed into it
         self.pg.keyboard.type(text, delay=15)
         self.key("Enter")
+        if opens:  # the command opens a screen itself
+            return
         # "Loading terrain" comes right behind some commands, the death screen behind /kill
         dies = text.startswith("/kill") and "@e" not in text
         own = ("InventoryScreen", "CreativeModeInventoryScreen", "AdvancementsScreen", "SocialInteractionsScreen")
@@ -1109,7 +1111,7 @@ def t_keys(g):
     check("20 ticks a second afterwards, no catching up", 70 < n < 130, f"{n} ticks in 5 s")
 
     # the graphics card goes away
-    hit = put_block(g, "copper_block")
+    hit = put_block(g, "lapis_block")
     g.pg.evaluate("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
     g.pg.wait_for_function("window.__stopped", timeout=30000)
     saved = True
@@ -1361,15 +1363,37 @@ def t_realm(g):
         return
     check("secure mode asks for an account", frames(lambda: any("/register" in h for h in a.heard), 20), a.heard[-2:])
     a.chat("not logged in")
-    before = a.moved_back
+    before, home = a.moved_back, list(a.pos)
     for _ in range(100):
         a.step(0.2, 0)
         g.pg.wait_for_timeout(20)
-    frames(lambda: a.moved_back > before, 20)
+    # A slow world can take all these moves before its 10th tick, refuse them and send no correction yet. A real game goes on moving, so this one does too.
+    for _ in range(60):
+        if frames(lambda: a.moved_back > before, 1):
+            break
+        a.step(0.2, 0)
     g.pg.wait_for_timeout(1500)
     check("held in place without a flood", 0 < a.moved_back - before < 30, a.moved_back - before)
+    # The pushes alone prove nothing: running into a hill pushes back too (B-904). So ask the world where the guest is, and let them break a block.
+    here = lambda: more.passed(g, "/execute positioned {:.2f} {:.2f} {:.2f} if entity @a[name=GuestOne,distance=..0.7]".format(*home), 40)
+    check("secure mode: the guest is still where they joined", here(), home)
+    dig = bot.PROTOCOL >= 766
+    if dig:
+        block = [int(home[0] // 1), int(home[1] // 1) - 1, int(home[2] // 1) + 1]
+        spot = "{} {} {}".format(*block)
+        whole = lambda: more.passed(g, f"/execute if block {spot} gold_block", 40)
+        for c in ("/gamemode creative GuestOne", f"/setblock {spot} gold_block"):
+            g.command(c)
+            g.pg.wait_for_timeout(1500)
+        a.dig(*block)
+        g.pg.wait_for_timeout(3000)
+        check("secure mode: a guest can't break blocks before login", whole())
     a.command("register secret123 secret123")
     check("register works", frames(lambda: any("Account made" in h for h in a.heard), 20), a.heard[-2:])
+    if dig:  # the same packet, so the check above is a real one
+        a.dig(*block)
+        g.pg.wait_for_timeout(3000)
+        check("secure mode: after login the same guest can", not whole())
     a.chat("logged in now")
     s = g.until("chat", lambda s: any("logged in now" in c for c in s["chat"]), 20)
     check("chat before login never arrived", not any("not logged in" in c for c in s["chat"]), s["chat"][:4])
@@ -1759,7 +1783,7 @@ TESTS["staysfar"] = t_staysfar
 TESTS["staysserver"] = t_staysserver
 import more
 TESTS.update(more.TESTS)
-import fresh, trial
+import fresh, trial, spring
 TESTS.update(fresh.TESTS)
 TESTS.update(trial.TESTS)
 import held

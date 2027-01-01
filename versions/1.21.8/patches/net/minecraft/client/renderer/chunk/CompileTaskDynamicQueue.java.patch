@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/chunk/CompileTaskDynamicQueue.java
++++ b/net/minecraft/client/renderer/chunk/CompileTaskDynamicQueue.java
+@@ -32,2 +32,3 @@
+ 				v5.remove();
++				this.size--;
+ 			} else {

@@ -1,0 +1,32 @@
+--- a/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
++++ b/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
+@@ -81,2 +81,6 @@
+ 	public static HumanoidModel.ArmPose getArmPose(PlayerRenderState v0, HumanoidArm v1) {
++		if (v0.eoBlocks) {
++			return v0.mainArm == v1 ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;
++		}
++
+ 		HumanoidModel.ArmPose v2 = getArmPose(v0, v0.mainHandState, InteractionHand.MAIN_HAND);
+@@ -151,2 +155,8 @@
+ 
++	/** A dancer's arms and steps go further than the player's box. */
++	@Override
++	public boolean shouldRender(AbstractClientPlayer v0, net.minecraft.client.renderer.culling.Frustum v1, double v2, double v3, double v4) {
++		return super.shouldRender(v0, v1, v2, v3, v4) || v0.eoDance != null && v0.shouldRender(v2, v3, v4) && v1.isVisible(v0.getBoundingBox().inflate(1.4, 0.7, 1.4));
++	}
++
+ 	public PlayerRenderState createRenderState() {
+@@ -159,2 +169,13 @@
+ 		v1.skin = v0.getSkin();
++		v1.eoBlocks = eaglercraftonline.mods.Mods.OLD.blocks(v0);
++		v1.eoDance = v0.eoDance;
++		v1.eoFree = v0.eoDance != null && eaglercraftonline.emotes.Emotes.free(v0);
++		if (eaglercraftonline.mods.Mods.OLD.hides(v0, v0.getOffhandItem())) {
++			if (v0.getMainArm() == HumanoidArm.RIGHT) {
++				v1.leftHandItem = ItemStack.EMPTY;
++			} else {
++				v1.rightHandItem = ItemStack.EMPTY;
++			}
++		}
++
+ 		v1.arrowCount = v0.getArrowCount();

@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20.6
 
-From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.py`.
+From U2: run 52116664045 (FULL), the file in 52141459193, uses to ends again in 52148660744 (the first run reached its time limit there). Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -56,9 +56,9 @@ From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.p
 | Lost graphics | passed (3) |
 | Tab in the background | passed (2) |
 | No memory leak: dimensions, rejoining, packs | passed (5) |
-| Out of memory | passed (2) |
+| Out of memory | passed (3) |
 | The world crashes | passed (3) |
-| Packs, also broken ones | passed (10) |
+| Packs, also broken ones | passed (11) |
 | No freeze | passed (4) |
 | Browser too old | passed (1) |
 
@@ -66,7 +66,7 @@ From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.p
 
 | Test | Result |
 |---|---|
-| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (7) |
+| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (9) |
 | Every GUI scale and 320x240 | passed (11) |
 
 ## Sound
@@ -83,7 +83,7 @@ From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.p
 | Test | Result |
 |---|---|
 | Commands and Tab | passed (4) |
-| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (10) |
+| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (18) |
 | Water, crops, mobs | passed (3) |
 | 20 ticks a second | passed (1) |
 
@@ -93,7 +93,7 @@ From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.p
 |---|---|
 | Clear messages | passed (9) |
 | Right version number | passed (1) |
-| Join and leave 10 times | passed (4) |
+| Join and leave 10 times | passed (5) |
 | Resource packs of servers | passed (3) |
 | Closing a realm | passed (1) |
 | Secure Mode without a flood | passed (1) |
@@ -105,4 +105,4 @@ From runs 51469925481, 51494577756 and 51516442458. Made by `tests/game/report.p
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-528 of 528 checks passed.
+641 of 641 checks passed.

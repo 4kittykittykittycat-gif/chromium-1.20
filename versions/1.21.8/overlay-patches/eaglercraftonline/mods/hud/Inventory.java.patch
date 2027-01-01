@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/hud/Inventory.java
++++ b/eaglercraftonline/mods/hud/Inventory.java
+@@ -17,3 +17,3 @@
+ 		if (mc.player == null) return true;
+-		for (int i = 9; i < 36; ++i) if (!mc.player.getInventory().items.get(i).isEmpty()) return false;
++		for (int i = 9; i < 36; ++i) if (!mc.player.getInventory().getItem(i).isEmpty()) return false;
+ 		return true;
+@@ -38,3 +38,3 @@
+ 		for (int i = 9; i < 36; ++i) {
+-			ItemStack s = mc.player.getInventory().items.get(i);
++			ItemStack s = mc.player.getInventory().getItem(i);
+ 			if (s.isEmpty()) continue;

@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/renderer/LevelRenderer.java
 +++ b/net/minecraft/client/renderer/LevelRenderer.java
-@@ -656,6 +656,6 @@
+@@ -647,2 +647,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -656,6 +657,6 @@
  			if (this.sectionRenderDispatcher != null) {
 -				this.sectionRenderDispatcher.dispose();
 +				this.sectionRenderDispatcher.blockUntilClear();
@@ -9,3 +13,30 @@
  
 -			this.sectionRenderDispatcher = null;
  			this.globalBlockEntities.clear();
+@@ -678,2 +679,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.sectionRenderDispatcher == null) {
+@@ -1075,3 +1077,3 @@
+ 			if (!v49.isAir() && this.level.getWorldBorder().isWithinBounds(v48)) {
+-				VertexConsumer v50 = v20.getBuffer(RenderType.lines());
++				VertexConsumer v50 = v20.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
+ 				this.renderHitOutline(v0, v50, v4.getEntity(), v10, v11, v12, v48, v49);
+@@ -1267,3 +1269,4 @@
+ 
+-		while (v15 ? v16.hasNext() : v16.hasPrevious()) {
++		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v2, v3, v4);
++		while (!eoDrawn && (v15 ? v16.hasNext() : v16.hasPrevious())) {
+ 			SectionRenderDispatcher.RenderSection v21 = v15 ? v16.next() : v16.previous();
+@@ -1926,2 +1929,6 @@
+ 	private void compileSections(Camera v0) {
++		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
++			return;
++		}
++
+ 		this.minecraft.getProfiler().push("populate_sections_to_compile");
+@@ -2079,3 +2086,3 @@
+ 	private void renderHitOutline(PoseStack v0, VertexConsumer v1, Entity v2, double v3, double v4, double v5, BlockPos v6, BlockState v7) {
+-		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, 0.0F, 0.0F, 0.0F, 0.4F);
++		renderShape(v0, v1, v7.getShape(this.level, v6, CollisionContext.of(v2)), v6.getX() - v3, v6.getY() - v4, v6.getZ() - v5, eaglercraftonline.mods.Mods.OUTLINE.part(16), eaglercraftonline.mods.Mods.OUTLINE.part(8), eaglercraftonline.mods.Mods.OUTLINE.part(0), eaglercraftonline.mods.Mods.OUTLINE.alpha());
+ 	}

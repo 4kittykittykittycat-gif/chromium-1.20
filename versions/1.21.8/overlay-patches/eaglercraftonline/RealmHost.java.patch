@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/RealmHost.java
++++ b/eaglercraftonline/RealmHost.java
+@@ -62,3 +62,3 @@
+ 		String r = EaglercraftOnlineNet.call("__eaglercraftOnlineRealmHost", (makePublic ? "1" : "0") + "|" + SharedConstants.getProtocolVersion() + "|"
+-				+ SharedConstants.getCurrentVersion().getName() + "|" + gt.getName() + "|8|" + (secureMode ? "1" : "0"));
++				+ SharedConstants.getCurrentVersion().name() + "|" + gt.getName() + "|8|" + (secureMode ? "1" : "0"));
+ 		if (!"ok".equals(r)) {

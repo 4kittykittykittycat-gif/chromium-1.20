@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/RenderType.java
++++ b/net/minecraft/client/renderer/RenderType.java
+@@ -961,3 +961,3 @@
+ 					RenderSystem.getModelViewMatrix(),
+-					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
++					eaglercraftonline.mods.game.Glint.color(),
+ 					RenderSystem.getModelOffset(),

@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/multiplayer/MultiPlayerGameMode.java
++++ b/net/minecraft/client/multiplayer/MultiPlayerGameMode.java
+@@ -366,2 +366,3 @@
+ 		this.ensureHasSentCarriedItem();
++		eaglercraftonline.mods.Mods.REACH.hit(v1);
+ 		this.connection.send(ServerboundInteractPacket.createAttackPacket(v1, v0.isShiftKeyDown()));

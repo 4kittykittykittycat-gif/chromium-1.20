@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/mods/Game.java
++++ b/eaglercraftonline/mods/Game.java
+@@ -3,3 +3,3 @@
+ import net.minecraft.client.Minecraft;
+-import net.minecraft.client.renderer.RenderPipelines;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.resources.language.I18n;
+@@ -31,3 +31,3 @@
+ 	private static void picture(ResourceLocation p, int x, int y) {
+-		Flat.g.blitSprite(RenderPipelines.GUI_TEXTURED, p, x, y, 9, 9, tint);
++		Flat.g.blitSprite(RenderType::guiTextured, p, x, y, 9, 9, tint);
+ 	}
+@@ -44,3 +44,3 @@
+ 	public static void effect(MobEffectInstance e, int x, int y) {
+-		Flat.g.blitSprite(RenderPipelines.GUI_TEXTURED, net.minecraft.client.gui.Gui.getMobEffectSprite(e.getEffect()), x, y, 18, 18);
++		Flat.g.blitSprite(RenderType::guiTextured, Minecraft.getInstance().getMobEffectTextures().get(e.getEffect()), x, y, 18, 18);
+ 	}

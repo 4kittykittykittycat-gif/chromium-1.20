@@ -1,0 +1,15 @@
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -108,2 +108,7 @@
+ 
++	/** Joined from outside, not the player in this browser. */
++	public boolean eoIsGuest() {
++		return !this.connection.isMemoryConnection();
++	}
++
+ 	protected void keepConnectionAlive() {
+@@ -111,3 +116,3 @@
+ 		long v0 = Util.getMillis();
+-		if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime >= 15000L) {
++		if (!this.isSingleplayerOwner() && v0 - this.keepAliveTime >= 15000L && this.eoIsGuest()) {
+ 			if (this.keepAlivePending) {

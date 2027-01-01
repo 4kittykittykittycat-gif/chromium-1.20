@@ -1,21 +1,21 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -12,2 +12,3 @@
+@@ -14,2 +14,3 @@
  import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 +import net.minecraft.client.model.PlayerCapeModel;
  import net.minecraft.client.model.PlayerModel;
-@@ -16,3 +17,3 @@
+@@ -18,3 +19,3 @@
  import net.minecraft.client.model.geom.ModelPart;
 -import net.minecraft.client.player.AbstractClientPlayer;
 +import net.minecraft.client.renderer.entity.state.PlayerRenderState;
  import net.minecraft.client.renderer.RenderType;
-@@ -31,3 +32,4 @@
+@@ -33,3 +34,4 @@
  
 -	private final PlayerModel<AbstractClientPlayer> wide, slim;
 +	private final PlayerModel wide, slim;
 +	private final PlayerCapeModel<PlayerRenderState> cape;
  	private final Supplier<PlayerSkin> skin;
-@@ -38,6 +40,6 @@
+@@ -40,6 +42,6 @@
  		super(0, 0, width, height, CommonComponents.EMPTY);
 -		this.wide = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER), false);
 -		this.slim = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
@@ -26,33 +26,34 @@
 +		this.cape = new PlayerCapeModel<>(models.bakeLayer(ModelLayers.PLAYER_CAPE));
 +		this.cape.setupAnim(new PlayerRenderState()); // a player who stands still
  		this.skin = skin;
-@@ -81,15 +83,9 @@
+@@ -83,3 +85,3 @@
  		PlayerSkin s = this.skin.get();
 -		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
 +		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
  		eaglercraftonline.Hats.show(model, s.texture());
- 		float t = this.stand(model);
+@@ -88,12 +90,8 @@
+ 		model.eoPose = dance == null ? null : dance.of(model);
 -		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 -		ResourceLocation cape = this.capeTexture == null ? null : this.capeTexture.get();
 -		if (cape != null) {
 -			// same place as CapeLayer for a player who stands still
--			pose.pushPose();
++		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
++		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
++		if (capeTex != null) {
+ 			pose.pushPose();
+ 			Dancer.body(model, pose);
 -			pose.translate(0.0F, 0.0F, 0.125F);
 -			pose.mulPose(Axis.XP.rotationDegrees(7.0F + Mth.sin(t * 0.085F) * 1.5F));
 -			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
 -			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
--			pose.popPose();
-+		g.drawSpecial(b -> model.renderToBuffer(pose, b.getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
-+		ResourceLocation capeTex = this.capeTexture == null ? null : this.capeTexture.get();
-+		if (capeTex != null) {
 +			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
- 		}
-@@ -101,3 +97,3 @@
+ 			pose.popPose();
+@@ -112,3 +110,3 @@
  	/** Standing around, like the game does it. */
 -	private float stand(PlayerModel<AbstractClientPlayer> model) {
 +	private float stand(PlayerModel model) {
  		float t = (Util.getMillis() % 3600000L) / 50.0F;
-@@ -107,5 +103,2 @@
+@@ -118,5 +116,2 @@
  		turn(model.leftArm, -swing, 0.0F, -out);
 -		model.hat.copyFrom(model.head);
 -		model.rightSleeve.copyFrom(model.rightArm);

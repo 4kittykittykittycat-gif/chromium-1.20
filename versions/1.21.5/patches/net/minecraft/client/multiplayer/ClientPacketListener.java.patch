@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/multiplayer/ClientPacketListener.java
++++ b/net/minecraft/client/multiplayer/ClientPacketListener.java
+@@ -934,2 +934,6 @@
+ 		PacketUtils.ensureRunningOnSameThread(v0, this, this.minecraft);
++		if (eaglercraftonline.RealmHost.onSystemChat(v0.content())) {
++			return; // data for Players & Bans
++		}
++
+ 		this.minecraft.getChatListener().handleSystemMessage(v0.content(), v0.overlay());
+@@ -1098,2 +1102,6 @@
+ 		if (v1 != null) {
++			if (v0.getEventId() == 30) {
++				eaglercraftonline.mods.Mods.SHIELD.broke(v1);
++			}
++
+ 			switch (v0.getEventId()) {
+@@ -1104,3 +1112,3 @@
+ 					int v2 = 40;
+-					this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, 30);
++					this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, eaglercraftonline.mods.Mods.TOTEM_POP.dust());
+ 					this.level.playLocalSound(v1.getX(), v1.getY(), v1.getZ(), SoundEvents.TOTEM_USE, v1.getSoundSource(), 1.0F, 1.0F, false);

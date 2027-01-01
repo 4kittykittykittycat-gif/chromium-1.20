@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/EaglercraftOnlineBuild.java
++++ b/eaglercraftonline/EaglercraftOnlineBuild.java
+@@ -11,3 +11,3 @@
+ 	public static String versionLine() {
+-		return "Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().getName() + " U" + UPDATE + " by maz_35";
++		return "Minecraft " + net.minecraft.SharedConstants.getCurrentVersion().name() + " U" + UPDATE + " by maz_35";
+ 	}

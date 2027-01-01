@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.java
+@@ -68,3 +68,3 @@
+ 
+-				if (v6.hasFoil()) {
++				if (v6.hasFoil() && !eaglercraftonline.mods.Mods.GLINT.none(true)) {
+ 					this.renderGlint(v0, v1, v4, v5);

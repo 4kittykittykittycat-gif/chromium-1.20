@@ -1,0 +1,48 @@
+--- a/net/minecraft/client/gui/Gui.java
++++ b/net/minecraft/client/gui/Gui.java
+@@ -191,2 +191,3 @@
+ 			.add(this::renderEffects)
++			.add((v0x, v1x) -> eaglercraftonline.mods.Mods.draw(v0x, v0x.guiWidth(), v0x.guiHeight()))
+ 			.add((v0x, v1x) -> this.bossOverlay.render(v0x));
+@@ -202,2 +203,3 @@
+ 			.add(this::renderTitle)
++			.add((v0x, v1x) -> eaglercraftonline.Room.draw(v0x))
+ 			.add(this::renderChat)
+@@ -373,4 +375,3 @@
+ 		Objective v3 = v2.getDisplayObjective(DisplaySlot.LIST);
+-		if (!this.minecraft.options.keyPlayerList.isDown()
+-			|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v3 == null) {
++		if (!this.minecraft.options.keyPlayerList.isDown()) {
+ 			this.tabList.setVisible(false);
+@@ -399,3 +400,11 @@
+ 					int v5 = 15;
+-					v0.blitSprite(RenderType::crosshair, CROSSHAIR_SPRITE, (v0.guiWidth() - 15) / 2, (v0.guiHeight() - 15) / 2, 15, 15);
++					v0.pose().pushPose();
++					v0.pose().translate(eaglercraftonline.mods.Mods.CENTERED.x(), eaglercraftonline.mods.Mods.CENTERED.y(), 0.0);
++					if (eaglercraftonline.mods.Mods.CROSSHAIR.now()) {
++						eaglercraftonline.mods.Mods.CROSSHAIR.draw(v0, (v0.guiWidth() - 15) / 2 + 7, (v0.guiHeight() - 15) / 2 + 7);
++					} else {
++						v0.blitSprite(RenderType::crosshair, CROSSHAIR_SPRITE, (v0.guiWidth() - 15) / 2, (v0.guiHeight() - 15) / 2, 15, 15);
++					}
++
++					v0.pose().popPose();
+ 					if (this.minecraft.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR) {
+@@ -439,3 +448,3 @@
+ 		Collection<MobEffectInstance> v2 = this.minecraft.player.getActiveEffects();
+-		if (!v2.isEmpty() && (this.minecraft.screen == null || !this.minecraft.screen.showsActiveEffects())) {
++		if (!eaglercraftonline.mods.Mods.EFFECTS.isOn() && !v2.isEmpty() && (this.minecraft.screen == null || !this.minecraft.screen.showsActiveEffects())) {
+ 			int v3 = 0;
+@@ -798,2 +807,6 @@
+ 			this.renderHearts(v0, v1, v6, v8, v12, v14, v9, v2, v5, v10, v3);
++			if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) {
++				eaglercraftonline.mods.Mods.APPLE_SKIN.health(v0, v1, v6, v8, v12);
++			}
++
+ 			LivingEntity v15 = this.getPlayerVehicleWithHealth();
+@@ -803,2 +816,6 @@
+ 				this.renderFood(v0, v1, v8, v7);
++				if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) {
++					eaglercraftonline.mods.Mods.APPLE_SKIN.food(v0, v1, v7, v8);
++				}
++
+ 				v13 -= 10;

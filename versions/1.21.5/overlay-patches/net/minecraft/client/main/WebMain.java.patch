@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/main/WebMain.java
++++ b/net/minecraft/client/main/WebMain.java
+@@ -36,4 +36,4 @@
+ 					new GameConfig.FolderData(dir, new File(dir, "resourcepacks"), new File(dir, "assets"), null),
+-					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().name(), "release", false, false, false, false),
+-					new GameConfig.QuickPlayData(null, GameConfig.QuickPlayVariant.DISABLED));
++					new GameConfig.GameData(false, SharedConstants.getCurrentVersion().getName(), "release", false, false, false, false),
++					new GameConfig.QuickPlayData(null, null, null, null));
+ 			Thread.currentThread().setName("Render thread");

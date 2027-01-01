@@ -1,0 +1,20 @@
+--- a/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
++++ b/net/minecraft/client/renderer/texture/TextureAtlasSprite.java
+@@ -40,3 +40,11 @@
+ 
++	private int eoWorld;
++
++	/** Something in this world shows this texture, so its animation has to move. */
++	public void eoUse() {
++		this.eoWorld = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++	}
++
+ 	public float getU0() {
++		this.eoUse();
+ 		return this.u0;
+@@ -62,3 +70,4 @@
+ 			public void tickAndUpload(GpuTexture vw0) {
+-				v0.tickAndUpload(TextureAtlasSprite.this.x, TextureAtlasSprite.this.y, vw0);
++				boolean seen = TextureAtlasSprite.this.eoWorld == net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world;
++				v0.tickAndUpload(seen ? TextureAtlasSprite.this.x : -1, TextureAtlasSprite.this.y, vw0);
+ 			}

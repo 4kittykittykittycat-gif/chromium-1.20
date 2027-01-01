@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/mods/game/Outline.java
++++ b/eaglercraftonline/mods/game/Outline.java
+@@ -19,9 +19,4 @@
+ 
+-	/** One part of its color, 0 to 1. part: 16 red, 8 green, 0 blue. */
+-	public float part(int part) {
+-		return this.isOn() ? (this.color.rgb() >> part & 255) / 255.0F : 0.0F;
+-	}
+-
+-	public float alpha() {
+-		return this.isOn() ? 0.9F : 0.4F;
++	public int argb() {
++		return 0xE6000000 | this.color.rgb();
+ 	}

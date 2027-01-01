@@ -41,12 +41,26 @@ public final class EaglercraftOnline {
 	@JSBody(script = "return window.__eoStorageWarning || '';")
 	private static native String storageWarning();
 
+	/** Nothing in a mod may ever stop the game. */
+	private static void mods() {
+		try {
+			eaglercraftonline.emotes.Emotes.tick(); // who dances here
+			eaglercraftonline.mods.Mods.tick();
+		} catch (RuntimeException e) {
+			if (!modsTold) org.slf4j.LoggerFactory.getLogger("Mods").error("The mods have a problem", e);
+			modsTold = true;
+		}
+	}
+
+	private static boolean modsTold;
+
 	/** Every client tick. */
 	public static void tick() {
 		EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
 		ChromiumTag.tick(); // logo next to Chromium players' names
 		Room.tick(); // voice chat: where everybody is, who speaks
 		WorldPicture.tick();
+		mods(); // client mods
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.screen instanceof SelectWorldScreen || mc.screen instanceof CreateWorldScreen) {
 			WorldClient.warmUp();

@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/model/geom/ModelPart.java
++++ b/net/minecraft/client/model/geom/ModelPart.java
+@@ -29,3 +29,3 @@
+ 	public boolean skipDraw;
+-	private final List<ModelPart.Cube> cubes;
++	public final List<ModelPart.Cube> cubes;
+ 	private final Map<String, ModelPart> children;
+@@ -90,2 +90,6 @@
+ 	}
++
++	public void eoAdd(String v0, ModelPart v1) {
++		this.children.put(v0, v1);
++	}
+ 

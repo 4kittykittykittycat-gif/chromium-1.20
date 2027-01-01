@@ -1,0 +1,15 @@
+--- a/com/mojang/blaze3d/opengl/GlProgram.java
++++ b/com/mojang/blaze3d/opengl/GlProgram.java
+@@ -22,3 +22,2 @@
+ import net.minecraft.client.renderer.ShaderManager;
+-import org.jetbrains.annotations.VisibleForTesting;
+ import org.joml.Matrix4f;
+@@ -144,3 +143,3 @@
+ 
+-		int v8 = GlStateManager.glGetProgrami(this.programId, 35718);
++		int v8 = 0;
+ 
+@@ -294,3 +293,2 @@
+ 
+-	@VisibleForTesting
+ 	public int getProgramId() {

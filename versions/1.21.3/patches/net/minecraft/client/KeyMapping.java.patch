@@ -1,0 +1,39 @@
+--- a/net/minecraft/client/KeyMapping.java
++++ b/net/minecraft/client/KeyMapping.java
+@@ -51,2 +51,6 @@
+ 		}
++
++		if (v2 != ZOOM && ZOOM != null && ZOOM.key.equals(v0)) {
++			ZOOM.setDown(v1);
++		}
+ 	}
+@@ -75,2 +79,9 @@
+ 
++	private static KeyMapping ZOOM;
++
++	/** One key does one thing: where somebody uses one of our new keys for something else already, his own choice stays. */
++	private static boolean ours(KeyMapping v0) {
++		return v0.name.equals("Zoom") || v0.name.equals("Voice Chat") || v0.name.equals("Push to Talk") || v0.name.equals("Emote Wheel");
++	}
++
+ 	public static void resetMapping() {
+@@ -79,3 +90,11 @@
+ 		for (KeyMapping v0 : ALL.values()) {
+-			MAP.put(v0.key, v0);
++			if (ours(v0)) {
++				MAP.put(v0.key, v0);
++			}
++		}
++
++		for (KeyMapping v0 : ALL.values()) {
++			if (!ours(v0)) {
++				MAP.put(v0.key, v0);
++			}
+ 		}
+@@ -93,2 +112,6 @@
+ 		ALL.put(v0, this);
++		if (v0.equals("Zoom")) {
++			ZOOM = this;
++		}
++
+ 		MAP.put(this.key, this);

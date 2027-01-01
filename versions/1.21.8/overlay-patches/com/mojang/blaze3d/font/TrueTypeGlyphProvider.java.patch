@@ -1,0 +1,17 @@
+--- a/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
++++ b/com/mojang/blaze3d/font/TrueTypeGlyphProvider.java
+@@ -140,3 +140,3 @@
+ 		@Override
+-		public void upload(int x, int y) {
++		public void upload(int x, int y, com.mojang.blaze3d.textures.GpuTexture sheet) {
+ 			TrueTypeGlyphProvider p = TrueTypeGlyphProvider.this;
+@@ -145,5 +145,6 @@
+ 			}
+-			NativeImage picture = new NativeImage(NativeImage.Format.LUMINANCE, this.width, this.height, false);
+-			picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);
+-			picture.upload(0, x, y, 0, 0, this.width, this.height, false, true);
++			try (NativeImage picture = new NativeImage(NativeImage.Format.LUMINANCE, this.width, this.height, false)) {
++				picture.eoDrawLetter(p.font, this.glyph, p.scale, p.shiftX, p.shiftY);
++				com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().writeToTexture(sheet, picture, 0, 0, x, y, this.width, this.height, 0, 0);
++			}
+ 		}

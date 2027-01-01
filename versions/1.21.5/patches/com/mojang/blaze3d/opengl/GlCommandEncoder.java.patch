@@ -1,0 +1,12 @@
+--- a/com/mojang/blaze3d/opengl/GlCommandEncoder.java
++++ b/com/mojang/blaze3d/opengl/GlCommandEncoder.java
+@@ -508,2 +508,9 @@
+ 
++	void eoLend(GlRenderPass v0, Runnable v1) {
++		if (this.trySetup(v0)) {
++			v1.run();
++			org.lwjgl.opengl.GL30.glBindVertexArray(0);
++		}
++	}
++
+ 	private boolean trySetup(GlRenderPass v0) {

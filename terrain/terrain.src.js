@@ -407,6 +407,7 @@
 			gl.uniform3f(where, r.x * 128 - x, r.y * 64 - y, r.z * 128 - z);
 			r.bind(); strokes(p);
 		}
+		gl.bindVertexArray(null); // the game unbinds its own index buffer next (1.17), not ours
 		return any;
 	};
 	/* The same for the versions before 1.17: their matrices, fog and textures belong to a shader made for them (FixedFunction), and its vertex
@@ -418,6 +419,7 @@
 			var p = nowLayer === SEE_THROUGH ? nowList[nowAt].p : nowList[nowAt].l[nowLayer], r = nowList[nowAt].region;
 			if (p.n) { T.dx = r.x * 128 - x; T.dy = r.y * 64 - y; T.dz = r.z * 128 - z; return true; }
 		}
+		gl.bindVertexArray(null);
 		return false;
 	};
 	T.stroke = function () { nowList[nowAt].region.bind(); strokes(nowLayer === SEE_THROUGH ? nowList[nowAt].p : nowList[nowAt].l[nowLayer]); };

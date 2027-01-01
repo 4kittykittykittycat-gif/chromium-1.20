@@ -1,0 +1,10 @@
+--- a/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
++++ b/net/lax1dude/eaglercraft/v1_8/minecraft/GreenExecutor.java
+@@ -63,2 +63,7 @@
+ 
++	public static void rested() {
++		lastTurn = lastRest = EagRuntime.steadyTimeMillis();
++		workDone = 0;
++	}
++
+ 	/** Called between two pieces of work: the others get a turn at least every 25 ms, however much there is to do (B-804). */

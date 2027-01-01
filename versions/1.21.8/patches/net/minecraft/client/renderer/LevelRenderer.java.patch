@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -220,2 +220,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -246,2 +247,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.sectionRenderDispatcher == null) {
+@@ -825,4 +827,4 @@
+ 
+-					VertexConsumer v12 = v1.getBuffer(RenderType.lines());
+-					int v13 = v10 ? -11010079 : ARGB.color(102, -16777216);
++					VertexConsumer v12 = v1.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
++					int v13 = eaglercraftonline.mods.Mods.OUTLINE.isOn() ? eaglercraftonline.mods.Mods.OUTLINE.argb() : v10 ? -11010079 : ARGB.color(102, -16777216);
+ 					this.renderHitOutline(v2, v12, v0.getEntity(), v9.x, v9.y, v9.z, v6, v7, v13);
+@@ -881,2 +883,6 @@
+ 	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {
++		if (eaglercraftonline.Terrain.ready()) {
++			return new ChunkSectionsToRender(new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3));
++		}
++
+ 		ObjectListIterator<SectionRenderDispatcher.RenderSection> v4 = this.visibleSections.listIterator(0);
+@@ -1018,2 +1024,8 @@
+ 		ProfilerFiller v1 = Profiler.get();
++		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
++			this.sectionRenderDispatcher.uploadAllPendingUploads();
++			this.scheduleTranslucentSectionResort(v0.getPosition());
++			return;
++		}
++
+ 		v1.push("populate_sections_to_compile");

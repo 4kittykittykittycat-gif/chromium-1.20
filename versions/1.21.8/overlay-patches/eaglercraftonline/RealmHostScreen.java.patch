@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/RealmHostScreen.java
++++ b/eaglercraftonline/RealmHostScreen.java
+@@ -20,7 +20,7 @@
+ 	static void bigText(GuiGraphics g, Font font, String text, int cx, int y, float scale) {
+-		g.pose().pushPose();
+-		g.pose().translate((float) cx, (float) y, 0.0F);
+-		g.pose().scale(scale, scale, 1.0F);
++		g.pose().pushMatrix();
++		g.pose().translate((float) cx, (float) y);
++		g.pose().scale(scale, scale);
+ 		g.drawCenteredString(font, text, 0, 0, 0xFFFFFFFF);
+-		g.pose().popPose();
++		g.pose().popMatrix();
+ 	}

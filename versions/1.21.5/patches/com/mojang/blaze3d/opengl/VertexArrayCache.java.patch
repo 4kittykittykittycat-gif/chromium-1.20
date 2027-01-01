@@ -1,0 +1,24 @@
+--- a/com/mojang/blaze3d/opengl/VertexArrayCache.java
++++ b/com/mojang/blaze3d/opengl/VertexArrayCache.java
+@@ -16,3 +16,3 @@
+ 			v2.add("GL_ARB_vertex_attrib_binding");
+-			return new VertexArrayCache.Separate(v1);
++			return new VertexArrayCache.Emulated(v1);
+ 		} else {
+@@ -34,3 +34,9 @@
+ 		public void bindVertexArray(VertexFormat vw0, GlBuffer vw1) {
+-			VertexArrayCache.VertexArray vw2 = this.cache.get(vw0);
++			if (vw1.eoArray != 0 && vw1.eoFormat == vw0) {
++				GlStateManager._glBindVertexArray(vw1.eoArray);
++				return;
++			}
++
++			vw1.eoDropArray();
++			VertexArrayCache.VertexArray vw2 = null;
+ 			if (vw2 == null) {
+@@ -42,3 +48,4 @@
+ 				this.debugLabels.applyLabel(vw4);
+-				this.cache.put(vw0, vw4);
++				vw1.eoArray = vw3;
++				vw1.eoFormat = vw0;
+ 			} else {

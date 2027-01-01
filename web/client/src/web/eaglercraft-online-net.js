@@ -568,3 +568,13 @@
 		});
 	}
 })();
+
+/* Client mods: what is on, where it is and how it is set, one line per mod. The same place for every version on this site. */
+window.__eaglercraftOnlineMods = function (s) {
+	try { if (s) localStorage.setItem("eaglercraftOnline.mods.v1", s); else return localStorage.getItem("eaglercraftOnline.mods.v1") || ""; } catch (e) { }
+	return "";
+};
+window.__eaglercraftOnlineClock = function (form) {
+	var d = new Date(), h = d.getHours(), m = ("0" + d.getMinutes()).slice(-2);
+	return form === "24" ? ("0" + h).slice(-2) + ":" + m : (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM");
+};

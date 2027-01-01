@@ -1,0 +1,10 @@
+--- a/net/minecraft/network/PacketBundlePacker.java
++++ b/net/minecraft/network/PacketBundlePacker.java
+@@ -46,2 +46,7 @@
+ 	}
++
++	@Override
++	public boolean acceptInboundMessage(Object v0) {
++		return v0 instanceof Packet;
++	}
+ }

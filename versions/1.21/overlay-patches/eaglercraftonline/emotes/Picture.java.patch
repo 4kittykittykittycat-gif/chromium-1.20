@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -92,3 +92,3 @@
+ 		}
+-		model.renderToBuffer(p, Flat.g.bufferSource().getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
++		model.renderToBuffer(p, Flat.g.bufferSource().getBuffer(model.renderType(skin)), BRIGHT, OverlayTexture.NO_OVERLAY);
+ 		model.eoPose = null;

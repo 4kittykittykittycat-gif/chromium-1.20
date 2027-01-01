@@ -8,7 +8,7 @@ from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[2] / 'tests/game'
 sys.path.insert(0, str(GAME))
-W="advancement attribute clear clone damage data effect enchant execute experience fill fillbiome function gamemode gamerule give item kill locate loot particle place playsound ride scoreboard setblock summon tag team teleport tellraw time title tp weather worldborder xp say bossbar spawnpoint setworldspawn difficulty forceload spreadplayers trigger".split()
+W="advancement attribute clear clone damage data effect enchant execute experience fill fillbiome function gamemode gamerule give item kill locate loot particle place playsound ride scoreboard setblock summon tag team teleport tellraw time title tp weather worldborder xp say bossbar spawnpoint setworldspawn difficulty forceload spreadplayers trigger dialog waypoint".split()
 out={}
 def text(n):
     if isinstance(n,ast.Constant) and isinstance(n.value,str): return n.value

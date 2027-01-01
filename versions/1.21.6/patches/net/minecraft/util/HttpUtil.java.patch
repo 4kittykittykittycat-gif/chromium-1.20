@@ -1,0 +1,13 @@
+--- a/net/minecraft/util/HttpUtil.java
++++ b/net/minecraft/util/HttpUtil.java
+@@ -69,7 +69,5 @@
+ 		try {
+-			v8 = (HttpURLConnection)v1.openConnection(v6);
+-			v8.setInstanceFollowRedirects(true);
+-			v2.forEach(v8::setRequestProperty);
+-			v9 = v8.getInputStream();
+-			long v14 = v8.getContentLengthLong();
++			byte[] all = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.download(v1.toString(), v5);
++			v9 = new java.io.ByteArrayInputStream(all);
++			long v14 = all.length;
+ 			OptionalLong v15 = v14 != -1L ? OptionalLong.of(v14) : OptionalLong.empty();

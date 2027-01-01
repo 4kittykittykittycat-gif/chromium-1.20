@@ -107,12 +107,13 @@ def base(version):
     """Runs the edits of another version with the differences said so far, then takes its own files."""
     text = script(version).read_text()
     lines, ns, skipping = text.split("\n"), {"__name__": "edits", "__file__": str(script(version))}, False
+    above = list(STACK)  # what the version itself skips is only for the ones below it
     for node in ast.parse(text).body:
         t = "\n".join(lines[node.lineno - 1:node.end_lineno])
         if isinstance(node, ast.FunctionDef) and node.name == "edit":
             ns["edit"] = edit
             continue
-        if any(t.startswith(x) for layer in STACK for x in layer.skip):
+        if any(t.startswith(x) for layer in above for x in layer.skip):
             skipping = t.startswith("f = ")  # these end with f.write_text(s)
             continue
         if skipping:

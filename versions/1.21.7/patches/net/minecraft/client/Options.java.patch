@@ -1,0 +1,99 @@
+--- a/net/minecraft/client/Options.java
++++ b/net/minecraft/client/Options.java
+@@ -76,3 +76,3 @@
+ 	static final Gson GSON = new Gson();
+-	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = new TypeToken<List<String>>() {};
++	private static final TypeToken<List<String>> LIST_OF_STRINGS_TYPE = net.lax1dude.eaglercraft.v1_8.minecraft.Types.of(List.class, String.class);
+ 	public static final int RENDER_DISTANCE_TINY = 2;
+@@ -125,3 +125,3 @@
+ 		Codec.intRange(10, 260),
+-		120,
++		260,
+ 		v0x -> Minecraft.getInstance().getFramerateLimitTracker().setFramerateLimit(v0x)
+@@ -150,3 +150,3 @@
+ 		),
+-		CloudStatus.FANCY,
++		CloudStatus.FAST,
+ 		v0x -> {}
+@@ -195,3 +195,3 @@
+ 		),
+-		GraphicsStatus.FANCY,
++		GraphicsStatus.FAST,
+ 		v0x -> {}
+@@ -246,3 +246,3 @@
+ 		new OptionInstance.IntRange(0, 10),
+-		5,
++		0,
+ 		v0x -> {}
+@@ -464,6 +464,6 @@
+ 	private final OptionInstance<Boolean> toggleCrouch = new OptionInstance<>(
+-		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v0x)
+ 	);
+ 	private final OptionInstance<Boolean> toggleSprint = new OptionInstance<>(
+-		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? MOVEMENT_TOGGLE : MOVEMENT_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v0x)
+ 	);
+@@ -484,4 +484,4 @@
+ 	public final KeyMapping keyJump = new KeyMapping("key.jump", 32, "key.categories.movement");
+-	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", this.toggleCrouch::get);
+-	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", this.toggleSprint::get);
++	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, "key.categories.movement", () -> eaglercraftonline.mods.Mods.SNEAK.toggles());
++	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, "key.categories.movement", () -> false);
+ 	public final KeyMapping keyInventory = new KeyMapping("key.inventory", 69, "key.categories.inventory");
+@@ -516,2 +516,14 @@
+ 	public final KeyMapping keyLoadHotbarActivator = new KeyMapping("key.loadToolbarActivator", 88, "key.categories.creative");
++	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, "key.categories.misc");
++	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", InputConstants.UNKNOWN.getValue(), "key.categories.misc");
++	public final KeyMapping keyMods = new KeyMapping("Client Mods", 344, "key.categories.misc");
++	public final KeyMapping keyZoom = new KeyMapping("Zoom", 67, "key.categories.misc");
++	public final KeyMapping keyHitboxes = new KeyMapping("Hitboxes On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFullbright = new KeyMapping("Fullbright On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySprintMod = new KeyMapping("Toggle Sprint On/Off", -1, "key.categories.misc");
++	public final KeyMapping keySneakMod = new KeyMapping("Toggle Sneak On/Off", -1, "key.categories.misc");
++	public final KeyMapping keyFreelook = new KeyMapping("Freelook", 342, "key.categories.misc");
++	public final KeyMapping keyEmotes = new KeyMapping("Emote Wheel", 66, "key.categories.misc");
++	public String emoteSlices = "", emotesMet = "";
++	public boolean emoteFirstPerson;
+ 	public final KeyMapping[] keyMappings = ArrayUtils.addAll(
+@@ -543,3 +555,13 @@
+ 			this.keyAdvancements,
+-			this.keyQuickActions
++			this.keyQuickActions,
++			this.keyVoice,
++			this.keyTalk,
++			this.keyMods,
++			this.keyZoom,
++			this.keyHitboxes,
++			this.keyFullbright,
++			this.keySprintMod,
++			this.keySneakMod,
++			this.keyFreelook,
++			this.keyEmotes
+ 		}),
+@@ -706,3 +728,3 @@
+ 	);
+-	public boolean onboardAccessibility = true;
++	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
+ 	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
+@@ -801,3 +823,3 @@
+ 		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
+-		if (!v3.equals(v1)) {
++		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
+ 			this.minecraft.reloadResourcePacks();
+@@ -1119,3 +1141,3 @@
+ 			new OptionInstance.IntRange(2, v2 ? 32 : 16, false),
+-			12,
++			6,
+ 			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
+@@ -1127,3 +1149,3 @@
+ 			new OptionInstance.IntRange(5, v2 ? 32 : 16, false),
+-			12,
++			5,
+ 			v0x -> {}
+@@ -1207,2 +1229,5 @@
+ 		this.lastMpIp = v0.process("lastServer", this.lastMpIp);
++		this.emoteSlices = v0.process("emoteSlices", this.emoteSlices);
++		this.emotesMet = v0.process("emotesMet", this.emotesMet);
++		this.emoteFirstPerson = v0.process("emoteFirstPerson", this.emoteFirstPerson);
+ 		this.languageCode = v0.process("lang", this.languageCode);

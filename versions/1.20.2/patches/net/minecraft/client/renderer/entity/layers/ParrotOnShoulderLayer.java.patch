@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/entity/layers/ParrotOnShoulderLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/ParrotOnShoulderLayer.java
+@@ -34,2 +34,3 @@
+ 			v0.pushPose();
++			eaglercraftonline.emotes.Dancer.body(this.getParentModel(), v0);
+ 			v0.translate(v8 ? 0.4F : -0.4F, v3.isCrouching() ? -1.3F : -1.5F, 0.0F);

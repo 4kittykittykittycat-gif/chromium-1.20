@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/block/model/multipart/MultiPartModel.java
++++ b/net/minecraft/client/renderer/block/model/multipart/MultiPartModel.java
+@@ -36,2 +36,6 @@
+ 
++	public List<BlockStateModel> eoParts() {
++		return this.shared.selectModels(this.blockState);
++	}
++
+ 	@Override

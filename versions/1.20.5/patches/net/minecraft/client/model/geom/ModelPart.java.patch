@@ -1,0 +1,29 @@
+--- a/net/minecraft/client/model/geom/ModelPart.java
++++ b/net/minecraft/client/model/geom/ModelPart.java
+@@ -28,3 +28,3 @@
+ 	public boolean skipDraw;
+-	private final List<ModelPart.Cube> cubes;
++	public final List<ModelPart.Cube> cubes;
+ 	private final Map<String, ModelPart> children;
+@@ -90,2 +90,6 @@
+ 
++	public void eoAdd(String v0, ModelPart v1) {
++		this.children.put(v0, v1);
++	}
++
+ 	public void setPos(float v0, float v1, float v2) {
+@@ -192,3 +196,3 @@
+ 	public static class Cube {
+-		private final ModelPart.Polygon[] polygons;
++		public final ModelPart.Polygon[] polygons;
+ 		public final float minX;
+@@ -303,3 +307,3 @@
+ 
+-	static class Polygon {
++	public static class Polygon {
+ 		public final ModelPart.Vertex[] vertices;
+@@ -332,3 +336,3 @@
+ 
+-	static class Vertex {
++	public static class Vertex {
+ 		public final Vector3f pos;

@@ -50,6 +50,11 @@ public final class MenuPlayer extends EaglerCapedSkinWidget {
 	}
 
 	@Override
+	protected eaglercraftonline.emotes.Dance dance() {
+		return eaglercraftonline.emotes.Emotes.menu();
+	}
+
+	@Override
 	protected float tall() {
 		return Math.max(60.0F, this.tall);
 	}
@@ -80,7 +85,7 @@ public final class MenuPlayer extends EaglerCapedSkinWidget {
 
 	/** x, feet, tall, how much the hat needs on top, yaw, skin, cape. */
 	public static String view() {
-		if (shown == null) return "";
+		if (shown == null) return "null";
 		MenuPlayer m = shown;
 		var skin = ChromiumLook.texture(ChromiumLook.preview(EaglerProfile.getPlayerSkin()));
 		return "{\"x\":" + m.middle + ",\"feet\":" + m.bottom + ",\"tall\":" + m.tall + ",\"over\":" + m.over() + ",\"yaw\":" + SPIN.yaw() + ",\"skin\":\"" + skin

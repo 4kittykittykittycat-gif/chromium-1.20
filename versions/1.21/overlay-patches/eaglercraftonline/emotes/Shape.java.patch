@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Shape.java
++++ b/eaglercraftonline/emotes/Shape.java
+@@ -51,3 +51,3 @@
+ 	private static void at(int i, float out, int argb, int a) {
+-		b.vertex(at, X[i] + OX[i] * out, Y[i] + OY[i] * out, 0.0F).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, a).endVertex();
++		b.addVertex(at, X[i] + OX[i] * out, Y[i] + OY[i] * out, 0.0F).setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, a);
+ 	}

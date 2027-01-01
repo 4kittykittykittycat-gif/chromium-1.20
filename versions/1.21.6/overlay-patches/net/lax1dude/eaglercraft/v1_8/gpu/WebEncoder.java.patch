@@ -1,0 +1,6 @@
+--- a/net/lax1dude/eaglercraft/v1_8/gpu/WebEncoder.java
++++ b/net/lax1dude/eaglercraft/v1_8/gpu/WebEncoder.java
+@@ -511,3 +511,2 @@
+ 
+-	@Override
+ 	public void copyToBuffer(GpuBufferSlice from, GpuBufferSlice to) {

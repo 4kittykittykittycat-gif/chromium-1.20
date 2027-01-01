@@ -6,3 +6,8 @@
 +		Component name = v0.getDisplayName();
 +		return v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name;
  	}
+@@ -212,3 +213,3 @@
+ 			v1.nameTag = this.getNameTag(v0);
+-			v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));
++			v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));
+ 		} else {

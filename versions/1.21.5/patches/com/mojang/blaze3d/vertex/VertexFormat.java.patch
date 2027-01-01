@@ -1,0 +1,12 @@
+--- a/com/mojang/blaze3d/vertex/VertexFormat.java
++++ b/com/mojang/blaze3d/vertex/VertexFormat.java
+@@ -116,3 +116,3 @@
+ 			} else {
+-				v2.writeToBuffer(this.immediateDrawVertexBuffer, v0, 0);
++				((com.mojang.blaze3d.opengl.GlBuffer)this.immediateDrawVertexBuffer).eoReplace(v0);
+ 			}
+@@ -135,3 +135,3 @@
+ 			} else {
+-				v2.writeToBuffer(this.immediateDrawIndexBuffer, v0, 0);
++				((com.mojang.blaze3d.opengl.GlBuffer)this.immediateDrawIndexBuffer).eoReplace(v0);
+ 			}

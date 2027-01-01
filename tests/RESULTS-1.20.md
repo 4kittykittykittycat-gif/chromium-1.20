@@ -1,6 +1,6 @@
 # Common-Bugs.md on 1.20
 
-From run 51548727010. Made by `tests/game/report.py`.
+From U3: run 52141430679 (FULL), keys again in 52169370328: the copper block of the test had aged, which is Minecraft. Made by `tests/game/report.py`.
 
 ## Mouse (M1 to M13)
 
@@ -58,7 +58,7 @@ From run 51548727010. Made by `tests/game/report.py`.
 | No memory leak: dimensions, rejoining, packs | passed (5) |
 | Out of memory | passed (2) |
 | The world crashes | passed (3) |
-| Packs, also broken ones | passed (10) |
+| Packs, also broken ones | passed (11) |
 | No freeze | passed (4) |
 | Browser too old | passed (1) |
 
@@ -66,7 +66,7 @@ From run 51548727010. Made by `tests/game/report.py`.
 
 | Test | Result |
 |---|---|
-| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (7) |
+| Chunks, light, water, signs, skins, sky, particles (looked at every picture) | passed (9) |
 | Every GUI scale and 320x240 | passed (11) |
 
 ## Sound
@@ -83,7 +83,7 @@ From run 51548727010. Made by `tests/game/report.py`.
 | Test | Result |
 |---|---|
 | Commands and Tab | passed (4) |
-| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (17) |
+| Recipe book, advancements, trading, books, command blocks, potions, fireballs, boats, TNT, shields | passed (18) |
 | Water, crops, mobs | passed (3) |
 | 20 ticks a second | passed (1) |
 
@@ -93,7 +93,7 @@ From run 51548727010. Made by `tests/game/report.py`.
 |---|---|
 | Clear messages | passed (9) |
 | Right version number | passed (1) |
-| Join and leave 10 times | passed (4) |
+| Join and leave 10 times | passed (5) |
 | Resource packs of servers | passed (3) |
 | Closing a realm | passed (1) |
 | Secure Mode without a flood | passed (1) |
@@ -105,4 +105,4 @@ From run 51548727010. Made by `tests/game/report.py`.
 | Next to 1.14.4, on a normal computer | maz_35 has to test |
 | No regular stutter | passed (1) |
 
-548 of 548 checks passed.
+580 of 580 checks passed.

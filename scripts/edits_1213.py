@@ -20,6 +20,20 @@ other("net/minecraft/client/player/LocalPlayer", "		if (this.hasClientLoaded()) 
     "		this.dropSpamThrottler.tick();\n		super.tick();\n"))
 skip('edit("net/minecraft/client/renderer/texture/SkinTextureDownloader"')
 
+# --- client mods and emotes: items are still drawn like in 1.21, and a pose comes from the description
+ENTITY = "net/minecraft/client/renderer/entity/"
+HAND = "net/minecraft/client/renderer/ItemInHandRenderer"
+other(ENTITY + "ItemRenderer", "		if (v8 == ItemStackRenderState.FoilType.SPECIAL) {\n", lambda o, n: ("			if (hasAnimatedTexture(v0) && v0.hasFoil()) {\n", "			if (hasAnimatedTexture(v0) && v0.hasFoil() && !eaglercraftonline.mods.Mods.GLINT.none(false)) {\n"))
+other(ENTITY + "player/PlayerRenderer", "		ItemStack v2 = v0.getItemInHand(InteractionHand.MAIN_HAND);\n", lambda o, n: (
+    "		HumanoidModel.ArmPose v2 = getArmPose(v0, v0.mainHandState, InteractionHand.MAIN_HAND);\n",
+    "		if (v0.eoBlocks) {\n			return v0.mainArm == v1 ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;\n		}\n\n		HumanoidModel.ArmPose v2 = getArmPose(v0, v0.mainHandState, InteractionHand.MAIN_HAND);\n"))
+other(ENTITY + "player/PlayerRenderer", "		v1.skin = v0.getSkin();\n", swap(("			(v0.getMainArm() == HumanoidArm.RIGHT ? v1.leftHandItem : v1.rightHandItem).clear();\n",
+    "			if (v0.getMainArm() == HumanoidArm.RIGHT) {\n				v1.leftHandItem = ItemStack.EMPTY;\n			} else {\n				v1.rightHandItem = ItemStack.EMPTY;\n			}\n"),
+    ("		v1.eoDance = v0.eoDance;\n", "		v1.eoBlocks = eaglercraftonline.mods.Mods.OLD.blocks(v0);\n		v1.eoDance = v0.eoDance;\n")))
+other(ENTITY + "state/PlayerRenderState", "	public float capeFlap;\n", swap(("	public boolean eoFree;\n", "	public boolean eoFree;\n	/** With a sword, like in 1.8 (the mod Old Animations). */\n	public boolean eoBlocks;\n")))
+other(HAND, "				boolean v20 = v11 == HumanoidArm.RIGHT;\n", swap(("boolean v20 = v11 == HumanoidArm.RIGHT;\n				int v21 = v20 ? 1 : -1;\n", "boolean v23 = v11 == HumanoidArm.RIGHT;\n")))
+other(HAND, "							this.applyItemArmTransform(v7, v11, v6);\n							v7.translate(v21 * -0.2785682F", swap(("v21 *", "v24 *")))
+other(ENTITY + "layers/CustomHeadLayer", "			v6.root().translateAndRotate(v0);\n", swap(("v6.", "v9."), ("head(v6,", "head(v9,")))
 base("1.21.4")
 rename("eaglercraftonline/Hats", ("who.headItem.isEmpty() && who.wornHeadType == null ?", "who.headItem.isEmpty() || who.headItem.getItem() instanceof net.minecraft.world.item.ArmorItem ?"), ("!who.headEquipment.isEmpty()", "!who.headItem.isEmpty()"))
 

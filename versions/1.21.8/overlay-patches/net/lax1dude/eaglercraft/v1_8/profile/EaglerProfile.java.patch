@@ -1,0 +1,48 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile.java
+@@ -272,10 +272,10 @@
+ 
+-		presetSkinId = (profile.contains("presetSkin") ? profile.getInt("presetSkin") : 0);
+-		customSkinId = (profile.contains("customSkin") ? profile.getInt("customSkin") : 0);
++		presetSkinId = profile.getIntOr("presetSkin", 0);
++		customSkinId = profile.getIntOr("customSkin", 0);
+ 
+-		presetCapeId = (profile.contains("presetCape") ? profile.getInt("presetCape") : presetCapeId);
+-		customCapeId = (profile.contains("customCape") ? profile.getInt("customCape") : customCapeId);
++		presetCapeId = profile.getIntOr("presetCape", presetCapeId);
++		customCapeId = profile.getIntOr("customCape", customCapeId);
+ 
+-		hideDefaultUsernameWarning = profile.getBoolean("hideDefaultUsernameWarning26");
+-		String loadUsername = profile.getString("username").trim();
++		hideDefaultUsernameWarning = profile.getBooleanOr("hideDefaultUsernameWarning26", false);
++		String loadUsername = profile.getStringOr("username", "").trim();
+ 
+@@ -287,7 +287,7 @@
+ 
+-		ListTag skinsList = profile.getList("skins", 10);
++		ListTag skinsList = profile.getListOrEmpty("skins");
+ 		for(int i = 0, l = skinsList.size(); i < l; ++i) {
+-			CompoundTag skin = skinsList.getCompound(i);
+-			String skinName = skin.getString("name");
+-			byte[] skinData = skin.getByteArray("data");
++			CompoundTag skin = skinsList.getCompoundOrEmpty(i);
++			String skinName = skin.getStringOr("name", "");
++			byte[] skinData = skin.getByteArray("data").orElse(null);
+ 			if(skinData == null || skinData.length != 16384) continue;
+@@ -298,3 +298,3 @@
+ 			}
+-			int skinModel = skin.getByte("model");
++			int skinModel = skin.getByteOr("model", (byte) 0);
+ 			customSkins.add(new CustomSkin(skinName, skinData, SkinModel.getModelFromId(skinModel)));
+@@ -304,7 +304,7 @@
+ 
+-		ListTag capesList = profile.getList("capes", 10);
++		ListTag capesList = profile.getListOrEmpty("capes");
+ 		for(int i = 0, l = capesList.size(); i < l; ++i) {
+-			CompoundTag cape = capesList.getCompound(i);
+-			String capeName = cape.getString("name");
+-			byte[] capeData = cape.getByteArray("data");
++			CompoundTag cape = capesList.getCompoundOrEmpty(i);
++			String capeName = cape.getStringOr("name", "");
++			byte[] capeData = cape.getByteArray("data").orElse(null);
+ 			if(capeData == null || capeData.length != 1173) continue;

@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -197,3 +197,3 @@
+ 			for (FormattedCharSequence l : this.font.split(Component.literal(this.mod.about), w)) {
+-				Flat.g.drawString(this.font, l, x, y, Flat.solid(Flat.DIM), false);
++				Flat.g.drawString(this.font, l, x, y, Flat.DIM, false);
+ 				y += 9;

@@ -1,0 +1,14 @@
+--- a/net/minecraft/world/level/chunk/LevelChunkSection.java
++++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
+@@ -57,3 +57,7 @@
+ 
++	/** Goes up when a block changes, so the chunk thread gets the new ones. */
++	public int eoVersion;
++
+ 	public BlockState setBlockState(int v0, int v1, int v2, BlockState v3, boolean v4) {
++		this.eoVersion++;
+ 		BlockState v5;
+@@ -148,2 +152,3 @@
+ 	public void read(FriendlyByteBuf v0) {
++		this.eoVersion++;
+ 		this.nonEmptyBlockCount = v0.readShort();

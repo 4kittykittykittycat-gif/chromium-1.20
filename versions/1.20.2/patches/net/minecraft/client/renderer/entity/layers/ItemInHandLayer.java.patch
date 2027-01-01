@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/layers/ItemInHandLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/ItemInHandLayer.java
+@@ -41,3 +41,3 @@
+ 	protected void renderArmWithItem(LivingEntity v0, ItemStack v1, ItemDisplayContext v2, HumanoidArm v3, PoseStack v4, MultiBufferSource v5, int v6) {
+-		if (!v1.isEmpty()) {
++		if (!v1.isEmpty() && !eaglercraftonline.mods.Mods.OLD.hides(v0, v1)) {
+ 			v4.pushPose();

@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/Camera.java
++++ b/net/minecraft/client/Camera.java
+@@ -44,3 +44,8 @@
+ 		this.partialTickTime = v4;
+-		this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));
++		if (v1 == net.minecraft.client.Minecraft.getInstance().player && eaglercraftonline.mods.Mods.FREELOOK.looking()) {
++			this.setRotation(eaglercraftonline.mods.Mods.FREELOOK.yaw(), eaglercraftonline.mods.Mods.FREELOOK.pitch());
++		} else {
++			this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));
++		}
++
+ 		this.setPosition(

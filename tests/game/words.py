@@ -7,6 +7,7 @@ import re
 COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split()
 PATTERNS = {"cs": "stripe_center", "bs": "stripe_bottom"}
 RULES = (
+    (r"\b([a-z_]+)\{Damage:(\d+)\}", r"\1[damage=\2]"),
     (r"\b([a-z_]+)\{Enchantments:\[\{id:(\w+),lvl:(\d+)\}\]\}", r'\1[enchantments={levels:{"minecraft:\2":\3}}]'),
     (r'\b([a-z_]*(?:potion|arrow))\{Potion:"([a-z_:]+)"\}', r'\1[potion_contents={potion:"\2"}]'),
     (r"\b([a-z_]+)\{display:\{color:(\d+)\}\}", r"\1[dyed_color={rgb:\2}]"),
@@ -26,6 +27,7 @@ GAMERULES = dict(doDaylightCycle="advance_time", doWeatherCycle="advance_weather
 LATER = (
     (768, r"\b(summon |type=)(minecraft:)?boat\b", r"\1oak_boat"),
     (770, r"\bSaddleItem:(\{[^}]*\})", r"equipment:{saddle:\1}"),
+    (770, r"\bbody_armor_item\b", "equipment.body"),
     (770, r"\{levels:(\{[^}]*\})\}", r"\1"),
     (770, r"\.levels\.", "."),
     (770, r"(custom_name=)'\"([^\"]*)\"'", r"\1'\2'"),  # texts are data now, not JSON inside of a text

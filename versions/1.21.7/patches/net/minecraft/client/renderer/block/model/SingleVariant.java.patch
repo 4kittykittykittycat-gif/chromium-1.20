@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/renderer/block/model/SingleVariant.java
++++ b/net/minecraft/client/renderer/block/model/SingleVariant.java
+@@ -12,2 +12,7 @@
+ 
++	public BlockModelPart eoPart() {
++		return this.model;
++	}
++
++
+ 	public SingleVariant(BlockModelPart v0) {

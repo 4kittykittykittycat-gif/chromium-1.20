@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/lighting/LightEngine.java
++++ b/net/minecraft/world/level/lighting/LightEngine.java
+@@ -213,2 +213,7 @@
+ 
++	/** What the game shows now, not what waits to be worked in. */
++	public DataLayer eoShown(long v0) {
++		return this.storage.getDataLayer(v0, false);
++	}
++
+ 	@Override

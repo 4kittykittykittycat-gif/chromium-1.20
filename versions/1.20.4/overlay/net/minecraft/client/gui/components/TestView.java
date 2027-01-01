@@ -102,6 +102,7 @@ public final class TestView {
 		if (s instanceof net.minecraft.client.gui.screens.TitleScreen) {
 			b.append(",\"me\":").append(eaglercraftonline.MenuPlayer.view());
 		}
+		b.append(",\"emotes\":").append(eaglercraftonline.emotes.Emotes.json());
 		b.append(",\"widgets\":[");
 		if (s != null) {
 			children(b, s.children(), 0);
