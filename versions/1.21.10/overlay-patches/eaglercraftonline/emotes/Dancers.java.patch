@@ -1,0 +1,23 @@
+--- a/eaglercraftonline/emotes/Dancers.java
++++ b/eaglercraftonline/emotes/Dancers.java
+@@ -10,7 +10,7 @@
+ import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
+-import net.minecraft.client.model.player.PlayerModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.renderer.MultiBufferSource;
+-import net.minecraft.client.renderer.rendertype.RenderTypes;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.renderer.texture.OverlayTexture;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -32,3 +32,3 @@
+ 	PlayerModel model;
+-	Identifier skin, cape;
++	ResourceLocation skin, cape;
+ 
+@@ -141,3 +141,3 @@
+ 					Dancer.body(d.model, p);
+-					Picture.cloak.renderToBuffer(p, this.bufferSource.getBuffer(RenderTypes.entitySolid(d.cape)), BRIGHT, OverlayTexture.NO_OVERLAY, o.color);
++					Picture.cloak.renderToBuffer(p, this.bufferSource.getBuffer(RenderType.entitySolid(d.cape)), BRIGHT, OverlayTexture.NO_OVERLAY, o.color);
+ 				} else d.model.renderToBuffer(p, this.bufferSource.getBuffer(d.model.renderType(d.skin)), BRIGHT, OverlayTexture.NO_OVERLAY, o.color);

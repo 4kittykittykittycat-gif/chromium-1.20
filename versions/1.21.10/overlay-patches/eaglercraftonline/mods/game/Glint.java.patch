@@ -1,0 +1,16 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -11,3 +11,3 @@
+ import net.minecraft.client.renderer.texture.DynamicTexture;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import org.joml.Vector4f;
+@@ -55,3 +55,3 @@
+ 
+-	private static DynamicTexture gray(Identifier from) {
++	private static DynamicTexture gray(ResourceLocation from) {
+ 		NativeImage p = null;
+@@ -69,2 +69,3 @@
+ 		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);
++		t.setFilter(true, false);
+ 		return t;

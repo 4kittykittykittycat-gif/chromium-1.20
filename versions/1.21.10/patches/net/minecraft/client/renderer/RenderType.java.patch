@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/renderer/RenderType.java
++++ b/net/minecraft/client/renderer/RenderType.java
+@@ -907,2 +907,5 @@
+ 
++		/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */
++		private final int eoGlint = !this.name.contains("glint") ? 0 : this.name.startsWith("armor") ? 2 : 1;
++
+ 		@Override
+@@ -913,3 +916,3 @@
+ 					RenderSystem.getModelViewMatrix(),
+-					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
++					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(),
+ 					new Vector3f(),
+@@ -955,3 +958,3 @@
+ 						if (vw14 != null) {
+-							vw11.bindSampler("Sampler" + vw13, vw14);
++							vw11.bindSampler("Sampler" + vw13, this.eoGlint == 0 || vw13 != 0 ? vw14 : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, vw14));
+ 						}

@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/LightTexture.java
++++ b/net/minecraft/client/renderer/LightTexture.java
+@@ -144,3 +144,3 @@
+ 				float v23 = v2.dimensionType().ambientLight();
+-				float v24 = this.minecraft.options.gamma().get().floatValue();
++				float v24 = eaglercraftonline.mods.Mods.FULLBRIGHT.isOn() ? 15.0F : this.minecraft.options.gamma().get().floatValue();
+ 				CommandEncoder v25 = RenderSystem.getDevice().createCommandEncoder();

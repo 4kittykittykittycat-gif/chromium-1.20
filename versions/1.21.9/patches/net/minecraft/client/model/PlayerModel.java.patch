@@ -12,3 +12,15 @@
  		this.hat.visible = v0.showHat;
 +		eaglercraftonline.Hats.show(this, v0.skin.body().texturePath(), v0);
  		this.jacket.visible = v0.showJacket;
+@@ -109,2 +112,3 @@
+ 		super.setupAnim(v0);
++		this.eoPose = v0.eoDance == null ? null : v0.eoDance.of(v0, this);
+ 	}
+@@ -122,2 +126,7 @@
+ 	public void translateToHand(AvatarRenderState v0, HumanoidArm v1, PoseStack v2) {
++		if (this.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.hand(this, v1, v2);
++			return;
++		}
++
+ 		this.root().translateAndRotate(v2);

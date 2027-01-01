@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Dancer.java
++++ b/eaglercraftonline/emotes/Dancer.java
+@@ -6,3 +6,3 @@
+ import net.minecraft.client.model.HumanoidModel;
+-import net.minecraft.client.model.player.PlayerModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.model.geom.ModelPart;

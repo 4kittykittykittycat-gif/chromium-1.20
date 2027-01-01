@@ -1,0 +1,55 @@
+--- a/eaglercraftonline/mods/game/Hitboxes.java
++++ b/eaglercraftonline/mods/game/Hitboxes.java
+@@ -2,6 +2,9 @@
+ 
++import com.mojang.blaze3d.vertex.PoseStack;
++import com.mojang.blaze3d.vertex.VertexConsumer;
+ import eaglercraftonline.mods.Mod;
+ import eaglercraftonline.mods.Setting;
+-import net.minecraft.gizmos.GizmoStyle;
+-import net.minecraft.gizmos.Gizmos;
++import net.minecraft.client.renderer.MultiBufferSource;
++import net.minecraft.client.renderer.ShapeRenderer;
++import net.minecraft.client.renderer.ThickLines;
+ import net.minecraft.world.entity.Entity;
+@@ -9,3 +12,2 @@
+ import net.minecraft.world.entity.player.Player;
+-import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+@@ -36,18 +38,26 @@
+ 
+-	/** The game draws all of these lines with the world. */
+-	public void draw(float partialTicks) {
++	/** All of them, after the entities. p: as the world is seen from the camera, which is at from. */
++	public void draw(PoseStack p, MultiBufferSource.BufferSource to, Vec3 from) {
+ 		if (!this.isOn() || mc.level == null) return;
+-		float w = (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);
++		float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
++		VertexConsumer v = to.getBuffer(ThickLines.of(this.wide.value));
+ 		for (Entity e : mc.level.entitiesForRendering()) {
+ 			if (!this.shows(e)) continue;
+-			Vec3 at = e.getPosition(partialTicks);
+-			AABB box = e.getBoundingBox().move(at.subtract(e.position()));
+-			Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | (this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb()), w));
+-			double eye = at.y + e.getEyeHeight();
+-			if (this.eyes.on && e instanceof LivingEntity) Gizmos.cuboid(new AABB(box.minX, eye - 0.01, box.minZ, box.maxX, eye + 0.01, box.maxZ), GizmoStyle.stroke(0xFFFF4D4D, w));
++			Vec3 at = e.getPosition(partialTicks).subtract(from);
++			int c = this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb();
++			double h = e.getBbWidth() / 2.0;
++			float ey = e.getEyeHeight();
++			p.pushPose();
++			p.translate(at.x, at.y, at.z);
++			ShapeRenderer.renderLineBox(p.last(), v, -h, 0.0, -h, h, e.getBbHeight(), h, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F, 1.0F);
++			if (this.eyes.on && e instanceof LivingEntity) ShapeRenderer.renderLineBox(p.last(), v, -h, ey - 0.01, -h, h, ey + 0.01, h, 1.0F, 0.3F, 0.3F, 1.0F);
+ 			if (this.facing.on) {
+-				Vec3 from = new Vec3(at.x, eye, at.z);
+-				Gizmos.line(from, from.add(e.getViewVector(partialTicks).scale(2.0)), 0xFF7ABEFF, w);
++				Vec3 l = e.getViewVector(partialTicks);
++				float x = (float) l.x, y = (float) l.y, z = (float) l.z;
++				v.addVertex(p.last().pose(), 0.0F, ey, 0.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
++				v.addVertex(p.last().pose(), x * 2.0F, ey + y * 2.0F, z * 2.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
+ 			}
++			p.popPose();
+ 		}
++		to.endLastBatch();
+ 	}

@@ -8,14 +8,26 @@
  			this.level.clearTintCaches();
 +			eaglercraftonline.Terrain.everything();
  			if (this.sectionRenderDispatcher == null) {
-@@ -944,2 +946,6 @@
+@@ -603,2 +605,4 @@
+ 
++			eaglercraftonline.mods.Mods.HITBOXES.draw(v16, v17, v5.cameraRenderState.pos);
++			eaglercraftonline.mods.Mods.ELYTRA_HITBOX.draw(v16, v17, v5.cameraRenderState.pos);
+ 			v7.popPush("debug");
+@@ -894,4 +898,4 @@
+ 
+-				VertexConsumer v7 = v0.getBuffer(RenderType.lines());
+-				int v8 = v4.highContrast() ? -11010079 : ARGB.color(102, -16777216);
++				VertexConsumer v7 = v0.getBuffer(eaglercraftonline.mods.Mods.OUTLINE.line());
++				int v8 = eaglercraftonline.mods.Mods.OUTLINE.isOn() ? eaglercraftonline.mods.Mods.OUTLINE.argb() : v4.highContrast() ? -11010079 : ARGB.color(102, -16777216);
+ 				this.renderHitOutline(v1, v7, v5.x, v5.y, v5.z, v4, v8);
+@@ -944,2 +948,6 @@
  	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {
 +		if (eaglercraftonline.Terrain.ready()) {
 +			return new ChunkSectionsToRender(new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3));
 +		}
 +
  		ObjectListIterator<SectionRenderDispatcher.RenderSection> v4 = this.visibleSections.listIterator(0);
-@@ -1076,2 +1082,8 @@
+@@ -1076,2 +1084,8 @@
  		ProfilerFiller v1 = Profiler.get();
 +		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
 +			this.sectionRenderDispatcher.uploadAllPendingUploads();

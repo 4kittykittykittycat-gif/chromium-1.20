@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer.java
++++ b/net/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer.java
+@@ -76,3 +76,3 @@
+ 					v6.order(v14++).submitModel(v2, v3, v5, RenderType.armorCutoutNoCull(v17), v7, OverlayTexture.NO_OVERLAY, v16, null, v9, null);
+-					if (v13) {
++					if (v13 && !eaglercraftonline.mods.Mods.GLINT.none(true)) {
+ 						v6.order(v14++).submitModel(v2, v3, v5, RenderType.armorEntityGlint(), v7, OverlayTexture.NO_OVERLAY, v16, null, v9, null);

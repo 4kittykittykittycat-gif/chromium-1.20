@@ -8,3 +8,9 @@
 +				}
 +				v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));
  			} else {
+@@ -249,3 +252,4 @@
+ 		v1.outlineColor = v32 ? ARGB.opaque(v0.getTeamColor()) : 0;
+-		if (v31.debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES) && !v1.isInvisible && !v31.showOnlyReducedInfo()) {
++		if (v31.debugEntries.isCurrentlyEnabled(DebugScreenEntries.ENTITY_HITBOXES) && !v1.isInvisible && !v31.showOnlyReducedInfo()
++			&& !eaglercraftonline.mods.Mods.HITBOXES.shows(v0) && !eaglercraftonline.mods.Mods.ELYTRA_HITBOX.shows(v0)) {
+ 			this.extractHitboxes(v0, v1, v2);

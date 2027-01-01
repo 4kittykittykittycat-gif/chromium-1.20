@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -89,3 +89,3 @@
+ 	private final TextureAtlas guiSprites;
+-	private final GuiRenderState guiRenderState;
++	public final GuiRenderState guiRenderState;
+ 	private CursorType pendingCursor = CursorType.DEFAULT;

@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/model/HumanoidModel.java
++++ b/net/minecraft/client/model/HumanoidModel.java
+@@ -41,2 +41,4 @@
+ 	public final ModelPart leftLeg;
++	/** Somebody dances: where the body is then. null: the boxes are where their angles say, like always. */
++	public eaglercraftonline.emotes.Pose eoPose;
+ 
+@@ -361,3 +363,7 @@
+ 		this.root.translateAndRotate(v2);
+-		this.getArm(v1).translateAndRotate(v2);
++		if (this.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.hand(this, v1, v2);
++		} else {
++			this.getArm(v1).translateAndRotate(v2);
++		}
+ 	}

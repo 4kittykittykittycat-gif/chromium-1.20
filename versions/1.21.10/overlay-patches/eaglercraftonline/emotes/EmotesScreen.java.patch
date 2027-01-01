@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/emotes/EmotesScreen.java
++++ b/eaglercraftonline/emotes/EmotesScreen.java
+@@ -51,5 +51,5 @@
+ 			@Override
+-			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++			protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderContents(g, mouseX, mouseY, partialTicks);
++				super.renderWidget(g, mouseX, mouseY, partialTicks);
+ 			}

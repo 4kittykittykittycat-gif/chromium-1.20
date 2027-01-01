@@ -511,6 +511,7 @@ edit("net/minecraft/world/attribute/EnvironmentAttributeSystem", ("		LongSupplie
 edit(VIEW, ("		this.debugRenderer.emitGizmos(", f"		{MODS}HITBOXES.draw(v1.getGameTimeDeltaPartialTick(false));\n		{MODS}ELYTRA_HITBOX.draw(v1.getGameTimeDeltaPartialTick(false));\n		this.debugRenderer.emitGizmos("))
 edit("net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer", ("				if (!v6.isInvisible()\n", f"				if (!v6.isInvisible()\n					&& !{MODS}HITBOXES.shows(v6) && !{MODS}ELYTRA_HITBOX.shows(v6)\n"))
 
+(OURS / "net/minecraft/client/renderer/ThickLines.java").unlink()  # a line says itself how thick it is
 rename("eaglercraftonline/emotes/Dance", ("PlayerRenderState", "AvatarRenderState"))
 rename("eaglercraftonline/emotes/Dancer", ("net.minecraft.client.model.PlayerModel", "net.minecraft.client.model.player.PlayerModel"), (".pos().x", ".x()"), (".pos().y", ".y()"), (".pos().z", ".z()"))
 ours("eaglercraftonline/emotes/Dancer", # armor has no boxes where it has nothing to show

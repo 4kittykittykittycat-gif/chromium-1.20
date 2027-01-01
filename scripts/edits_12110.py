@@ -38,6 +38,11 @@ MOVED = [name for name in ("Util", "FileUtil") if (R / f"net/minecraft/{name}.ja
 for name in MOVED:
     (R / f"net/minecraft/{name}.java").rename(R / f"net/minecraft/util/{name}.java")
 
+MODELS = ("PlayerModel", "PlayerCapeModel", "PlayerEarsModel")
+(R / "net/minecraft/client/model/player").mkdir(exist_ok=True)
+for name in MODELS:
+    (R / f"net/minecraft/client/model/{name}.java").rename(R / f"net/minecraft/client/model/player/{name}.java")
+
 other("net/minecraft/client/player/LocalPlayer", "		if (this.connection.hasClientLoaded()) {\n", swap(("this.connection.hasClientLoaded()", "this.hasClientLoaded()")))
 gone(SERVER, "		return this.minecraft.options.useNativeTransport();\n", "			this.latestTicksGizmos = ")
 gone(SCREENS + "inventory/InventoryScreen", "		EntityRenderState v3 = ")
@@ -84,7 +89,76 @@ other("net/minecraft/client/renderer/chunk/ChunkSectionsToRender", "			for (Chun
 				}
 
 """))
+# --- client mods and emotes: lines, hitboxes, the shine and the sky's time are still as in 1.21.8
+MODS, EMOTES = "eaglercraftonline.mods.Mods.", "eaglercraftonline.emotes."
+for last in ("keyTalk", "keyMods", "keyFreelook"):
+    other("net/minecraft/client/Options", f"				this.{last},\n", lambda o, n: tuple(x.replace("				", "			")[:-2] + "\n" for x in (o, n)))
+other("net/minecraft/client/renderer/LightTexture", "float v19 = this.minecraft", swap(("float v19", "float v24")))
+LEVEL = "net/minecraft/client/multiplayer/ClientLevel"
+other(LEVEL, "		DimensionType.CardinalLightType v2", swap(("DimensionType.CardinalLightType v2 = this.dimensionType().cardinalLightType();", "boolean v2 = this.effects().constantAmbientLight();")))
+other(LEVEL, "	@Override\n	public float getShade(", lambda o, n: (o, f"""	@Override
+	public float getTimeOfDay(float v0) {{
+		long v1 = {MODS}SKY.time();
+		return v1 < 0L ? super.getTimeOfDay(v0) : this.dimensionType().timeOfDay(v1);
+	}}
+
+""" + n.replace("this.canHaveWeather()", "this.dimensionType().hasSkyLight() && !this.dimensionType().hasCeiling()")))
+other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "		v1.skin = v0.getSkin();", swap(("HandItemState", "HandItem")))
+other(VIEW, "				int v8 = v4.highContrast()", lambda o, n: (
+    "				VertexConsumer v7 = v0.getBuffer(RenderType.lines());\n				int v8 = v4.highContrast() ?", f"				VertexConsumer v7 = v0.getBuffer({MODS}OUTLINE.line());\n				int v8 = {MODS}OUTLINE.isOn() ? {MODS}OUTLINE.argb() : v4.highContrast() ?"))
+gone(VIEW, "		this.debugRenderer.emitGizmos(")
+skip("edit(TYPE,", 'edit("net/minecraft/world/attribute/EnvironmentAttributeSystem"', 'edit("net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer"')
+other("net/minecraft/client/renderer/ItemInHandRenderer", "			float v3 = v0.getItemSwapScale(1.0F);\n", swap(("getItemSwapScale", "getAttackStrengthScale")))
+other("net/minecraft/client/renderer/entity/layers/Deadmau5EarsLayer", "			v1.submitModel(", swap(("RenderTypes.", "RenderType.")))
+other("net/minecraft/client/gui/GuiGraphics", "	final GuiRenderState", lambda o, n: ("	private " + o[1:], n))
+gone("ours eaglercraftonline/mods/game/Outline", "	public RenderType line() {", "import net.minecraft.client.renderer.RenderType;")
 base("1.21.11")
+for name in MODELS:
+    (R / f"net/minecraft/client/model/player/{name}.java").rename(R / f"net/minecraft/client/model/{name}.java")
+(R / "net/minecraft/client/model/player").rmdir()
+edit("net/minecraft/client/renderer/RenderType",
+     ("		@Override\n		public void draw(MeshData vw0) {\n", '		/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */\n		private final int eoGlint = !this.name.contains("glint") ? 0 : this.name.startsWith("armor") ? 2 : 1;\n\n		@Override\n		public void draw(MeshData vw0) {\n'),
+     ("					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),\n", "					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(),\n"),
+     ('vw11.bindSampler("Sampler" + vw13, vw14);', 'vw11.bindSampler("Sampler" + vw13, this.eoGlint == 0 || vw13 != 0 ? vw14 : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, vw14));'))
+edit(VIEW, ("			v7.popPush(\"debug\");\n", f"			{MODS}HITBOXES.draw(v16, v17, v5.cameraRenderState.pos);\n			{MODS}ELYTRA_HITBOX.draw(v16, v17, v5.cameraRenderState.pos);\n			v7.popPush(\"debug\");\n"))
+ours("eaglercraftonline/mods/game/Glint", ('		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n', '		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n		t.setFilter(true, false);\n'))
+edit("net/minecraft/client/renderer/entity/EntityRenderer", ("!v1.isInvisible && !v31.showOnlyReducedInfo()) {", f"!v1.isInvisible && !v31.showOnlyReducedInfo()\n			&& !{MODS}HITBOXES.shows(v0) && !{MODS}ELYTRA_HITBOX.shows(v0)) {{"))
+f = OURS / "eaglercraftonline/mods/game/Hitboxes.java"
+s = f.read_text()
+s = s[:s.index("	/** The game draws all of these lines")] + """	/** All of them, after the entities. p: as the world is seen from the camera, which is at from. */
+	public void draw(PoseStack p, MultiBufferSource.BufferSource to, Vec3 from) {
+		if (!this.isOn() || mc.level == null) return;
+		float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		VertexConsumer v = to.getBuffer(ThickLines.of(this.wide.value));
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!this.shows(e)) continue;
+			Vec3 at = e.getPosition(partialTicks).subtract(from);
+			int c = this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb();
+			double h = e.getBbWidth() / 2.0;
+			float ey = e.getEyeHeight();
+			p.pushPose();
+			p.translate(at.x, at.y, at.z);
+			ShapeRenderer.renderLineBox(p.last(), v, -h, 0.0, -h, h, e.getBbHeight(), h, (c >> 16 & 255) / 255.0F, (c >> 8 & 255) / 255.0F, (c & 255) / 255.0F, 1.0F);
+			if (this.eyes.on && e instanceof LivingEntity) ShapeRenderer.renderLineBox(p.last(), v, -h, ey - 0.01, -h, h, ey + 0.01, h, 1.0F, 0.3F, 0.3F, 1.0F);
+			if (this.facing.on) {
+				Vec3 l = e.getViewVector(partialTicks);
+				float x = (float) l.x, y = (float) l.y, z = (float) l.z;
+				v.addVertex(p.last().pose(), 0.0F, ey, 0.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
+				v.addVertex(p.last().pose(), x * 2.0F, ey + y * 2.0F, z * 2.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
+			}
+			p.popPose();
+		}
+		to.endLastBatch();
+	}
+}
+"""
+f.write_text(s.replace("import eaglercraftonline.mods.Mod;\n", "import com.mojang.blaze3d.vertex.PoseStack;\nimport com.mojang.blaze3d.vertex.VertexConsumer;\nimport eaglercraftonline.mods.Mod;\n")
+             .replace("import net.minecraft.gizmos.GizmoStyle;\nimport net.minecraft.gizmos.Gizmos;\n", "import net.minecraft.client.renderer.MultiBufferSource;\nimport net.minecraft.client.renderer.ShapeRenderer;\nimport net.minecraft.client.renderer.ThickLines;\n")
+             .replace("import net.minecraft.world.phys.AABB;\n", ""))
+ours("eaglercraftonline/mods/hud/Coordinates", ("k.identifier()", "k.location()"))
+for f in [*(OURS / "eaglercraftonline/mods").rglob("*.java"), *(OURS / "eaglercraftonline/emotes").glob("*.java")]:
+    s = f.read_text().replace("renderContents(", "renderWidget(").replace("net.minecraft.client.model.player.", "net.minecraft.client.model.")
+    f.write_text(s.replace("net.minecraft.client.renderer.rendertype.RenderTypes", "net.minecraft.client.renderer.RenderType").replace("RenderTypes.", "RenderType."))
 T = "eaglercraftonline/Terrain"
 rename(T, ("getMainCamera().position()", "getMainCamera().getPosition()"), ("t == ChunkSectionLayer.SOLID ? 0", "t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT_MIPPED ? 1"), ("i == 1 ? null", "i == 1 ? ChunkSectionLayer.CUTOUT_MIPPED"),
        ('lend("ChunkSection"', 'lend("DynamicTransforms"'), ("double z, int width, int height) {\n", "double z) {\n		org.joml.Vector4f color = new org.joml.Vector4f(1.0F, 1.0F, 1.0F, 1.0F);\n		org.joml.Matrix4f texture = new org.joml.Matrix4f();\n"),

@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -9,4 +9,4 @@
+ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+-import net.minecraft.client.model.player.PlayerCapeModel;
+-import net.minecraft.client.model.player.PlayerModel;
++import net.minecraft.client.model.PlayerCapeModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.model.geom.EntityModelSet;
