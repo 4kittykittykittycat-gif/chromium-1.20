@@ -313,6 +313,7 @@ def body(name, start, text):
 
 
 T = "eaglercraftonline/TerrainTables"
+ours(T, ("BiomeColors.WATER_COLOR_RESOLVER, BiomeColors.GRASS_COLOR_RESOLVER }", "BiomeColors.WATER_COLOR_RESOLVER, BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER }"))  # leaf litter
 body(T, "	private int model(BakedModel m, BlockState s) {", """	private int model(BlockStateModel m, BlockState s) {
 		int known = this.models.getInt(m);
 		if (known >= 0) return known;

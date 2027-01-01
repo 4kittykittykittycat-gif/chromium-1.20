@@ -13,6 +13,11 @@
 +import net.minecraft.client.renderer.block.model.multipart.MultiPartModel;
 +import net.minecraft.client.resources.model.WeightedVariants;
  import net.minecraft.core.BlockPos;
+@@ -47,3 +48,3 @@
+ final class TerrainTables {
+-	static final ColorResolver[] COLORS = { BiomeColors.GRASS_COLOR_RESOLVER, BiomeColors.FOLIAGE_COLOR_RESOLVER, BiomeColors.WATER_COLOR_RESOLVER, BiomeColors.GRASS_COLOR_RESOLVER };
++	static final ColorResolver[] COLORS = { BiomeColors.GRASS_COLOR_RESOLVER, BiomeColors.FOLIAGE_COLOR_RESOLVER, BiomeColors.WATER_COLOR_RESOLVER, BiomeColors.DRY_FOLIAGE_COLOR_RESOLVER };
+ 	private static final Direction[] SIDES = Direction.values();
 @@ -58,3 +59,3 @@
  	private final Map<String, Integer> masks = new HashMap<>();
 -	private final Reference2IntOpenHashMap<BakedModel> shapes = new Reference2IntOpenHashMap<>(), models = new Reference2IntOpenHashMap<>();

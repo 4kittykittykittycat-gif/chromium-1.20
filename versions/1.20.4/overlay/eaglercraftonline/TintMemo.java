@@ -51,7 +51,7 @@ public final class TintMemo {
 	/** The color of the place that was asked for last. */
 	public static void put(int c) {
 		places[memo][slot] = place;
-		colors[memo][slot] = c;
+		colors[memo][slot] = color = c;
 		when[memo][slot] = now;
 	}
 }

@@ -5,32 +5,32 @@
 -import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 +import net.minecraft.client.renderer.RenderType;
  import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
-@@ -77,2 +77,5 @@
+@@ -78,2 +78,5 @@
  
 +	@JSBody(params = { "layer", "x", "y", "z" }, script = "__eoTerrain.draw(layer, x, y, z);")
 +	private static native void draw(int layer, double x, double y, double z);
 +
  	@JSBody(params = {}, script = "return __eoTerrain.stats();")
-@@ -332,3 +335,3 @@
+@@ -357,3 +360,3 @@
  			if (!now && (!time || room <= 0)) continue;
 -			if (s.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED && !s.hasAllNeighbors()) continue;
 +			if (s.getCompiled() == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED && !s.hasAllNeighbors()) continue;
  			s.setNotDirty();
-@@ -338,3 +341,3 @@
+@@ -363,3 +366,3 @@
  				clear(s.eoSlot);
 -				s.eoDone(ALL, 0, List.of()); // nothing to build, and one can look through
 +				s.eoDone(ALL, 0, List.of(), List.of()); // nothing to build, and one can look through
  				continue;
-@@ -383,3 +386,3 @@
+@@ -408,3 +411,3 @@
  		blockEntities(s, all, far);
 -		s.eoDone(result.get(2) & 0xFFFFFFFFL | (long) result.get(3) << 32, result.get(4), all);
 +		s.eoDone(result.get(2) & 0xFFFFFFFFL | (long) result.get(3) << 32, result.get(4), all, far);
  	}
-@@ -401,3 +404,2 @@
+@@ -426,3 +429,2 @@
  
 -	/** False: nothing is there to be put in order, or its place is not known yet. */
  	public static boolean resort(int slot) {
-@@ -411,21 +413,14 @@
+@@ -436,21 +438,14 @@
  
 -	public static int layer(ChunkSectionLayer t) {
 -		return t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT_MIPPED ? 1 : t == ChunkSectionLayer.CUTOUT ? 2 : t == ChunkSectionLayer.TRANSLUCENT ? 3 : 4;
@@ -60,7 +60,7 @@
 +		((com.mojang.blaze3d.opengl.GlRenderPass) pass).eoLend(() -> draw(layer(t), x, y, z));
 +	}
  
-@@ -435,30 +430,2 @@
+@@ -460,30 +455,2 @@
  	}
 -
 -	private static final int[] first = new int[6];
