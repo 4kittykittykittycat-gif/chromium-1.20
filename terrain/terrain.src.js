@@ -396,7 +396,7 @@
 		var program = gl.getParameter(gl.CURRENT_PROGRAM), where = offsets.get(program);
 		if (!program) return false;
 		if (where === undefined) {
-			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset"));
+			offsets.set(program, where = gl.getUniformLocation(program, "ChunkOffset") || gl.getUniformLocation(program, "ModelOffset"));
 			["Position", "Color", "UV0", "UV2", "Normal"].forEach(function (n, i) { var at = gl.getAttribLocation(program, n); if (at >= 0 && at !== i) console.error("[terrain] " + n + " is at " + at); });
 		}
 		var l = layer === SEE_THROUGH ? far : near, any = false;
@@ -412,7 +412,7 @@
 	/* The same for the versions before 1.17: their matrices, fog and textures belong to a shader made for them (FixedFunction), and its vertex
 	   places are others. They go through the regions one by one: step() says whether there is one more, stroke() draws it. */
 	var nowList = [], nowLayer = 0, nowAt = 0;
-	T.from = function (layer) { if (listed !== order) lists(); T.fixed = true; nowList = layer === SEE_THROUGH ? far : near; nowLayer = layer; nowAt = -1; };
+	T.from = function (layer) { if (listed !== order) lists(); nowList = layer === SEE_THROUGH ? far : near; nowLayer = layer; nowAt = -1; };
 	T.step = function (x, y, z) {
 		while (++nowAt < nowList.length) {
 			var p = nowLayer === SEE_THROUGH ? nowList[nowAt].p : nowList[nowAt].l[nowLayer], r = nowList[nowAt].region;
