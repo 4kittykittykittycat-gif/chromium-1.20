@@ -1,0 +1,6 @@
+--- a/net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint.java
++++ b/net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint.java
+@@ -84,2 +84,3 @@
+ 	public void removeIf(LongPredicate v0) {
++		if (this.computedLevels.isEmpty()) return;
+ 		LongList v1 = new LongArrayList(0);
