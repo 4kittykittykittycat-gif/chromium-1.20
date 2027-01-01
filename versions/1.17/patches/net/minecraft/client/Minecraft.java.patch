@@ -46,7 +46,11 @@
 +		}
 +
  		File v1 = new File(getInstance().gameDirectory, "crash-reports");
-@@ -1008,3 +1038,6 @@
+@@ -999,2 +1029,3 @@
+ 
++		eaglercraftonline.emotes.Emotes.frame();
+ 		this.mouseHandler.turnPlayer();
+@@ -1008,3 +1039,6 @@
  		RenderSystem.applyModelViewMatrix();
 -		RenderSystem.clear(16640, ON_OSX);
 +		if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
@@ -54,7 +58,12 @@
 +		}
 +
  		this.mainRenderTarget.bindWrite(true);
-@@ -1039,6 +1072,6 @@
+@@ -1019,3 +1053,3 @@
+ 			this.profiler.popPush("toasts");
+-			this.toast.render(new PoseStack());
++			if (!(this.screen instanceof eaglercraftonline.mods.FlatScreen)) this.toast.render(new PoseStack());
+ 			this.profiler.pop();
+@@ -1039,6 +1073,6 @@
  		this.window.updateDisplay();
 +		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.pump();
 +		eaglercraftonline.EaglercraftOnline.frame();
@@ -64,7 +73,7 @@
 -		}
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.fpsLimit = v7 < 260 ? v7 : 0;
  
-@@ -1050,4 +1083,5 @@
+@@ -1050,4 +1084,5 @@
  		boolean v8 = this.hasSingleplayerServer()
 -			&& (this.screen != null && this.screen.isPauseScreen() || this.overlay != null && this.overlay.isPauseScreen())
 -			&& !this.singleplayerServer.isPublished();
@@ -72,7 +81,7 @@
 +				|| eaglercraftonline.EaglercraftOnline.away())
 +			&& !eaglercraftonline.RealmHost.isHosting(); // a menu must not freeze the guests
  		if (this.pause != v8) {
-@@ -1154,2 +1188,7 @@
+@@ -1154,2 +1189,7 @@
  	public void emergencySave() {
 +		if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
 +			net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.order("stop"); // the world is in another thread and saves itself
@@ -80,23 +89,31 @@
 +		}
 +
  		try {
-@@ -1396,3 +1435,3 @@
+@@ -1396,3 +1436,3 @@
  		if (this.screen == null) {
 -			boolean v1 = this.hasSingleplayerServer() && !this.singleplayerServer.isPublished();
 +			boolean v1 = this.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting();
  			if (v1) {
-@@ -1530,2 +1569,3 @@
+@@ -1530,2 +1570,3 @@
  	public void tick() {
 +		eaglercraftonline.EaglercraftOnline.tick();
  		if (this.rightClickDelay > 0) {
-@@ -1791,2 +1831,6 @@
+@@ -1654,2 +1695,3 @@
+ 		this.keyboardHandler.tick();
++		eaglercraftonline.Room.keys();
+ 		this.profiler.pop();
+@@ -1743,2 +1785,3 @@
+ 			while (this.options.keyAttack.consumeClick()) {
++				eaglercraftonline.mods.Mods.OLD.punch();
+ 			}
+@@ -1791,2 +1834,6 @@
  
 +	public int getFps() {
 +		return fps;
 +	}
 +
  	public void loadLevel(String v0) {
-@@ -1815,2 +1859,46 @@
+@@ -1815,2 +1862,46 @@
  
 +	private void handleDelayedCrash() {
 +		if (this.delayedCrash != null) {
@@ -143,11 +160,11 @@
 +	}
 +
  	private void doLoadLevel(
-@@ -1853,2 +1941,3 @@
+@@ -1853,2 +1944,3 @@
  		if (v5 == Minecraft.ExperimentalDialogType.NONE || !v14 && !v15) {
 +			boolean eoNew = !java.nio.file.Files.exists(v6.getLevelPath(LevelResource.LEVEL_DATA_FILE));
  			this.clearLevel();
-@@ -1859,2 +1948,9 @@
+@@ -1859,2 +1951,9 @@
  				v9.serverResources().updateGlobals();
 +				if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
 +					v9.close();
@@ -157,37 +174,37 @@
 +				}
 +
  				YggdrasilAuthenticationService v17 = new YggdrasilAuthenticationService(this.proxy);
-@@ -1884,2 +1980,3 @@
+@@ -1884,2 +1983,3 @@
  			while (this.progressListener.get() == null) {
 +			this.handleDelayedCrash();
  				Thread.yield();
-@@ -2032,2 +2129,6 @@
+@@ -2032,2 +2132,6 @@
  		this.updateScreenAndTick(v0);
 +		net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.finish(() -> {
 +			this.runTick(false);
 +			this.handleDelayedCrash();
 +		});
  		if (this.level != null) {
-@@ -2073,2 +2174,3 @@
+@@ -2073,2 +2177,3 @@
  	private void updateLevelInEngines(@Nullable ClientLevel v0) {
 +		net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.world++;
  		this.levelRenderer.setLevel(v0);
-@@ -2291,3 +2393,3 @@
+@@ -2291,3 +2396,3 @@
  	public CompletableFuture<Void> delayTextureReload() {
 -		return this.<CompletableFuture<Void>>submit(this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
 +		return this.submit((Supplier<CompletableFuture<Void>>)this::reloadResourcePacks).thenCompose(v0 -> (CompletionStage<Void>)v0);
  	}
-@@ -2366,3 +2468,3 @@
+@@ -2366,3 +2471,3 @@
  	public boolean hasSingleplayerServer() {
 -		return this.isLocalServer && this.singleplayerServer != null;
 +		return this.isLocalServer && (this.singleplayerServer != null || net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active());
  	}
-@@ -2379,3 +2481,3 @@
+@@ -2379,3 +2484,3 @@
  	public User getUser() {
 -		return this.user;
 +		return net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? eaglercraftonline.EaglercraftOnlineAccounts.user(this.user) : this.user;
  	}
-@@ -2384,3 +2486,3 @@
+@@ -2384,3 +2489,3 @@
  		if (this.profileProperties.isEmpty()) {
 -			GameProfile v0 = this.getMinecraftSessionService().fillProfileProperties(this.user.getGameProfile(), false);
 +			GameProfile v0 = this.getMinecraftSessionService().fillProfileProperties(this.getUser().getGameProfile(), false);
