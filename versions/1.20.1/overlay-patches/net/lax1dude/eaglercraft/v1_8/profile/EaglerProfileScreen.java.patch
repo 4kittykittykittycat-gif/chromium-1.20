@@ -1,16 +1,16 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
-@@ -34,3 +34,3 @@
+@@ -33,3 +33,3 @@
   */
 -public class EaglerProfileScreen extends Screen {
 +public class EaglerProfileScreen extends Screen implements eaglercraftonline.OwnScreen {
  
-@@ -355,3 +355,3 @@
+@@ -263,3 +263,3 @@
  	@Override
 -	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float a) {
 +	public void renderBackground(GuiGraphics graphics) {
  		// upstream edit profile screen uses the classic tiled dirt background
-@@ -379,7 +379,7 @@
+@@ -287,7 +287,7 @@
  	@Override
 -	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 +	public boolean mouseScrolled(double x, double y, double scrollY) {

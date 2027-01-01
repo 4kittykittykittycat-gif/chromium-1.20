@@ -1,18 +1,18 @@
 --- a/net/minecraft/client/gui/components/TestView.java
 +++ b/net/minecraft/client/gui/components/TestView.java
-@@ -101,2 +101,6 @@
- 		text(b, s == null ? "" : s.getTitle().getString());
+@@ -104,2 +104,6 @@
+ 		}
 +		if (s instanceof net.minecraft.client.gui.screens.DisconnectedScreen d) {
 +			b.append(",\"says\":");
 +			text(b, d.reason.getString());
 +		}
  		b.append(",\"widgets\":[");
-@@ -139,3 +143,3 @@
+@@ -142,3 +146,3 @@
  			b.append(",\"health\":").append(mc.player.getHealth()).append(",\"food\":").append(mc.player.getFoodData().getFoodLevel());
 -			b.append(",\"onGround\":").append(mc.player.onGround()).append(",\"time\":").append(mc.level.getDayTime());
 +			b.append(",\"onGround\":").append(mc.player.isOnGround()).append(",\"time\":").append(mc.level.getDayTime());
  			b.append(",\"chunks\":").append(mc.level.getChunkSource().getLoadedChunksCount());
-@@ -159,3 +163,3 @@
+@@ -162,3 +166,3 @@
  				b.append(",\"vehicle\":");
 -				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.onGround() + " wall " + v.horizontalCollision
 +				text(b, v.position() + " moves " + v.getDeltaMovement() + " yaw " + v.getYRot() + " mine " + v.isControlledByLocalInstance() + " ground " + v.isOnGround() + " wall " + v.horizontalCollision

@@ -1,6 +1,6 @@
 --- a/net/minecraft/client/gui/components/TestView.java
 +++ b/net/minecraft/client/gui/components/TestView.java
-@@ -186,6 +186,6 @@
+@@ -189,6 +189,6 @@
  		b.append(",\"chat\":[");
 -		List<GuiMessage> chat = mc.gui.getChat().allMessages;
 +		List<GuiMessage<net.minecraft.network.chat.Component>> chat = mc.gui.getChat().allMessages;

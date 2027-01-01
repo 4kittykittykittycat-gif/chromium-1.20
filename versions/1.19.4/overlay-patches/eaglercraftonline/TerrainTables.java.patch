@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -159,4 +159,4 @@
+ 			if (s.isCollisionShapeFullBlock(none, SPOT)) flags |= FULL_COLLISION;
+-			if (s.isSolid()) flags |= SOLID;
+-			if (s.blocksMotion()) flags |= MOVES_NOT;
++			if (s.getMaterial().isSolid()) flags |= SOLID;
++			if (s.getMaterial().blocksMotion()) flags |= MOVES_NOT;
+ 			if (s.getBlock() instanceof HalfTransparentBlock || s.getBlock() instanceof LeavesBlock) flags |= OVERLAY;

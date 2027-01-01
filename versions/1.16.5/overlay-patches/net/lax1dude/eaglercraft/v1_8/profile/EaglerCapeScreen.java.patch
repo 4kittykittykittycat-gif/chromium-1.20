@@ -3,6 +3,6 @@
 @@ -116,4 +116,3 @@
  		// upstream previews the cape on the rotatable player model (parent screen's skin)
 -		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this.minecraft.getEntityModels(),
--				parent::previewSkin, this::selectedTexture)).setPosition(boxX + 2, boxY + 2);
-+		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, parent::previewSkin, this::selectedTexture)).setPosition(boxX + 2, boxY + 2);
+-				parent::previewSkin, this::selectedTexture).fromBehind()).setPosition(boxX + 2, boxY + 2);
++		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, parent::previewSkin, this::selectedTexture).fromBehind()).setPosition(boxX + 2, boxY + 2);
  

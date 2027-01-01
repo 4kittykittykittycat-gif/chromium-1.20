@@ -99,6 +99,7 @@ other(LISTENER, "					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot(
 						this.player.absMoveTo(this.player.getX(), this.player.getY(), this.player.getZ(), v0.getYRot(this.player.yRot),"""))
 other(LISTENER, "	private static boolean containsInvalidValues(", lambda o, n: (
     o + "ServerboundMovePlayerPacket v0) {\n", n.replace("Mth.", "net.minecraft.util.Mth.") + "ServerboundMovePlayerPacket v0) {\n"))
+other("net/minecraft/client/model/PlayerModel", "		this.slim = v1;", None)
 other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
 other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", swap(("SantaHat.show(v1.hat,", "SantaHat.show(v1,")))
 skip('edit("net/minecraft/client/model/geom/LayerDefinitions"')

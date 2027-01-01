@@ -1,8 +1,8 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -47,3 +47,4 @@
+@@ -63,3 +63,4 @@
  	@Override
 -	public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float a) {
 +	public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
 +		GuiGraphics g = new GuiGraphics(poses);
- 		if (!this.dragged) {
+ 		float tall = this.tall();

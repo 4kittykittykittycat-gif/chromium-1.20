@@ -113,7 +113,28 @@ skip('f = R / "net/minecraft/client/Options.java"', 'f = R / "net/minecraft/clie
 other("net/minecraft/client/Minecraft", '				InputStream v9 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/', None)  # only writes a line into the log
 other("net/minecraft/client/gui/screens/OnlineOptionsScreen", "new OptionInstance[]{", swap(("OptionInstance[]", "Option[]"), ("v1.realmsNotifications()", "Option.REALMS_NOTIFICATIONS"), ("v1.allowServerListing()", "Option.ALLOW_SERVER_LISTING")))
 gone("net/minecraft/client/multiplayer/ProfileKeyPairManager")
+other("net/minecraft/world/level/chunk/PalettedContainer", "v2x -> v2x.pack(", lambda o, n: ("v2x -> v2x.write(v0, v2));", "v2x -> ((PalettedContainer<T>)v2x).write(v0, v2));"))
+skip('edit("net/minecraft/world/level/block/state/BlockBehaviour", ("		public Vec3 getOffset(')
+CHUNKS = "net/minecraft/client/renderer/chunk/ChunkRenderDispatcher"
+other(CHUNKS, "		public boolean resortTransparency(", swap(
+    ("				this.updateGlobalBlockEntities(far);\n", "				this.updateGlobalBlockEntities(new java.util.HashSet<>(far));\n"),
+    ("					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));\n				}\n			}\n\n			this.eoDone(c, all, far);", "					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));\n					c.hasLayer.add(eaglercraftonline.Terrain.layer(i));\n					c.isCompletelyEmpty = false;\n				}\n			}\n\n			this.eoDone(c, all, far);"),
+    ("			ChunkRenderDispatcher.RenderChunk.RebuildTask.CompileResults r = task.compile((float)from.x, (float)from.y, (float)from.z, pack);\n			ChunkRenderDispatcher.CompiledChunk c = new ChunkRenderDispatcher.CompiledChunk();\n			c.visibilitySet = r.visibilitySet;\n",
+     "			ChunkRenderDispatcher.CompiledChunk c = new ChunkRenderDispatcher.CompiledChunk();\n			Set<BlockEntity> eoFar = task.compile((float)from.x, (float)from.y, (float)from.z, c, pack);\n"),
+    ("				BufferBuilder.RenderedBuffer b = r.renderedLayers.get(eaglercraftonline.Terrain.layer(i));\n				if (b != null) {\n					java.nio.ByteBuffer v = b.vertexBuffer();\n",
+     "				if (c.hasLayer.contains(eaglercraftonline.Terrain.layer(i))) {\n					var b = pack.builder(eaglercraftonline.Terrain.layer(i)).popNextBuffer();\n					java.nio.ByteBuffer v = b.getSecond();\n					v.limit(v.position() + b.getFirst().vertexBufferSize());\n"),
+    ("					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));\n					b.release();\n", ""),
+    ("			this.eoDone(c, r.blockEntities, r.globalBlockEntities);\n", "			this.eoDone(c, List.of(), new java.util.ArrayList<>(eoFar));\n")))
+other("net/minecraft/client/renderer/texture/SimpleTexture", "					vw4 = NativeImage.read(vw3);", lambda o, n: ("					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n", "					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n					if (vw1.getPath().equals(\"textures/entity/alex.png\")) {\n						net.lax1dude.eaglercraft.v1_8.profile.CustomSkin.wide(vw3);\n					}\n"))
 base("1.19")
+ours("eaglercraftonline/TerrainTables", ("s.eoMoves()", "s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE"),
+     ("import net.minecraft.util.RandomSource;\n", ""), ("RandomSource r = RandomSource.create(42L);", "java.util.Random r = new java.util.Random(42L);"))
+ours("eaglercraftonline/Hats",  # parts can't be made bigger here: over a helmet it's a hat of its own, with bigger blocks
+     ("			part.xScale = part.yScale = part.zScale = helmet ? 1.14F : 1.0F;\n			ModelPart now = made.get(id);\n", "			float k = helmet ? 1.14F : 1.0F;\n			String as = helmet ? id + \"^\" : id;\n			ModelPart now = made.get(as);\n"),
+     ("made.put(id, now = make(blocks));", "made.put(as, now = make(blocks, k));"), ("if (!id.equals(worn) ||", "if (!as.equals(worn) ||"), ("				worn = id;\n", "				worn = as;\n"),
+     ("ModelPart make(float[][] blocks) {", "ModelPart make(float[][] blocks, float k) {"),
+     ("new CubeDeformation(b[5])", "new CubeDeformation(b[2] * (k - 1.0F) / 2.0F + b[5], b[3] * (k - 1.0F) / 2.0F + b[5], b[4] * (k - 1.0F) / 2.0F + b[5])"),
+     ("PartPose.offsetAndRotation(b[6], b[7], b[8],", "PartPose.offsetAndRotation(b[6] * k, b[7] * k, b[8] * k,"))
 
 # --- B-910, second part: the check for walls looks one block further than the player and waits for the land there too
 edit("net/minecraft/server/network/ServerGamePacketListenerImpl",

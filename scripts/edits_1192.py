@@ -365,11 +365,9 @@ ours("eaglercraftonline/RealmHost", ('if (mc.getConnection() != null) mc.getConn
 ours("eaglercraftonline/ChromiumTag",
      ("	/** A chat line without a signature:", "	public static Component chat(Component c, net.minecraft.client.multiplayer.PlayerInfo sender) {\n		return chat(c, sender == null ? null : sender.getProfile());\n	}\n\n	/** A chat line without a signature:"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",  # the game's own math classes instead of a library
-     ("		pose.last().pose().rotateAround(Axis.XP.rotationDegrees(this.rotationX), 0.0F, -1.0625F, 0.0F);\n",
-      "		Matrix4f around = pose.last().pose();\n		around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);\n		around.multiply(Vector3f.XP.rotationDegrees(this.rotationX));\n		around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);\n"),
      ("new Matrix4f().scaling(1.0F, 1.0F, -1.0F)", "Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F)"),
      ("import com.mojang.math.Axis;\n", "import com.mojang.math.Matrix4f;\nimport com.mojang.math.Vector3f;\n"), ("import org.joml.Matrix4f;\n", ""),
-     ("Axis.YP.rotationDegrees(this.rotationY)", "Vector3f.YP.rotationDegrees(this.rotationY)"), ("Axis.XP.rotationDegrees(6.0F)", "Vector3f.XP.rotationDegrees(6.0F)"), ("Axis.YP.rotationDegrees(180.0F)", "Vector3f.YP.rotationDegrees(180.0F)"))
+     ("Axis.YP.rotationDegrees(this.spin.yaw())", "Vector3f.YP.rotationDegrees(this.spin.yaw())"), ("Axis.XP.rotationDegrees(7.0F", "Vector3f.XP.rotationDegrees(7.0F"), ("Axis.YP.rotationDegrees(180.0F)", "Vector3f.YP.rotationDegrees(180.0F)"))
 f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java"
 s = f.read_text()
 a, b = s.index("		PackRepository packs = ServerPacksSource.createPackRepository(access);"), s.index("		Services services = Services.create(")
@@ -410,19 +408,36 @@ if s.count(a) != 1:
 s = s.replace(a, "	private static final java.util.concurrent.Executor EO_PICTURES = new net.lax1dude.eaglercraft.v1_8.minecraft.GreenExecutor(\"Pictures\", 2);\n" + a)
 f.write_text(s)
 
-# --- the game has only two default skins here. The other seven came with 1.19.3 and were pink.
+# --- the game has only two default skins here. The other seven came with 1.19.3 and were pink. Alex has thin arms in the
+# game's file: they are made wide when the picture is read, and everybody without a skin has the big arms too.
 f = OURS / "net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins.java"
 s = f.read_text()
-a, b = s.index("	STEVE_WIDE(0"), s.index("	public static final DefaultSkins[] defaultSkinsMap")
-s = s[:a] + """	STEVE_WIDE(0, "Steve", "steve", SkinModel.STEVE),
-	ALEX_SLIM(1, "Alex", "alex", SkinModel.ALEX);
+a, b = s.index("	STEVE(0"), s.index("	/** What can be picked. */")
+s = s[:a] + """	STEVE(0, "Steve", "steve"),
+	ALEX(1, "Alex", "alex");
 
 """ + s[b:]
-for x, y in (('"textures/entity/player/" + file', '"textures/entity/" + file'), ("1.20.4's own nine, each for both arm sizes", "this version's own two")):
+for x, y in (('"textures/entity/player/" + file', '"textures/entity/" + file'), ("1.20.4's own nine", "this version's own two"), ("	/** By number. There were two of each once, for both arm sizes: both numbers are the same skin now. */\n", "	/** By number. */\n"),
+             ("new DefaultSkins[shown.length * 2]", "shown"), ("	static {\n		for (int i = 0; i < defaultSkinsMap.length; ++i) defaultSkinsMap[i] = shown[i >> 1];\n	}\n\n", "")):
     if s.count(x) != 1:
         sys.exit("DefaultSkins: " + x)
     s = s.replace(x, y)
 f.write_text(s)
+ours("net/lax1dude/eaglercraft/v1_8/profile/CustomSkin", ("	public void delete() {\n", """	/** One of the game's own skins for thin arms becomes one for the big arms. */
+	public static void wide(NativeImage img) {
+		if(img.getWidth() != 64 || img.getHeight() != 64) return;
+		int[] px = new int[4096];
+		for(int i = 0; i < 4096; ++i) px[i] = img.getPixelRGBA(i & 63, i >> 6);
+		if(!SkinConverter.isSlim(px)) return;
+		SkinConverter.bigArms(px);
+		for(int i = 0; i < 4096; ++i) img.setPixelRGBA(i & 63, i >> 6, px[i]);
+	}
+
+	public void delete() {
+"""))
+edit("net/minecraft/client/renderer/texture/SimpleTexture",
+     ("					vw4 = NativeImage.read(vw3);\n				}\n", "					vw4 = NativeImage.read(vw3);\n				}\n\n				if (vw1.getPath().equals(\"textures/entity/alex.png\")) {\n					net.lax1dude.eaglercraft.v1_8.profile.CustomSkin.wide(vw4);\n				}\n"))
+edit("net/minecraft/client/resources/DefaultPlayerSkin", ('return isAlexDefault(v0) ? "slim" : "default";', 'return "default";'))
 
 edit("net/minecraft/client/gui/screens/OnlineOptionsScreen", ("new OptionInstance[]{v1.realmsNotifications(), v1.allowServerListing()}", "new OptionInstance[]{v1.allowServerListing()}"))  # no notifications from Mojang's Realms
 

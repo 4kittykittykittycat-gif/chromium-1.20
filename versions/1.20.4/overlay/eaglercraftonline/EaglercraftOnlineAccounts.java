@@ -8,7 +8,6 @@ import java.util.UUID;
 import net.lax1dude.eaglercraft.v1_8.opengl.ImageData;
 import net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile;
 import net.lax1dude.eaglercraft.v1_8.profile.SkinConverter;
-import net.lax1dude.eaglercraft.v1_8.profile.SkinModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 import net.minecraft.core.UUIDUtil;
@@ -263,7 +262,6 @@ public final class EaglercraftOnlineAccounts {
 			}
 			int idx = EaglerProfile.addCustomSkin(SKIN_NAME, raw);
 			if (idx < 0) return;
-			EaglerProfile.customSkins.get(idx).model = slim ? SkinModel.ALEX : SkinModel.STEVE;
 			EaglerProfile.customSkinId = idx;
 			EaglerProfile.presetSkinId = -1;
 			EaglerProfile.save();

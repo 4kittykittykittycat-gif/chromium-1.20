@@ -43,6 +43,7 @@ public class CustomSkin {
 		this.texture = texture;
 		this.model = model;
 		this.resourceLocation = null;
+		this.bigArms();
 	}
 
 	public ResourceLocation getResource() {
@@ -65,6 +66,24 @@ public class CustomSkin {
 		ResourceLocation loc = new ResourceLocation(name);
 		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
 		return loc;
+	}
+
+	/** Everybody has the big arms: a skin for thin ones gets its arms made wider. */
+	public void bigArms() {
+		if(model == SkinModel.ALEX) model = SkinModel.STEVE;
+		if(texture.length != 16384) return;
+		int[] px = new int[4096];
+		for(int i = 0; i < 4096; ++i) {
+			px[i] = (texture[i << 2] & 0xFF) << 24 | (texture[(i << 2) + 1] & 0xFF) << 16 | (texture[(i << 2) + 2] & 0xFF) << 8 | texture[(i << 2) + 3] & 0xFF;
+		}
+		if(!SkinConverter.isSlim(px)) return;
+		SkinConverter.bigArms(px);
+		for(int i = 0; i < 4096; ++i) {
+			texture[i << 2] = (byte)(px[i] >>> 24);
+			texture[(i << 2) + 1] = (byte)(px[i] >>> 16);
+			texture[(i << 2) + 2] = (byte)(px[i] >>> 8);
+			texture[(i << 2) + 3] = (byte)px[i];
+		}
 	}
 
 	public void delete() {

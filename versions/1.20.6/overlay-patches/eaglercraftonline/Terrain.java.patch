@@ -1,0 +1,10 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -15,3 +15,2 @@
+ import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.chunk.ChunkStatus;
+ import net.minecraft.world.level.chunk.DataLayer;
+@@ -19,2 +18,3 @@
+ import net.minecraft.world.level.chunk.LevelChunkSection;
++import net.minecraft.world.level.chunk.status.ChunkStatus;
+ import net.minecraft.world.phys.Vec3;

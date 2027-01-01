@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -210,3 +210,3 @@
+ 	private static DataLayer light(LightLayer l, int x, int y, int z) {
+-		return level.getLightEngine().getLayerListener(l) instanceof net.minecraft.world.level.lighting.LightEngine<?, ?> e ? e.eoShown(SectionPos.asLong(x, y, z)) : null;
++		return level.getLightEngine().getLayerListener(l) instanceof net.minecraft.world.level.lighting.LayerLightEngine<?, ?> e ? e.eoShown(SectionPos.asLong(x, y, z)) : null;
+ 	}
+@@ -336,3 +336,3 @@
+ 			if (!now && (!time || room <= 0)) continue;
+-			if (!s.hasAllNeighbors() || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getOrigin()))) continue;
++			if (!s.hasAllNeighbors() || !level.getChunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4).isClientLightReady()) continue;
+ 			s.setNotDirty();

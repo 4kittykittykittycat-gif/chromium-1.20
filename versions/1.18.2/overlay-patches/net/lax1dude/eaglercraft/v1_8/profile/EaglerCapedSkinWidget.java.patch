@@ -1,6 +1,6 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -18,3 +18,3 @@
+@@ -20,3 +20,3 @@
  import net.minecraft.client.sounds.SoundManager;
 -import net.minecraft.network.chat.CommonComponents;
 +import net.minecraft.network.chat.Component;

@@ -1,10 +1,10 @@
 --- a/eaglercraftonline/EaglercraftOnlineAccounts.java
 +++ b/eaglercraftonline/EaglercraftOnlineAccounts.java
-@@ -13,3 +13,2 @@
+@@ -12,3 +12,2 @@
  import net.minecraft.client.User;
 -import net.minecraft.core.UUIDUtil;
  
-@@ -127,3 +126,3 @@
+@@ -126,3 +125,3 @@
  			lastJava = javaUser;
 -			user = new User(name, UndashedUuid.toString(id == null ? UUIDUtil.createOfflinePlayerUUID(name) : id), start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType());
 +			user = new User(name, UndashedUuid.toString(id == null ? net.minecraft.world.entity.player.Player.createPlayerUUID(name) : id), start.getAccessToken(), start.getXuid(), start.getClientId(), start.getType());

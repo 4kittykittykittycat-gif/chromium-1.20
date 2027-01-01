@@ -1,0 +1,35 @@
+--- a/eaglercraftonline/Hats.java
++++ b/eaglercraftonline/Hats.java
+@@ -94,4 +94,5 @@
+ 			if (!part.visible) return;
+-			part.xScale = part.yScale = part.zScale = helmet ? 1.14F : 1.0F;
+-			ModelPart now = made.get(id);
++			float k = helmet ? 1.14F : 1.0F;
++			String as = helmet ? id + "^" : id;
++			ModelPart now = made.get(as);
+ 			if (now == null) {
+@@ -102,9 +103,9 @@
+ 				}
+-				made.put(id, now = make(blocks));
++				made.put(as, now = make(blocks, k));
+ 				now.visible = false;
+ 			}
+-			if (!id.equals(worn) || !now.visible) {
++			if (!as.equals(worn) || !now.visible) {
+ 				for (ModelPart p : made.values()) p.visible = false;
+ 				now.visible = true;
+-				worn = id;
++				worn = as;
+ 			}
+@@ -112,3 +113,3 @@
+ 
+-		private static ModelPart make(float[][] blocks) {
++		private static ModelPart make(float[][] blocks, float k) {
+ 			MeshDefinition mesh = new MeshDefinition();
+@@ -117,4 +118,4 @@
+ 				mesh.getRoot().addOrReplaceChild("block" + i++, CubeListBuilder.create().texOffs((int) b[0], (int) b[1])
+-						.addBox(-b[2] / 2.0F, -b[3] / 2.0F, -b[4] / 2.0F, b[2], b[3], b[4], new CubeDeformation(b[5]), 4.0F, 4.0F),
+-						PartPose.offsetAndRotation(b[6], b[7], b[8], b[9], b[10], b[11]));
++						.addBox(-b[2] / 2.0F, -b[3] / 2.0F, -b[4] / 2.0F, b[2], b[3], b[4], new CubeDeformation(b[2] * (k - 1.0F) / 2.0F + b[5], b[3] * (k - 1.0F) / 2.0F + b[5], b[4] * (k - 1.0F) / 2.0F + b[5]), 4.0F, 4.0F),
++						PartPose.offsetAndRotation(b[6] * k, b[7] * k, b[8] * k, b[9], b[10], b[11]));
+ 			}
