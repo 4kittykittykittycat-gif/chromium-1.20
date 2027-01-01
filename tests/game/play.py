@@ -246,6 +246,12 @@ class Game:
             self.command(text, True)
 
     def menu(self):
+        if bot.PROTOCOL == 498:  # the first time it asks about swear words and says who made it
+            for _ in range(4):
+                s = self.until("the menu", lambda s: s["screen"] in ("TitleScreen", "GuiScreenContentWarning", "NoticeScreen") and not s["overlay"], 400)
+                if s["screen"] == "TitleScreen":
+                    break
+                self.click("Done" if s["screen"] == "GuiScreenContentWarning" else "Understood")
         s = self.screen("TitleScreen", 400)
         return s
 
