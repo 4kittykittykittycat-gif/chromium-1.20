@@ -5,7 +5,7 @@
 		said: [], refreshed: 0,
 		show: function (name, emote, ms) { if (emote) people[name.toLowerCase()] = { e: emote, at: Date.now() - (ms || 0) }; else delete people[name.toLowerCase()]; tick++; }
 	};
-	Object.defineProperty(window, "__chromiumRoom", { value: { emote: function (id) { stub.said.push(id); }, refresh: function () { stub.refreshed++; } } });
+	Object.defineProperty(window, "__chromiumRoom", { value: { here: function () {}, emote: function (id) { stub.said.push(id); }, refresh: function () { stub.refreshed++; } } });
 	Object.defineProperty(window, "__chromiumRoomTick", { value: function () { return tick; } });
 	Object.defineProperty(window, "__chromiumRoomEmotes", { value: function () { var now = Date.now(); return Object.keys(people).map(function (n) { return n + "\t" + people[n].e + "\t" + (now - people[n].at); }).join("\n"); } });
 })();
