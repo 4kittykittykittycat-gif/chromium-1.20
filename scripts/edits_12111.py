@@ -518,6 +518,8 @@ ours("eaglercraftonline/emotes/Dancer", # armor has no boxes where it has nothin
      ("		if (!r.visible || r.skipDraw) return;\n", "		if (!r.visible || r.skipDraw || r.cubes.isEmpty()) return;\n"),
      ("		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,", "		if (r.cubes.isEmpty()) {\n			p.straight(k, r.x, r.y, r.z, r.xRot, r.yRot, r.zRot, k == Pose.RIGHT_ARM ? -1.0F : k == Pose.LEFT_ARM ? 1.0F : 0.0F, k <= Pose.LEFT_ARM ? -2.0F : 0.0F);\n			return;\n		}\n		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,"))
 # one key can do several things now, and the game marks that only where somebody has changed one of them
+ours("eaglercraftonline/AirParticles", ("return l.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).value().getAmbientParticle().isPresent();",
+     "var a = net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_PARTICLES;\n		return l.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).value().getAttributes().contains(a) || l.dimensionType().attributes().contains(a);"))
 ours("eaglercraftonline/ServerPings", ("		p.pingServer(d, () -> {\n		}, () -> {\n		});\n", "		p.pingServer(d, () -> {\n		}, () -> {\n		}, net.minecraft.server.network.EventLoopGroupHolder.remote(false));\n"))
 ours("eaglercraftonline/mods/Setting", ("if (k != me && k.same(me)) return true;", "if (k != me && k.same(me) && !(k.isDefault() && me.isDefault())) return true;"))
 ours("eaglercraftonline/mods/game/Outline", ("	public RenderType line() {\n		return this.isOn() ? ThickLines.of(this.wide.value) : RenderType.lines();\n	}\n", "	public float wide() {\n		return (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);\n	}\n"),

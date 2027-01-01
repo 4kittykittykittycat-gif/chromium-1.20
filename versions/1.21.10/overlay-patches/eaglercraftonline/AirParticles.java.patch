@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/AirParticles.java
++++ b/eaglercraftonline/AirParticles.java
+@@ -15,4 +15,3 @@
+ 	public static boolean maybe(ClientLevel l, BlockPos p) {
+-		var a = net.minecraft.world.attribute.EnvironmentAttributes.AMBIENT_PARTICLES;
+-		return l.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).value().getAttributes().contains(a) || l.dimensionType().attributes().contains(a);
++		return l.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).value().getAmbientParticle().isPresent();
+ 	}
