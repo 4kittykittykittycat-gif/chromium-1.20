@@ -5,13 +5,13 @@
 -	public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
 +	public final void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
 +		GuiGraphics g = new GuiGraphics(poses);
- 		Flat.g = g;
-@@ -36,3 +37,3 @@
+ 		this.mouseX = mouseX;
+@@ -35,3 +36,3 @@
  		else {
 -			this.renderDirtBackground(Flat.g);
 +			this.renderDirtBackground(Flat.g.pose());
  			Flat.g.flush();
-@@ -43,3 +44,3 @@
+@@ -42,3 +43,3 @@
  	protected final void widgets() {
 -		for (GuiEventListener w : this.children()) if (w instanceof Renderable r) r.render(Flat.g, this.mouseX, this.mouseY, this.partial);
 +		for (GuiEventListener w : this.children()) if (w instanceof Renderable r) r.render(Flat.g.pose(), this.mouseX, this.mouseY, this.partial);

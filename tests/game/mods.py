@@ -88,7 +88,7 @@ def t_mods(g):
     g.shot("freelook-after")
     g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(600); g.shot("sneaking"); g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(400)
     # a key: changed in the mods menu, and it is the same one in Minecraft's own Controls
-    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.pg.wait_for_timeout(300)
+    g.key("Escape"); g.click("Options..."); g.click("Controls..." if P.bot.PROTOCOL >= 757 else "Accessibility Settings..."); g.pg.wait_for_timeout(300)  # where they are before 1.18
     t = [w["text"] for w in g.state()["widgets"]]
     check("mods: Minecraft's own two options show the same", any(x.startswith("Sneak") and "Toggle" in x for x in t) and any(x.startswith("Sprint") and "Toggle" in x for x in t), t)
     g.click("Sneak"); g.pg.wait_for_timeout(300); check("mods: and change it", saved(g)["sneak"][0] == "0", saved(g)["sneak"]); g.click("Sneak"); g.pg.wait_for_timeout(300)

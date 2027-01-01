@@ -45,6 +45,7 @@ other("net/minecraft/client/gui/Gui", "					v0.blit(GUI_ICONS_LOCATION,", lambda
     n.replace("v0.pose()", "v0").replace("v0.blit(GUI_ICONS_LOCATION, ", "blit(v0, ").replace("						RenderSystem.enableBlend();\n", "						RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);\n						RenderSystem.enableBlend();\n")))
 other("net/minecraft/client/gui/screens/Screen", "		return v1.getTooltipLines(v0.player,", swap(("v1.getTooltipLines(v0.player, v0.options", "v0.getTooltipLines(this.minecraft.player, this.minecraft.options"), ("tooltip(v1,", "tooltip(v0,")) )
 other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v50 = v20.getBuffer(", swap(("v50 = v20.", "v51 = v21.")))
+other("net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer", "				if (v6.hasFoil()) {\n", None)  # getArmorFoilBuffer does it here
 other("net/minecraft/client/renderer/entity/ItemRenderer", "				if (hasAnimatedTexture(v0)", swap(("hasAnimatedTexture(v0)", "v0.is(ItemTags.COMPASSES)")))
 skip('edit("net/minecraft/world/level/lighting/LightEngine"')
 base("1.20")

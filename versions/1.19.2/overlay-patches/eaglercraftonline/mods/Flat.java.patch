@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/mods/Flat.java
 +++ b/eaglercraftonline/mods/Flat.java
-@@ -91,3 +91,3 @@
+@@ -102,3 +102,3 @@
  		public Push(int x, int y, int w, int h, String s, Button.OnPress p) {
 -			super(x, y, w, h, Component.literal(s), p, DEFAULT_NARRATION);
 +			super(x, y, w, h, Component.literal(s), p);

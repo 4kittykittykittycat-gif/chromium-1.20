@@ -26,7 +26,7 @@
 @@ -932,3 +935,3 @@
  			this.minecraft.getProfiler().push("toasts");
 -			this.minecraft.getToasts().render(v8);
-+			if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen)) this.minecraft.getToasts().render(v8);
++			if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen) && !eaglercraftonline.emotes.EmoteWheel.isOpen()) this.minecraft.getToasts().render(v8);
  			this.minecraft.getProfiler().pop();
 @@ -945,4 +948,4 @@
  				IntegratedServer v1 = this.minecraft.getSingleplayerServer();

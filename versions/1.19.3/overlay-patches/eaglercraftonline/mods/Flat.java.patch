@@ -1,11 +1,11 @@
 --- a/eaglercraftonline/mods/Flat.java
 +++ b/eaglercraftonline/mods/Flat.java
-@@ -100,3 +100,3 @@
+@@ -111,3 +111,3 @@
  		public final boolean isOver() {
 -			return this.isHovered() || this.isFocused() && Mod.mc.getLastInputType().isKeyboard();
 +			return this.isHovered() || this.isFocused();
  		}
-@@ -104,3 +104,3 @@
+@@ -115,3 +115,3 @@
  		@Override
 -		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
 +		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
