@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/multiplayer/resolver/ServerAddress.java
++++ b/net/minecraft/client/multiplayer/resolver/ServerAddress.java
+@@ -5,3 +5,3 @@
+ import java.net.IDN;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -38,3 +38,3 @@
+ 			try {
+-				HostAndPort v1 = HostAndPort.fromString(v0).withDefaultPort(25565);
++				HostAndPort v1 = HostAndPort.fromString(net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.address(v0)).withDefaultPort(25565);
+ 				return v1.getHost().isEmpty() ? INVALID : new ServerAddress(v1);
+@@ -49,3 +49,3 @@
+ 		try {
+-			HostAndPort v1 = HostAndPort.fromString(v0);
++			HostAndPort v1 = HostAndPort.fromString(net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.address(v0));
+ 			String v2 = v1.getHost();
