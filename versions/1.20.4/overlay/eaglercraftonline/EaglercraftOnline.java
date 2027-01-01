@@ -45,6 +45,7 @@ public final class EaglercraftOnline {
 	public static void tick() {
 		EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
 		ChromiumTag.tick(); // logo next to Chromium players' names
+		Room.tick(); // voice chat: where everybody is, who speaks
 		WorldPicture.tick();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.screen instanceof SelectWorldScreen || mc.screen instanceof CreateWorldScreen) {
