@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/voice/VoiceScreen.java
++++ b/eaglercraftonline/voice/VoiceScreen.java
+@@ -42,3 +42,3 @@
+ 		private Tile(int x, int y, String name, int icon, BooleanSupplier on, Button.OnPress p) {
+-			super(x, y, 54, 40, Component.literal(name), p, DEFAULT_NARRATION);
++			super(x, y, 54, 40, Component.literal(name), p);
+ 			this.icon = icon;

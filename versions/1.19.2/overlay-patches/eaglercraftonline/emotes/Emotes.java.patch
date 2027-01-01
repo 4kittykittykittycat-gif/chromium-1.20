@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Emotes.java
++++ b/eaglercraftonline/emotes/Emotes.java
+@@ -86,3 +86,3 @@
+ 	private static void listen(Minecraft mc) {
+-		boolean alone = mc.isSingleplayer();
++		boolean alone = mc.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting();
+ 		String count = alone ? "" : EaglercraftOnlineNet.call("__chromiumRoomTick", "");

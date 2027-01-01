@@ -167,10 +167,7 @@ edit("net/minecraft/client/Options",
 f = R / (SCREENS + "PauseScreen.java")
 s = f.read_text()
 a, b = s.index("		String v2 = SharedConstants.getCurrentVersion().isStable() ?"), s.rindex("		this.addRenderableWidget(\n", 0, s.index('new TranslatableComponent("menu.options")'))
-if s.count("this.height / 4 + 96 + -16") != 2 or s.count("this.height / 4 + 120 + -16") != 1:
-    sys.exit("PauseScreen: other places")
-s = (s[:a] + s[b:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16").replace("this.height / 4 + 120 + -16", "this.height / 4 + 96 + -16")
-f.write_text(s)
+f.write_text(pause_rows(s, (a, b)))
 
 # --- TeaVM fails on a folder that is already there
 for name in ("net/minecraft/util/DirectoryLock", "net/minecraft/world/level/chunk/storage/RegionFileStorage", "net/minecraft/world/level/storage/LevelStorageSource", "net/minecraft/world/level/levelgen/structure/templatesystem/StructureManager",

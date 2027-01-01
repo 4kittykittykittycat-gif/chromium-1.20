@@ -1,0 +1,62 @@
+--- a/eaglercraftonline/emotes/Dancer.java
++++ b/eaglercraftonline/emotes/Dancer.java
+@@ -9,5 +9,5 @@
+ import net.minecraft.world.entity.HumanoidArm;
+-import org.joml.Matrix3f;
+-import org.joml.Matrix4f;
+-import org.joml.Vector3f;
++import com.mojang.math.Matrix3f;
++import com.mojang.math.Matrix4f;
++import com.mojang.math.Vector3f;
+ 
+@@ -79,4 +79,4 @@
+ 	private static void turn(PoseStack p) {
+-		p.last().pose().mul(TURN.set(M));
+-		p.last().normal().mul(NORMAL.set(TURN));
++		p.last().pose().multiply(TURN.eoSet(M));
++		p.last().normal().mul(NORMAL.eoSet(M));
+ 	}
+@@ -94,3 +94,3 @@
+ 		float cx = (box.minX + box.maxX) * 0.5F, cy = (box.minY + box.maxY) * 0.5F, cz = (box.minZ + box.maxZ) * 0.5F;
+-		float grow = Math.abs(box.polygons[0].vertices[0].pos.y - cy) - (box.maxY - box.minY) * 0.5F;
++		float grow = Math.abs(box.polygons[0].vertices[0].pos.y() - cy) - (box.maxY - box.minY) * 0.5F;
+ 		p.rings(k, (box.maxX - box.minX) * 0.5F + grow, (box.maxZ - box.minZ) * 0.5F + grow, grow, cx - p.middle(k), k <= Pose.LEFT_ARM && r.y < 2.25F ? p.low : 0.0F, R);
+@@ -98,4 +98,4 @@
+ 			ModelPart.Vertex[] v = q.vertices;
+-			if (v[0].pos.y < cy == v[3].pos.y < cy) { // the top or the bottom
+-				for (int i = 0; i < 4; ++i) corner(i, v[i], v[i], v[i].pos.y < cy ? 0 : 24, cx, cz);
++			if (v[0].pos.y() < cy == v[3].pos.y() < cy) { // the top or the bottom
++				for (int i = 0; i < 4; ++i) corner(i, v[i], v[i], v[i].pos.y() < cy ? 0 : 24, cx, cz);
+ 				face();
+@@ -104,5 +104,5 @@
+ 			// a side: 0 and 3 are over each other, and so are 1 and 2. Half of it is above the joint
+-			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y < cy ? v[i] : v[3 - i], v[i].pos.y < cy ? 0 : 12, cx, cz);
++			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y() < cy ? v[i] : v[3 - i], v[i].pos.y() < cy ? 0 : 12, cx, cz);
+ 			face();
+-			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y < cy ? v[3 - i] : v[i], v[i].pos.y < cy ? 12 : 24, cx, cz);
++			for (int i = 0; i < 4; ++i) corner(i, v[i], v[i].pos.y() < cy ? v[3 - i] : v[i], v[i].pos.y() < cy ? 12 : 24, cx, cz);
+ 			face();
+@@ -113,4 +113,4 @@
+ 	private static void corner(int i, ModelPart.Vertex v, ModelPart.Vertex other, int ring, float cx, float cz) {
+-		boolean left = v.pos.x > cx;
+-		AT[i] = ring + 3 * (v.pos.z < cz ? left ? 1 : 0 : left ? 2 : 3);
++		boolean left = v.pos.x() > cx;
++		AT[i] = ring + 3 * (v.pos.z() < cz ? left ? 1 : 0 : left ? 2 : 3);
+ 		U[i] = (v.u + other.u) * 0.5F;
+@@ -122,9 +122,11 @@
+ 		float ax = R[r] - R[p], ay = R[r + 1] - R[p + 1], az = R[r + 2] - R[p + 2], bx = R[s] - R[q], by = R[s + 1] - R[q + 1], bz = R[s + 2] - R[q + 2];
+-		P.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx).mul(pose.last().normal());
+-		float l = P.lengthSquared();
++		P.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
++		P.transform(pose.last().normal());
++		float l = P.x() * P.x() + P.y() * P.y() + P.z() * P.z();
+ 		l = l < 1.0E-8F ? 0.0F : 1.0F / (float) Math.sqrt(l);
+-		float nx = P.x * l, ny = P.y * l, nz = P.z * l;
++		float nx = P.x() * l, ny = P.y() * l, nz = P.z() * l;
+ 		for (int i = 0; i < 4; ++i) {
+-			P.set(R[AT[i]] * 0.0625F, R[AT[i] + 1] * 0.0625F, R[AT[i] + 2] * 0.0625F).mulPosition(pose.last().pose());
+-			to.vertex(P.x, P.y, P.z, red, green, blue, alpha, U[i], V[i], overlay, light, nx, ny, nz);
++			P.set(R[AT[i]] * 0.0625F, R[AT[i] + 1] * 0.0625F, R[AT[i] + 2] * 0.0625F);
++			pose.last().pose().eoMove(P);
++			to.vertex(P.x(), P.y(), P.z(), red, green, blue, alpha, U[i], V[i], overlay, light, nx, ny, nz);
+ 		}

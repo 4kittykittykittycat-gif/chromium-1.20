@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/ChromiumTag.java
 +++ b/eaglercraftonline/ChromiumTag.java
-@@ -148,2 +148,6 @@
+@@ -164,2 +164,6 @@
  
 +	public static Component chat(Component c, net.minecraft.client.multiplayer.PlayerInfo sender) {
 +		return chat(c, sender == null ? null : sender.getProfile());

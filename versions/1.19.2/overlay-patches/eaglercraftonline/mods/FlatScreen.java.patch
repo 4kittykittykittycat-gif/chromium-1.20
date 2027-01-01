@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/FlatScreen.java
++++ b/eaglercraftonline/mods/FlatScreen.java
+@@ -3,3 +3,3 @@
+ import net.minecraft.client.gui.GuiGraphics;
+-import net.minecraft.client.gui.components.Renderable;
++import net.minecraft.client.gui.components.Widget;
+ import net.minecraft.client.gui.components.events.GuiEventListener;
+@@ -44,3 +44,3 @@
+ 	protected final void widgets() {
+-		for (GuiEventListener w : this.children()) if (w instanceof Renderable r) r.render(Flat.g.pose(), this.mouseX, this.mouseY, this.partial);
++		for (GuiEventListener w : this.children()) if (w instanceof Widget r) r.render(Flat.g.pose(), this.mouseX, this.mouseY, this.partial);
+ 	}

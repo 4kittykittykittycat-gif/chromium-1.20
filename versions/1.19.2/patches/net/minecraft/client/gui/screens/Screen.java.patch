@@ -7,3 +7,8 @@
 +		}
 +
  		for (Widget v4 : this.renderables) {
+@@ -174,3 +178,3 @@
+ 	public List<Component> getTooltipFromItem(ItemStack v0) {
+-		return v0.getTooltipLines(this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
++		return eaglercraftonline.mods.Mods.tooltip(v0, v0.getTooltipLines(this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+ 	}

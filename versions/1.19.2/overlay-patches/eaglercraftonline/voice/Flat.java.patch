@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -111,3 +111,3 @@
+ 		Push(int x, int y, int w, int h, String s, Button.OnPress p) {
+-			super(x, y, w, h, Component.literal(s), p, DEFAULT_NARRATION);
++			super(x, y, w, h, Component.literal(s), p);
+ 		}

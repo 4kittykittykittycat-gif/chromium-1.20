@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/GuiBoxes.java
++++ b/net/minecraft/client/renderer/GuiBoxes.java
+@@ -5,3 +5,3 @@
+ import com.mojang.blaze3d.vertex.VertexFormat;
+-import org.joml.Matrix4f;
++import com.mojang.math.Matrix4f;
+ 

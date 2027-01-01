@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Shape.java
++++ b/eaglercraftonline/emotes/Shape.java
+@@ -6,3 +6,3 @@
+ import net.minecraft.client.renderer.RenderType;
+-import org.joml.Matrix4f;
++import com.mojang.math.Matrix4f;
+ 

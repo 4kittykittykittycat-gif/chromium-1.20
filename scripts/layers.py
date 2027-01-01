@@ -142,6 +142,18 @@ def base(version):
         FAILED.append(f"not in {script(version).name} any more: {missing}")
 
 
+def pause_rows(s, first):
+    """The pause menu of 1.19.2 and older (every button has its own place) without the row of links to Mojang, which starts at first[0] and ends at first[1]:
+    the row below moves up, and the client mods get theirs. The voice chat stands next to that one."""
+    if s.count("this.height / 4 + 96 + -16") < 2 or s.count("this.height / 4 + 120 + -16") != 1:
+        sys.exit("PauseScreen: other places")
+    s = (s[:first[0]] + s[first[1]:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16")
+    add = re.search(r"\t\tthis\.(\w+)\(new Button\(this\.width / 2 - 102, this\.height / 4 \+ 120 \+ -16", s)
+    return s[:add.start()] + f"""		this.{add[1]}(eaglercraftonline.mods.ModsScreen.button(this, this.width / 2 - 102, this.height / 4 + 96 + -16));
+		this.{add[1]}(new eaglercraftonline.voice.VoiceButton(this, this.width / 2 + 106, this.height / 4 + 96 + -16));
+""" + s[add.start():]
+
+
 def pairs(version, start, *names):
     """The changes of a statement in another version's script (edit(..)) with other names: for a file that is called something else here."""
     text, got = script(version).read_text(), []

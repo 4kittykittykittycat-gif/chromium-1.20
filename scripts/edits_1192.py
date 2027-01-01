@@ -100,7 +100,58 @@ skip('cut("net/minecraft/client/gui/screens/PauseScreen"',
 other("net/minecraft/world/level/storage/LevelStorageSource", "			} catch (IOException var17) {\n", None)  # it says so by itself here
 
 other("net/minecraft/client/Minecraft", '				this.window.setIcon(this.getIconFile("icons"', None)
+# --- client mods, emotes, voice chat (the pause menu: see pause_rows)
+other("net/minecraft/client/gui/Gui", "			this.chat.render(", lambda o, n: ("			v0.pushPose();\n			v0.translate(0.0, this.screenHeight - 48, 0.0);\n", "			eaglercraftonline.Room.draw(v0);\n			v0.pushPose();\n			v0.translate(0.0, this.screenHeight - 48, 0.0);\n"))
+other("net/minecraft/client/gui/screens/PauseScreen", "		this.addRenderableWidget(v0);\n", None)
+other("net/minecraft/client/gui/screens/PauseScreen", "		Component v2 = this.minecraft.isLocalServer() ?", None)
+other("net/minecraft/client/renderer/ScreenEffectRenderer", "* 0.24F, -0.3F,", swap(("0.0F);", "0.0);")))
 base("1.19.3")
+# the game's own math classes instead of a library: what the emotes need of them
+def rows(n):
+    return "".join(f"		this.m{r}{c} = v0[{c * 4 + r}];\n" for c in range(n) for r in range(n))
+
+
+edit("com/mojang/math/Matrix4f", ("	public void setIdentity() {\n", """	/** Column after column. */
+	public Matrix4f eoSet(float[] v0) {
+""" + rows(4) + """		return this;
+	}
+
+	public void eoMove(Vector3f v0) {
+		float v1 = v0.x(), v2 = v0.y(), v3 = v0.z();
+		v0.set(this.m00 * v1 + this.m01 * v2 + this.m02 * v3 + this.m03, this.m10 * v1 + this.m11 * v2 + this.m12 * v3 + this.m13, this.m20 * v1 + this.m21 * v2 + this.m22 * v3 + this.m23);
+	}
+
+	public void setIdentity() {
+"""))
+edit("com/mojang/math/Matrix3f", ("	public void setIdentity() {\n", "	/** The turn in such a one of 4 by 4. */\n	public Matrix3f eoSet(float[] v0) {\n" + rows(3) + "		return this;\n	}\n\n	public void setIdentity() {\n"))
+f = OURS / "eaglercraftonline/emotes/Dancer.java"
+s = re.sub(r"\.pos\.([xyz])\b", r".pos.\1()", f.read_text())
+f.write_text(re.sub(r"\bP\.([xyz])\b", r"P.\1()", s))
+ours("eaglercraftonline/emotes/Dancer",
+     ("p.last().pose().mul(TURN.set(M));", "p.last().pose().multiply(TURN.eoSet(M));"), ("p.last().normal().mul(NORMAL.set(TURN));", "p.last().normal().mul(NORMAL.eoSet(M));"),
+     ("		P.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx).mul(pose.last().normal());\n		float l = P.lengthSquared();\n", "		P.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);\n		P.transform(pose.last().normal());\n		float l = P.x() * P.x() + P.y() * P.y() + P.z() * P.z();\n"),
+     ("R[AT[i] + 2] * 0.0625F).mulPosition(pose.last().pose());\n", "R[AT[i] + 2] * 0.0625F);\n			pose.last().pose().eoMove(P);\n"))
+ours("eaglercraftonline/emotes/Emotes", ("mc.isSingleplayer()", "mc.hasSingleplayerServer() && !eaglercraftonline.RealmHost.isHosting()"))
+ours("eaglercraftonline/emotes/Picture", ("p.last().pose().scale(1.0F, 1.0F, -1.0F);", "p.last().pose().multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));"))
+ours("net/minecraft/client/gui/GuiGraphics", ("sprite.atlasLocation()", "sprite.atlas().location()"))
+ours("eaglercraftonline/voice/VoiceButton", ("b -> Minecraft.getInstance().setScreen(new VoiceScreen(back)), DEFAULT_NARRATION);\n		this.setTooltip(Tooltip.create(this.getMessage()));\n",
+     "b -> Minecraft.getInstance().setScreen(new VoiceScreen(back)), (b, pose, mouseX, mouseY) -> back.renderTooltip(pose, NAME, mouseX, mouseY));\n"),
+     ("	public VoiceButton(", "	private static final Component NAME = Component.literal(\"Voice Chat\");\n\n	public VoiceButton("), ("import net.minecraft.client.gui.components.Tooltip;\n", ""))
+for f in OURS.rglob("*.java"):
+    s = t = f.read_text()
+    s = re.sub(r"import org\.joml\.(Matrix[34]f|Vector3f);", r"import com.mojang.math.\1;", s).replace(", DEFAULT_NARRATION)", ")")
+    s = s.replace("import com.mojang.math.Axis;", "import com.mojang.math.Vector3f;")
+    s = re.sub(r"\bAxis\.([XYZ]P)\b", r"Vector3f.\1", s)
+    s = re.sub(r"\bRenderable\b", "Widget", s) if "components.Renderable;" in s else s
+    if s != t:
+        f.write_text(s)
+ours("eaglercraftonline/mods/ModsScreen", ("	ModsScreen(Screen back, Mod m) {\n", """	/** The button in the pause menu. */
+	public static net.minecraft.client.gui.components.Button button(Screen back, int x, int y) {
+		return net.minecraft.client.gui.components.Button.builder(Component.literal("Client Mods"), b -> net.minecraft.client.Minecraft.getInstance().setScreen(new ModsScreen(back))).bounds(x, y, 204, 20).build();
+	}
+
+	ModsScreen(Screen back, Mod m) {
+"""))
 
 # --- the game's own files come from the page's asset map (AssetMapPack in this version's overlay)
 AMP = "net.minecraft.server.packs.AssetMapPack"
@@ -144,10 +195,7 @@ f = R / "net/minecraft/client/gui/screens/PauseScreen.java"
 s = f.read_text()
 a, b = s.index("		String v2 = SharedConstants.getCurrentVersion().isStable() ?"), s.index("		v3.active = !SharedConstants.getCurrentVersion()")
 b = s.index("\n", b) + 1
-if s.count("this.height / 4 + 96 + -16") not in (2, 3) or s.count("this.height / 4 + 120 + -16") != 1:
-    sys.exit("PauseScreen: other places")
-s = (s[:a] + s[b:]).replace("this.height / 4 + 96 + -16", "this.height / 4 + 72 + -16").replace("this.height / 4 + 120 + -16", "this.height / 4 + 96 + -16")
-f.write_text(s)
+f.write_text(pause_rows(s, (a, b)))
 
 # --- textures that nothing in this world shows don't have to move
 edit("net/minecraft/client/renderer/texture/TextureAtlasSprite",
@@ -364,10 +412,7 @@ ours("eaglercraftonline/JavaSkinScreen",
 ours("eaglercraftonline/RealmHost", ('if (mc.getConnection() != null) mc.getConnection().sendCommand("realm " + cmd);', 'if (mc.player != null) mc.player.commandUnsigned("realm " + cmd);'))
 ours("eaglercraftonline/ChromiumTag",
      ("	/** A chat line without a signature:", "	public static Component chat(Component c, net.minecraft.client.multiplayer.PlayerInfo sender) {\n		return chat(c, sender == null ? null : sender.getProfile());\n	}\n\n	/** A chat line without a signature:"))
-ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",  # the game's own math classes instead of a library
-     ("new Matrix4f().scaling(1.0F, 1.0F, -1.0F)", "Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F)"),
-     ("import com.mojang.math.Axis;\n", "import com.mojang.math.Matrix4f;\nimport com.mojang.math.Vector3f;\n"), ("import org.joml.Matrix4f;\n", ""),
-     ("Axis.YP.rotationDegrees(this.spin.yaw())", "Vector3f.YP.rotationDegrees(this.spin.yaw())"), ("Axis.XP.rotationDegrees(7.0F", "Vector3f.XP.rotationDegrees(7.0F"), ("Axis.YP.rotationDegrees(180.0F)", "Vector3f.YP.rotationDegrees(180.0F)"))
+ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("new Matrix4f().scaling(1.0F, 1.0F, -1.0F)", "Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F)"))
 f = OURS / "net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost.java"
 s = f.read_text()
 a, b = s.index("		PackRepository packs = ServerPacksSource.createPackRepository(access);"), s.index("		Services services = Services.create(")

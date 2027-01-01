@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -31,2 +31,7 @@
+ 	/** Opens with this mod's settings. */
++	/** The button in the pause menu. */
++	public static net.minecraft.client.gui.components.Button button(Screen back, int x, int y) {
++		return net.minecraft.client.gui.components.Button.builder(Component.literal("Client Mods"), b -> net.minecraft.client.Minecraft.getInstance().setScreen(new ModsScreen(back))).bounds(x, y, 204, 20).build();
++	}
++
+ 	ModsScreen(Screen back, Mod m) {
+@@ -372,3 +377,3 @@
+ 		@Override
+-		protected void updateWidgetNarration(NarrationElementOutput n) {
++		public void updateNarration(NarrationElementOutput n) {
+ 			this.defaultButtonNarrationText(n);

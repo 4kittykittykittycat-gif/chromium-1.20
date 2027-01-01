@@ -1,0 +1,23 @@
+--- a/eaglercraftonline/emotes/Picture.java
++++ b/eaglercraftonline/emotes/Picture.java
+@@ -5,3 +5,3 @@
+ import com.mojang.blaze3d.vertex.PoseStack;
+-import com.mojang.math.Axis;
++import com.mojang.math.Vector3f;
+ import eaglercraftonline.ChromiumLook;
+@@ -79,5 +79,5 @@
+ 		p.scale(s, s, s);
+-		p.mulPose(Axis.XP.rotationDegrees(-pitch));
+-		p.mulPose(Axis.YP.rotationDegrees(yaw));
+-		p.last().pose().scale(1.0F, 1.0F, -1.0F);
++		p.mulPose(Vector3f.XP.rotationDegrees(-pitch));
++		p.mulPose(Vector3f.YP.rotationDegrees(yaw));
++		p.last().pose().multiply(com.mojang.math.Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
+ 		model.eoPose = pose;
+@@ -87,4 +87,4 @@
+ 			p.translate(0.0F, 0.0F, 0.125F);
+-			p.mulPose(Axis.XP.rotationDegrees(7.0F));
+-			p.mulPose(Axis.YP.rotationDegrees(180.0F));
++			p.mulPose(Vector3f.XP.rotationDegrees(7.0F));
++			p.mulPose(Vector3f.YP.rotationDegrees(180.0F));
+ 			model.renderCloak(p, Flat.g.bufferSource().getBuffer(RenderType.entitySolid(cape)), BRIGHT, OverlayTexture.NO_OVERLAY);

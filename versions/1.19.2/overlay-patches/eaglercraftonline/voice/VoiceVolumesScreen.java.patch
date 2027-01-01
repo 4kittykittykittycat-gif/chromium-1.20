@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/voice/VoiceVolumesScreen.java
++++ b/eaglercraftonline/voice/VoiceVolumesScreen.java
+@@ -127,3 +127,3 @@
+ 				else Room.act("mute\t" + mc + (muted(mc) ? "\t0" : "\t1"));
+-			}, DEFAULT_NARRATION);
++			});
+ 			this.mc = mc;

@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/voice/VoiceGroupScreen.java
++++ b/eaglercraftonline/voice/VoiceGroupScreen.java
+@@ -152,3 +152,3 @@
+ 				VoiceGroupScreen.this.fill();
+-			}, DEFAULT_NARRATION);
++			});
+ 			this.g = g;
+@@ -202,3 +202,3 @@
+ 		@Override
+-		protected void updateWidgetNarration(NarrationElementOutput o) {
++		public void updateNarration(NarrationElementOutput o) {
+ 		}

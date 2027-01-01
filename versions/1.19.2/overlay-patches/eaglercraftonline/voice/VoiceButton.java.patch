@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/voice/VoiceButton.java
++++ b/eaglercraftonline/voice/VoiceButton.java
+@@ -5,3 +5,2 @@
+ import net.minecraft.client.gui.components.Button;
+-import net.minecraft.client.gui.components.Tooltip;
+ import net.minecraft.client.gui.screens.Screen;
+@@ -11,5 +10,6 @@
+ public final class VoiceButton extends Button {
++	private static final Component NAME = Component.literal("Voice Chat");
++
+ 	public VoiceButton(Screen back, int x, int y) {
+-		super(x, y, 20, 20, Component.literal("Voice Chat"), b -> Minecraft.getInstance().setScreen(new VoiceScreen(back)), DEFAULT_NARRATION);
+-		this.setTooltip(Tooltip.create(this.getMessage()));
++		super(x, y, 20, 20, Component.literal("Voice Chat"), b -> Minecraft.getInstance().setScreen(new VoiceScreen(back)), (b, pose, mouseX, mouseY) -> back.renderTooltip(pose, NAME, mouseX, mouseY));
+ 	}

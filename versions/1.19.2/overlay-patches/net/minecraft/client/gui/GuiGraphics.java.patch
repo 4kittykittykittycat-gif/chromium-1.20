@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -146,3 +146,3 @@
+ 	public void blit(int x, int y, int z, int width, int height, TextureAtlasSprite sprite) {
+-		this.picture(sprite.atlasLocation());
++		this.picture(sprite.atlas().location());
+ 		GuiComponent.blit(this.pose, x, y, z, width, height, sprite);

@@ -61,8 +61,8 @@
 -					this.height / 4 + 96 + -16,
 +					this.height / 4 + 72 + -16,
  					98,
-@@ -127,3 +93,3 @@
+@@ -127,2 +93,4 @@
  		Component v4 = this.minecraft.isLocalServer() ? Component.translatable("menu.returnToMenu") : Component.translatable("menu.disconnect");
--		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, v4, v0x -> {
-+		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 96 + -16, 204, 20, v4, v0x -> {
- 			boolean v1x = this.minecraft.isLocalServer();
++		this.addRenderableWidget(eaglercraftonline.mods.ModsScreen.button(this, this.width / 2 - 102, this.height / 4 + 96 + -16));
++		this.addRenderableWidget(new eaglercraftonline.voice.VoiceButton(this, this.width / 2 + 106, this.height / 4 + 96 + -16));
+ 		this.addRenderableWidget(new Button(this.width / 2 - 102, this.height / 4 + 120 + -16, 204, 20, v4, v0x -> {
