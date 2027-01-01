@@ -100,10 +100,76 @@ other(LISTENER, "					float v6 = Mth.wrapDegrees(v0.getXRot(this.player.getXRot(
 other(LISTENER, "	private static boolean containsInvalidValues(", lambda o, n: (
     o + "ServerboundMovePlayerPacket v0) {\n", n.replace("Mth.", "net.minecraft.util.Mth.") + "ServerboundMovePlayerPacket v0) {\n"))
 other("net/minecraft/client/model/PlayerModel", "		this.slim = v1;", None)
-other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
-other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", swap(("SantaHat.show(v1.hat,", "SantaHat.show(v1,")))
 skip('edit("net/minecraft/client/model/geom/LayerDefinitions"')
+LR = "net/minecraft/client/renderer/LevelRenderer"
+other(LR, "		this.level = v0;\n		if (v0 != null) {\n			this.renderChunks.ensure", lambda o, n: (o.replace("this.renderChunks.ensureCapacity(", "this.allChanged();\n"), n.replace("this.renderChunks.ensureCapacity(", "this.allChanged();\n")))
+other(LR, "			this.graphicsChanged();\n			this.level.clearTintCaches();", lambda o, n: ("			this.level.clearTintCaches();\n", "			this.level.clearTintCaches();\n			eaglercraftonline.Terrain.everything();\n"))
+# no shader of its own for the chunks here: see draw() in Terrain
+other(LR, "		while (v11 ? v12.hasNext() : v12.hasPrevious()) {", lambda o, n: (
+    "		while (v10 ? v11.hasNext() : v11.hasPrevious()) {\n", "		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v1, this.format, v2, v3, v4);\n		while (!eoDrawn && (v10 ? v11.hasNext() : v11.hasPrevious())) {\n"))
+other(LR, "	static class RenderChunkInfo {", lambda o, n: (
+    "	class RenderChunkInfo {\n		private final ChunkRenderDispatcher.RenderChunk chunk;\n", "	public class RenderChunkInfo {\n		public final ChunkRenderDispatcher.RenderChunk chunk;\n"))
+other("net/minecraft/client/resources/model/WeightedBakedModel", "	private final List<WeightedEntry", lambda o, n: (
+    "	private final List<WeightedBakedModel.WeightedModel> list;\n", """	private final List<WeightedBakedModel.WeightedModel> list;
+
+	public int eoCount() {
+		return this.list.size();
+	}
+
+	public BakedModel eoModel(int i) {
+		return this.list.get(i).model;
+	}
+
+	public int eoWeight(int i) {
+		return this.list.get(i).eoWeight();
+	}
+
+"""))
+other("net/minecraft/client/renderer/texture/SimpleTexture", "					NativeImage vw3 = NativeImage.read(", lambda o, n: (o[1:], n.replace("\n	", "\n")[1:]))
+other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(("b.getFirst().vertexBufferSize()", "b.getFirst().vertexCount() * b.getFirst().format().getVertexSize()")))
+other("net/minecraft/client/model/geom/ModelPart", "	public void setPos(float v0, float v1, float v2) {", None)
 base("1.17")
+edit("net/minecraft/util/WeighedRandom", ("		protected final int weight;\n", "		protected final int weight;\n\n		public int eoWeight() {\n			return this.weight;\n		}\n\n"))
+ours("eaglercraftonline/TerrainTables", ("		@Override\n		public int getHeight() {\n			return 384;\n		}\n\n		@Override\n		public int getMinBuildHeight() {\n			return -64;\n		}\n", ""))
+ours("eaglercraftonline/MenuPlayer", ("Minecraft.getInstance().getEntityModels(), ", ""))
+rename("eaglercraftonline/Terrain", ("level.getMinSection()", "0"), ("level.getMaxSection()", "16"), ("level.getSectionsCount()", "16"))
+ours("eaglercraftonline/TerrainTables", ("Minecraft.getInstance().getBlockEntityRenderDispatcher()", "net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher.instance"))
+ours("eaglercraftonline/TerrainTables", ("for (var v : w.eoVariants()) {", "for (int v = 0; v < w.eoCount(); ++v) {"), ("v.getData() instanceof SimpleBakedModel", "w.eoModel(v) instanceof SimpleBakedModel"),
+     ("v.getWeight().asInt(), shape(v.getData(), s)", "w.eoWeight(v), shape(w.eoModel(v), s)"))
+ours("eaglercraftonline/Terrain", ("__eoTerrain && g && __eoTerrain.start(g)", "__eoTerrain && g && (__eoTerrain.fixed = true) && __eoTerrain.start(g)"),
+     ('	@JSBody(params = { "layer", "x", "y", "z" }, script = "__eoTerrain.draw(layer, x, y, z);")\n	private static native void draw(int layer, double x, double y, double z);\n',
+      """	@JSBody(params = { "layer" }, script = "__eoTerrain.from(layer);")
+	private static native void from(int layer);
+
+	@JSBody(params = { "x", "y", "z" }, script = "return __eoTerrain.step(x, y, z);")
+	private static native boolean step(double x, double y, double z);
+
+	@JSBody(params = { "i" }, script = "return i === 0 ? __eoTerrain.dx : i === 1 ? __eoTerrain.dy : __eoTerrain.dz;")
+	private static native double where(int i);
+
+	@JSBody(params = {}, script = "__eoTerrain.stroke();")
+	private static native void stroke();
+"""),
+     ("	/** Draws one layer. The game has set up its shader, textures and blending. */\n	public static boolean draw(RenderType t, double x, double y, double z) {\n		if (state <= 0) return false;\n		draw(layer(t), x, y, z);\n		return true;\n	}\n",
+      """	/** Draws one layer. The game has set up its textures and blending; where a region is goes into the old matrix. */
+	public static boolean draw(RenderType t, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexFormat format, double x, double y, double z) {
+		if (state <= 0) return false;
+		format.setupBufferState(0L);
+		from(layer(t));
+		while (step(x, y, z)) {
+			pose.pushPose();
+			pose.translate(where(0), where(1), where(2));
+			com.mojang.blaze3d.systems.RenderSystem.pushMatrix();
+			com.mojang.blaze3d.systems.RenderSystem.loadIdentity();
+			com.mojang.blaze3d.systems.RenderSystem.multMatrix(pose.last().pose());
+			org.lwjgl.opengl.GL11.glDrawArrays(-1, 0, 0); // sets up the shader, see FixedFunction.lend
+			stroke();
+			com.mojang.blaze3d.systems.RenderSystem.popMatrix();
+			pose.popPose();
+		}
+		return true;
+	}
+"""))
 
 # looking for mobs around the player reaches 2 blocks further, and until 1.16.5 it waits for the land there (B-910)
 edit(LISTENER, ("double r = who.getBbWidth() / 2.0 + 1.01;", "double r = who.getBbWidth() / 2.0 + 3.01;"))
@@ -318,7 +384,6 @@ DOLL = "net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget"
 ours(DOLL,
      ("import net.minecraft.client.model.geom.EntityModelSet;\nimport net.minecraft.client.model.geom.ModelLayers;\n", ""), ("int height, EntityModelSet models, ", "int height, "),
      ("models.bakeLayer(ModelLayers.PLAYER), false", "0.0F, false"), ("models.bakeLayer(ModelLayers.PLAYER_SLIM), true", "0.0F, true"),
-     ("around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));"), ("around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);", "around.multiply(Matrix4f.createTranslateMatrix(0.0F, 1.0625F, 0.0F));"),
      ("Lighting.setupForEntityInInventory();", "Lighting.setupFor3DItems();"), ("pose.mulPoseMatrix(", "pose.last().pose().multiply("))
 # the light from the front, as in 1.17: with the light for blocks the face is nearly black
 ours(DOLL, ("		g.flush();\n		Lighting.setupFor3DItems();\n		pose.last()", "		g.flush();\n		com.mojang.math.Matrix4f straight = new com.mojang.math.Matrix4f();\n		straight.setIdentity();\n		com.mojang.math.Vector3f one = new com.mojang.math.Vector3f(0.2F, -1.0F, -1.0F), two = new com.mojang.math.Vector3f(-0.2F, -1.0F, 0.0F);\n		one.normalize();\n		two.normalize();\n		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);\n		pose.last()"))
@@ -352,10 +417,9 @@ f.write_text(s)
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.17", "1.16.5"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ('"made_in_1.17"', '"made_in_1.16.5"'))
-# --- the Santa hat: shapes are built by hand here (SantaHat in versions/1.16.5/overlay)
+# --- hats: shapes are built by hand here (Hats in versions/1.16.5/overlay)
 edit("net/minecraft/client/model/PlayerModel",
      ("	public PlayerModel(float v0, boolean v1) {\n		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);\n",
-      "	public final ModelPart eoSanta;\n\n	public PlayerModel(float v0, boolean v1) {\n		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);\n		this.eoSanta = eaglercraftonline.SantaHat.on(this.hat);\n"))
-ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget", ("SantaHat.show(model.hat,", "SantaHat.show(model,"))
+      "	public PlayerModel(float v0, boolean v1) {\n		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);\n		this.eoHat = eaglercraftonline.Hats.on(this.head);\n"))
 
 finish()

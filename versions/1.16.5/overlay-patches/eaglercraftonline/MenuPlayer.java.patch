@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/MenuPlayer.java
++++ b/eaglercraftonline/MenuPlayer.java
+@@ -24,3 +24,3 @@
+ 	public MenuPlayer(int right, int bottom, int screen) {
+-		super(1, 1, Minecraft.getInstance().getEntityModels(), () -> ChromiumLook.preview(EaglerProfile.getPlayerSkin()), ChromiumLook::myCape);
++		super(1, 1, () -> ChromiumLook.preview(EaglerProfile.getPlayerSkin()), ChromiumLook::myCape);
+ 		this.spin = SPIN;

@@ -86,6 +86,10 @@ public class GL11 extends GLCore {
 	}
 
 	public static void glDrawArrays(int mode, int first, int count) {
+		if (mode < 0) {
+			old().lend(); // no such shape: eaglercraftonline.Terrain draws what follows itself
+			return;
+		}
 		old().draw(mode, first, count);
 	}
 

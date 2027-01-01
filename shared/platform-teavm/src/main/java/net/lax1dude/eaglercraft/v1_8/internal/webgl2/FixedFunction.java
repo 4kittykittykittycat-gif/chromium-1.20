@@ -968,6 +968,14 @@ public final class FixedFunction implements GLCore.Legacy {
 		}
 	}
 
+	/** Somebody else draws now with what is set here: its own vertices in the places of this shader (chromium-terrain.js). */
+	public void lend() {
+		GLCore.drawCalls++;
+		ready(false);
+		constants(false);
+		bound = null;
+	}
+
 	/** The game's own binding, which glBufferData looks at. */
 	private static void restore() {
 		gl().bindBuffer(34962, GLCore.arrayBuffer == null ? null : GLCore.arrayBuffer.js);

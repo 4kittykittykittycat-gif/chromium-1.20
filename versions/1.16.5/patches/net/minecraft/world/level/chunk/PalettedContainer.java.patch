@@ -1,6 +1,18 @@
 --- a/net/minecraft/world/level/chunk/PalettedContainer.java
 +++ b/net/minecraft/world/level/chunk/PalettedContainer.java
-@@ -34,5 +34,3 @@
+@@ -29,2 +29,11 @@
+ 	private Palette<T> palette;
++
++	public BitStorage eoStorage() {
++		return this.storage;
++	}
++
++	public Palette<T> eoPalette() {
++		return this.palette;
++	}
++
+ 	private int bits;
+@@ -34,5 +43,3 @@
  		if (this.lock.isLocked() && !this.lock.isHeldByCurrentThread()) {
 -			String v0 = Thread.getAllStackTraces()
 -				.keySet()

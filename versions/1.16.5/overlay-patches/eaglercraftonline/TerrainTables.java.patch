@@ -1,0 +1,28 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -282,11 +282,2 @@
+ 
+-		@Override
+-		public int getHeight() {
+-			return 384;
+-		}
+-
+-		@Override
+-		public int getMinBuildHeight() {
+-			return -64;
+-		}
+ 	};
+@@ -323,5 +314,5 @@
+ 		if (m instanceof WeightedBakedModel w) {
+-			for (var v : w.eoVariants()) {
+-				if (!(v.getData() instanceof SimpleBakedModel)) return false;
+-				out.add(new int[] { v.getWeight().asInt(), shape(v.getData(), s) });
++			for (int v = 0; v < w.eoCount(); ++v) {
++				if (!(w.eoModel(v) instanceof SimpleBakedModel)) return false;
++				out.add(new int[] { w.eoWeight(v), shape(w.eoModel(v), s) });
+ 			}
+@@ -393,3 +384,3 @@
+ 	static <E extends BlockEntity> void blockEntity(E e, List<BlockEntity> all, List<BlockEntity> far) {
+-		BlockEntityRenderer<E> r = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(e);
++		BlockEntityRenderer<E> r = net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher.instance.getRenderer(e);
+ 		if (r == null) return;

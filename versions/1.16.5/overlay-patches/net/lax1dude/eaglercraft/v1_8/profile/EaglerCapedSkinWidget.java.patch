@@ -1,11 +1,11 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -11,4 +11,2 @@
+@@ -12,4 +12,2 @@
  import net.minecraft.client.model.PlayerModel;
 -import net.minecraft.client.model.geom.EntityModelSet;
 -import net.minecraft.client.model.geom.ModelLayers;
- import net.minecraft.client.player.AbstractClientPlayer;
-@@ -35,6 +33,6 @@
+ import net.minecraft.client.model.geom.ModelPart;
+@@ -34,6 +32,6 @@
  
 -	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 +	public EaglerCapedSkinWidget(int width, int height, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
@@ -15,14 +15,7 @@
 +		this.wide = new PlayerModel<>(0.0F, false);
 +		this.slim = new PlayerModel<>(0.0F, true);
  		this.wide.young = false;
-@@ -65,9 +63,14 @@
- 		Matrix4f around = pose.last().pose();
--		around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);
-+		around.multiply(Matrix4f.createTranslateMatrix(0.0F, -1.0625F, 0.0F));
- 		around.multiply(Vector3f.XP.rotationDegrees(this.rotationX));
--		around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);
-+		around.multiply(Matrix4f.createTranslateMatrix(0.0F, 1.0625F, 0.0F));
- 		pose.mulPose(Vector3f.YP.rotationDegrees(this.rotationY));
+@@ -76,4 +74,9 @@
  		g.flush();
 -		Lighting.setupForEntityInInventory();
 -		pose.mulPoseMatrix(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
@@ -34,8 +27,3 @@
 +		com.mojang.blaze3d.systems.RenderSystem.setupLevelDiffuseLighting(one, two, straight);
 +		pose.last().pose().multiply(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
  		pose.translate(0.0F, -1.5F, 0.0F);
-@@ -75,3 +78,3 @@
- 		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
--		eaglercraftonline.SantaHat.show(model.hat, s.texture());
-+		eaglercraftonline.SantaHat.show(model, s.texture());
- 		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(s.texture())), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);

@@ -1,0 +1,66 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -78,4 +78,13 @@
+ 
+-	@JSBody(params = { "layer", "x", "y", "z" }, script = "__eoTerrain.draw(layer, x, y, z);")
+-	private static native void draw(int layer, double x, double y, double z);
++	@JSBody(params = { "layer" }, script = "__eoTerrain.from(layer);")
++	private static native void from(int layer);
++
++	@JSBody(params = { "x", "y", "z" }, script = "return __eoTerrain.step(x, y, z);")
++	private static native boolean step(double x, double y, double z);
++
++	@JSBody(params = { "i" }, script = "return i === 0 ? __eoTerrain.dx : i === 1 ? __eoTerrain.dy : __eoTerrain.dz;")
++	private static native double where(int i);
++
++	@JSBody(params = {}, script = "__eoTerrain.stroke();")
++	private static native void stroke();
+ 
+@@ -172,3 +181,3 @@
+ 		if (state <= 0 || level == null) return;
+-		for (int y = level.getMinSection() - 1; y <= level.getMaxSection(); ++y) sent.remove(SectionPos.asLong(x, y, z));
++		for (int y = 0 - 1; y <= 16; ++y) sent.remove(SectionPos.asLong(x, y, z));
+ 		forget(x, Integer.MIN_VALUE, z);
+@@ -215,5 +224,5 @@
+ 	private static void sync(LevelChunk chunk, int x, int y, int z) {
+-		int i = y - level.getMinSection();
+-		if (i < -1 || i > level.getSectionsCount()) return;
+-		LevelChunkSection s = i >= 0 && i < level.getSectionsCount() ? chunk.getSections()[i] : null;
++		int i = y - 0;
++		if (i < -1 || i > 16) return;
++		LevelChunkSection s = i >= 0 && i < 16 ? chunk.getSections()[i] : null;
+ 		long key = SectionPos.asLong(x, y, z);
+@@ -281,3 +290,3 @@
+ 		if (all != 0) {
+-			for (int up = y + 1; up <= level.getMaxSection(); ++up) {
++			for (int up = y + 1; up <= 16; ++up) {
+ 				DataLayer k = light(LightLayer.SKY, x, up, z);
+@@ -339,4 +348,4 @@
+ 			LevelChunk c = chunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4);
+-			int j = (s.getOrigin().getY() >> 4) - level.getMinSection();
+-			if (c == null || j < 0 || j >= level.getSectionsCount() || LevelChunkSection.isEmpty(c.getSections()[j])) {
++			int j = (s.getOrigin().getY() >> 4) - 0;
++			if (c == null || j < 0 || j >= 16 || LevelChunkSection.isEmpty(c.getSections()[j])) {
+ 				clear(s.eoSlot);
+@@ -422,6 +431,18 @@
+ 
+-	/** Draws one layer. The game has set up its shader, textures and blending. */
+-	public static boolean draw(RenderType t, double x, double y, double z) {
++	/** Draws one layer. The game has set up its textures and blending; where a region is goes into the old matrix. */
++	public static boolean draw(RenderType t, com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexFormat format, double x, double y, double z) {
+ 		if (state <= 0) return false;
+-		draw(layer(t), x, y, z);
++		format.setupBufferState(0L);
++		from(layer(t));
++		while (step(x, y, z)) {
++			pose.pushPose();
++			pose.translate(where(0), where(1), where(2));
++			com.mojang.blaze3d.systems.RenderSystem.pushMatrix();
++			com.mojang.blaze3d.systems.RenderSystem.loadIdentity();
++			com.mojang.blaze3d.systems.RenderSystem.multMatrix(pose.last().pose());
++			org.lwjgl.opengl.GL11.glDrawArrays(-1, 0, 0); // sets up the shader, see FixedFunction.lend
++			stroke();
++			com.mojang.blaze3d.systems.RenderSystem.popMatrix();
++			pose.popPose();
++		}
+ 		return true;
