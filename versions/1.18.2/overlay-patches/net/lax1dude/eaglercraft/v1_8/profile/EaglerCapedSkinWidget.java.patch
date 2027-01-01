@@ -1,11 +1,11 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -20,3 +20,3 @@
+@@ -21,3 +21,3 @@
  import net.minecraft.client.sounds.SoundManager;
 -import net.minecraft.network.chat.CommonComponents;
 +import net.minecraft.network.chat.Component;
  import net.minecraft.resources.ResourceLocation;
-@@ -35,3 +35,3 @@
+@@ -37,3 +37,3 @@
  	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 -		super(0, 0, width, height, CommonComponents.EMPTY);
 +		super(0, 0, width, height, Component.empty());

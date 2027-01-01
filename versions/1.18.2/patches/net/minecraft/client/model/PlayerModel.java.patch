@@ -1,10 +1,33 @@
 --- a/net/minecraft/client/model/PlayerModel.java
 +++ b/net/minecraft/client/model/PlayerModel.java
-@@ -35,2 +35,3 @@
+@@ -35,2 +35,5 @@
  	private final boolean slim;
 +	public final eaglercraftonline.Hats.Hat eoHat;
++	/** What the player that is being drawn dances, or null. */
++	public eaglercraftonline.emotes.Dance eoDance;
  
-@@ -39,2 +40,3 @@
+@@ -39,2 +42,3 @@
  		this.slim = v1;
 +		this.eoHat = eaglercraftonline.Hats.on(this.head);
  		this.ear = v0.getChild("ear");
+@@ -106,2 +110,6 @@
+ 		this.ear.copyFrom(this.head);
++		if (this.eoPose != null) {
++			this.ear.setRotation(0.0F, 0.0F, 0.0F);
++		}
++
+ 		this.ear.x = 0.0F;
+@@ -118,2 +126,6 @@
+ 		super.setupAnim(v0, v1, v2, v3, v4, v5);
++		if (this.eoDance != null && this.eoPose == null) {
++			this.eoPose = this.eoDance.of(v0, this, v2);
++		}
++
+ 		this.leftPants.copyFrom(this.leftLeg);
+@@ -155,3 +167,5 @@
+ 		ModelPart v2 = this.getArm(v0);
+-		if (this.slim) {
++		if (this.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.hand(this, v0, v1);
++		} else if (this.slim) {
+ 			float v3 = 0.5F * (v0 == HumanoidArm.RIGHT ? 1 : -1);

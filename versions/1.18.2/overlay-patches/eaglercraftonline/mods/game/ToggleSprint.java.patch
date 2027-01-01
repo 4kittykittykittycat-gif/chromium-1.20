@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/game/ToggleSprint.java
++++ b/eaglercraftonline/mods/game/ToggleSprint.java
+@@ -15,3 +15,3 @@
+ 	protected void switched() {
+-		mc.options.toggleSprint().set(this.isOn());
++		mc.options.toggleSprint = this.isOn();
+ 	}

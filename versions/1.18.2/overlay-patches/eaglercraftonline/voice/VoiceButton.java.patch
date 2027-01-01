@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/voice/VoiceButton.java
++++ b/eaglercraftonline/voice/VoiceButton.java
+@@ -19,3 +19,3 @@
+ 		Component name = this.getMessage();
+-		this.setMessage(net.minecraft.network.chat.CommonComponents.EMPTY); // the button itself without its words
++		this.setMessage(net.minecraft.network.chat.Component.empty()); // the button itself without its words
+ 		super.renderButton(pose, mouseX, mouseY, partialTicks);

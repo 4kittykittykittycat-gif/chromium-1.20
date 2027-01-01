@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/game/ToggleSneak.java
++++ b/eaglercraftonline/mods/game/ToggleSneak.java
+@@ -16,3 +16,3 @@
+ 	protected void switched() {
+-		mc.options.toggleCrouch().set(this.isOn());
++		mc.options.toggleCrouch = this.isOn();
+ 	}

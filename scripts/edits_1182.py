@@ -108,6 +108,14 @@ other("net/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStr
     "		List<ChunkPos> v4 = v0.getRingPositionsFor(this);\n		return v4 == null ? false : v4.contains(new ChunkPos(v2, v3));", "		return v0.eoIsRing(this, v2, v3);"))
 other("net/minecraft/world/level/chunk/ChunkGenerator", "		List<ChunkPos> v6 = ", lambda o, n: ("		List<ChunkPos> v2 = this.getRingPositionsFor(v1);\n", "		List<ChunkPos> v2 = this.eoNearest(v1, v0);\n"))
 
+# --- client mods, emotes, voice chat
+for key in ("sneak", "sprint"):
+    other("net/minecraft/client/Options", f'		"key.{key}", OptionInstance.noTooltip()', None)  # see Option below
+other("net/minecraft/client/Options", "this.toggleCrouch::get", swap(("this.toggleCrouch::get", "() -> this.toggleCrouch")))
+other("net/minecraft/client/Options", "this.toggleSprint::get", swap(("this.toggleSprint::get", "() -> this.toggleSprint")))
+other("net/minecraft/client/MouseHandler", "			double v3 = (this.minecraft", swap(("discreteMouseScroll().get()", "discreteMouseScroll")))
+other("net/minecraft/client/renderer/LightTexture", "float v29 = this.minecraft", swap(("float v29 =", "float v25 ="), ("this.minecraft", "(float)this.minecraft")))
+other("net/minecraft/client/renderer/entity/ItemRenderer", "				if (v0.is(ItemTags.COMPASSES)", swap(("v0.is(ItemTags.COMPASSES)", "v0.is(Items.COMPASS)")))
 skip('f = R / "net/minecraft/client/Options.java"', 'f = R / "net/minecraft/client/gui/screens/PauseScreen.java"', 'f = R / (CG + ".java")', 'for name in ("net/minecraft/util/DirectoryLock"')
 
 other("net/minecraft/client/Minecraft", '				InputStream v9 = this.getClientPackSource().getVanillaPack().getResource(PackType.CLIENT_RESOURCES, new ResourceLocation("icons/', None)  # only writes a line into the log
@@ -127,6 +135,14 @@ other(CHUNKS, "		public boolean resortTransparency(", swap(
     ("			this.eoDone(c, r.blockEntities, r.globalBlockEntities);\n", "			this.eoDone(c, List.of(), new java.util.ArrayList<>(eoFar));\n")))
 other("net/minecraft/client/renderer/texture/SimpleTexture", "					vw4 = NativeImage.read(vw3);", lambda o, n: ("					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n", "					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n					if (vw1.getPath().equals(\"textures/entity/alex.png\")) {\n						net.lax1dude.eaglercraft.v1_8.profile.CustomSkin.wide(vw3);\n					}\n"))
 base("1.19")
+edit("net/minecraft/client/Option",  # Minecraft's two options and the mods are one switch
+     ("(v0, v1, v2) -> v0.toggleCrouch = v2\n", "(v0, v1, v2) -> {\n			v0.toggleCrouch = v2;\n			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v2);\n		}\n"),
+     ("(v0, v1, v2) -> v0.toggleSprint = v2\n", "(v0, v1, v2) -> {\n			v0.toggleSprint = v2;\n			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v2);\n		}\n"))
+ours("eaglercraftonline/mods/Mods", ("o.toggleCrouch().get()", "o.toggleCrouch"), ("o.toggleCrouch().set(SNEAK.isOn())", "o.toggleCrouch = SNEAK.isOn()"), ("o.toggleSprint().set(SPRINT.isOn())", "o.toggleSprint = SPRINT.isOn()"))
+ours("eaglercraftonline/mods/game/Glint", ("mc.getResourceManager().open(from)", "mc.getResourceManager().getResource(from).getInputStream()"))
+ours("eaglercraftonline/emotes/Dancer", ("if (!r.visible || r.skipDraw) return;", "if (!r.visible) return;"))
+ours("eaglercraftonline/mods/game/ToggleSneak", ("toggleCrouch().set(this.isOn())", "toggleCrouch = this.isOn()"))
+ours("eaglercraftonline/mods/game/ToggleSprint", ("toggleSprint().set(this.isOn())", "toggleSprint = this.isOn()"))
 ours("eaglercraftonline/TerrainTables", ("s.eoMoves()", "s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE"),
      ("import net.minecraft.util.RandomSource;\n", ""), ("RandomSource r = RandomSource.create(42L);", "java.util.Random r = new java.util.Random(42L);"))
 ours("eaglercraftonline/Hats",  # parts can't be made bigger here: over a helmet it's a hat of its own, with bigger blocks

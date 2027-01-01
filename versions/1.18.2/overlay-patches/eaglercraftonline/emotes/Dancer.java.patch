@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Dancer.java
++++ b/eaglercraftonline/emotes/Dancer.java
+@@ -91,3 +91,3 @@
+ 	private static void limb(Pose p, int k, ModelPart r) {
+-		if (!r.visible || r.skipDraw) return;
++		if (!r.visible) return;
+ 		ModelPart.Cube box = r.cubes.get(0);

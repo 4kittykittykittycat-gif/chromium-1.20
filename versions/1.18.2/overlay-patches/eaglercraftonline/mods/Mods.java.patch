@@ -1,0 +1,11 @@
+--- a/eaglercraftonline/mods/Mods.java
++++ b/eaglercraftonline/mods/Mods.java
+@@ -107,5 +107,5 @@
+ 		Options o = Minecraft.getInstance().options;
+-		if (!lines.containsKey(SNEAK.id)) SNEAK.set(o.toggleCrouch().get());
+-		o.toggleCrouch().set(SNEAK.isOn());
+-		o.toggleSprint().set(SPRINT.isOn());
++		if (!lines.containsKey(SNEAK.id)) SNEAK.set(o.toggleCrouch);
++		o.toggleCrouch = SNEAK.isOn();
++		o.toggleSprint = SPRINT.isOn();
+ 	}

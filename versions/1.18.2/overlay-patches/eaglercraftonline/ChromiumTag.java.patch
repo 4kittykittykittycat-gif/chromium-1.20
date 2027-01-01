@@ -5,12 +5,12 @@
 -import net.minecraft.network.chat.contents.TranslatableContents;
 +import net.minecraft.network.chat.TranslatableComponent;
  import net.minecraft.resources.ResourceLocation;
-@@ -195,3 +195,3 @@
+@@ -211,3 +211,3 @@
  	private static String sender(Component c) {
 -		if (c.getContents() instanceof TranslatableContents t && t.getKey().equals("chat.type.admin") && t.getArgs().length > 0) {
 +		if (c instanceof TranslatableComponent t && (t.getKey().equals("chat.type.admin") || t.getKey().equals("chat.type.announcement") || t.getKey().equals("chat.type.emote")) && t.getArgs().length > 0) {
  			Object by = t.getArgs()[0]; // "[Server: Teleported maz_35 to ...]": only who did it
-@@ -208,3 +208,3 @@
+@@ -224,3 +224,3 @@
  		}
 -		if (c.getContents() instanceof TranslatableContents t && !t.getKey().startsWith("chat.type.") && t.getKey().indexOf('.') > 0 && t.getKey().indexOf('%') < 0 && t.getKey().indexOf(' ') < 0) {
 +		if (c instanceof TranslatableComponent t && !t.getKey().startsWith("chat.type.") && t.getKey().indexOf('.') > 0 && t.getKey().indexOf('%') < 0 && t.getKey().indexOf(' ') < 0) {

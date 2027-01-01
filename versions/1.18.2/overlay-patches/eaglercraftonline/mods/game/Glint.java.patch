@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -54,3 +54,3 @@
+ 		NativeImage p = null;
+-		try (InputStream in = mc.getResourceManager().open(from)) {
++		try (InputStream in = mc.getResourceManager().getResource(from).getInputStream()) {
+ 			p = NativeImage.read(in);
