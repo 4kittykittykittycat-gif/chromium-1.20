@@ -12,3 +12,15 @@
 +		}
 +
  		this.minecraft.gui.handleChat(v0.getType(), v0.getMessage(), v0.getSender());
+@@ -1002,2 +1006,6 @@
+ 		if (v1 != null) {
++			if (v0.getEventId() == 30) {
++				eaglercraftonline.mods.Mods.SHIELD.broke(v1);
++			}
++
+ 			if (v0.getEventId() == 21) {
+@@ -1006,3 +1014,3 @@
+ 				int v2 = 40;
+-				this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, 30);
++				this.minecraft.particleEngine.createTrackingEmitter(v1, ParticleTypes.TOTEM_OF_UNDYING, eaglercraftonline.mods.Mods.TOTEM_POP.dust());
+ 				this.level.playLocalSound(v1.getX(), v1.getY(), v1.getZ(), SoundEvents.TOTEM_USE, v1.getSoundSource(), 1.0F, 1.0F, false);

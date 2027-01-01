@@ -1,0 +1,22 @@
+--- a/net/minecraft/client/renderer/entity/ItemRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemRenderer.java
+@@ -113,3 +113,3 @@
+ 				VertexConsumer v14;
+-				if (v0.getItem() == Items.COMPASS && v0.hasFoil()) {
++				if (v0.getItem() == Items.COMPASS && v0.hasFoil() && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 					v3.pushPose();
+@@ -145,3 +145,3 @@
+ 	public static VertexConsumer getArmorFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint() : RenderType.armorEntityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
++		return v3 && !eaglercraftonline.mods.Mods.GLINT.none(true) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint() : RenderType.armorEntityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
+ 	}
+@@ -157,3 +157,3 @@
+ 	public static VertexConsumer getFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() : RenderType.entityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
++		return v3 && !eaglercraftonline.mods.Mods.GLINT.none(false) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() : RenderType.entityGlint()), v0.getBuffer(v1)) : v0.getBuffer(v1);
+ 	}
+@@ -161,3 +161,3 @@
+ 	public static VertexConsumer getFoilBufferDirect(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect() : RenderType.entityGlintDirect()), v0.getBuffer(v1)) : v0.getBuffer(v1);
++		return v3 && !eaglercraftonline.mods.Mods.GLINT.none(false) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect() : RenderType.entityGlintDirect()), v0.getBuffer(v1)) : v0.getBuffer(v1);
+ 	}

@@ -1,0 +1,38 @@
+--- a/net/minecraft/client/MouseHandler.java
++++ b/net/minecraft/client/MouseHandler.java
+@@ -54,2 +54,6 @@
+ 			int v5 = v1;
++			if (v4 && eaglercraftonline.emotes.EmoteWheel.click(v5)) {
++				return;
++			}
++
+ 			if (v4) {
+@@ -59,2 +63,3 @@
+ 
++				eaglercraftonline.mods.Mods.click(v5);
+ 				this.activeButton = v5;
+@@ -113,2 +118,6 @@
+ 		if (v0 == Minecraft.getInstance().getWindow().getWindow()) {
++			if (eaglercraftonline.emotes.EmoteWheel.scroll(v2) || eaglercraftonline.mods.Mods.ZOOM.wheel(v2)) {
++				return;
++			}
++
+ 			double v3 = (this.minecraft.options.discreteMouseScroll ? Math.signum(v2) : v2) * this.minecraft.options.mouseWheelSensitivity;
+@@ -207,2 +216,8 @@
+ 		this.lastMouseEventTime = v0;
++		if (eaglercraftonline.emotes.EmoteWheel.move(this.accumulatedDX, this.accumulatedDY)) {
++			this.accumulatedDX = 0.0;
++			this.accumulatedDY = 0.0;
++			return;
++		}
++
+ 		if (this.isMouseGrabbed() && this.minecraft.isWindowActive()) {
+@@ -233,3 +248,7 @@
+ 			if (this.minecraft.player != null) {
+-				this.minecraft.player.turn(v6, v7 * v10);
++				if (eaglercraftonline.mods.Mods.FREELOOK.looking()) {
++					eaglercraftonline.mods.Mods.FREELOOK.turn(v6, v7 * v10);
++				} else {
++					this.minecraft.player.turn(v6, v7 * v10);
++				}
+ 			}

@@ -1,0 +1,31 @@
+--- a/com/mojang/math/Matrix4f.java
++++ b/com/mojang/math/Matrix4f.java
+@@ -179,2 +179,28 @@
+ 
++	/** Column after column. */
++	public Matrix4f eoSet(float[] v0) {
++		this.m00 = v0[0];
++		this.m10 = v0[1];
++		this.m20 = v0[2];
++		this.m30 = v0[3];
++		this.m01 = v0[4];
++		this.m11 = v0[5];
++		this.m21 = v0[6];
++		this.m31 = v0[7];
++		this.m02 = v0[8];
++		this.m12 = v0[9];
++		this.m22 = v0[10];
++		this.m32 = v0[11];
++		this.m03 = v0[12];
++		this.m13 = v0[13];
++		this.m23 = v0[14];
++		this.m33 = v0[15];
++		return this;
++	}
++
++	public void eoMove(Vector3f v0) {
++		float v1 = v0.x(), v2 = v0.y(), v3 = v0.z();
++		v0.set(this.m00 * v1 + this.m01 * v2 + this.m02 * v3 + this.m03, this.m10 * v1 + this.m11 * v2 + this.m12 * v3 + this.m13, this.m20 * v1 + this.m21 * v2 + this.m22 * v3 + this.m23);
++	}
++
+ 	public void setIdentity() {

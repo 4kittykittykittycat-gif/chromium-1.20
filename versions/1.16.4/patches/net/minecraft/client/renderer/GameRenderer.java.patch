@@ -1,18 +1,51 @@
 --- a/net/minecraft/client/renderer/GameRenderer.java
 +++ b/net/minecraft/client/renderer/GameRenderer.java
+@@ -222,3 +222,3 @@
+ 		if (this.itemActivationTicks > 0) {
+-			this.itemActivationTicks--;
++			this.itemActivationTicks = Math.max(0, this.itemActivationTicks - eaglercraftonline.mods.Mods.TOTEM_POP.step());
+ 			if (this.itemActivationTicks == 0) {
+@@ -332,3 +332,3 @@
+ 
+-			return v3;
++			return v3 * eaglercraftonline.mods.Mods.ZOOM.factor();
+ 		}
+@@ -337,3 +337,3 @@
+ 	private void bobHurt(PoseStack v0, float v1) {
+-		if (this.minecraft.getCameraEntity() instanceof LivingEntity) {
++		if (!eaglercraftonline.mods.Mods.NO_SHAKE.isOn() && this.minecraft.getCameraEntity() instanceof LivingEntity) {
+ 			LivingEntity v2 = (LivingEntity)this.minecraft.getCameraEntity();
 @@ -461,3 +461,3 @@
  					this.lastScreenshotAttempt = Util.getMillis();
 -					if (!this.minecraft.getSingleplayerServer().hasWorldScreenshot()) {
 +					if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active() && !java.nio.file.Files.isRegularFile(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon())) {
  						this.takeAutoScreenshot();
-@@ -551,4 +551,3 @@
+@@ -501,3 +501,6 @@
+ 
+-				if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {
++				if (eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++					eaglercraftonline.emotes.EmoteWheel.draw(net.minecraft.client.gui.GuiGraphics.of(v6));
++					RenderSystem.clear(256, Minecraft.ON_OSX);
++				} else if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {
+ 					RenderSystem.defaultAlphaFunc();
+@@ -551,4 +554,3 @@
  		if (this.minecraft.levelRenderer.countRenderedChunks() > 10
 -			&& this.minecraft.levelRenderer.hasRenderedAllChunks()
 -			&& !this.minecraft.getSingleplayerServer().hasWorldScreenshot()) {
 +			&& this.minecraft.levelRenderer.hasRenderedAllChunks()) {
  			NativeImage v0 = Screenshot.takeScreenshot(
-@@ -571,3 +570,3 @@
+@@ -571,3 +573,3 @@
  					v0.resizeSubRectTo(v3, v4, v1, v2, v5);
 -					v5.writeToFile(this.minecraft.getSingleplayerServer().getWorldScreenshotFile());
 +					v5.writeToFile(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon());
  				} catch (IOException var27) {
+@@ -683,3 +685,3 @@
+ 			int v3 = 40 - this.itemActivationTicks;
+-			float v4 = (v3 + v2) / 40.0F;
++			float v4 = Math.min(1.0F, (v3 + v2 * eaglercraftonline.mods.Mods.TOTEM_POP.step()) / 40.0F);
+ 			float v5 = v4 * v4;
+@@ -698,3 +700,3 @@
+ 			v11.translate(v0 / 2 + v9 * Mth.abs(Mth.sin(v8 * 2.0F)), v1 / 2 + v10 * Mth.abs(Mth.sin(v8 * 2.0F)), -50.0);
+-			float v12 = 50.0F + 175.0F * Mth.sin(v8);
++			float v12 = (50.0F + 175.0F * Mth.sin(v8)) * eaglercraftonline.mods.Mods.TOTEM_POP.size();
+ 			v11.scale(v12, -v12, v12);

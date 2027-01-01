@@ -1,0 +1,18 @@
+--- a/net/minecraft/client/Option.java
++++ b/net/minecraft/client/Option.java
+@@ -327,3 +327,6 @@
+ 		"key.sneak",
+-		(v0, v1) -> v0.toggleCrouch = !v0.toggleCrouch,
++		(v0, v1) -> {
++			v0.toggleCrouch = !v0.toggleCrouch;
++			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v0.toggleCrouch);
++		},
+ 		(v0, v1) -> v1.createCaption().append(new TranslatableComponent(v0.toggleCrouch ? "options.key.toggle" : "options.key.hold"))
+@@ -332,3 +335,6 @@
+ 		"key.sprint",
+-		(v0, v1) -> v0.toggleSprint = !v0.toggleSprint,
++		(v0, v1) -> {
++			v0.toggleSprint = !v0.toggleSprint;
++			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v0.toggleSprint);
++		},
+ 		(v0, v1) -> v1.createCaption().append(new TranslatableComponent(v0.toggleSprint ? "options.key.toggle" : "options.key.hold"))

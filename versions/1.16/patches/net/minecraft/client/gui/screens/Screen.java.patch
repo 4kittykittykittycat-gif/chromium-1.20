@@ -34,13 +34,26 @@
 +	}
 +
  	protected <T extends AbstractWidget> T addButton(T v0) {
-@@ -298,4 +323,3 @@
+@@ -108,2 +133,7 @@
+ 
++	protected void removeWidget(GuiEventListener v0) {
++		this.buttons.remove(v0);
++		this.children.remove(v0);
++	}
++
+ 	protected <T extends GuiEventListener> T addWidget(T v0) {
+@@ -118,3 +148,3 @@
+ 	public List<Component> getTooltipFromItem(ItemStack v0) {
+-		return v0.getTooltipLines(this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
++		return eaglercraftonline.mods.Mods.tooltip(v0, v0.getTooltipLines(this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+ 	}
+@@ -298,4 +328,3 @@
  		this.height = v2;
 -		this.buttons.clear();
 -		this.children.clear();
 +		this.clearWidgets();
  		this.setFocused(null);
-@@ -312,3 +336,8 @@
+@@ -312,3 +341,8 @@
  
 -	@Override
 +	protected void rebuildWidgets() {

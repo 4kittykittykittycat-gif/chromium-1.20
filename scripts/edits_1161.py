@@ -24,6 +24,8 @@ other("net/minecraft/client/gui/components/ChatComponent", "	private final List<
 other("net/minecraft/client/gui/screens/worldselection/WorldSelectionList", "			this.minecraft.setScreen(CreateWorldScreen.create(", swap(("CreateWorldScreen.create(", "new CreateWorldScreen(")))
 other(PACKS, "		drawCenteredString(v0, this.font, DRAG_AND_DROP", swap(("		drawCenteredString(v0, ", "		this.drawCenteredString(v0, ")))
 other(PACKS, "		this.watcher = ", None)
+other("net/minecraft/client/renderer/entity/ItemRenderer", "		if (v3) {\n			return Minecraft.useShaderTransparency()", lambda o, n: (
+    "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() :", "		return v3 && !eaglercraftonline.mods.Mods.GLINT.none(false) ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint() :"))
 base("1.16.2")
 
 # back from "Import Pack": the new one is in the list. 1.16.2 looks by itself

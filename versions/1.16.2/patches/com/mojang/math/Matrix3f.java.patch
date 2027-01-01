@@ -1,0 +1,19 @@
+--- a/com/mojang/math/Matrix3f.java
++++ b/com/mojang/math/Matrix3f.java
+@@ -330,2 +330,16 @@
+ 
++	/** The turn in such a one of 4 by 4. */
++	public Matrix3f eoSet(float[] v0) {
++		this.m00 = v0[0];
++		this.m10 = v0[1];
++		this.m20 = v0[2];
++		this.m01 = v0[4];
++		this.m11 = v0[5];
++		this.m21 = v0[6];
++		this.m02 = v0[8];
++		this.m12 = v0[9];
++		this.m22 = v0[10];
++		return this;
++	}
++
+ 	public void setIdentity() {
