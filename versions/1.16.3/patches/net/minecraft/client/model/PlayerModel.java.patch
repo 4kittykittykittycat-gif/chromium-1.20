@@ -1,10 +1,10 @@
 --- a/net/minecraft/client/model/PlayerModel.java
 +++ b/net/minecraft/client/model/PlayerModel.java
-@@ -26,4 +26,7 @@
+@@ -25,2 +25,3 @@
+ 	private final boolean slim;
++	public final eaglercraftonline.Hats.Hat eoHat;
  
-+	public final ModelPart eoSanta;
-+
- 	public PlayerModel(float v0, boolean v1) {
+@@ -28,2 +29,3 @@
  		super(RenderType::entityTranslucent, v0, 0.0F, 64, 64);
-+		this.eoSanta = eaglercraftonline.SantaHat.on(this.hat);
++		this.eoHat = eaglercraftonline.Hats.on(this.head);
  		this.slim = v1;

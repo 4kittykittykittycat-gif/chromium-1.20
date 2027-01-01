@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/renderer/LevelRenderer.java
 +++ b/net/minecraft/client/renderer/LevelRenderer.java
-@@ -644,6 +644,6 @@
+@@ -633,2 +633,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -644,6 +645,6 @@
  			if (this.chunkRenderDispatcher != null) {
 -				this.chunkRenderDispatcher.dispose();
 +				this.chunkRenderDispatcher.blockUntilClear();
@@ -9,8 +13,33 @@
  
 -			this.chunkRenderDispatcher = null;
  			this.globalBlockEntities.clear();
-@@ -721,3 +721,3 @@
+@@ -661,2 +662,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.chunkRenderDispatcher == null) {
+@@ -721,3 +723,3 @@
  
 -	protected int countRenderedChunks() {
 +	public int countRenderedChunks() {
  		int v0 = 0;
+@@ -841,2 +843,7 @@
+ 
++		if (eaglercraftonline.Terrain.frame(this.renderChunks, v5)) {
++			this.minecraft.getProfiler().pop();
++			return;
++		}
++
+ 		this.minecraft.getProfiler().popPush("rebuildNear");
+@@ -1237,3 +1244,4 @@
+ 
+-		while (v10 ? v11.hasNext() : v11.hasPrevious()) {
++		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v1, this.format, v2, v3, v4);
++		while (!eoDrawn && (v10 ? v11.hasNext() : v11.hasPrevious())) {
+ 			LevelRenderer.RenderChunkInfo v12 = v10 ? v11.next() : v11.previous();
+@@ -2740,4 +2748,4 @@
+ 
+-	class RenderChunkInfo {
+-		private final ChunkRenderDispatcher.RenderChunk chunk;
++	public class RenderChunkInfo {
++		public final ChunkRenderDispatcher.RenderChunk chunk;
+ 		private final Direction sourceDirection;

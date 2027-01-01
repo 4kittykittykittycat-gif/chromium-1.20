@@ -1,0 +1,8 @@
+--- a/net/minecraft/client/renderer/texture/SimpleTexture.java
++++ b/net/minecraft/client/renderer/texture/SimpleTexture.java
+@@ -78,2 +78,5 @@
+ 				NativeImage vw3 = NativeImage.read(vw2.getInputStream());
++				if (vw1.getPath().equals("textures/entity/alex.png")) {
++					net.lax1dude.eaglercraft.v1_8.profile.CustomSkin.wide(vw3);
++				}
+ 				TextureMetadataSection vw4 = null;

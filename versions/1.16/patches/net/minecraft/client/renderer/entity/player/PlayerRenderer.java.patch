@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
++++ b/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
+@@ -70,2 +70,3 @@
+ 		PlayerModel<AbstractClientPlayer> v1 = this.getModel();
++		eaglercraftonline.Hats.show(v1, this.getTextureLocation(v0), v0);
+ 		if (v0.isSpectator()) {

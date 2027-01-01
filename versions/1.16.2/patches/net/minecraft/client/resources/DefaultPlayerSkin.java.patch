@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/resources/DefaultPlayerSkin.java
++++ b/net/minecraft/client/resources/DefaultPlayerSkin.java
+@@ -18,3 +18,3 @@
+ 	public static String getSkinModelName(UUID v0) {
+-		return isAlexDefault(v0) ? "slim" : "default";
++		return "default";
+ 	}
