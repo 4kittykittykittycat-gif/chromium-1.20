@@ -50,6 +50,18 @@ edit("net/minecraft/server/players/GameProfileCache",
 
 edit("net/minecraft/network/chat/Style",
      ("	public Style withStrikethrough(Boolean v0) {\n", "	public Style withUnderlined(Boolean v0) {\n		return new Style(this.color, this.bold, this.italic, v0, this.strikethrough, this.obfuscated, this.clickEvent, this.hoverEvent, this.insertion, this.font);\n	}\n\n	public Style withStrikethrough(Boolean v0) {\n"))
+# the camera is a number here (CameraType in this version's overlay)
+edit("net/minecraft/client/Options", ("	public int thirdPersonView;\n", """	public int thirdPersonView;
+
+	public CameraType getCameraType() {
+		return CameraType.ALL[this.thirdPersonView];
+	}
+
+	public void setCameraType(CameraType v0) {
+		this.thirdPersonView = v0.ordinal();
+	}
+"""))
+ours("eaglercraftonline/mods/hud/Coordinates", ("mc.level.registryAccess().registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY).getResourceKey(mc.level.getBiome(at)).map(k -> I18n.get(Util.makeDescriptionId(\"biome\", k.location()))).orElse(\"\")", "I18n.get(mc.level.getBiome(at).getDescriptionId())"))
 ours("eaglercraftonline/ChromiumTag", ("mc.options.getCameraType().isFirstPerson()", "(mc.options.thirdPersonView == 0)"))
 ours("net/minecraft/client/gui/components/TestView", ("List<GuiMessage<net.minecraft.network.chat.Component>>", "List<GuiMessage>"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost", ("PackRepository packs = new PackRepository(new ServerPacksSource(),", "PackRepository<net.minecraft.server.packs.repository.Pack> packs = new PackRepository<>(net.minecraft.server.packs.repository.Pack::new, new ServerPacksSource(),"))
@@ -58,8 +70,12 @@ f = OURS / (DRAW + ".java")
 s = f.read_text()
 a = s.index("	public int drawString(Font font, FormattedCharSequence text")
 s = s[:a] + s[s.index("\n	}\n\n", a) + 4:]
-s = s.replace("import net.minecraft.util.FormattedCharSequence;\n", "").replace("GuiComponent.drawString(this.pose, font, text, x, y, color)", "font.drawShadow(this.pose, text, x, y, color)").replace("GuiComponent.drawCenteredString(this.pose, font, text, x, y, color)", "font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color)")
+a = s.index("	public int drawString(Font font, Component text, int x, int y, int color, boolean shadow)")  # the one for lines is good for both
+s = s[:a] + s[s.index("\n	}\n\n", a) + 4:]
+s = s.replace("import net.minecraft.util.FormattedCharSequence;\n", "").replace("FormattedCharSequence", "FormattedText").replace("GuiComponent.drawString(this.pose, font, text, x, y, color)", "font.drawShadow(this.pose, text, x, y, color)").replace("GuiComponent.drawCenteredString(this.pose, font, text, x, y, color)", "font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color)")
 f.write_text(s)
+
+rename("eaglercraftonline/mods/ModsScreen", ("net.minecraft.util.FormattedCharSequence", "net.minecraft.network.chat.FormattedText"), ("FormattedCharSequence", "FormattedText"))
 
 for name in ("eaglercraftonline/ImportWorldScreen", "eaglercraftonline/ImportPackScreen"):
     ours(name, ("1.16.2", "1.16.1"))

@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -12,3 +12,3 @@
+ import net.minecraft.sounds.SoundEvents;
+-import net.minecraft.util.FormattedCharSequence;
++import net.minecraft.network.chat.FormattedText;
+ 
+@@ -202,3 +202,3 @@
+ 			int y = this.top + 29;
+-			for (FormattedCharSequence l : this.font.split(Component.literal(this.mod.about), w)) {
++			for (FormattedText l : this.font.split(Component.literal(this.mod.about), w)) {
+ 				Flat.g.drawString(this.font, l, x, y, Flat.DIM, false);

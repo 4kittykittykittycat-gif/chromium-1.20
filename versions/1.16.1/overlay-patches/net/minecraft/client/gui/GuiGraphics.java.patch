@@ -16,12 +16,27 @@
  
 +
  	public int drawString(Font font, String text, int x, int y, int color, boolean shadow) {
-@@ -122,3 +117,3 @@
+@@ -104,8 +99,4 @@
+ 
+-	public int drawString(Font font, Component text, int x, int y, int color, boolean shadow) {
+-		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), false, 0, 15728880);
+-		return shadow ? font.drawShadow(this.pose, text, x, y, color) : font.draw(this.pose, text, x, y, color);
+-	}
+ 
+-	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
++	public int drawString(Font font, FormattedText text, int x, int y, int color, boolean shadow) {
+ 		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), false, 0, 15728880);
+@@ -115,3 +106,3 @@
+ 	public void drawWordWrap(Font font, FormattedText text, int x, int y, int width, int color) {
+-		for (FormattedCharSequence line : font.split(text, width)) {
++		for (FormattedText line : font.split(text, width)) {
+ 			font.draw(this.pose, line, x, y, color);
+@@ -122,3 +113,3 @@
  	public void drawCenteredString(Font font, String text, int x, int y, int color) {
 -		GuiComponent.drawCenteredString(this.pose, font, text, x, y, color);
 +		font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color);
  	}
-@@ -126,3 +121,3 @@
+@@ -126,3 +117,3 @@
  	public void drawCenteredString(Font font, Component text, int x, int y, int color) {
 -		GuiComponent.drawCenteredString(this.pose, font, text, x, y, color);
 +		font.drawShadow(this.pose, text, x - font.width(text) / 2, y, color);

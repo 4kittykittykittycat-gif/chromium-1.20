@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/hud/Coordinates.java
++++ b/eaglercraftonline/mods/hud/Coordinates.java
+@@ -24,3 +24,3 @@
+ 	private String biome(BlockPos at) {
+-		return mc.level.registryAccess().registryOrThrow(net.minecraft.core.Registry.BIOME_REGISTRY).getResourceKey(mc.level.getBiome(at)).map(k -> I18n.get(Util.makeDescriptionId("biome", k.location()))).orElse("");
++		return I18n.get(mc.level.getBiome(at).getDescriptionId());
+ 	}
