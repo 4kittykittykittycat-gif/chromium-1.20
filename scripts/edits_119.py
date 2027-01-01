@@ -52,6 +52,7 @@ other("com/mojang/blaze3d/platform/Window", "		Locale.setDefault(Category.FORMAT
 other("com/mojang/blaze3d/platform/Window", "import java.util.Locale.Category;", None)
 other("com/mojang/realmsclient/util/RealmsPersistence", "		} catch (FileNotFoundException var3) {", None)
 
+other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		return String.format(Locale.ROOT, ", swap(("String.format(Locale.ROOT, ", "String.format(")))
 base("1.19.1")
 
 edit("net/minecraft/client/gui/chat/StandardChatListener",

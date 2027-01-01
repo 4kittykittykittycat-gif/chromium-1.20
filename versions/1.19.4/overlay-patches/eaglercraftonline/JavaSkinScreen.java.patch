@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/JavaSkinScreen.java
 +++ b/eaglercraftonline/JavaSkinScreen.java
-@@ -127,4 +127,5 @@
+@@ -124,4 +124,5 @@
  	@Override
 -	public void render(GuiGraphics g, int mx, int my, float a) {
 -		super.render(g, mx, my, a);

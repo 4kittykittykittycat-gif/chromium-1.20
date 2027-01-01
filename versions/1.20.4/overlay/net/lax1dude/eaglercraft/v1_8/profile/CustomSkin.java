@@ -43,11 +43,11 @@ public class CustomSkin {
 		this.texture = texture;
 		this.model = model;
 		this.resourceLocation = null;
+		this.bigArms();
 	}
 
 	public ResourceLocation getResource() {
 		if(resourceLocation == null) {
-			ResourceLocation loc = new ResourceLocation("eagler:skins/custom/tex_" + texId++);
 			NativeImage img = new NativeImage(model.width, model.height, false);
 			for(int y = 0; y < model.height; ++y) {
 				for(int x = 0; x < model.width; ++x) {
@@ -56,10 +56,34 @@ public class CustomSkin {
 							| (((int) texture[j + 2] & 0xFF) << 8) | ((int) texture[j + 3] & 0xFF));
 				}
 			}
-			Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
-			resourceLocation = loc;
+			resourceLocation = register("eagler:skins/custom/tex_" + texId++, img);
 		}
 		return resourceLocation;
+	}
+
+	/** A picture of our own as a texture. */
+	public static ResourceLocation register(String name, NativeImage img) {
+		ResourceLocation loc = new ResourceLocation(name);
+		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(img));
+		return loc;
+	}
+
+	/** Everybody has the big arms: a skin for thin ones gets its arms made wider. */
+	public void bigArms() {
+		if(model == SkinModel.ALEX) model = SkinModel.STEVE;
+		if(texture.length != 16384) return;
+		int[] px = new int[4096];
+		for(int i = 0; i < 4096; ++i) {
+			px[i] = (texture[i << 2] & 0xFF) << 24 | (texture[(i << 2) + 1] & 0xFF) << 16 | (texture[(i << 2) + 2] & 0xFF) << 8 | texture[(i << 2) + 3] & 0xFF;
+		}
+		if(!SkinConverter.isSlim(px)) return;
+		SkinConverter.bigArms(px);
+		for(int i = 0; i < 4096; ++i) {
+			texture[i << 2] = (byte)(px[i] >>> 24);
+			texture[(i << 2) + 1] = (byte)(px[i] >>> 16);
+			texture[(i << 2) + 2] = (byte)(px[i] >>> 8);
+			texture[(i << 2) + 3] = (byte)px[i];
+		}
 	}
 
 	public void delete() {

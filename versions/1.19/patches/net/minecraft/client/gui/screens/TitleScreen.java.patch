@@ -12,7 +12,11 @@
 -		}
 -
  		if (this.realmsNotificationsEnabled()) {
-@@ -202,6 +198,6 @@
+@@ -174,2 +170,3 @@
+ 
++		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));
+ 		if (!this.minecraft.is64Bit()) {
+@@ -202,6 +199,6 @@
  		this.addRenderableWidget(new Button(this.width / 2 - 100, v0 + v1 * 1, 200, 20, Component.translatable("menu.multiplayer"), v0x -> {
 -			Screen v1x = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
 +			Screen v1x = (Screen)(new JoinMultiplayerScreen(this));
@@ -21,7 +25,7 @@
 -		this.addRenderableWidget(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.translatable("menu.online"), v0x -> this.realmsButtonClicked(), v3))
 +		this.addRenderableWidget(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this), v3))
  			.active = v2;
-@@ -334,6 +330,9 @@
+@@ -334,6 +331,9 @@
  
 -			if (Minecraft.checkModStatus().shouldReportAsModified()) {
 -				v11 = v11 + I18n.get("menu.modded");

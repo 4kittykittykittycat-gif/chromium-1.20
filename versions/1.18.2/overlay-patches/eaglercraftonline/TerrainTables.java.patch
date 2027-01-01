@@ -1,0 +1,16 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -26,3 +26,2 @@
+ import net.minecraft.util.Mth;
+-import net.minecraft.util.RandomSource;
+ import net.minecraft.world.level.BlockAndTintGetter;
+@@ -181,3 +180,3 @@
+ 				for (Direction d : SIDES) if (s.skipRendering(s, d)) flags |= PICKY;
+-				if (s.eoMoves()) {
++				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE) {
+ 					offset = 1;
+@@ -342,3 +341,3 @@
+ 		u8(m.useAmbientOcclusion() ? 1 : 0);
+-		RandomSource r = RandomSource.create(42L);
++		java.util.Random r = new java.util.Random(42L);
+ 		for (int i = 0; i < 7; ++i) {

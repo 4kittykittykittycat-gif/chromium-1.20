@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -181,3 +181,3 @@
+ 				for (Direction d : SIDES) if (s.skipRendering(s, d)) flags |= PICKY;
+-				if (s.hasOffsetFunction()) {
++				if (s.eoMoves()) {
+ 					offset = 1;

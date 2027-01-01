@@ -1,0 +1,52 @@
+--- a/eaglercraftonline/Terrain.java
++++ b/eaglercraftonline/Terrain.java
+@@ -9,3 +9,4 @@
+ import net.minecraft.client.renderer.RenderType;
+-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
++import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;
++import net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk;
+ import net.minecraft.core.BlockPos;
+@@ -104,6 +105,6 @@
+ 
+-	private static final List<RenderSection> slots = new ArrayList<>();
++	private static final List<RenderChunk> slots = new ArrayList<>();
+ 	private static final List<Integer> free = new ArrayList<>();
+ 
+-	public static int slot(RenderSection s) {
++	public static int slot(RenderChunk s) {
+ 		if (!active()) return -1;
+@@ -122,3 +123,3 @@
+ 
+-	public static void release(RenderSection s) {
++	public static void release(RenderChunk s) {
+ 		int slot = s.eoSlot;
+@@ -292,3 +293,3 @@
+ 	/** Blocks and light of a section and everything around it go to the thread, then the order to build it. */
+-	private static void build(RenderSection s, Vec3 camera) {
++	private static void build(RenderChunk s, Vec3 camera) {
+ 		BlockPos o = s.getOrigin();
+@@ -313,3 +314,3 @@
+ 	/** Takes finished sections, asks for changed ones that are in view, and says what is in view. */
+-	public static boolean frame(List<RenderSection> visible, Vec3 camera) {
++	public static boolean frame(List<RenderChunkInfo> visible, Vec3 camera) {
+ 		if (state <= 0 || level == null) return false;
+@@ -331,3 +332,3 @@
+ 		for (int i = 0; i < n; ++i) {
+-			RenderSection s = visible.get(i);
++			RenderChunk s = visible.get(i).chunk;
+ 			if (!s.isDirty()) continue;
+@@ -355,3 +356,3 @@
+ 		for (int i = 0; i < n; ++i) {
+-			int v = seen[i] = visible.get(i).eoSlot;
++			int v = seen[i] = visible.get(i).chunk.eoSlot;
+ 			same &= v == last[i];
+@@ -371,3 +372,3 @@
+ 	private static void done(Vec3 camera) {
+-		RenderSection s = slots.get(result.get(0));
++		RenderChunk s = slots.get(result.get(0));
+ 		if (s == null) return;
+@@ -390,3 +391,3 @@
+ 	/** Chests, signs and the like of a section, and those that are drawn from any distance. */
+-	private static void blockEntities(RenderSection s, List<BlockEntity> all, List<BlockEntity> far) {
++	private static void blockEntities(RenderChunk s, List<BlockEntity> all, List<BlockEntity> far) {
+ 		BlockPos o = s.getOrigin();

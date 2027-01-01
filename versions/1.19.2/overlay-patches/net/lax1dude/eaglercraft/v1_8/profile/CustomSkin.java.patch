@@ -1,0 +1,15 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/CustomSkin.java
+@@ -88,2 +88,12 @@
+ 
++	/** One of the game's own skins for thin arms becomes one for the big arms. */
++	public static void wide(NativeImage img) {
++		if(img.getWidth() != 64 || img.getHeight() != 64) return;
++		int[] px = new int[4096];
++		for(int i = 0; i < 4096; ++i) px[i] = img.getPixelRGBA(i & 63, i >> 6);
++		if(!SkinConverter.isSlim(px)) return;
++		SkinConverter.bigArms(px);
++		for(int i = 0; i < 4096; ++i) img.setPixelRGBA(i & 63, i >> 6, px[i]);
++	}
++
+ 	public void delete() {

@@ -43,7 +43,10 @@ def edit_world(o, n):
 other("net/minecraft/client/gui/screens/worldselection/EditWorldScreen", "		this.addRenderableWidget(\n			Button.builder(\n", edit_world)
 skip('cut("net/minecraft/server/MinecraftServer"', 'for name, kind, way in (("Connection"')
 
+other("net/minecraft/client/renderer/LevelRenderer", "		while (v15 ? ", swap(("v15 ? v16.hasNext() : v16.hasPrevious()", "v11 ? v12.hasNext() : v12.hasPrevious()")))
 base("1.19.4")
+edit("net/minecraft/world/level/block/state/BlockBehaviour", ("		public Vec3 getOffset(BlockGetter vw0, BlockPos vw1) {\n", "		public boolean eoMoves() {\n			return this.offsetType != BlockBehaviour.OffsetType.NONE;\n		}\n\n		public Vec3 getOffset(BlockGetter vw0, BlockPos vw1) {\n"))
+ours("eaglercraftonline/TerrainTables", ("s.hasOffsetFunction()", "s.eoMoves()"))
 
 edit("net/minecraft/client/gui/screens/OptionsScreen", ("		if (!v3.equals(v1)) {\n", "		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of(\"vanilla\")))) {\n"))
 

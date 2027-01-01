@@ -6,32 +6,27 @@
 +import com.mojang.math.Matrix4f;
 +import com.mojang.math.Vector3f;
  import java.util.function.Supplier;
-@@ -20,3 +21,2 @@
+@@ -22,3 +23,2 @@
  import net.minecraft.util.Mth;
 -import org.joml.Matrix4f;
  
-@@ -57,7 +57,10 @@
- 		pose.translate(0.0F, -0.0625F, 0.0F);
--		pose.last().pose().rotateAround(Axis.XP.rotationDegrees(this.rotationX), 0.0F, -1.0625F, 0.0F);
--		pose.mulPose(Axis.YP.rotationDegrees(this.rotationY));
-+		Matrix4f around = pose.last().pose();
-+		around.multiplyWithTranslation(0.0F, -1.0625F, 0.0F);
-+		around.multiply(Vector3f.XP.rotationDegrees(this.rotationX));
-+		around.multiplyWithTranslation(0.0F, 1.0625F, 0.0F);
-+		pose.mulPose(Vector3f.YP.rotationDegrees(this.rotationY));
+@@ -74,6 +74,6 @@
+ 		pose.scale(scale, scale, scale);
+-		pose.mulPose(Axis.YP.rotationDegrees(this.spin.yaw()));
++		pose.mulPose(Vector3f.YP.rotationDegrees(this.spin.yaw()));
  		g.flush();
  		Lighting.setupForEntityInInventory();
 -		pose.mulPoseMatrix(new Matrix4f().scaling(1.0F, 1.0F, -1.0F));
 +		pose.mulPoseMatrix(Matrix4f.createScaleMatrix(1.0F, 1.0F, -1.0F));
  		pose.translate(0.0F, -1.5F, 0.0F);
-@@ -71,4 +74,4 @@
+@@ -89,4 +89,4 @@
  			pose.translate(0.0F, 0.0F, 0.125F);
--			pose.mulPose(Axis.XP.rotationDegrees(6.0F));
+-			pose.mulPose(Axis.XP.rotationDegrees(7.0F + Mth.sin(t * 0.085F) * 1.5F));
 -			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-+			pose.mulPose(Vector3f.XP.rotationDegrees(6.0F));
++			pose.mulPose(Vector3f.XP.rotationDegrees(7.0F + Mth.sin(t * 0.085F) * 1.5F));
 +			pose.mulPose(Vector3f.YP.rotationDegrees(180.0F));
  			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-@@ -93,3 +96,3 @@
+@@ -128,3 +128,3 @@
  	@Override
 -	protected void updateWidgetNarration(NarrationElementOutput output) {
 +	public void updateNarration(NarrationElementOutput output) {

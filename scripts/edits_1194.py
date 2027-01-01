@@ -39,7 +39,14 @@ other("net/minecraft/server/level/ChunkMap", "v1.<Either>thenApplyAsync(", swap(
 other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();\n		if (Minecraft.ON_OSX) {\n			MacosUtil", None)
 other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphics v0", swap(("GuiGraphics", "PoseStack")))
 
+other("net/minecraft/client/renderer/entity/EntityRenderer", "v0.getNameTagOffsetY();", swap(("v0.getNameTagOffsetY()", "v0.getBbHeight() + 0.5F")))
+skip('edit("net/minecraft/world/level/lighting/LightEngine"')
 base("1.20")
+edit("net/minecraft/world/level/lighting/LayerLightEngine",
+     ("		return this.storage.getDataLayerData(v0.asLong());\n	}\n", "		return this.storage.getDataLayerData(v0.asLong());\n	}\n\n	/** What the game shows now, not what waits to be worked in. */\n	public DataLayer eoShown(long v0) {\n		return this.storage.getDataLayer(v0, false);\n	}\n"))
+ours("eaglercraftonline/TerrainTables", ("if (s.isSolid())", "if (s.getMaterial().isSolid())"), ("if (s.blocksMotion())", "if (s.getMaterial().blocksMotion())"))
+ours("eaglercraftonline/Terrain", (" || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getOrigin()))", " || !level.getChunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4).isClientLightReady()"),
+     ("net.minecraft.world.level.lighting.LightEngine<?, ?> e", "net.minecraft.world.level.lighting.LayerLightEngine<?, ?> e"))
 
 # --- packets are handled inside the connection here, so an error in the game's own handling only closed the connection. Say it.
 edit("net/minecraft/network/Connection",
