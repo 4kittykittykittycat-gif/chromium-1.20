@@ -115,7 +115,7 @@ public class EaglerCapeScreen extends Screen {
 		this.addRenderableWidget(new EaglerBorderBoxWidget(boxX, boxY, 80, 130));
 		// upstream previews the cape on the rotatable player model (parent screen's skin)
 		this.addRenderableWidget(new EaglerCapedSkinWidget(76, 126, this.minecraft.getEntityModels(),
-				parent::previewSkin, this::selectedTexture)).setPosition(boxX + 2, boxY + 2);
+				parent::previewSkin, this::selectedTexture).fromBehind()).setPosition(boxX + 2, boxY + 2);
 
 		int x = this.width / 2 - 20;
 		int y = this.height / 6;

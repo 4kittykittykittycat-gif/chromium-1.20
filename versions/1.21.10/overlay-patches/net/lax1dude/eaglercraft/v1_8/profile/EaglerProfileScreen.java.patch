@@ -5,17 +5,17 @@
 -import net.minecraft.resources.Identifier;
 +import net.minecraft.resources.ResourceLocation;
  import net.minecraft.world.entity.player.PlayerSkin;
-@@ -114,3 +114,3 @@
+@@ -118,3 +118,3 @@
  
 -	private Identifier selectedTexture() {
 +	private ResourceLocation selectedTexture() {
  		int numCustom = EaglerProfile.customSkins.size();
-@@ -144,3 +144,3 @@
+@@ -148,3 +148,3 @@
  
 -	private static PlayerSkin makePreviewSkin(Identifier texture, net.minecraft.world.entity.player.PlayerModelType model) {
 +	private static PlayerSkin makePreviewSkin(ResourceLocation texture, net.minecraft.world.entity.player.PlayerModelType model) {
  		return PlayerSkin.insecure(EaglerProfile.asset(texture), null, null, model);
-@@ -321,6 +321,6 @@
+@@ -325,6 +325,6 @@
  		CustomSkin newSkin = EaglerProfile.customSkins.get(selectedSlot);
 -		Identifier texture = newSkin.getResource();
 +		ResourceLocation texture = newSkin.getResource();

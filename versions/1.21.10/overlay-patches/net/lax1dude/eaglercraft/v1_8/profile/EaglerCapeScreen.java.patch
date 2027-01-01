@@ -5,7 +5,7 @@
 -import net.minecraft.resources.Identifier;
 +import net.minecraft.resources.ResourceLocation;
  
-@@ -55,3 +55,3 @@
+@@ -68,3 +68,3 @@
  
 -	private Identifier selectedTexture() {
 +	private ResourceLocation selectedTexture() {

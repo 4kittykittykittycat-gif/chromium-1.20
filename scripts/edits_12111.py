@@ -314,6 +314,7 @@ other(SCREENS + "Screen", "		this.renderBlurredBackground(v3);\n", lambda o, n: 
 other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
 
 skip('edit("net/minecraft/client/model/PlayerModel"', 'edit("net/minecraft/client/renderer/entity/player/PlayerRenderer"')
+other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
 base("1.21.1")
 
 # --- B-1006: 1.21.11 gives the font file ready to read, 1.21.10 and older don't. Flipping it twice leaves nothing
@@ -890,6 +891,7 @@ for f in R.rglob("*.java"):
 
 # --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
 edit("net/minecraft/client/model/player/PlayerModel",
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		eaglercraftonline.SantaHat.show(this.hat, null);\n"),
      ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());\n"))
 ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
 ours("eaglercraftonline/ChromiumLook",

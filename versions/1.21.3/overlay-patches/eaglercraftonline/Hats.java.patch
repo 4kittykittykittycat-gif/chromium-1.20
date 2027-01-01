@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/Hats.java
++++ b/eaglercraftonline/Hats.java
+@@ -75,3 +75,3 @@
+ 	public static void show(PlayerModel model, ResourceLocation skin, PlayerRenderState who) {
+-		model.eoHat.wear(who.headItem.isEmpty() && who.wornHeadType == null ? ChromiumLook.hat(skin) : "", !who.headEquipment.isEmpty());
++		model.eoHat.wear(who.headItem.isEmpty() || who.headItem.getItem() instanceof net.minecraft.world.item.ArmorItem ? ChromiumLook.hat(skin) : "", !who.headItem.isEmpty());
+ 	}

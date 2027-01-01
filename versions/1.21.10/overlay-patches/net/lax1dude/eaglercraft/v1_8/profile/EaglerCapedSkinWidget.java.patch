@@ -31,7 +31,7 @@
 -	private final Supplier<Identifier> capeTexture;
 +	private final Supplier<ResourceLocation> capeTexture;
  	private float rotationX = -5.0F;
-@@ -56,3 +56,3 @@
+@@ -57,3 +57,3 @@
  
 -	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<Identifier> capeTexture) {
 +	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {

@@ -21,6 +21,7 @@ other("net/minecraft/client/player/LocalPlayer", "		if (this.hasClientLoaded()) 
 skip('edit("net/minecraft/client/renderer/texture/SkinTextureDownloader"')
 
 base("1.21.4")
+rename("eaglercraftonline/Hats", ("who.headItem.isEmpty() && who.wornHeadType == null ?", "who.headItem.isEmpty() || who.headItem.getItem() instanceof net.minecraft.world.item.ArmorItem ?"), ("!who.headEquipment.isEmpty()", "!who.headItem.isEmpty()"))
 
 # --- skins of others: still the class of 1.20.4, so its edit is taken from there
 text = script("1.20.4").read_text()

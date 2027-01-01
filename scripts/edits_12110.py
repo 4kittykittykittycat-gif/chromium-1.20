@@ -67,6 +67,7 @@ other(MC, "			&& !this.singleplayerServer.isPublished();\n", lambda o, n: ("			&
 skip('f = R / "com/mojang/blaze3d/vertex/DefaultVertexFormat.java"')
 skip('words("net/minecraft/server/level/ServerChunkCache"', 'words("net/minecraft/util/Util"')
 
+skip('edit("net/minecraft/client/model/player/PlayerModel"')
 base("1.21.11")
 
 for name in MOVED:
@@ -228,5 +229,9 @@ ours(P + "EaglerProfileScreen",
       "new FocusableTextWidget(\n				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font))"))
 f = OURS / (P + "EaglerCapedSkinWidget.java")
 f.write_text(f.read_text().replace("net.minecraft.client.model.player.", "net.minecraft.client.model.").replace("net.minecraft.client.renderer.rendertype.RenderTypes", "net.minecraft.client.renderer.RenderType").replace("RenderTypes.entitySolid", "RenderType.entitySolid"))
+
+edit("net/minecraft/client/model/PlayerModel",  # moved in 1.21.11
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		eaglercraftonline.SantaHat.show(this.hat, null);\n"),
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());\n"))
 
 finish()

@@ -1,7 +1,7 @@
-/* Chromium looks: what players picked in the launcher's Wardrobe, in the game. Their skin, their cape with elytra, the gold
-   crown and the Santa hat, on yourself and on everyone here who plays on Chromium Client. The pictures are put together
-   on this page; the game only asks for a name and gets a finished picture. The hat is real blocks on the head: its
-   picture sits in the corner of the skin that Minecraft never uses. */
+/* Chromium looks: what players picked in the launcher's Wardrobe, in the game. Their skin, their cape with elytra and their hat,
+   on yourself and on everyone here who plays on Chromium Client. The pictures are put together on this page; the game only asks
+   for a name and gets a finished picture. A hat is real blocks on the head: its cloth sits in the corners of the skin that
+   Minecraft never uses. The crown is painted on the skin. */
 (function () {
 	"use strict";
 	if (window.__eaglercraftOnlineLook) return;
@@ -44,13 +44,29 @@
 		vip_royal: "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACq0lEQVR4Xu2XT0gUURzHfzOOq2tlRWvRPy2RxVrItC0IQY8FhXReurVBBpFB4SkY0It0ig4e7ByB50AkAheyDKWSjPCwh6CiMJI9uFK7O/J7+ns890/zZn2zK/g+MLz58+a9+X5/v9+bGQMAILk472DrxqeXA25dGH23XxkyHeP72vm8T75OFb0l2HhIaqxyMaYTk07n2Q6p+99/+Aj3Ll2X6juT/iX14GTC0+UvUv1VY9GA5850w9z8a3Yo7hc7VgkJF7OhGH4ZZNJkJB4RjRCPq4mbQeViXNtzwgnV1JesQeJOcy8sZVfhR2ZFai7ZEhCREak6E3gJoMCdCC+Bo4FdMPbmQoEHeA6vVZtaw2SbaviI9lSEjU0miIbQtWohCn87fFXqlS2LdbA2CIetBrB7FyA2lIZHgzke8ZsX38GDEROePQyyc2bGgBUnIzu2Mv45OWZCyKpXNibB1wAExSMUcTRg3RDl87qSn+5oAvLi8XfXe71QUFTiOlDp+ifR2JJgBCMfv98GV+4eAXumz4s+VzZlAIv+RilQRpS7AKZTPx2vn7Gjfz4b/ftPO2Kqo+h8yhm7FJsygKKPNZ8YbmLiK70AongUTZuY8udjUcg0XnaNqhdMXASP1e3mQkXBtI8t9sG+e606qU0VaASagOL9gJcApT5GnqBzmBFoQCWglBej3XkLgN49VmoC/ob6lT2K1XVjGSItqxDuicJiYhbiky2sDfdENtooxIbWj+cWfsP4828Fkze1Hlf2QFx4aoKJzU951SVgNXedgnDkABOAJvyvRVSKLUZNq21kk+CQUDSBwHO5wEllZiO+/YNvZaXOJm32tZcfbVG81zdMKQpeg9sBlTXuhvq/CwWoiq4MvhkQWBqVmb/q+GbAVqlkFmg0Go1Go9FodiJryx7omunL+PQAAAAASUVORK5CYII=",
 		youtuber: "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACtElEQVR4Xu2Xz2sTQRTH36ZDfoj1R2ohbWxdvBRbESSHgh56EPHgn+BRFL3opXoQFNGbJ/UitHgS8eBVD1KK6aHH4MVfl5alTW0sNFUXmpomGXlTZ9ndzm4m29mN4H4gzG4yeW+/33mz+1YDAHh8ZIgOpTN46MnyVg02E75TLO6sLWsyMx9l85TPu7VeFv5F0zSpWEHR7mcHqU6SoGf2+cYwaptgNOowXzOlcs3UTKkL5ybcrq5IzVcNKW//hmarxeKeHdaF8eeXDFiob8Fqc1t1fks4N8JsNaE30ePIg989/FEJxSDCM6FAWDKEAtlvEeI2AQ1Bg8KoEseuRqGiTxTIiLt7KGfdM1RhVcCDjVXfmPcOD6jKGRj31lABufb+HRQKhbax0KBSqQTFYrHtXGRmclJqnggU6t4G+WQqcDw/dj3Y5vSxUBJ1Cjdhf6LHIf7D2LjSbSB8sqMJ3TACxdoZIEl2+rPRYGMuhCrwbW26YQKK5qt+kBDrw02omr86LSZfrJugiAnjE/va+PiZjd8WFoXzNirflVwUCkah9pGv/GhfPzvuPzMOMP1FST6EoKi+1E4brJ8cZeOxN68dwu3IiqWU0k7b2EuVRe1l7jjFUuflnu09sEtskNheWK3wxOxbz0nI3LmLrBX+KtkUvTLXA/Xxs8MnqF00ljw/x9XPXr8MmdOnAsUWQQZTadCTaSbQDr4bYP/PwfN6PQFrtOlrlGpQPJowcuG86tA7W8AdVSTcbkTYuFfbTfXZc8hPPVF2GY6nAH8j9BqjAMt85MUUS4Vi3eAWUIlVAe1eh6Pi6PRTrQxAuVC7CXz/qySUV0xkL3fq8pUbrNtzrzbe/DidPmG8+CcNQPM8r/gvqgzw7QS7hSpxMoRmwMrVmzL5u05oBuyVKKsgJiYmJiYmJibmf+QPGZ30OXh4f2sAAAAASUVORK5CYII="
 	};
+	var HATS = {};
+	[
+		{"id":"crown","cloth":[],"blocks":[]},
+		{"id":"santa","cloth":[["#ffffff","#eef3f8","#dfe7ef","#f7fafc"],["#d8343c","#c8262f","#d02d36","#b91f29"],["#d8343c","#c8262f","#d02d36","#b91f29"],["#ffffff","#eef3f8","#dfe7ef","#f7fafc"]],"blocks":[[0,10,3,10,-0.1,0,7.4,0,0,0,0],[1,9,3,9,-0.1,0,9.7,0,0,0,0],[1,7,3,7,0,0.5,11.8,-0.3,0,0,-0.1],[2,5,3,5,0,2,13.2,-0.7,0,0,-0.5],[2,5,3,4,-0.2,4.6,12.6,-1,0,0,-1.05],[3,3,3,3,0,6.4,10.2,-1.2,0,0,-0.3]]},
+		{"id":"beanie","cloth":[["#3d6fd0","#3765c0","#4377da","#315bb0"],["#2b4f99","#27488c","#3056a5","#234180"],["#f4f7fb","#e3e9f1","#ffffff","#d6dee9"]],"blocks":[[1,9,3,9,0.3,0,7,0,0,0,0],[0,9,2,9,0,0,9,0,0,0,0],[0,7,1,7,0.1,0,10.4,0,0,0,0],[2,3,3,3,0,0,12.2,0,0,0,0]]},
+		{"id":"party","cloth":[["#ff4f9a","#f2428d","#ff62a6","#e63781"],["#ffd23f","#f6c62c","#ffdb5c","#eeba1c"],["#38c6f4","#29b8e8","#52d0f8","#1fa9d8"],["#ffffff","#f0f4fa","#ffffff","#e2e9f2"]],"blocks":[[0,6,2,6,0,0,9,0,0,0,0],[1,5,2,5,0,0,10.9,0,0,0,0],[2,4,2,4,-0.1,0,12.7,0,0,0,0],[0,2,2,2,0.1,0,14.5,0,0,0,0],[3,2,2,2,0.3,0,16.2,0,0.4,0.4,0]]},
+		{"id":"cat","cloth":[["#3a3440","#332d39","#423b49","#2c2732"],["#3a3440","#332d39","#423b49","#2c2732"],["#ff9fc0","#f790b3","#ffafcb","#ee82a7"]],"blocks":[[0,9,1,1,0.1,0,8.3,0,0,0,0],[0,1,4,1,0.1,4.6,6.6,0,0,0,0],[0,1,4,1,0.1,-4.6,6.6,0,0,0,0],[0,3,1,1,0.2,2.9,9.4,0,0,0,-0.14],[0,2,1,1,0.2,3,10.5,0,0,0,-0.14],[0,1,1,1,0.2,3.1,11.6,0,0,0,-0.14],[2,1,2,1,-0.05,2.9,9.9,0.4,0,0,-0.14],[0,3,1,1,0.2,-2.9,9.4,0,0,0,0.14],[0,2,1,1,0.2,-3,10.5,0,0,0,0.14],[0,1,1,1,0.2,-3.1,11.6,0,0,0,0.14],[2,1,2,1,-0.05,-2.9,9.9,0.4,0,0,0.14]]},
+		{"id":"headphones","cloth":[["#23262e","#1d2027","#2a2e37","#181a20"],["#23262e","#1d2027","#2a2e37","#181a20"],["#3fe0ff","#2fd0f0","#62e8ff","#22bfe0"],["#4a505e","#434957","#535a69","#3b414d"]],"blocks":[[0,10,1,2,0.1,0,9,0,0,0,0],[0,1,4,2,0,5,7,0,0,0,0],[0,1,4,2,0,-5,7,0,0,0,0],[3,1,4,4,0,4.8,4,0,0,0,0],[3,1,4,4,0,-4.8,4,0,0,0,0],[0,1,3,3,0.1,5.6,4,0,0,0,0],[0,1,3,3,0.1,-5.6,4,0,0,0,0],[2,1,1,1,0.1,6,4,0,0,0,0],[2,1,1,1,0.1,-6,4,0,0,0,0]]},
+		{"id":"flowers","cloth":[["#4f9a45","#468c3d","#59a84e","#3d7d35"],["#ff7fb0","#f86fa4","#ff93be","#ee6196"],["#ffe066","#f8d650","#ffe884","#f0c93a"],["#ffffff","#f2f5fa","#ffffff","#e4eaf2"]],"blocks":[[0,9,1,9,0.2,0,7.6,0,0,0,0],[1,2,2,1,0.1,0,7.8,4.8,0,0,0.1],[2,1,1,1,0,0,7.8,5.2,0,0,0.1],[3,2,2,1,0,3.2,8,4.7,0,0.2,-0.2],[2,1,1,1,0,3.2,8,5.1,0,0.2,-0.2],[3,2,2,1,0,-3.2,7.9,4.7,0,-0.2,0.3],[2,1,1,1,0,-3.2,7.9,5.1,0,-0.2,0.3],[1,1,2,2,0.1,4.8,8,1.2,0.2,0,0],[3,1,2,2,0,4.8,7.8,-2.4,-0.2,0,0],[1,1,2,2,0.1,-4.8,8,1,-0.2,0,0],[3,1,2,2,0,-4.8,7.8,-2.6,0.2,0,0],[1,2,2,1,0.1,2,7.9,-4.8,0,0,0.2],[3,2,2,1,0,-2,7.9,-4.8,0,0,-0.2]]},
+		{"id":"halo","cloth":[["#ffe27a","#ffd95a","#ffeb9c","#f7cd45"],["#ffe27a","#ffd95a","#ffeb9c","#f7cd45"]],"blocks":[[0,6,1,1,0,0,12.2,3.6,0,0,0],[0,6,1,1,0,0,12.2,-3.6,0,0,0],[0,1,1,6,0,3.6,12.2,0,0,0,0],[0,1,1,6,0,-3.6,12.2,0,0,0,0],[0,1,1,1,0.1,3,12.2,3,0,0.785,0],[0,1,1,1,0.1,-3,12.2,3,0,0.785,0],[0,1,1,1,0.1,3,12.2,-3,0,0.785,0],[0,1,1,1,0.1,-3,12.2,-3,0,0.785,0]]},
+		{"id":"tophat","cloth":[["#2b2b33","#26262d","#31313a","#212128"],["#c02f3c","#b32935","#cc3644","#a5242f"]],"blocks":[[0,13,1,13,0,0,8.6,0,0,0,0],[1,9,2,9,0.05,0,10,0,0,0,0],[0,9,6,9,-0.1,0,13,0,0,0,0],[0,9,1,9,0.2,0,15.9,0,0,0,0]]},
+		{"id":"wizard","cloth":[["#5b3bb0","#5235a2","#6442bd","#492f92"],["#5b3bb0","#5235a2","#6442bd","#492f92"],["#ffd34d","#f7c837","#ffdd70","#eebb25"]],"blocks":[[0,13,1,13,0,0,8.6,0,0,0,0],[1,8,3,8,0.1,0,10.4,0,0,0,0],[1,6,3,6,0,0.3,13.1,-0.2,0,0,-0.08],[1,4,3,4,0,1,15.6,-0.5,0,0,-0.25],[1,2,3,2,0,2.5,17.5,-0.8,0,0,-0.7],[2,8,1,8,0.25,0,9.5,0,0,0,0],[2,2,2,1,0,0,9.8,4.3,0,0,0],[2,1,1,1,0.1,1.6,12.8,2.6,0,0,0.5]]},
+		{"id":"bunny","cloth":[["#ffffff","#f2f4f8","#ffffff","#e6eaf1"],["#ffffff","#f2f4f8","#ffffff","#e6eaf1"],["#ffb3cc","#fba4c0","#ffc1d6","#f396b4"]],"blocks":[[0,9,1,1,0.1,0,8.3,0,0,0,0],[0,1,4,1,0.1,4.6,6.6,0,0,0,0],[0,1,4,1,0.1,-4.6,6.6,0,0,0,0],[0,3,7,1,0,2.5,12.2,0,0,0,-0.12],[2,1,5,1,0.05,2.5,12.2,0.3,0,0,-0.12],[0,3,4,1,0,-2.5,10.7,0,0,0,0.12],[0,3,3,1,0.02,-3.7,13,0.6,0.5,0,0.75],[2,1,3,1,0.05,-2.5,10.7,0.3,0,0,0.12]]}
+	].forEach(function (h) { HATS[h.id] = h; });
+	/* where each of a hat's four cloths is in the picture, four times as fine as the skin */
+	var CLOTH = [[96, 0, 64], [96, 16, 64], [224, 0, 32], [224, 16, 32]];
 	var API = (location.protocol === "https:" && /(^|\.)(eaglercraft\.online|eaglercraftonline\.com|chromiumclient\.com)$/.test(location.hostname)) ? "" : "https://eaglercraft.online";
 	var FRESH = 120000, GONE = 600000;
 	var pics = new Map(), n = 0;                   // finished pictures: number -> base64 PNG
 	var bases = new Map();                         // the game's own skins it told us about
 	var players = new Map();                       // name -> { at, asked, look, java }
 	var made = new Map();                          // what a picture is made of -> its number, "" while it's being made
-	var mine = null;                               // from the launcher: { cape, crown }
+	var mine = null;                               // from the launcher: { cape, hat }
 
 	function image(src) {
 		return new Promise(function (yes, no) { var i = new Image(); i.onload = function () { yes(i); }; i.onerror = no; i.src = src; });
@@ -102,30 +118,40 @@
 			});
 		});
 	}
-	/* The Santa hat's cloth, four times as fine as the skin, in the two corners at the top that no skin uses. */
-	function hat(x) {
-		var o = paper(256, 256), y, i;
+	/* A hat's cloth in the two corners at the top that no skin uses. */
+	function hat(x, id) {
+		var o = paper(256, 256);
 		o.drawImage(x.canvas, 0, 0, 256, 256);
-		var red = ["#d8343c", "#c8262f", "#d02d36", "#b91f29"], fur = ["#ffffff", "#eef3f8", "#dfe7ef", "#f7fafc"];
-		function cloth(l, px, py, w, h) {
-			for (y = 0; y < h; y++) for (i = 0; i < w; i++) { var j = (y % 8) * 8 + i % 8; o.fillStyle = l[(j * 7 + (y % 8) * 3 + ((j * j) % 5)) % 4]; o.fillRect(px + i, py + y, 1, 1); }
-		}
-		cloth(fur, 96, 0, 64, 13);
-		cloth(red, 96, 13, 64, 19);
-		cloth(red, 224, 0, 32, 16);
-		cloth(fur, 224, 16, 32, 16);
+		HATS[id].cloth.forEach(function (l, n) {
+			for (var y = 0; y < 16; y++) for (var i = 0; i < CLOTH[n][2]; i++) { var j = (y % 8) * 8 + i % 8; o.fillStyle = l[(j * 7 + (y % 8) * 3 + ((j * j) % 5)) % 4]; o.fillRect(CLOTH[n][0] + i, CLOTH[n][1] + y, 1, 1); }
+		});
 		return o;
 	}
-	/* what: { skin, model, crown, hat }. The number of the finished picture, "" as long as it's being made. */
-	function skin(src, wear) {
-		var key = wear + "|" + src;
+	/* A skin for thin arms becomes one for the big arms, everybody has those: the middle of each side that is 3 wide comes twice. */
+	function bigArms(x) {
+		var b = x.getImageData(40, 16, 16, 16).data;
+		function a(px, py) { return b[(py * 16 + px) * 4 + 3]; }
+		for (var y = 4; y < 16; y++) if (a(14, y) || a(15, y)) return;
+		var from = paper(64, 64); from.drawImage(x.canvas, 0, 0);
+		[[40, 16], [40, 32], [32, 48], [48, 48]].forEach(function (o) {
+			x.clearRect(o[0] + 4, o[1], 12, 16);
+			// from, to: where a side starts; its columns are 0 1 1 2, or 0 1 2 3 for the sides that are 4 wide already
+			[[4, 4, 0, 4, 1], [7, 8, 0, 4, 1], [4, 4, 4, 12, 1], [7, 8, 4, 12, 0], [11, 12, 4, 12, 1]].forEach(function (s) {
+				for (var i = 0; i < 4; i++) x.drawImage(from.canvas, o[0] + s[0] + (s[4] ? [0, 1, 1, 2][i] : i), o[1] + s[2], 1, s[3], o[0] + s[1] + i, o[1] + s[2], 1, s[3]);
+			});
+		});
+	}
+	/* The number of the finished picture, "" as long as it's being made. thin: this one keeps its thin arms. */
+	function skin(src, wear, thin) {
+		var key = wear + "|" + (thin ? "thin" : "") + "|" + src;
 		if (made.has(key)) return made.get(key);
 		made.set(key, "");
 		image(src).then(function (img) {
 			if (!(img.width === img.height || img.width === img.height * 2) || img.width < 64 || img.width > 512) throw new Error("not a skin");
 			var x = skin64(img);
+			if (!thin) bigArms(x);
 			if (wear === "crown") crown(x);
-			if (wear === "hat") x = hat(x);
+			else if (wear) x = hat(x, wear);
 			made.set(key, store(x.canvas));
 		}).catch(function (e) { made.set(key, "-"); console.warn("[Chromium looks] skin", String(e && e.message || e)); });
 		return "";
@@ -157,19 +183,43 @@
 	var inLauncher = false;
 	try { inLauncher = window.parent !== window && window.parent.location.origin === location.origin; } catch (e) { }
 	function ask(m) { if (inLauncher) try { window.parent.postMessage(m, location.origin); } catch (e) { } }
-	var capeList = [], edit = "";
+	var capeList = [], edit = "", MINE = "chromium.look.mine.v1", heard = false;
+	/* A hat that came out after this version of the game: the launcher has it. */
+	function learn(l) {
+		if (!Array.isArray(l)) return;
+		l.forEach(function (h) {
+			if (!h || HATS[h.id] || !/^[a-z0-9]{1,16}$/.test(h.id) || !Array.isArray(h.cloth) || !Array.isArray(h.blocks) || h.cloth.length > 4 || h.blocks.length > 40) return;
+			if (!h.cloth.every(function (c) { return Array.isArray(c) && c.length === 4 && c.every(function (v) { return /^#[0-9a-f]{6}$/i.test(v); }); })) return;
+			if (!h.blocks.every(function (b) { return Array.isArray(b) && b.length === 11 && h.cloth[b[0]] && b.every(function (v) { return typeof v === "number" && isFinite(v) && Math.abs(v) < 64; }); })) return;
+			HATS[h.id] = { id: h.id, cloth: h.cloth, blocks: h.blocks };
+		});
+	}
+	function account(d) {
+		heard = true;
+		learn(d.hats);
+		mine = { cape: String(d.cape || ""), crown: !!d.crown };
+		if (d.hat !== undefined) mine.hat = String(d.hat || "");
+		try { localStorage.setItem(MINE, JSON.stringify(mine)); } catch (e) { }
+		capeList = Array.isArray(d.capes) ? d.capes.filter(function (c) { return c && /^[a-z0-9_]{1,32}$/.test(c.id); }) : [];
+		edit = " " + String(d.edit || "") + " ";
+	}
 	if (inLauncher) window.addEventListener("message", function (e) {
 		if (e.source !== window.parent || e.origin !== location.origin || !e.data) return;
 		var d = e.data;
-		if (d.type === "eo:account") {
-			mine = { cape: String(d.cape || ""), crown: !!d.crown };
-			capeList = Array.isArray(d.capes) ? d.capes.filter(function (c) { return c && /^[a-z0-9_]{1,32}$/.test(c.id); }) : [];
-			edit = " " + String(d.edit || "") + " ";
-		}
+		if (d.type === "eo:account") account(d);
 		if (d.type === "eo:cape" && /^[a-z0-9_]{1,32}$/.test(d.cape) && /^data:image\//.test(d.png)) {
 			image(d.png).then(function (img) { made.set("cape|" + d.cape, store(fullCape(img))); }, function () { });
 		}
 	});
+
+	if (inLauncher) {
+		// what you wore the last time is on from the first picture, the launcher's answer follows
+		try { var last = JSON.parse(localStorage.getItem(MINE) || "null"); if (last && typeof last.cape === "string") mine = last; } catch (e) { }
+		// the launcher may have answered while this big page was still being read: that one counts, and nobody waits for an answer that got lost
+		if (window.__eaglercraftOnlineSaid) account(window.__eaglercraftOnlineSaid);
+		var tries = 0;
+		(function again() { if (heard) return; ask({ type: "eo:account:get" }); setTimeout(again, Math.min(5000, 400 * ++tries)); })();
+	}
 
 	/* ---- other players ---- */
 	var timer = 0, wait = 0;
@@ -196,38 +246,46 @@
 			names.forEach(function (name) {
 				var p = players.get(name), l = (d.players || {})[name], own = (d.java || {})[name];
 				if (!p) return;
-				p.look = l ? { skin: png(l.skin), model: l.model === "slim" ? "slim" : "classic", cape: String(l.cape || ""), crown: !!l.crown } : null;
+				p.look = l ? { skin: png(l.skin), model: l.model === "slim" ? "slim" : "classic", cape: String(l.cape || ""), crown: !!l.crown, hat: l.hat === undefined ? undefined : String(l.hat || "") } : null;
 				if (own && own.skin) { p.skin = png(own.skin); p.model = own.model === "slim" ? "slim" : "classic"; }
 			});
 		}).catch(function () { timer = 0; wait = Date.now() + 30000; names.forEach(function (name) { var p = players.get(name); if (p) p.at = 0; }); });
 	}
 	function png(s) { return typeof s === "string" && s ? (/^data:/.test(s) ? s : "data:image/png;base64," + s) : ""; }
 
-	/* arg: "<name>\t<me|java|other>\t<which skin the game has for them>". Returns "" when there is nothing to change, "?" when
+	/* arg: "<name>\t<me|java|other>\t<which skin the game has for them>". Returns "" when there is nothing to change, "~" when
+	   the picture is ready in a moment (until then everything stays), "?" when
 	   the game has to say what that skin looks like (__eaglercraftOnlineLookBase), or
-	   "<number of the skin's picture>\t<slim|classic>\t<1: with the hat>\t<number of the cape's picture>". Empty: keep the game's own. */
+	   "<number of the skin's picture>\t<slim|classic>\t<the hat's blocks: its id>\t<number of the cape's picture>". Empty: keep the game's own. */
 	window.__eaglercraftOnlineLook = function (arg) {
-		var a = String(arg).split("\t"), name = a[0].toLowerCase(), who = a[1], base = a[2] || "", l, src = "", model = "", p;
+		var a = String(arg).split("\t"), name = a[0].toLowerCase(), who = a[1], base = a[2] || "", l, src = "", thin = false, p;
 		if (!/^[a-z0-9_]{1,16}$/.test(name)) return "";
 		if (who === "me") l = mine;
 		else {
 			if (!window.__eaglercraftOnlineHere || !window.__eaglercraftOnlineHere(name)) return "";
 			p = want(name, false); l = p.look;
 			// on a server that checks accounts a player keeps their real skin
-			if (l && l.skin && who !== "java") { src = l.skin; model = l.model; }
+			if (l && l.skin && who !== "java") src = l.skin;
 		}
 		if (!l) return "";
-		var wear = l.crown ? "crown" : l.cape === "s_santa" ? "hat" : "", s = "";
+		// before hats were their own thing there were two: the crown, and the one that came with the Santa cape
+		var wear = l.hat !== undefined ? l.hat : l.crown ? "crown" : l.cape === "s_santa" ? "santa" : "", s = "";
+		if (!HATS[wear]) wear = "";
 		if (wear && !src) {
 			if (/skins\/[0-9a-f]{20,}$/.test(base)) { // the game loaded it from Minecraft's skin server
 				p = p || want(name, true); want(name, true);
-				src = p.skin; model = p.model;
+				src = p.skin; thin = p.model === "slim";
 			} else if (bases.has(base)) { src = bases.get(base); }
 			else return "?";
 		}
-		if (src) { s = skin(src, wear); if (s === "-") s = ""; }
+		if (src) { s = skin(src, wear, thin); if (s === "") return "~"; if (s === "-") s = ""; }
 		var c = cape(l.cape);
-		return s || c ? s + "\t" + (s ? model : "") + "\t" + (s && wear === "hat" ? "1" : "") + "\t" + c : "";
+		return s || c ? s + "\t" + (s ? (thin ? "slim" : "classic") : "") + "\t" + (s && wear && HATS[wear].blocks.length ? wear : "") + "\t" + c : "";
+	};
+	/* The blocks of a hat, for the game's own models: where the cloth is, size, how much bigger, middle, turn. y goes down there, z to the back. */
+	window.__eaglercraftOnlineHat = function (id) {
+		var h = HATS[String(id)];
+		return h ? h.blocks.map(function (b) { return [CLOTH[b[0]][0], CLOTH[b[0]][1], b[1], b[2], b[3], b[4], b[5], -b[6], -b[7], b[8], -b[9], -b[10]].join(" "); }).join(";") : "";
 	};
 	/* arg: "<which skin>\t<base64 of its PNG, or of its 64x64 pixels as alpha, blue, green, red; empty: can't be read>" */
 	window.__eaglercraftOnlineLookBase = function (arg) {

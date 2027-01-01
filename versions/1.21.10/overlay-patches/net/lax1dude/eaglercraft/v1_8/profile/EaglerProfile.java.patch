@@ -31,6 +31,6 @@
  		if(cachedPlayerSkin == null || !texture.equals(cachedPlayerSkinTexture) || model != cachedPlayerSkinModel
 @@ -142,3 +142,3 @@
  	/** A texture the game has already, in the wrapping that skins have now. */
--	static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
-+	static net.minecraft.core.ClientAsset.Texture asset(ResourceLocation texture) {
+-	public static net.minecraft.core.ClientAsset.Texture asset(Identifier texture) {
++	public static net.minecraft.core.ClientAsset.Texture asset(ResourceLocation texture) {
  		return texture == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(texture, texture);

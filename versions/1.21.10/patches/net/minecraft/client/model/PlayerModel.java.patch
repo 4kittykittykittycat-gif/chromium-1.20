@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/model/PlayerModel.java
++++ b/net/minecraft/client/model/PlayerModel.java
+@@ -33,2 +33,3 @@
+ 		this.slim = v1;
++		eaglercraftonline.SantaHat.show(this.hat, null);
+ 		this.leftSleeve = this.leftArm.getChild("left_sleeve");
+@@ -103,2 +104,3 @@
+ 		this.hat.visible = v0.showHat;
++		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());
+ 		this.jacket.visible = v0.showJacket;

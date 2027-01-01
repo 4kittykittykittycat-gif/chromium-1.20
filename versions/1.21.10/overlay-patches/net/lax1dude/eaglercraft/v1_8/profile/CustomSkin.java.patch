@@ -10,11 +10,15 @@
 -	private Identifier resourceLocation;
 +	private ResourceLocation resourceLocation;
  
-@@ -47,5 +47,5 @@
+@@ -47,3 +47,3 @@
  
 -	public Identifier getResource() {
 +	public ResourceLocation getResource() {
  		if(resourceLocation == null) {
--			Identifier loc = Identifier.parse("eagler:skins/custom/tex_" + texId++);
-+			ResourceLocation loc = ResourceLocation.parse("eagler:skins/custom/tex_" + texId++);
- 			NativeImage img = new NativeImage(model.width, model.height, false);
+@@ -63,4 +63,4 @@
+ 	/** A picture of our own as a texture. */
+-	public static Identifier register(String name, NativeImage img) {
+-		Identifier loc = Identifier.parse(name);
++	public static ResourceLocation register(String name, NativeImage img) {
++		ResourceLocation loc = ResourceLocation.parse(name);
+ 		Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(loc::toString, img));

@@ -68,6 +68,10 @@ prepare(SCREENS + "PauseScreen", """		ServerLinks v2 = this.minecraft.player.con
 # --- a connection ends with details now
 prepare(GAME, "	public void onDisconnect(DisconnectionDetails v0) {\n", "	public void onDisconnect(Component v0) {\n")
 
+other("net/minecraft/client/renderer/chunk/SectionRenderDispatcher", "		public boolean resortTransparency(", swap(
+    ("			Vec3 from = SectionRenderDispatcher.this.getCameraPosition();\n", ""),
+    ("SectionRenderDispatcher.RenderSection.RebuildTask.CompileResults r = task.compile((float)from.x, (float)from.y, (float)from.z, pack);", "SectionCompiler.Results r = SectionRenderDispatcher.this.sectionCompiler.compile(SectionPos.of(this.origin), task.region, this.createVertexSorting(), pack);"),
+    ("BufferBuilder.RenderedBuffer b = ", "com.mojang.blaze3d.vertex.MeshData b = "), ("					b.release();\n", "					b.close();\n")))
 base("1.20.6")
 
 prepare(GAME, "	public void onDisconnect(Component v0) {\n", "	public void onDisconnect(DisconnectionDetails v0) {\n")

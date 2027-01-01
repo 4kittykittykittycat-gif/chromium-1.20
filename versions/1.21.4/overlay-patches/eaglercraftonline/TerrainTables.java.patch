@@ -1,0 +1,32 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -155,5 +155,5 @@
+ 			EmptyBlockGetter none = EmptyBlockGetter.INSTANCE;
+-			if (s.isSolidRender(none, SPOT)) flags |= SOLID_RENDER;
++			if (s.isSolidRender()) flags |= SOLID_RENDER;
+ 			if (s.emissiveRendering(none, SPOT)) flags |= EMISSIVE;
+-			if (s.isViewBlocking(none, SPOT) && s.getLightBlock(none, SPOT) != 0) flags |= BLOCKS_LIGHT;
++			if (s.isViewBlocking(none, SPOT) && s.getLightBlock() != 0) flags |= BLOCKS_LIGHT;
+ 			if (s.isCollisionShapeFullBlock(none, SPOT)) flags |= FULL_COLLISION;
+@@ -166,3 +166,3 @@
+ 			if (s.canOcclude()) flags |= OCCLUDES;
+-			for (Direction d : SIDES) faces[d.get3DDataValue()] = mask(side(s.getFaceOcclusionShape(none, SPOT, d), d));
++			for (Direction d : SIDES) faces[d.get3DDataValue()] = mask(side(s.getFaceOcclusionShape(d), d));
+ 			FluidState f = s.getFluidState();
+@@ -187,3 +187,3 @@
+ 						BlockPos p = new BlockPos(i * 7, 0, i * 13);
+-						Vec3 v = s.getOffset(none, p);
++						Vec3 v = s.getOffset(p);
+ 						most = Math.max(most, (float) Math.max(Math.abs(v.x), Math.abs(v.z)));
+@@ -289,3 +289,3 @@
+ 		@Override
+-		public int getMinBuildHeight() {
++		public int getMinY() {
+ 			return -64;
+@@ -301,4 +301,4 @@
+ 		if (multi) {
+-			for (Pair<Predicate<BlockState>, BakedModel> p : ((MultiPartBakedModel) m).eoSelectors()) {
+-				if (p.getLeft().test(s) && !variants(p.getRight(), s, parts)) return -1;
++			for (MultiPartBakedModel.Selector p : ((MultiPartBakedModel) m).eoSelectors()) {
++				if (p.condition().test(s) && !variants(p.model(), s, parts)) return -1;
+ 			}

@@ -1557,6 +1557,23 @@ public class PlatformInput {
 	private static int lastFpsLimit = 0;
 
 	public static void update(int fpsLimit) {
+		// TODO(3.3): WebGLBackBuffer.flipBuffer / PlatformScreenRecord.captureFrameHook /
+		//            PlatformOpenGL.ctx.finish (classes not copied yet)
+		if(getVisibilityState(win.getDocument())) {
+			boolean yieldedForVsync = vsyncSupport && vsync;
+			if(yieldedForVsync) {
+				asyncRequestAnimationFrame();
+			}
+			paceFrameLimit(fpsLimit, yieldedForVsync);
+		}else {
+			syncTimer = 0.0;
+			hiddenPause(50);
+		}
+		followWindow();
+	}
+
+	/** A new size empties the canvas. So it changes right before the next frame is drawn, never after one: that frame was shown empty and flashed. */
+	private static void followWindow() {
 		int previousWidth = windowWidth;
 		int previousHeight = windowHeight;
 		double r = getDevicePixelRatio(win);
@@ -1586,18 +1603,6 @@ public class PlatformInput {
 			mouseY = windowHeight - currentTopY - 1;
 			mouseDX = 0.0D;
 			mouseDY = 0.0D;
-		}
-		// TODO(3.3): WebGLBackBuffer.flipBuffer / PlatformScreenRecord.captureFrameHook /
-		//            PlatformOpenGL.ctx.finish (classes not copied yet)
-		if(getVisibilityState(win.getDocument())) {
-			boolean yieldedForVsync = vsyncSupport && vsync;
-			if(yieldedForVsync) {
-				asyncRequestAnimationFrame();
-			}
-			paceFrameLimit(fpsLimit, yieldedForVsync);
-		}else {
-			syncTimer = 0.0;
-			hiddenPause(50);
 		}
 	}
 
