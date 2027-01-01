@@ -15,7 +15,7 @@
 +	private final PlayerModel wide, slim;
 +	private final PlayerCapeModel<PlayerRenderState> cape;
  	private final Supplier<PlayerSkin> skin;
-@@ -38,6 +40,6 @@
+@@ -39,6 +41,6 @@
  		super(0, 0, width, height, CommonComponents.EMPTY);
 -		this.wide = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER), false);
 -		this.slim = new PlayerModel<>(models.bakeLayer(ModelLayers.PLAYER_SLIM), true);
@@ -26,7 +26,7 @@
 +		this.cape = new PlayerCapeModel<>(models.bakeLayer(ModelLayers.PLAYER_CAPE));
 +		this.cape.setupAnim(new PlayerRenderState()); // a player who stands still
  		this.skin = skin;
-@@ -65,14 +67,8 @@
+@@ -72,14 +74,8 @@
  		PlayerSkin s = this.skin.get();
 -		PlayerModel<AbstractClientPlayer> model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;
 +		PlayerModel model = s.model() == PlayerSkin.Model.SLIM ? this.slim : this.wide;

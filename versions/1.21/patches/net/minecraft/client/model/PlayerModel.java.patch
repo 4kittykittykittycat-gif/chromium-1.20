@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/model/PlayerModel.java
 +++ b/net/minecraft/client/model/PlayerModel.java
-@@ -46,3 +46,3 @@
+@@ -39,2 +39,3 @@
+ 		this.slim = v1;
++		eaglercraftonline.SantaHat.show(this.hat, null);
+ 		this.ear = v0.getChild("ear");
+@@ -46,3 +47,3 @@
  		this.jacket = v0.getChild("jacket");
 -		this.parts = v0.getAllParts().filter(v0x -> !v0x.isEmpty()).collect(ImmutableList.toImmutableList());
 +		this.parts = v0.getAllParts().filter(v0x -> !v0x.isEmpty() && !eaglercraftonline.SantaHat.isBlock(this.hat, v0x)).collect(ImmutableList.toImmutableList());

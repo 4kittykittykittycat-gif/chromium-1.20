@@ -593,8 +593,11 @@ edit("net/minecraft/client/multiplayer/PlayerInfo",
 edit("net/minecraft/client/model/geom/LayerDefinitions",
      ("v0.put(ModelLayers.PLAYER, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, false), 64, 64));", "v0.put(ModelLayers.PLAYER, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, false)), 64, 64));"),
      ("v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, true), 64, 64));", "v0.put(ModelLayers.PLAYER_SLIM, LayerDefinition.create(eaglercraftonline.SantaHat.on(PlayerModel.createMesh(CubeDeformation.NONE, true)), 64, 64));"))
-edit("net/minecraft/client/model/PlayerModel",  # arrows never stick in the hat
+edit("net/minecraft/client/model/PlayerModel",  # only the players who wear it have a hat, and arrows never stick in it
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		eaglercraftonline.SantaHat.show(this.hat, null);\n"),
      ("filter(v0x -> !v0x.isEmpty()).collect(", "filter(v0x -> !v0x.isEmpty() && !eaglercraftonline.SantaHat.isBlock(this.hat, v0x)).collect("))
+edit("net/minecraft/client/renderer/entity/EntityRenderer",  # the name floats over the hat
+     ("v0.getNameTagOffsetY();", "v0.getNameTagOffsetY() + eaglercraftonline.ChromiumLook.lift(v0);"))
 edit("net/minecraft/client/renderer/entity/player/PlayerRenderer",
      ("	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n", "	private void setModelProperties(AbstractClientPlayer v0) {\n		PlayerModel<AbstractClientPlayer> v1 = this.getModel();\n		eaglercraftonline.SantaHat.show(v1.hat, this.getTextureLocation(v0));\n"))
 

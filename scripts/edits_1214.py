@@ -57,6 +57,7 @@ other("net/minecraft/client/gui/screens/Screen", "		this.renderBlurredBackground
 
 other("net/minecraft/client/model/PlayerModel", "filter(v0x -> !v0x.isEmpty()).collect(", None)
 other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
+other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
 base("1.21")
 
 edit("net/minecraft/client/renderer/texture/SkinTextureDownloader",

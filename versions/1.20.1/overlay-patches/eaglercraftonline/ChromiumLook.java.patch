@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ChromiumLook.java
++++ b/eaglercraftonline/ChromiumLook.java
+@@ -183,3 +183,3 @@
+ 	public static float lift(Entity e) {
+-		return e instanceof AbstractClientPlayer p && hasHat(p.getSkin()) ? 0.35F : 0.0F;
++		return e instanceof AbstractClientPlayer p && hasHat(p.getSkinTextureLocation()) ? 0.35F : 0.0F;
+ 	}

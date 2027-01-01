@@ -58,7 +58,7 @@ def t_look(g):
 
     mine = {"type": "eo:account", "account": {"kind": "default", "name": "LookTester", "uuid": ""}, "skin": skin(ORANGE, FACE), "model": "classic", "cape": "s_santa", "crown": False,
             "capes": [{"id": "ember", "name": "Ember"}, {"id": "s_santa", "name": "Santa"}, {"id": "vip_gold", "name": "Gold"}], "edit": "name skin cape"}
-    g.pg.add_init_script(LAUNCHER.replace("WEAR", json.dumps(mine)))
+    g.ctx.add_init_script(LAUNCHER.replace("WEAR", json.dumps(mine)))
     g.ctx.route("https://eaglercraft.online/**", server)
     wear.update(dict.fromkeys(players))
     g.pg.evaluate("""localStorage.setItem('chromium.account.v1', JSON.stringify({token: 'test', user: {username: 'tester'}}));

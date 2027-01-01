@@ -33,6 +33,7 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 	private float rotationX = -5.0F;
 	private float rotationY = 30.0F;
 	private boolean dragged;
+	private float side;
 
 	public EaglerCapedSkinWidget(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin, Supplier<ResourceLocation> capeTexture) {
 		super(0, 0, width, height, CommonComponents.EMPTY);
@@ -44,16 +45,22 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		this.capeTexture = capeTexture;
 	}
 
+	/** For capes: shows the player's back. */
+	public EaglerCapedSkinWidget fromBehind() {
+		this.side = 180.0F;
+		return this;
+	}
+
 	@Override
 	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float a) {
 		if (!this.dragged) {
-			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
+			this.rotationY = this.side + Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
 			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
 		}
 		PoseStack pose = g.pose();
 		pose.pushPose();
 		pose.translate(this.getX() + this.getWidth() / 2.0F, (float) (this.getY() + this.getHeight()), 100.0F);
-		float scale = 0.97F * this.getHeight() / 2.125F;
+		float scale = 0.97F * this.getHeight() / (eaglercraftonline.ChromiumLook.hasHat(this.skin.get()) ? 2.55F : 2.125F);
 		pose.scale(scale, scale, scale);
 		pose.translate(0.0F, -0.0625F, 0.0F);
 		pose.last().pose().rotateAround(Axis.XP.rotationDegrees(this.rotationX), 0.0F, -1.0625F, 0.0F);

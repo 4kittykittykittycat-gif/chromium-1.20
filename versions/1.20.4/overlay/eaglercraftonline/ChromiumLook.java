@@ -17,8 +17,11 @@ import net.lax1dude.eaglercraft.v1_8.profile.CustomSkin;
 import net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile;
 import net.lax1dude.eaglercraft.v1_8.profile.SkinModel;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What players picked in the launcher's Wardrobe: skin, cape with elytra, gold crown, Santa hat. On yourself, and on the players
@@ -170,6 +173,19 @@ public final class ChromiumLook {
 	/** Is this one of our skins with the hat's cloth in its corner? */
 	public static boolean hasHat(ResourceLocation skin) {
 		return skin != null && skin.getPath().startsWith(HAT);
+	}
+
+	public static boolean hasHat(PlayerSkin skin) {
+		return hasHat(texture(skin));
+	}
+
+	/** How much higher a name floats over somebody who wears the hat. */
+	public static float lift(Entity e) {
+		return e instanceof AbstractClientPlayer p && hasHat(p.getSkin()) ? 0.35F : 0.0F;
+	}
+
+	public static Vec3 lift(Entity e, Vec3 name) {
+		return name == null ? null : name.add(0.0, lift(e), 0.0);
 	}
 
 	// ---- Edit Profile ----

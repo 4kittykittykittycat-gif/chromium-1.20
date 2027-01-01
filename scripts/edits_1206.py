@@ -81,6 +81,7 @@ skip('f = R / "net/minecraft/network/syncher/SynchedEntityData.java"',
 other("net/minecraft/client/gui/Gui", "			if (!this.minecraft.options.keyPlayerList.isDown()\n",  # the tag's tab list for one player, in a method of its own now
       lambda o, n: ("		if (!this.minecraft.options.keyPlayerList.isDown()\n			|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v3 == null) {\n",
                     "		if (!this.minecraft.options.keyPlayerList.isDown()) {\n"))
+other("net/minecraft/client/renderer/entity/EntityRenderer", "v0.getNameTagOffsetY();", lambda o, n: ("Vec3 v7 = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5));", "Vec3 v7 = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5)));"))
 base("1.20.4")
 
 # --- entity values: the same fixed table, but now the game also asks how many there are

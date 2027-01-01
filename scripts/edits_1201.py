@@ -212,6 +212,7 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient",
      ("PacketFlow.CLIENTBOUND, null)", "PacketFlow.CLIENTBOUND)"),
      ("		c.configurePacketHandler(pipeline);\n", "		pipeline.addLast(\"packet_handler\", c);\n"),
      ("mc.disconnect(screen);", "mc.clearLevel(screen);"))
+ours("eaglercraftonline/ChromiumLook", ("hasHat(p.getSkin())", "hasHat(p.getSkinTextureLocation())"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile", ("readCompressed(new EaglerInputStream(profileStorage), NbtAccounter.UNLIMITED)", "readCompressed(new EaglerInputStream(profileStorage))"))
 T = '		COUNTS.put("net.minecraft.world.entity.'
 ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_layout.py 1.20.1

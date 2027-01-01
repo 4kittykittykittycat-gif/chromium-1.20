@@ -36,7 +36,7 @@ def measure(g, name, seconds):
 
 def t_perf(g):
     from long import ask
-    g.pg.add_init_script(COUNT)
+    g.ctx.add_init_script(COUNT)
     g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
     g.reload()
     g.menu()
