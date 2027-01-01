@@ -176,7 +176,7 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacke
 
 # --- main menu: Singleplayer, Multiplayer, Realms, then Options and Edit Profile. No Mojang notices, no quit.
 edit("net/minecraft/client/gui/screens/TitleScreen",
-     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
+     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, this.height / 4 + 152, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
      ('Component.translatable("menu.quit"), v0x -> this.minecraft.stop())', 'Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this))'),
      ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", ""),
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
@@ -402,6 +402,10 @@ s = s.replace(old, "			v1.addChild(this.openScreenButton(Component.literal(\"Rea
 (R / "net/minecraft/client/gui/screens/PauseScreen.java").write_text(s)
 
 # --- Java servers, through the player's Wisp region
+# a typed address can be a link, with spaces, or wss:// (B-1301). It was only in the patches once and got lost when they were made anew: everything belongs here
+edit("net/minecraft/client/multiplayer/resolver/ServerAddress",
+     ("				HostAndPort v1 = HostAndPort.fromString(v0).withDefaultPort(25565);\n", "				HostAndPort v1 = HostAndPort.fromString(" + HOSTED + "WispTcp.address(v0)).withDefaultPort(25565);\n"),
+     ("			HostAndPort v1 = HostAndPort.fromString(v0);\n", "			HostAndPort v1 = HostAndPort.fromString(" + HOSTED + "WispTcp.address(v0));\n"))
 edit("net/minecraft/client/multiplayer/resolver/ServerNameResolver",
      ("	public Optional<ResolvedServerAddress> resolveAddress(ServerAddress v0) {\n",
       "	public Optional<ResolvedServerAddress> resolveAddress(ServerAddress v0) {\n		if (" + HOSTED + "EaglerHosted.isActive()) {\n			return " + HOSTED + "WispTcp.resolve(v0);\n		}\n\n"),
