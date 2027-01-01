@@ -1,21 +1,21 @@
 --- a/eaglercraftonline/Terrain.java
 +++ b/eaglercraftonline/Terrain.java
-@@ -171,3 +171,3 @@
+@@ -172,3 +172,3 @@
  		if (state <= 0 || level == null) return;
 -		for (int y = level.getMinSection() - 1; y <= level.getMaxSection(); ++y) sent.remove(SectionPos.asLong(x, y, z));
 +		for (int y = level.getMinSectionY() - 1; y <= (level.getMaxSectionY() + 1); ++y) sent.remove(SectionPos.asLong(x, y, z));
  		forget(x, Integer.MIN_VALUE, z);
-@@ -214,3 +214,3 @@
+@@ -215,3 +215,3 @@
  	private static void sync(LevelChunk chunk, int x, int y, int z) {
 -		int i = y - level.getMinSection();
 +		int i = y - level.getMinSectionY();
  		if (i < -1 || i > level.getSectionsCount()) return;
-@@ -280,3 +280,3 @@
+@@ -305,3 +305,3 @@
  		if (all != 0) {
 -			for (int up = y + 1; up <= level.getMaxSection(); ++up) {
 +			for (int up = y + 1; up <= (level.getMaxSectionY() + 1); ++up) {
  				DataLayer k = light(LightLayer.SKY, x, up, z);
-@@ -335,6 +335,6 @@
+@@ -360,6 +360,6 @@
  			if (!now && (!time || room <= 0)) continue;
 -			if (!s.hasAllNeighbors() || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getOrigin()))) continue;
 +			if (!s.hasAllNeighbors()) continue;
