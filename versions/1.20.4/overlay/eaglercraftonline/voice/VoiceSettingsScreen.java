@@ -156,7 +156,8 @@ public final class VoiceSettingsScreen extends VoiceUi {
 
 	private void put(InputConstants.Key key) {
 		this.asking = false;
-		this.minecraft.options.setKey(this.minecraft.options.keyTalk, key);
+		this.minecraft.options.keyTalk.setKey(key);
+		this.minecraft.options.save();
 		KeyMapping.resetMapping();
 	}
 
