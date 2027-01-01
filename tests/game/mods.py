@@ -98,13 +98,25 @@ def t_mods(g):
     # zoom, the wheel, and nothing else happens with it
     was = g.state()["world"]["slot"]; g.pg.keyboard.down("c"); g.pg.wait_for_timeout(700); g.shot("zoom"); g.pg.mouse.wheel(0, -120); g.pg.wait_for_timeout(700); g.shot("zoom-more"); g.pg.keyboard.up("c"); g.pg.wait_for_timeout(700); g.shot("zoom-after")
     check("mods: the wheel doesn't change the slot while it zooms", g.state()["world"]["slot"] == was, [was, g.state()["world"]["slot"]])
-    # everything that changes the world's look, one after the other
+    # everything that changes the world's look, one after the other. The sword in the hand, and a block of stone to look at
+    ask(g, "/tp @s 8 99 8 0 25"); g.pg.keyboard.press("1"); g.pg.wait_for_timeout(1200); g.shot("look-before")
+    import numpy
+    from PIL import Image
+    part = lambda x0, y0, x1, y1: numpy.asarray(Image.open(sorted(P.OUT.glob("mods*-*.png"), key=lambda f: f.stat().st_mtime)[-1]).convert("RGB")).astype(float)[y0:y1, x0:x1]
+    stone = lambda: part(560, 420, 720, 560)
+    was = {"stone": stone()}
     for m in ("Enchant Glint", "No Shading", "Old Animations", "Totem Pop", "Hurt Cam", "Low Fire", "Elytra Hitbox"):
         g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, m, True); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(900); g.shot("with-" + m.split()[-1].lower())
+        if m == "No Shading": check("mods: No Shading changes the land", abs(stone() - was["stone"]).mean() > 1.5, abs(stone() - was["stone"]).mean())
+        if m == "Enchant Glint":  # white and all of it, so that it can be seen
+            g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Enchant Glint"); g.click("Color"); s = g.state()
+            w = next(w for w in s["widgets"] if w["text"].startswith("Strength")); x, y = g.point(s, w["x"] + w["w"] - 3, w["y"] + w["h"] - 4)
+            g.aim(x, y); g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up(); g.pg.wait_for_timeout(200); g.shot("glint-settings"); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(600); g.shot("glint-white")
+            check("mods: the glint's color and strength", saved(g)["glint"][1:3] == ["color=0", "much=100.0"], saved(g)["glint"])
     ask(g, "/time set noon", "/item replace entity @s weapon.offhand with shield"); g.pg.keyboard.press("1"); g.pg.wait_for_timeout(900)
     g.pg.mouse.down(button="right"); g.pg.wait_for_timeout(500); g.shot("sword-blocks"); g.key("F5"); g.key("F5"); g.pg.wait_for_timeout(400); g.shot("sword-blocks-front"); g.key("F5"); g.pg.mouse.up(button="right")
-    ask(g, "/item replace entity @s weapon.offhand with totem_of_undying", "/damage @s 200 minecraft:fall"); g.pg.wait_for_timeout(200)
-    for i in range(3): g.shot("totem"); g.pg.wait_for_timeout(200)
+    ask(g, "/item replace entity @s weapon.offhand with totem_of_undying", "/gamemode survival"); g.command("/damage @s 200 minecraft:fall")
+    for i in range(5): g.shot("totem")
     ask(g, "/effect give @s minecraft:fire_resistance 20", "/setblock 8 99 8 fire"); g.pg.wait_for_timeout(500); g.shot("fire"); ask(g, "/setblock 8 99 8 air", "/gamemode creative")
     g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Fullbright"); g.click("On/Off Key"); g.pg.wait_for_timeout(200); g.shot("key-asking"); g.pg.keyboard.press("k", delay=60); g.pg.wait_for_timeout(300)
     check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
