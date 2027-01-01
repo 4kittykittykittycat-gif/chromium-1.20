@@ -954,7 +954,7 @@ index cfba014..4c755ae 100644
     private BlockState.Cache cache;
     private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/GameSettings.java b/src/main/java/net/minecraft/client/GameSettings.java
-index 22fa9a9..36075ad 100644
+index 22fa9a9..cf5744c 100644
 --- a/src/main/java/net/minecraft/client/GameSettings.java
 +++ b/src/main/java/net/minecraft/client/GameSettings.java
 @@ -143,8 +143,9 @@ public class GameSettings {
@@ -968,6 +968,14 @@ index 22fa9a9..36075ad 100644
     protected Minecraft mc;
     public final VFile2 optionsFile;
     public Difficulty difficulty = Difficulty.NORMAL;
+@@ -676,6 +677,7 @@ if ("maxFps".equals(s1)) {
+                }
+             } catch (Exception var11) {
+                LOGGER.warn("Skipping bad option: {}:{}", s1, s2);
++               LOGGER.warn(var11);
+             }
+          }
+ 
 diff --git a/src/main/java/net/minecraft/client/KeyboardListener.java b/src/main/java/net/minecraft/client/KeyboardListener.java
 index 25a2e85..793fb37 100644
 --- a/src/main/java/net/minecraft/client/KeyboardListener.java

@@ -118,9 +118,47 @@ def t_mods(g):
     g.pg.keyboard.down("w"); g.pg.keyboard.down("a"); g.pg.wait_for_timeout(300); g.shot("playing"); g.pg.keyboard.up("w"); g.pg.keyboard.up("a")
     for _ in range(5): g.pg.mouse.down(); g.pg.mouse.up(); g.pg.wait_for_timeout(60)
     g.shot("clicked")
-    P.leave(g)
-    g.reload(); g.menu()
+    onoff = lambda: {k: v[0] for k, v in saved().items()}; print('after Done', onoff(), flush=True)
+    P.leave(g); print('after leaving', onoff(), flush=True)
+    g.reload(); g.menu(); print('new page', onoff(), flush=True)
     check("mods: everything is still set in a new page", saved()["keystrokes"][0] == "1" and "x=1.0" in saved()["keystrokes"] and saved()["sky"][0] == "1", {k: v[0] for k, v in saved().items()})
+
+
+WATCH = """(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; })()"""
+
+
+def resize(g, name):
+    """Every frame while the window changes its size, as it was shown (read back right after the game drew it): none is cut off, stretched or dark."""
+    check = P.check
+    def grab(): return g.pg.evaluate("""async () => { const c = document.querySelector('canvas'), b = c.parentElement, out = []; let last = '';
+        const see = () => { const k = c.width + 'x' + c.height; const t = document.createElement('canvas'); t.width = 96; t.height = 54; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data;
+            let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 24) dark++; out.push([k, +(dark / 5184).toFixed(3), t.toDataURL('image/png')]); };
+        const p = HTMLCanvasElement.prototype, W = Object.getOwnPropertyDescriptor(p, 'width'); window.__see = see;
+        window.__watch = true; b.style.position = 'absolute';
+        for (let i = 0; i < 24; i++) { b.style.width = (1280 - (i < 12 ? i : 24 - i) * 40) + 'px'; b.style.height = (720 - (i < 12 ? i : 24 - i) * 22) + 'px'; await new Promise(r => setTimeout(r, 120)); }
+        window.__watch = false; b.style.width = b.style.height = '100%'; return out; }""")
+    frames = grab()
+    import base64, io
+    from PIL import Image
+    im = [Image.open(io.BytesIO(base64.b64decode(f[2].split(",")[1]))).convert("RGB") for f in frames]
+    sheet = Image.new("RGB", (12 * 98, (len(im) + 11) // 12 * 56))
+    for i, a in enumerate(im[:240]): sheet.paste(a, (i % 12 * 98, i // 12 * 56))
+    sheet.save(P.OUT / f"{name}-resize-frames.png")
+    sizes = []; bad = []
+    for i, f in enumerate(frames):
+        if f[0] not in sizes: sizes.append(f[0])
+    dark = [f[1] for f in frames]; usual = sorted(dark)[len(dark) // 2]
+    check(f"{name}: no dark frame while the window changes", len(sizes) > 8 and max(dark) < usual + .06, [len(frames), len(sizes), usual, sorted(dark)[-5:]])
+    # a cut off frame doesn't look like the ones around it at the same size
+    odd = []
+    for i in range(1, len(im) - 1):
+        if frames[i][0] == frames[i + 1][0] != frames[i - 1][0]:  # the first one at a new size against the next one
+            a, b = im[i].tobytes(), im[i + 1].tobytes(); d = sum(abs(x - y) for x, y in zip(a, b)) / len(a); odd.append(round(d, 1))
+    check(f"{name}: the first frame at a new size is like the next one", odd and max(odd) < 6, odd)
+
+
+def t_resize(g):
+    g.ctx.add_init_script(WATCH); g.menu(); g.reload(); g.menu(); g.pg.wait_for_timeout(2000); resize(g, "resize")
 
 
 def t_menu(g):
@@ -134,7 +172,7 @@ def t_menu(g):
             "capes": [{"id": "ember", "name": "Ember"}, {"id": "vip_gold", "name": "Gold"}], "edit": "name skin cape"}
     g.ctx.add_init_script(look.LAUNCHER.replace("WEAR", json.dumps(mine)))
     g.ctx.route("https://eaglercraft.online/**", lambda r: r.fulfill(json={"ok": True, "players": {}, "here": [], "realms": [], "servers": []}, headers={"Access-Control-Allow-Origin": "*"}))
-    g.ctx.add_init_script("""(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; })()""")
+    g.ctx.add_init_script(WATCH)
     g.reload(); g.menu(); g.pg.wait_for_timeout(2500)
     me = lambda: g.state()["me"]
     m = me(); check("menu: you stand there with skin, hat and cape", m["tall"] > 50 and "look/" in m["skin"] and "look/" in m["cape"], m)
@@ -181,25 +219,7 @@ def t_menu(g):
     g.click("Done"); g.pg.wait_for_timeout(500); g.click("Done"); g.pg.wait_for_timeout(800)
     g.pg.keyboard.press("ShiftRight"); g.screen("ModsScreen", 10); g.pg.wait_for_timeout(500); g.shot("mods"); g.click("Done"); g.pg.wait_for_timeout(500)
     # every frame while the window changes its size, as it was shown: read back right after the game drew it
-    def grab(): return g.pg.evaluate("""async () => { const c = document.querySelector('canvas'), b = c.parentElement, out = []; let last = '';
-        const see = () => { const k = c.width + 'x' + c.height; const t = document.createElement('canvas'); t.width = 96; t.height = 54; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data;
-            let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 24) dark++; out.push([k, +(dark / 5184).toFixed(3), t.toDataURL('image/png')]); };
-        const p = HTMLCanvasElement.prototype, W = Object.getOwnPropertyDescriptor(p, 'width'); window.__see = see;
-        window.__watch = true; b.style.position = 'absolute';
-        for (let i = 0; i < 24; i++) { b.style.width = (1280 - (i < 12 ? i : 24 - i) * 40) + 'px'; b.style.height = (720 - (i < 12 ? i : 24 - i) * 22) + 'px'; await new Promise(r => setTimeout(r, 120)); }
-        window.__watch = false; b.style.width = b.style.height = '100%'; return out; }""")
-    frames = grab()
-    import base64, io
-    from PIL import Image
-    im = [Image.open(io.BytesIO(base64.b64decode(f[2].split(",")[1]))).convert("RGB") for f in frames]
-    sheet = Image.new("RGB", (12 * 98, (len(im) + 11) // 12 * 56))
-    for i, a in enumerate(im[:240]): sheet.paste(a, (i % 12 * 98, i // 12 * 56))
-    sheet.save(P.OUT / "resize-frames.png")
-    sizes = []; bad = []
-    for i, f in enumerate(frames):
-        if f[0] not in sizes: sizes.append(f[0])
-    dark = [f[1] for f in frames]; usual = sorted(dark)[len(dark) // 2]
-    check("menu: no dark frame while the window changes", len(sizes) > 8 and max(dark) < usual + .06, [len(frames), len(sizes), usual, sorted(dark)[-5:]])
+    resize(g, "menu")
     g.ctx.add_init_script("""(() => { let [lose, late] = JSON.parse(sessionStorage.late || '[0,0]'); const t = window.__tell; window.__tell = () => { if (lose-- > 0) return; setTimeout(t, late); }; window.__wear.hat = 'santa'; window.__wear.crown = false; })()""")
     # many starts: always the same look. The answer comes early, late, or the first ones get lost
     for i, late in enumerate((0, 0, 5, 30, 100, 400, 1500, 0, 50, 0, 3000, 0)):
@@ -211,4 +231,4 @@ def t_menu(g):
     g.shot("after-12-starts")
 
 
-TESTS = {"again": t_again, "mods": t_mods, "menu": t_menu}
+TESTS = {"again": t_again, "mods": t_mods, "menu": t_menu, "resize": t_resize}

@@ -10,7 +10,7 @@ public final class Fps extends HudMod.Lines {
 
 	@Override
 	protected void switched() {
-		mc.gameSettings.showFps = this.isOn(); // the switch in the game's own options
+		if (mc.gameSettings != null) mc.gameSettings.showFps = this.isOn(); // the switch in the game's own options
 	}
 
 	@Override

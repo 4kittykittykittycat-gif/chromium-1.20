@@ -8,9 +8,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /** All client mods, and the places where the game calls them. */
 public final class Mods {
+	private static final Logger LOGGER = LogManager.getLogger("Mods");
 	public static final List<Mod> ALL = new ArrayList<>();
 
 	// on the screen
@@ -53,25 +56,34 @@ public final class Mods {
 			String[] p = l.split("\t");
 			if (p.length >= 2) lines.put(p[0], p);
 		}
-		if (!lines.containsKey(FPS.id)) FPS.set(Minecraft.getInstance().gameSettings.showFps); // as they were set before there were mods
-		if (!lines.containsKey(COORDINATES.id)) COORDINATES.set(Minecraft.getInstance().gameSettings.showXYZ);
+		// one that can't be read stays as it was made, the others don't suffer from it
 		for (Mod m : ALL) {
-			String[] p = lines.get(m.id);
-			if (p == null) continue;
-			for (int i = 2; i < p.length; ++i) {
-				int eq = p[i].indexOf('=');
-				if (eq < 0) continue;
-				String k = p[i].substring(0, eq), v = p[i].substring(eq + 1);
-				try {
-					if (m instanceof HudMod && k.equals("x")) ((HudMod) m).x = Math.max(0.0, Math.min(1.0, Double.parseDouble(v)));
-					else if (m instanceof HudMod && k.equals("y")) ((HudMod) m).y = Math.max(0.0, Math.min(1.0, Double.parseDouble(v)));
-					else for (Setting s : m.settings) if (s.id.equals(k)) s.load(v);
-				} catch (NumberFormatException e) {
-					// stays as it is
-				}
+			try {
+				String[] p = lines.get(m.id);
+				if (p != null) load(m, p);
+				else if (m == FPS) m.set(Minecraft.getInstance().gameSettings.showFps); // as it was set before there were mods
+				else if (m == COORDINATES) m.set(Minecraft.getInstance().gameSettings.showXYZ);
+			} catch (Throwable t) {
+				LOGGER.error("The mod {} can't be loaded", m.id);
+				LOGGER.error(t);
 			}
-			m.set(p[1].equals("1"));
 		}
+	}
+
+	private static void load(Mod m, String[] p) {
+		for (int i = 2; i < p.length; ++i) {
+			int eq = p[i].indexOf('=');
+			if (eq < 0) continue;
+			String k = p[i].substring(0, eq), v = p[i].substring(eq + 1);
+			try {
+				if (m instanceof HudMod && k.equals("x")) ((HudMod) m).x = Math.max(0.0, Math.min(1.0, Double.parseDouble(v)));
+				else if (m instanceof HudMod && k.equals("y")) ((HudMod) m).y = Math.max(0.0, Math.min(1.0, Double.parseDouble(v)));
+				else for (Setting s : m.settings) if (s.id.equals(k)) s.load(v);
+			} catch (NumberFormatException e) {
+				// stays as it is
+			}
+		}
+		m.set(p[1].equals("1"));
 	}
 
 	public static void save() {
@@ -88,6 +100,7 @@ public final class Mods {
 	/** A switch in the game's own options that is a mod now. */
 	public static void option(Mod m, boolean on) {
 		load();
+		if (m.isOn() == on) return;
 		m.set(on);
 		save();
 	}

@@ -20,7 +20,7 @@ public final class Coordinates extends HudMod.Lines {
 
 	@Override
 	protected void switched() {
-		mc.gameSettings.showXYZ = this.isOn();
+		if (mc.gameSettings != null) mc.gameSettings.showXYZ = this.isOn();
 	}
 
 	@Override
