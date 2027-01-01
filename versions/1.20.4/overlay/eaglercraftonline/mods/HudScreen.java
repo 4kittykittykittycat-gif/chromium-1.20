@@ -76,7 +76,7 @@ public final class HudScreen extends FlatScreen {
 			int[] b = ((HudMod) m).box(this.width, this.height, true);
 			((HudMod) m).render(this.width, this.height, true);
 			Flat.push();
-			Flat.g.pose().translate(0.0F, 0.0F, 300.0F); // over the items
+			Flat.front(300.0F); // over the items
 			if (m != this.chosen) frame(b[0], b[1], b[2], b[3], m == over ? 0xC0FFFFFF : 0x50FFFFFF);
 			else {
 				frame(b[0], b[1], b[2], b[3], Flat.ON);

@@ -23,11 +23,10 @@ public abstract class FlatScreen extends Screen {
 
 	@Override
 	public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-		Flat.g = g;
 		this.mouseX = mouseX;
 		this.mouseY = mouseY;
 		this.partial = partialTicks;
-		g.drawManaged(this.all);
+		Flat.together(g, this.all);
 	}
 
 	/** What is behind everything: the world, a bit darker, or the background that menus have without one. */

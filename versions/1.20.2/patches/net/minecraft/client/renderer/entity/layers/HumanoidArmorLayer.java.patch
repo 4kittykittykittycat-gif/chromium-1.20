@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.java
+@@ -64,3 +64,3 @@
+ 				ArmorTrim.getTrim(v2.level().registryAccess(), v6, true).ifPresent(v6x -> this.renderTrim(v7.getMaterial(), v0, v1, v4, v6x, v5, v9));
+-				if (v6.hasFoil()) {
++				if (v6.hasFoil() && !eaglercraftonline.mods.Mods.GLINT.none(true)) {
+ 					this.renderGlint(v0, v1, v4, v5);

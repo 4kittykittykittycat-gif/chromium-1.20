@@ -25,10 +25,9 @@ public final class Crosshair extends Mod {
 	private final Runnable picture = () -> this.draw(this.x, this.y);
 
 	public void draw(GuiGraphics g, int x, int y) {
-		Flat.g = g;
 		this.x = x;
 		this.y = y;
-		g.drawManaged(this.picture);
+		Flat.together(g, this.picture);
 	}
 
 	/** Around the middle pixel at x, y. */

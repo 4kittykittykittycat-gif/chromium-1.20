@@ -38,11 +38,10 @@ public final class AppleSkin extends Mod {
 
 	/** After the hunger bar. right, top: where the bar ends and begins. */
 	public void food(GuiGraphics g, Player p, int right, int top) {
-		Flat.g = g;
 		this.eater = p;
 		this.barX = right;
 		this.barY = top;
-		g.drawManaged(this.bar);
+		Flat.together(g, this.bar);
 	}
 
 	private Player eater;
@@ -56,9 +55,9 @@ public final class AppleSkin extends Mod {
 		if (f != null && have < 20) {
 			int then = Math.min(20, have + Game.nutrition(f));
 			boolean hunger = p.hasEffect(MobEffects.HUNGER);
-			Flat.g.setColor(1.0F, 1.0F, 1.0F, this.flash());
+			Game.see(this.flash());
 			for (int k = have / 2; k < 10 && k * 2 < then; ++k) Game.food(right - k * 8 - 9, top, k * 2 + 1 == then ? 1 : 2, hunger);
-			Flat.g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+			Game.see(1.0F);
 		}
 		if (!this.saturation.on) return;
 		gold(sat, right, top, 0xFF);
@@ -100,9 +99,9 @@ public final class AppleSkin extends Mod {
 		int have = (int) Math.ceil(p.getHealth()), then = (int) Math.ceil(Math.min(p.getMaxHealth(), p.getHealth() + heals(p, f)));
 		if (then <= have) return;
 		Flat.g = g;
-		g.setColor(1.0F, 1.0F, 1.0F, this.flash());
+		Game.see(this.flash());
 		for (int k = have / 2; k * 2 < then; ++k) Game.heart(left + k % 10 * 8, top - k / 10 * step, k * 2 + 1 == then);
-		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+		Game.see(1.0F);
 	}
 
 	/** One more line on an item you can eat. */
@@ -123,9 +122,9 @@ public final class AppleSkin extends Mod {
 		for (int k = 0; k < 10; ++k) Game.food(r - k * 8 - 9, y, 0, false);
 		for (int k = 0; k < 6; ++k) Game.food(r - k * 8 - 9, y, 2, false);
 		if (this.food.on) {
-			Flat.g.setColor(1.0F, 1.0F, 1.0F, this.flash());
+			Game.see(this.flash());
 			for (int k = 6; k < 8; ++k) Game.food(r - k * 8 - 9, y, 2, false);
-			Flat.g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+			Game.see(1.0F);
 		}
 		if (this.saturation.on) gold(9.0F, r, y, 0xFF);
 		Flat.middle("+4 food  +9.6 saturation", w / 2, y + 16, 0xA0A5B0);

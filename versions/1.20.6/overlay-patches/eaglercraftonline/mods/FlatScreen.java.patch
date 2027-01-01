@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/mods/FlatScreen.java
 +++ b/eaglercraftonline/mods/FlatScreen.java
-@@ -36,3 +36,4 @@
+@@ -35,3 +35,4 @@
  		else {
 -			this.renderDirtBackground(Flat.g);
 +			this.renderPanorama(Flat.g, this.partial);

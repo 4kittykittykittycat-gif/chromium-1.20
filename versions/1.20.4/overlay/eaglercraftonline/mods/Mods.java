@@ -184,10 +184,9 @@ public final class Mods {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof HudScreen) return;
 		load();
-		Flat.g = g;
 		wide = w;
 		tall = h;
-		g.drawManaged(HUD);
+		Flat.together(g, HUD);
 	}
 
 	private static int wide, tall;

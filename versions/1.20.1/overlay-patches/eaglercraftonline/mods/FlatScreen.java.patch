@@ -5,7 +5,7 @@
 -public abstract class FlatScreen extends Screen {
 +public abstract class FlatScreen extends Screen implements eaglercraftonline.OwnScreen {
  	private int mouseX, mouseY;
-@@ -47,3 +47,3 @@
+@@ -46,3 +46,3 @@
  	@Override
 -	public final boolean mouseScrolled(double x, double y, double dx, double by) {
 +	public final boolean mouseScrolled(double x, double y, double by) {
