@@ -139,6 +139,41 @@ index 129ca3d..ce51997 100644
  			try {
  				EaglerProfile.save();
  			} catch (Throwable t) {
+diff --git a/src/main/java/io/netty/buffer/NioBufferFunctions.java b/src/main/java/io/netty/buffer/NioBufferFunctions.java
+index 766dae9..1480668 100755
+--- a/src/main/java/io/netty/buffer/NioBufferFunctions.java
++++ b/src/main/java/io/netty/buffer/NioBufferFunctions.java
+@@ -6,18 +6,30 @@ import java.nio.IntBuffer;
+ public class NioBufferFunctions {
+ 
+     public static final void get(ByteBuffer src, int index, byte[] dst, int dstOffset, int length) {
++        if (src.hasArray()) { // all at once, not byte by byte
++            System.arraycopy(src.array(), src.arrayOffset() + index, dst, dstOffset, length);
++            return;
++        }
+         for (int i = 0; i < length; ++i) {
+             dst[i + dstOffset] = src.get(i + index);
+         }
+     }
+ 
+     public static final void put(ByteBuffer dst, int dstIndex, ByteBuffer src, int srcOffset, int length) {
++        if (src.hasArray() && dst.hasArray()) {
++            System.arraycopy(src.array(), src.arrayOffset() + srcOffset, dst.array(), dst.arrayOffset() + dstIndex, length);
++            return;
++        }
+         for (int i = 0; i < length; ++i) {
+             dst.put(i + dstIndex, src.get(i + srcOffset));
+         }
+     }
+ 
+     public static final void put(ByteBuffer dst, int dstIndex, byte[] src, int srcOffset, int length) {
++        if (dst.hasArray()) {
++            System.arraycopy(src, srcOffset, dst.array(), dst.arrayOffset() + dstIndex, length);
++            return;
++        }
+         for (int i = 0; i < length; ++i) {
+             dst.put(i + dstIndex, src[i + srcOffset]);
+         }
 diff --git a/src/main/java/it/unimi/dsi/fastutil/HashCommon.java b/src/main/java/it/unimi/dsi/fastutil/HashCommon.java
 index dc09f80..a13e452 100644
 --- a/src/main/java/it/unimi/dsi/fastutil/HashCommon.java
