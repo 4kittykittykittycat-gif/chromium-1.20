@@ -28,3 +28,9 @@
 -		if (!v1) {
 +		if (!v1 || eaglercraftonline.mods.Mods.NO_SHADING.isOn()) {
  			return v2 ? 0.9F : 1.0F;
+@@ -766,3 +784,4 @@
+ 				v8.set(v7.nextX(), v7.nextY(), v7.nextZ());
+-				int v9 = v1.getColor(this.getBiome(v8).value(), v8.getX(), v8.getZ());
++				int v9 = eaglercraftonline.TintMemo.at(v1, v8) ? eaglercraftonline.TintMemo.color : v1.getColor(this.getBiome(v8).value(), v8.getX(), v8.getZ());
++				eaglercraftonline.TintMemo.put(v9);
+ 				v4 += (v9 & 0xFF0000) >> 16;

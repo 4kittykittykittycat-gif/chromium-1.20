@@ -710,6 +710,13 @@ edit("net/minecraft/client/resources/model/WeightedBakedModel",
 edit("net/minecraft/client/resources/model/MultiPartBakedModel",
      ("	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n", "	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n\n	public List<Pair<Predicate<BlockState>, BakedModel>> eoSelectors() {\n		return this.selectors;\n	}\n\n"))
 
+# --- biome colors: every place is asked once (TintMemo)
+edit("net/minecraft/client/multiplayer/ClientLevel",
+     ("				int v9 = v1.getColor(", "				int v9 = eaglercraftonline.TintMemo.at(v1, v8) ? eaglercraftonline.TintMemo.color : v1.getColor("),
+     ("				v4 += (v9 & 0xFF0000) >> 16;\n", "				eaglercraftonline.TintMemo.put(v9);\n				v4 += (v9 & 0xFF0000) >> 16;\n"))
+edit("net/minecraft/client/color/block/BlockTintCache",
+     ("	public void invalidateForChunk(int v0, int v1) {\n", "	public void invalidateForChunk(int v0, int v1) {\n		eaglercraftonline.TintMemo.forget();\n"),
+     ("	public void invalidateAll() {\n", "	public void invalidateAll() {\n		eaglercraftonline.TintMemo.forget();\n"))
 # --- a browser can't look for worlds on the local network
 edit("net/minecraft/client/gui/screens/multiplayer/ServerSelectionList",
      ("		this.clearEntries();\n		this.onlineServers.forEach(v1 -> this.addEntry(v1));\n		this.addEntry(this.lanHeader);\n", """		ServerSelectionList.Entry selected = this.getSelected();

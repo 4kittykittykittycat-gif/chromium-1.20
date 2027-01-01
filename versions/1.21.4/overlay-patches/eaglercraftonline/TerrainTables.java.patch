@@ -18,12 +18,12 @@
 -						Vec3 v = s.getOffset(none, p);
 +						Vec3 v = s.getOffset(p);
  						most = Math.max(most, (float) Math.max(Math.abs(v.x), Math.abs(v.z)));
-@@ -289,3 +289,3 @@
+@@ -290,3 +290,3 @@
  		@Override
 -		public int getMinBuildHeight() {
 +		public int getMinY() {
  			return -64;
-@@ -301,4 +301,4 @@
+@@ -302,4 +302,4 @@
  		if (multi) {
 -			for (Pair<Predicate<BlockState>, BakedModel> p : ((MultiPartBakedModel) m).eoSelectors()) {
 -				if (p.getLeft().test(s) && !variants(p.getRight(), s, parts)) return -1;
