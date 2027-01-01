@@ -145,6 +145,15 @@ other(STYLE, "	public Style withStrikethrough(Boolean v0) {\n", None)
 other("net/minecraft/world/entity/Entity", "	public BlockPos blockPosition() {\n", lambda o, n: ("	public BlockPos getCommandSenderBlockPosition() {\n", n.replace("	public BlockPos blockPosition() {\n", "	public BlockPos blockPosition() {\n		return new BlockPos(this);\n	}\n\n	public BlockPos getCommandSenderBlockPosition() {\n")))
 other("net/minecraft/client/multiplayer/ServerStatusPinger", "Connection.connectToServer(InetAddress", swap(("v2.getHost()", "v1.getHost()"), ("v2.getPort()", "v1.getPort()")))
 base("1.16")
+# the chunk thread: shades are in the colors of a model's pieces, and worlds have a dimension instead of a type
+ours("eaglercraftonline/TerrainTables",
+     ("(level.dimensionType().hasSkyLight() ? 4 : 0));\n		for (Direction d : SIDES) f32(level.getShade(d, true));\n		f32(level.getShade(Direction.UP, false));\n",
+      "(level.dimension.isHasSkyLight() ? 4 : 0) | 128);\n		for (int i = 0; i < 7; ++i) f32(1.0F);\n"),
+     ("s.getBlock() instanceof HalfTransparentBlock || s.getBlock() instanceof LeavesBlock", "s.getBlock() == Blocks.GLASS || s.getBlock() instanceof net.minecraft.world.level.block.StainedGlassBlock"),
+     ("s.emissiveRendering(none, SPOT)", "s.emissiveRendering()"), ("net.minecraft.world.level.block.state.BlockBehaviour.OffsetType", "net.minecraft.world.level.block.Block.OffsetType"),
+     ("		@Override\n		public float getShade(Direction d, boolean shade) {\n			return 1.0F;\n		}\n\n", ""), (" | (q.isShade() ? 8 : 0)", ""))
+rename("eaglercraftonline/Terrain", ("level.dimensionType().hasSkyLight()", "level.dimension.isHasSkyLight()"))
+ours("eaglercraftonline/Terrain", ("i == 3 ? RenderType.translucent() : RenderType.tripwire();", "RenderType.translucent();"))
 
 # --- the rest of opening a world
 edit(MC,

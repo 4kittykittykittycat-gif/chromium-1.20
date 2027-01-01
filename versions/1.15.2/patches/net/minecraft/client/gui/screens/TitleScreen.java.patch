@@ -9,7 +9,9 @@
 -		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, I18n.get("menu.quit"), v0x -> this.minecraft.stop()));
 +		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)));
  		this.addButton(
-@@ -137,8 +138,2 @@
+@@ -136,9 +137,4 @@
+ 		);
++		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v1 + 104, this.width));
  		this.minecraft.setConnectedToRealms(false);
 -		if (this.minecraft.options.realmsNotifications && !this.realmsNotificationsInitialized) {
 -			RealmsBridge v2 = new RealmsBridge();
@@ -18,17 +20,17 @@
 -		}
 -
  		if (this.realmsNotificationsEnabled()) {
-@@ -151,3 +146,3 @@
+@@ -151,3 +147,3 @@
  		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 1, 200, 20, I18n.get("menu.multiplayer"), v0x -> {
 -			if (this.minecraft.options.skipMultiplayerWarning) {
 +			if (true) {
  				this.minecraft.setScreen(new JoinMultiplayerScreen(this));
-@@ -157,3 +152,3 @@
+@@ -157,3 +153,3 @@
  		}));
 -		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, I18n.get("menu.online"), v0x -> this.realmsButtonClicked()));
 +		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this)));
  	}
-@@ -256,6 +251,9 @@
+@@ -256,6 +252,9 @@
  
 -			if (this.minecraft.isProbablyModded()) {
 -				v10 = v10 + I18n.get("menu.modded");

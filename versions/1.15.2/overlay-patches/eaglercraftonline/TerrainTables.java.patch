@@ -1,0 +1,38 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -97,5 +97,4 @@
+ 		u8(1);
+-		u8((Minecraft.useAmbientOcclusion() ? 1 : 0) | (level.dimensionType().hasSkyLight() ? 4 : 0));
+-		for (Direction d : SIDES) f32(level.getShade(d, true));
+-		f32(level.getShade(Direction.UP, false));
++		u8((Minecraft.useAmbientOcclusion() ? 1 : 0) | (level.dimension.isHasSkyLight() ? 4 : 0) | 128);
++		for (int i = 0; i < 7; ++i) f32(1.0F);
+ 		var blocks = Minecraft.getInstance().getModelManager().getBlockModelShaper();
+@@ -155,3 +154,3 @@
+ 			if (s.isSolidRender(none, SPOT)) flags |= SOLID_RENDER;
+-			if (s.emissiveRendering(none, SPOT)) flags |= EMISSIVE;
++			if (s.emissiveRendering()) flags |= EMISSIVE;
+ 			if (s.isViewBlocking(none, SPOT) && s.getLightBlock(none, SPOT) != 0) flags |= BLOCKS_LIGHT;
+@@ -160,3 +159,3 @@
+ 			if (s.getMaterial().blocksMotion()) flags |= MOVES_NOT;
+-			if (s.getBlock() instanceof HalfTransparentBlock || s.getBlock() instanceof LeavesBlock) flags |= OVERLAY;
++			if (s.getBlock() == Blocks.GLASS || s.getBlock() instanceof net.minecraft.world.level.block.StainedGlassBlock) flags |= OVERLAY;
+ 			emission = s.getLightEmission();
+@@ -180,3 +179,3 @@
+ 				for (Direction d : SIDES) if (s.skipRendering(s, d)) flags |= PICKY;
+-				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE) {
++				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.Block.OffsetType.NONE) {
+ 					offset = 1;
+@@ -251,7 +250,2 @@
+ 		@Override
+-		public float getShade(Direction d, boolean shade) {
+-			return 1.0F;
+-		}
+-
+-		@Override
+ 		public LevelLightEngine getLightEngine() {
+@@ -339,3 +333,3 @@
+ 				for (int c = 0; c < 4; ++c) for (int j = 0; j < 6; ++j) u32(v[c * 8 + j]); // position, color, place in the texture
+-				u8(q.getDirection().get3DDataValue() | (q.isShade() ? 8 : 0));
++				u8(q.getDirection().get3DDataValue());
+ 				u8(q.getTintIndex());

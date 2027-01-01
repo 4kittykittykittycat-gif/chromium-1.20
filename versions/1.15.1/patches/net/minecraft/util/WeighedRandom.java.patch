@@ -1,0 +1,10 @@
+--- a/net/minecraft/util/WeighedRandom.java
++++ b/net/minecraft/util/WeighedRandom.java
+@@ -49,2 +49,7 @@
+ 
++		public int eoWeight() {
++			return this.weight;
++		}
++
++
+ 		public WeighedRandomItem(int vw0) {

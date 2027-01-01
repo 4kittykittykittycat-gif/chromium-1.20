@@ -1,6 +1,6 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
-@@ -353,4 +353,4 @@
+@@ -262,4 +262,4 @@
  	@Override
 -	public void renderBackground(com.mojang.blaze3d.vertex.PoseStack poses) {
 -		GuiGraphics graphics = new GuiGraphics(poses);

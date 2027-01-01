@@ -9,7 +9,9 @@
 -		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, I18n.get("menu.quit"), v0x -> this.minecraft.stop()));
 +		this.addButton(new Button(this.width / 2 + 2, v1 + 72 + 12, 98, 20, Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)));
  		this.addButton(
-@@ -136,8 +137,2 @@
+@@ -135,9 +136,4 @@
+ 		);
++		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v1 + 104, this.width));
  		this.minecraft.setConnectedToRealms(false);
 -		if (this.minecraft.options.realmsNotifications && !this.realmsNotificationsInitialized) {
 -			RealmsBridge v2 = new RealmsBridge();
@@ -18,12 +20,12 @@
 -		}
 -
  		if (this.realmsNotificationsEnabled()) {
-@@ -152,3 +147,3 @@
+@@ -152,3 +148,3 @@
  		);
 -		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, I18n.get("menu.online"), v0x -> this.realmsButtonClicked()));
 +		this.addButton(new Button(this.width / 2 - 100, v0 + v1 * 2, 200, 20, Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this)));
  	}
-@@ -251,2 +246,9 @@
+@@ -251,2 +247,9 @@
  
 +			v10 = eaglercraftonline.EaglercraftOnlineBuild.versionLine();
 +			if (this.font.width(v10) + this.copyrightWidth + 10 > this.width) { // a small window: both lines have to fit next to each other
