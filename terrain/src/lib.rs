@@ -86,6 +86,9 @@ pub struct World {
     pub empty_sky: u8,
     pub old_water: bool,
     pub new_random: bool,
+    pub small_random: bool, // 1.14.4's own quick random numbers
+    pub small: bool,        // corners of 20 bytes: what 1.14.4 draws with
+    pub bare_hides: bool,   // a side without a shape hides behind anything that isn't see-through (1.14)
     pub sprites: [[f32; 5]; 5], // water still, flowing, overlay, lava still, flowing: u0 u1 v0 v1 and how much they shrink
     pub picky: HashMap<(u16, u16, u8), bool>,
     pub asked: Vec<u32>,
@@ -156,6 +159,9 @@ pub fn learn(w: &mut World, bytes: &[u8]) {
                 w.old_water = f & 2 != 0;
                 w.empty_sky = if f & 4 != 0 { 0xF0 } else { 0 };
                 w.new_random = f & 8 != 0;
+                w.small = f & 16 != 0;
+                w.bare_hides = f & 32 != 0;
+                w.small_random = f & 64 != 0;
                 for s in w.shades.iter_mut() {
                     *s = r.f32();
                 }
@@ -310,7 +316,31 @@ pub extern "C" fn resort(x: i32, y: i32, z: i32, cx: f32, cy: f32, cz: f32) -> *
     answer(w, if ok { 0 } else { 3 }, 0)
 }
 
+/// 20 bytes a corner: place in 1/256 of a block counted from 8 blocks before the region, color, picture in 1/32768, light in the middle of its spot.
+fn shrink(l: &mut Vec<u8>) {
+    let n = l.len() / 32;
+    for i in 0..n {
+        let (from, to) = (i * 32, i * 20);
+        let v: [u8; 32] = l[from..from + 32].try_into().unwrap();
+        let f = |o: usize| f32::from_le_bytes([v[o], v[o + 1], v[o + 2], v[o + 3]]);
+        let mut b = [0u8; 20];
+        for a in 0..3 {
+            b[a * 2..a * 2 + 2].copy_from_slice(&(((f(a * 4) + 8.0) * 256.0) as i32 as u16).to_le_bytes());
+        }
+        b[8..12].copy_from_slice(&v[12..16]);
+        for a in 0..2 {
+            b[12 + a * 2..14 + a * 2].copy_from_slice(&((f(16 + a * 4) * 32768.0) as i32 as u16).to_le_bytes());
+            b[16 + a * 2..18 + a * 2].copy_from_slice(&((((v[24 + a * 2] as u16) << 8) + 2048).to_le_bytes()));
+        }
+        l[to..to + 20].copy_from_slice(&b);
+    }
+    l.truncate(n * 20);
+}
+
 fn answer(w: &mut World, status: u32, seen: u64) -> *const u8 {
+    if w.small && status == 0 {
+        w.layers.iter_mut().for_each(shrink);
+    }
     w.out.clear();
     let mut put = |v: u32| w.out.extend_from_slice(&v.to_le_bytes());
     put(status);

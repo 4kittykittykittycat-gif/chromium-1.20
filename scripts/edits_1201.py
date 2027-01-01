@@ -217,7 +217,7 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient",
 ours("eaglercraftonline/ChromiumLook", ("texture(p.getSkin())", "p.getSkinTextureLocation()"))
 OLD = (("SectionRenderDispatcher", "ChunkRenderDispatcher"), ("SectionBufferBuilderPack", "ChunkBufferBuilderPack"), ("CompiledSection", "CompiledChunk"), ("RenderSection", "RenderChunk"))
 edit("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", *pairs("1.20.4", "edit(DISPATCH,", *OLD))
-edit("net/minecraft/client/renderer/LevelRenderer", ("	static class RenderChunkInfo {\n		final ChunkRenderDispatcher.RenderChunk chunk;\n", "	public static class RenderChunkInfo {\n		public final ChunkRenderDispatcher.RenderChunk chunk;\n"))
+edit("net/minecraft/client/renderer/"  "LevelRenderer", ("	static class RenderChunkInfo {\n		final ChunkRenderDispatcher.RenderChunk chunk;\n", "	public static class RenderChunkInfo {\n		public final ChunkRenderDispatcher.RenderChunk chunk;\n"))
 rename("eaglercraftonline/Terrain",
      ("import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;\n", "import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;\nimport net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk;\n"),
      ("List<RenderSection> visible", "List<RenderChunkInfo> visible"), ("RenderSection s = visible.get(i);", "RenderChunk s = visible.get(i).chunk;"), ("visible.get(i).eoSlot", "visible.get(i).chunk.eoSlot"), ("RenderSection", "RenderChunk"))

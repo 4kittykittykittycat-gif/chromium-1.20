@@ -176,7 +176,7 @@ for name, kind, way in (("Connection", "Packet", "Inbound"), ("PacketBundlePacke
 
 # --- main menu: Singleplayer, Multiplayer, Realms, then Options and Edit Profile. No Mojang notices, no quit.
 edit("net/minecraft/client/gui/screens/TitleScreen",
-     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 - 124, v3, v3 + 104, this.height));\n		if (!this.minecraft.is64Bit()) {\n"),
+     ("		if (!this.minecraft.is64Bit()) {\n", "		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));\n		if (!this.minecraft.is64Bit()) {\n"),
      ('Component.translatable("menu.quit"), v0x -> this.minecraft.stop())', 'Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this))'),
      ("		if (this.realmsNotificationsScreen == null) {\n			this.realmsNotificationsScreen = new RealmsNotificationsScreen();\n		}\n\n", ""),
      ('Component.translatable("menu.online"), v0x -> this.realmsButtonClicked())', 'Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))'),
@@ -680,6 +680,8 @@ edit("net/minecraft/client/renderer/LevelRenderer",
      ("			this.graphicsChanged();\n			this.level.clearTintCaches();\n", "			this.graphicsChanged();\n			this.level.clearTintCaches();\n			eaglercraftonline.Terrain.everything();\n"),
      ("		this.minecraft.getProfiler().push(\"populate_sections_to_compile\");\n", "		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {\n			return;\n		}\n\n		this.minecraft.getProfiler().push(\"populate_sections_to_compile\");\n"),
      ("		while (v15 ? v16.hasNext() : v16.hasPrevious()) {\n", "		boolean eoDrawn = eaglercraftonline.Terrain.draw(v0, v2, v3, v4);\n		while (!eoDrawn && (v15 ? v16.hasNext() : v16.hasPrevious())) {\n"))
+edit("net/minecraft/world/level/lighting/LightEngine",
+     ("		return this.storage.getDataLayerData(v0.asLong());\n	}\n", "		return this.storage.getDataLayerData(v0.asLong());\n	}\n\n	/** What the game shows now, not what waits to be worked in. */\n	public DataLayer eoShown(long v0) {\n		return this.storage.getDataLayer(v0, false);\n	}\n"))
 edit("net/minecraft/client/multiplayer/ClientLevel",
      ("	public void unload(LevelChunk v0) {\n", "	public void unload(LevelChunk v0) {\n		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);\n"))
 edit("net/minecraft/world/level/chunk/LevelChunkSection",

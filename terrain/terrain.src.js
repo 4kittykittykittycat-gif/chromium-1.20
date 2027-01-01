@@ -158,8 +158,10 @@
 
 	/* ---- what the game calls ---- */
 	var T = window.__eoTerrain = { check: null };
-	T.start = function (context) {
-		gl = context;
+	/* raw: the game has its own buffers and draws itself (1.14.4). It asks for a finished section's layers with T.part. */
+	var raw = false, cur = null;
+	T.start = function (context, own) {
+		gl = context; raw = !!own;
 		multi = gl.getExtension("WEBGL_multi_draw");
 		try {
 			var b = atob(WASM), u = new Uint8Array(b.length);
@@ -181,6 +183,8 @@
 	T.section = function (x, y, z, flags, a) { var b = a ? a.slice().buffer : null; send({ t: "s", x: x, y: y, z: z, f: flags, b: b }, b ? [b] : []); };
 	T.forget = function (x, y, z) { send({ t: "f", x: x, y: y, z: z }); };
 	T.waiting = function () { return waiting + results.length; };
+	/* Puts one layer of the finished section into the array buffer that is bound. */
+	T.part = function (layer) { gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(cur.data, cur.at[layer], cur.size[layer]), gl.STREAM_DRAW); stats.uploads++; };
 	T.place = function (slot, x, y, z) {
 		var s = slots[slot];
 		if (s) empty(s); else s = slots[slot] = { region: null, quads: 0, at: 0, first: null, count: null, seq: 0 };
@@ -194,7 +198,7 @@
 		send({ t: t, slot: slot, seq: s.seq, x: s.x, y: s.y, z: s.z, rx: ox, ry: oy, rz: oz, cx: cx - s.x * 16, cy: cy - s.y * 16, cz: cz - s.z * 16 });
 	}
 	T.build = function (slot, cx, cy, cz) { slots[slot].seq++; job("m", slot, cx, cy, cz); };
-	T.resort = function (slot, cx, cy, cz) { var s = slots[slot]; if (s && s.count && s.count[SEE_THROUGH]) { job("r", slot, cx, cy, cz); return true; } return false; };
+	T.resort = function (slot, cx, cy, cz) { var s = slots[slot]; if (raw) { if (s) job("r", slot, cx, cy, cz); return !!s; } if (s && s.count && s.count[SEE_THROUGH]) { job("r", slot, cx, cy, cz); return true; } return false; };
 	/* The next finished section, put on the graphics card. into: slot, status, which sides see each other (2 numbers), layers with
 	   something in them (bits), questions. Returns false when there is none. */
 	var asks = [];
@@ -202,6 +206,16 @@
 		while (results.length) {
 			var d = results.shift(), s = slots[d.slot];
 			if (!s || s.seq !== d.seq) continue; // it moved or was asked for again meanwhile
+			if (raw) {
+				if (d.again && d.status) continue;
+				into[0] = d.slot; into[1] = d.status; into[2] = d.lo; into[3] = d.hi; into[4] = d.again ? 1 : 0;
+				if (d.status === 2) { asks = d.ask; return true; }
+				cur = d; d.at = [];
+				for (var r = 0, a = 0; r < LAYERS; r++) { d.at[r] = a; into[5 + r] = d.size ? d.size[r] : 0; a += into[5 + r]; }
+				if (T.check && d.status === 0 && !d.again) { T.check.rust[d.slot] = d; d.own = []; into[1] = 1; return true; }
+				if (d.status === 0) stats.built++;
+				return true;
+			}
 			if (d.again) {
 				if (d.status === 0 && s.region && s.count[SEE_THROUGH] * QUAD === d.size[SEE_THROUGH]) {
 					gl.bindBuffer(gl.COPY_WRITE_BUFFER, s.region.buffer);
@@ -225,40 +239,114 @@
 	T.own = function (slot, size, a) {
 		var s = slots[slot], f = new Float32Array(a.slice().buffer), ox = (s.x & 7) << 4, oy = (s.y & 3) << 4, oz = (s.z & 7) << 4;
 		for (var i = 0; i < f.length; i += 8) { f[i] += ox; f[i + 1] += oy; f[i + 2] += oz; }
-		if (T.check && T.check.rust[slot]) compare(s, T.check.rust[slot], size, f.buffer);
+		if (T.check && T.check.rust[slot]) compare(s, slot, T.check.rust[slot], size, f.buffer);
 		s.seq++;
 		fill(s, size, f.buffer);
 	};
 
+	/* For the test in a game that draws itself: one layer that the game built, and the end of them. */
+	T.ownPart = function (slot, layer, a) { var d = T.check && T.check.rust[slot]; if (d) d.own[layer] = a.slice(); };
+	T.ownDone = function (slot) {
+		var d = T.check && T.check.rust[slot];
+		if (!d) return;
+		var size = [], n = 0, l, all;
+		for (l = 0; l < LAYERS; l++) n += size[l] = d.own[l] ? d.own[l].length : 0;
+		all = new Uint8Array(n); n = 0;
+		for (l = 0; l < LAYERS; l++) if (size[l]) { all.set(d.own[l], n); n += size[l]; }
+		compare(slots[slot], slot, d, size, all.buffer);
+	};
+
 	/* Only for the test: is what Rust built the same as what the game builds, quad by quad? */
-	function compare(s, d, size, mine) {
+	function compare(s, slot, d, size, mine) {
 		var c = T.check, rust = new DataView(d.data), game = new DataView(mine), ra = 0, ga = 0;
-		delete c.rust[s === undefined ? 0 : d.slot];
+		delete c.rust[slot];
 		c.sections++;
+		if (raw) { compareSmall(c, s, d, size, rust, game); return; }
+		function note(kind, l, q, o) {
+			c[kind] = (c[kind] || 0) + 1;
+			// by picture and side, a few examples each
+			var id = [kind, l, q.pic, q.n].join(" "), e = c.kinds[id] || (c.kinds[id] = { n: 0, ex: [] });
+			e.n++;
+			if (e.ex.length < 2) e.ex.push([s.x, s.y, s.z, q.pos, q.uv, q.light, q.c.join(), o ? "game: " + o.uv + " " + o.light + " " + o.c.join() : ""].join(" | "));
+		}
 		function quads(v, at, n) {
 			var l = [];
 			for (var q = 0; q < n; q += QUAD) {
-				var t = [], col = [];
+				var pos = [], uv = [], light = [], col = [], u0 = 9, v0 = 9;
 				for (var i = 0; i < 4; i++) {
-					var o = at + q + i * STRIDE;
-					t.push([0, 4, 8].map(function (k) { return Math.round(v.getFloat32(o + k, true) * 512); }).join(), Math.round(v.getFloat32(o + 16, true) * 16384) + "/" + Math.round(v.getFloat32(o + 20, true) * 16384), v.getUint32(o + 24, true).toString(16), v.getUint8(o + 28) + "." + v.getUint8(o + 29) + "." + v.getUint8(o + 30));
+					var o = at + q + i * STRIDE, u = v.getFloat32(o + 16, true), w = v.getFloat32(o + 20, true);
+					pos.push([0, 4, 8].map(function (k) { return Math.round(v.getFloat32(o + k, true) * 512); }).join());
+					uv.push(Math.round(u * 16384) + "/" + Math.round(w * 16384)); u0 = Math.min(u0, u); v0 = Math.min(v0, w);
+					light.push(v.getUint32(o + 24, true).toString(16));
 					col.push(v.getUint8(o + 12), v.getUint8(o + 13), v.getUint8(o + 14), v.getUint8(o + 15));
 				}
-				l.push({ k: t.join(" "), c: col });
+				l.push({ pos: pos.join(" "), uv: uv.join(" "), light: light.join(" "), c: col, n: v.getInt8(at + q + 28) + "." + v.getInt8(at + q + 29) + "." + v.getInt8(at + q + 30), pic: Math.round(u0 * 128) + "/" + Math.round(v0 * 128) });
 			}
-			return l.sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+			return l;
 		}
 		for (var l = 0; l < LAYERS; l++) {
-			var a = quads(rust, ra, d.size[l]), b = quads(game, ga, size[l]), i = 0, j = 0; ra += d.size[l]; ga += size[l];
+			var a = quads(rust, ra, d.size[l]), b = quads(game, ga, size[l]), by = new Map(); ra += d.size[l]; ga += size[l];
 			c.quads += b.length;
-			while (i < a.length || j < b.length) {
-				var x = a[i], y = b[j];
-				if (x && y && x.k === y.k) {
-					if (x.c.some(function (v, n) { return Math.abs(v - y.c[n]) > 1; })) { c.colors++; if (c.bad.length < 40) c.bad.push(["color", l, s.x, s.y, s.z, x.k.slice(0, 90), x.c.join(), y.c.join()].join(" | ")); }
-					i++; j++;
-				} else if (!y || x && x.k < y.k) { c.extra++; if (c.bad.length < 40) c.bad.push(["only rust", l, s.x, s.y, s.z, x.k, x.c.join()].join(" | ")); i++; }
-				else { c.missing++; if (c.bad.length < 40) c.bad.push(["only game", l, s.x, s.y, s.z, y.k, y.c.join()].join(" | ")); j++; }
+			a.forEach(function (q) { var k = q.pos + q.n, m = by.get(k); if (m) m.push(q); else by.set(k, [q]); });
+			b.forEach(function (q) {
+				var m = by.get(q.pos + q.n);
+				if (!m || !m.length) { note("missing", l, q); return; }
+				var x = m.findIndex(function (o) { return o.uv === q.uv; });
+				var o = m.splice(Math.max(0, x), 1)[0];
+				if (x < 0) note("picture", l, o, q);
+				else if (o.light !== q.light) note("light", l, o, q);
+				else if (o.c.some(function (v, n) { return Math.abs(v - q.c[n]) > 1; })) note("color", l, o, q);
+				else c.same = (c.same || 0) + 1;
+			});
+			by.forEach(function (m) { m.forEach(function (q) { note("extra", l, q); }); });
+		}
+	}
+
+	/* The same for corners of 20 bytes. Places and pictures may be one step off: the game rounds big world numbers. */
+	function compareSmall(c, s, d, size, rust, game) {
+		var ra = 0, ga = 0;
+		function quads(v, at, n) {
+			var l = [];
+			for (var q = 0; q < n; q += 80) {
+				var e = { p: [], t: [], l: [], c: [] };
+				for (var i = 0; i < 4; i++) {
+					var o = at + q + i * 20;
+					e.p.push(v.getUint16(o, true), v.getUint16(o + 2, true), v.getUint16(o + 4, true));
+					e.c.push(v.getUint8(o + 8), v.getUint8(o + 9), v.getUint8(o + 10), v.getUint8(o + 11));
+					e.t.push(v.getUint16(o + 12, true), v.getUint16(o + 14, true));
+					e.l.push(v.getUint16(o + 16, true), v.getUint16(o + 18, true));
+				}
+				e.pic = Math.floor(Math.min(e.t[0], e.t[2], e.t[4], e.t[6]) / 256) + "/" + Math.floor(Math.min(e.t[1], e.t[3], e.t[5], e.t[7]) / 256);
+				l.push(e);
 			}
+			return l;
+		}
+		function most(a, b) { var m = 0; for (var i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; }
+		function note(kind, l, q, o) {
+			c[kind] = (c[kind] || 0) + 1;
+			var id = [kind, l, q.pic].join(" "), e = c.kinds[id] || (c.kinds[id] = { n: 0, ex: [] });
+			e.n++;
+			if (e.ex.length < 3) e.ex.push([s.x + "," + s.y + "," + s.z, q.p, q.t, q.l, q.c].join(" | ") + (o ? " || game " + [o.p, o.t, o.l, o.c].join(" | ") : ""));
+		}
+		for (var l = 0; l < LAYERS; l++) {
+			var a = quads(rust, ra, d.size[l]), b = quads(game, ga, size[l]), by = new Map(), left = []; ra += d.size[l]; ga += size[l];
+			c.quads += b.length;
+			a.forEach(function (q) { var k = q.p.join(), m = by.get(k); if (m) m.push(q); else by.set(k, [q]); });
+			function judge(o, q) {
+				if (most(o.t, q.t) > 8) note("picture", l, o, q);
+				else if (most(o.l, q.l) > 0) note("light", l, o, q);
+				else if (most(o.c, q.c) > 1) { c.far = Math.max(c.far || 0, most(o.c, q.c)); note("color", l, o, q); }
+				else c.same = (c.same || 0) + 1;
+			}
+			function pick(m, q) { var x = m.findIndex(function (o) { return most(o.t, q.t) <= 8; }); return m.splice(Math.max(0, x), 1)[0]; }
+			b.forEach(function (q) { var m = by.get(q.p.join()); if (m && m.length) judge(pick(m, q), q); else left.push(q); });
+			var rest = []; by.forEach(function (m) { rest.push.apply(rest, m); });
+			left.forEach(function (q) {
+				var x = rest.findIndex(function (o) { return most(o.p, q.p) <= 1 && most(o.t, q.t) <= 8; });
+				if (x < 0) x = rest.findIndex(function (o) { return most(o.p, q.p) <= 1; });
+				if (x < 0) note("missing", l, q); else judge(rest.splice(x, 1)[0], q);
+			});
+			rest.forEach(function (q) { note("extra", l, q); });
 		}
 	}
 

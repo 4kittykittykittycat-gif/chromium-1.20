@@ -64,6 +64,7 @@ pub struct View<'a> {
     pub shades: &'a [f32; 7],
     pub sprites: &'a [[f32; 5]; 5],
     pub old_water: bool,
+    pub bare_hides: bool,
 }
 
 static NOTHING: State = State { flags: 0, emission: 0, layer: 0, shade: 1.0, model: 0, fluid: 0, fluid_layer: 0, fluid_height: 0.0, offset: 0, offset_h: 0.0, offset_v: 0.0, seed: [0; 3], faces: [0; 6], tints: Vec::new() };
@@ -102,13 +103,47 @@ impl<'a> View<'a> {
                 return false;
             }
         }
-        any != 0 // a side without a shape is always drawn
+        any != 0 || self.bare_hides // since 1.15 a side without a shape is always drawn
     }
 }
 
 pub fn seed(x: i32, y: i32, z: i32) -> i64 {
     let l = (x.wrapping_mul(3129871) as i64) ^ (z as i64).wrapping_mul(116129781) ^ y as i64;
     l.wrapping_mul(l).wrapping_mul(42317861).wrapping_add(l.wrapping_mul(11)) >> 16
+}
+
+/// 1.14.4's: xoshiro128** seeded with murmur mixing. Only long() is needed, its low half is the second number.
+pub struct Small([u32; 4]);
+impl Small {
+    pub fn new(seed: i64) -> Self {
+        let mut x = seed as u32 ^ (seed >> 32) as u32;
+        let mut next = || {
+            x = x.wrapping_add(0x9E3779B9);
+            let mut z = (x ^ x >> 16).wrapping_mul(0x85EBCA6B);
+            z = (z ^ z >> 13).wrapping_mul(0xC2B2AE35);
+            z ^ z >> 16
+        };
+        let mut s = [next(), next(), next(), next()];
+        if s == [0; 4] {
+            s[0] = 1;
+        }
+        Small(s)
+    }
+    fn int(&mut self) -> u32 {
+        let s = &mut self.0;
+        let r = s[1].wrapping_mul(5).rotate_left(7).wrapping_mul(9);
+        let t = s[1] << 9;
+        s[2] ^= s[0];
+        s[3] ^= s[1];
+        s[1] ^= s[2];
+        s[0] ^= s[3];
+        s[2] ^= t;
+        s[3] = s[3].rotate_left(11);
+        r
+    }
+    pub fn long(&mut self) -> i64 {
+        ((self.int() as i64) << 32) ^ self.int() as i64
+    }
 }
 
 /// Java's Random.
@@ -138,12 +173,24 @@ impl Random {
     }
 }
 
-fn choose(variants: &[(i32, u32)], r: &mut Random, new_way: bool) -> u32 {
+#[derive(Clone, Copy)]
+struct Luck {
+    new_way: bool,
+    small: bool,
+}
+
+fn choose(variants: &[(i32, u32)], seed: i64, l: Luck) -> u32 {
     if variants.len() == 1 {
         return variants[0].1;
     }
     let total: i32 = variants.iter().map(|v| v.0).sum();
-    let mut n = if new_way { r.below(total) } else { (r.long() as i32).wrapping_abs() % total };
+    let mut n = if l.small {
+        (Small::new(seed).long() as i32).wrapping_abs() % total
+    } else if l.new_way {
+        Random::new(seed).below(total)
+    } else {
+        (Random::new(seed).long() as i32).wrapping_abs() % total
+    };
     for v in variants {
         n -= v.0;
         if n < 0 {
@@ -230,7 +277,8 @@ pub fn build(w: &mut World, key: Key, region: [f32; 3]) -> (u32, u64) {
     let mut asked = std::mem::take(&mut w.asked);
     let none = [None, None, None, None];
     let colors = w.sections.get(&key).map_or(&none, |s| &s.tint);
-    let v = View { states: &w.states, masks: &w.masks, area: &area, shades: &w.shades, sprites: &w.sprites, old_water: w.old_water };
+    let v = View { states: &w.states, masks: &w.masks, area: &area, shades: &w.shades, sprites: &w.sprites, old_water: w.old_water, bare_hides: w.bare_hides };
+    let luck = Luck { new_way: w.new_random, small: w.small_random };
     let (mut opaque, mut empty) = ([0u64; 64], 4096usize);
     let mut foreign = false;
     let mut corners = Corners::default();
@@ -264,14 +312,14 @@ pub fn build(w: &mut World, key: Key, region: [f32; 3]) -> (u32, u64) {
                 let (wx, wy, wz) = (key.0 * 16 + x, key.1 * 16 + y, key.2 * 16 + z);
                 chosen.clear();
                 if model.parts.iter().any(|p| p.len() > 1) {
-                    let mut r = Random::new(seed(wx + s.seed[0] as i32, wy + s.seed[1] as i32, wz + s.seed[2] as i32));
+                    let first = seed(wx + s.seed[0] as i32, wy + s.seed[1] as i32, wz + s.seed[2] as i32);
                     if model.multipart {
-                        let n = r.long();
+                        let n = if luck.small { Small::new(first).long() } else { Random::new(first).long() };
                         for p in &model.parts {
-                            chosen.push(choose(p, &mut Random::new(n), w.new_random));
+                            chosen.push(choose(p, n, luck));
                         }
                     } else {
-                        chosen.push(choose(&model.parts[0], &mut r, w.new_random));
+                        chosen.push(choose(&model.parts[0], first, luck));
                     }
                 } else {
                     chosen.extend(model.parts.iter().map(|p| p[0].1));

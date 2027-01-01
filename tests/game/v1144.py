@@ -124,7 +124,41 @@ def t_mods(g):
     check("mods: everything is still set in a new page", saved()["keystrokes"][0] == "1" and "x=1.0" in saved()["keystrokes"] and saved()["sky"][0] == "1", {k: v[0] for k, v in saved().items()})
 
 
-WATCH = """(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; })()"""
+def t_menumods(g):
+    """Everything about the mods from the main menu, where there is no world and no player: every mod on, every settings screen, moving each one."""
+    check = P.check
+    ids = "fps coordinates keystrokes cps ping armor effects direction clock sprint zoom fullbright outline sky lowfire noshake".split()
+    g.menu()
+    for biome in (0, 1):
+        g.pg.evaluate("s => localStorage.setItem('eaglercraftOnline.mods.v1', s)", "".join(f"{i}\t1" + ("\tbiome=1\twhole=1" if i == "coordinates" and biome else "") + ("\tback=1" if biome else "") + "\n" for i in ids))
+        g.reload(); g.menu(); g.pg.wait_for_timeout(1000)
+        g.pg.keyboard.press("ShiftRight"); g.screen("ModsScreen", 15); g.pg.wait_for_timeout(400); g.shot("list")
+        g.click("Move Things Around"); g.screen("HudScreen", 10); g.pg.wait_for_timeout(600); g.shot("move")
+        for i in range(0, 41):  # over everything
+            for y in (60, 200, 330, 470, 600, 700): g.pg.mouse.move(8 + i * 31, y)
+            g.pg.wait_for_timeout(20)
+        for x, y in ((40, 12), (60, 40), (1240, 560), (640, 10), (60, 270), (1230, 710), (1200, 40)):
+            g.pg.mouse.move(x, y); g.pg.mouse.down(); g.pg.mouse.move(x + (150 if x < 600 else -150), min(650, y + 90), steps=6); g.pg.mouse.up(); g.pg.wait_for_timeout(80)
+        g.shot("moved"); check(f"menumods: moving things without a world ({biome})", g.state()["screen"] == "HudScreen", g.state()["screen"])
+        g.click("As It Was"); g.pg.wait_for_timeout(200); g.shot("home"); g.click("Done"); g.screen("ModsScreen", 10); g.pg.wait_for_timeout(300)
+        seen = set()
+        for _ in range(12):
+            s = g.state()
+            for e in [w for w in s["widgets"] if w["text"] == "Edit"]:
+                c = [w for w in s["widgets"] if w["type"].endswith("Card") and w["x"] < e["x"] < w["x"] + w["w"] and w["y"] <= e["y"] < w["y"] + w["h"]]
+                if not c or c[0]["text"] in seen or e["y"] < 40 or e["y"] > 720 / s["scale"] - 50: continue
+                seen.add(c[0]["text"]); g.aim(*g.point(s, e["x"] + 15, e["y"] + 7)); g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
+                g.screen("ModScreen", 10); g.pg.wait_for_timeout(250)
+                if c[0]["text"] in ("Armor", "Coordinates", "Potion Effects"): g.shot("edit-" + c[0]["text"].split()[-1].lower())
+                g.click("Done"); g.screen("ModsScreen", 10)
+            g.pg.mouse.move(640, 300); g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(250)
+        check(f"menumods: the settings of every mod open ({biome})", len(seen) >= 9, sorted(seen))
+        g.click("Done"); g.screen("TitleScreen", 10)
+        check("menumods: no mod had a problem", "has a problem" not in (P.OUT / "console.txt").read_text(errors="replace"))
+
+
+WATCH = """(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); };
+  for (const n of ['drawElements', 'drawArrays']) { const f = p[n]; p[n] = function (...a) { f.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; } })()"""
 
 
 def resize(g, name):
@@ -180,9 +214,9 @@ def t_menu(g):
     for w, h in ((1920, 1080), (1366, 768), (854, 480), (640, 480), (500, 700), (360, 640), (2560, 1080), (1000, 300)):
         g.pg.set_viewport_size({"width": w, "height": h}); g.pg.wait_for_timeout(900)
         s = g.state(); m = s["me"]; sw, sh = w / s["scale"], h / s["scale"]
-        b = [x for x in s["widgets"] if x["type"] != "MenuPlayer"]; left = min(x["x"] for x in b)
-        fits = m["tall"] == 0 or (m["x"] - m["tall"] * .3 >= 0 and m["x"] + m["tall"] * .3 <= left and m["feet"] <= sh - 12 and m["feet"] - m["tall"] * (1 + m["over"]) >= 4)
-        check(f"menu: {w}x{h} nothing overlaps", fits, [m, sw, sh, left]); g.shot(f"{w}x{h}")
+        b = [x for x in s["widgets"] if x["type"] != "MenuPlayer"]; right = max(x["x"] + x["w"] for x in b); line = max(x["y"] + x["h"] for x in b)
+        fits = m["tall"] == 0 and sw - right < 60 or m["tall"] > 0 and m["x"] - m["tall"] * .3 >= right and m["x"] + m["tall"] * .3 <= sw and m["feet"] == line and m["feet"] <= sh - 12 and m["feet"] - m["tall"] * (1 + m["over"]) >= 4
+        check(f"menu: {w}x{h} next to the buttons, on their line", fits, [m, sw, sh, right, line]); g.shot(f"{w}x{h}")
     g.pg.set_viewport_size({"width": 1280, "height": 720}); g.pg.wait_for_timeout(900)
     # only dragging turns
     s = g.state(); k = s["scale"]; m = s["me"]; x, y = m["x"] * k, (m["feet"] - m["tall"] / 2) * k; was = m["yaw"]
@@ -231,4 +265,4 @@ def t_menu(g):
     g.shot("after-12-starts")
 
 
-TESTS = {"again": t_again, "mods": t_mods, "menu": t_menu, "resize": t_resize} if P.bot.PROTOCOL == 498 else {"wardrobe": t_menu, "resize": t_resize}
+TESTS = {"again": t_again, "mods": t_mods, "menumods": t_menumods, "menu": t_menu, "resize": t_resize} if P.bot.PROTOCOL == 498 else {"wardrobe": t_menu, "resize": t_resize}

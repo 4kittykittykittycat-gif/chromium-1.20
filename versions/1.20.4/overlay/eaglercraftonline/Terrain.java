@@ -207,7 +207,7 @@ public final class Terrain {
 	}
 
 	private static DataLayer light(LightLayer l, int x, int y, int z) {
-		return level.getLightEngine().getLayerListener(l).getDataLayerData(SectionPos.of(x, y, z));
+		return level.getLightEngine().getLayerListener(l) instanceof net.minecraft.world.level.lighting.LightEngine<?, ?> e ? e.eoShown(SectionPos.asLong(x, y, z)) : null;
 	}
 
 	/** Sends what changed of a section since the last time. */

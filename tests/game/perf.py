@@ -232,6 +232,24 @@ def t_same(g):
     P.leave(g)
 
 
+def t_far(g):
+    """After a jump far away the land has to show up by itself: as much as after building everything again."""
+    from long import ask
+    g.menu(); P.new_world(g, "Far", seed="eaglercraft")
+    ask(g, "/gamerule doDaylightCycle false", "/time set noon", "/weather clear", "/gamemode spectator")
+    for n, where in enumerate(("~600 130 ~600 0 30", "~-1500 130 ~ 90 30", "~ 130 ~-1500 180 30")):
+        ask(g, "/tp @s " + where)
+        for s in (10, 15, 20, 25): g.pg.wait_for_timeout(s * 1000); print("FAR", n, s, g.pg.evaluate("__eoTerrain.stats()"), {k: v for k, v in g.state()["world"].items() if k in ("chunks", "sections", "drawn", "x", "z")}, flush=True)
+        g.shot(f"{n}-before"); a = g.pg.screenshot()
+        g.pg.keyboard.down("F3"); g.pg.wait_for_timeout(120); g.pg.keyboard.press("a"); g.pg.wait_for_timeout(120); g.pg.keyboard.up("F3"); g.pg.wait_for_timeout(20000)
+        g.shot(f"{n}-again"); b = g.pg.screenshot(); print("FAR", n, "again", g.pg.evaluate("__eoTerrain.stats()"), flush=True)
+        import io
+        from PIL import Image, ImageChops
+        d = ImageChops.difference(*[Image.open(io.BytesIO(x)).convert("L").crop((0, 200, 1280, 720)) for x in (a, b)]); hist = d.histogram(); n_ = sum(hist[24:]) / sum(hist)
+        P.check(f"far {n}: nothing was missing", n_ < .05, round(n_, 3))
+
+
 TESTS["perf"] = t_perf
 TESTS["same"] = t_same
 TESTS["spikes"] = t_spikes
+TESTS["far"] = t_far

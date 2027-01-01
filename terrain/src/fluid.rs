@@ -121,7 +121,7 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
     let pic = if kind == 2 { [3, 4] } else { [0, 1] };
     let (still, moving, overlay) = (v.sprites[pic[0]], v.sprites[pic[1]], v.sprites[2]);
     let next: [usize; 6] = std::array::from_fn(|d| step(here, WALK[d]));
-    let side = |d: usize| !full(v, s, d, 1.0) && v.state(next[d]).fluid != kind;
+    let side = |d: usize| (v.old_water || !full(v, s, d, 1.0)) && v.state(next[d]).fluid != kind;
     let top = v.state(next[1]).fluid != kind;
     let bottom = side(0) && !full(v, v.state(next[0]), 1, 1.0);
     let sides = [side(2), side(3), side(4), side(5)];
@@ -151,11 +151,12 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
         }
     }
     let [x, y, z] = at;
-    let low = if bottom { 0.001 } else { 0.0 };
+    let low = if bottom && !v.old_water { 0.001 } else { 0.0 };
+    // 1.14's pieces of a model have their shade in their color already, so the table of shades is all 1 there
+    let (up, down, ns, we) = if v.bare_hides { (1.0, 0.5, 0.8, 0.6) } else { (v.shades[1], v.shades[0], v.shades[2], v.shades[4]) };
     let mut vertex = |px: f32, py: f32, pz: f32, k: f32, u: f32, t: f32, light: u32| {
         put(out, &Vertex { pos: [px, py, pz], color: [(k * tint[0] * 255.0) as i32 as u8, (k * tint[1] * 255.0) as i32 as u8, (k * tint[2] * 255.0) as i32 as u8, 255], uv: [u, t], light, normal: [0, 127, 0] })
     };
-    let up = v.shades[1];
     if top && !(nw.min(sw).min(se.min(ne)) >= 1.0 && full(v, v.state(next[1]), 0, 1.0)) {
         nw -= 0.001;
         sw -= 0.001;
@@ -199,7 +200,7 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
     }
     if bottom {
         let [u0, u1, v0, v1, _] = still;
-        let (l, k) = (light_at(next[0]), v.shades[0]);
+        let (l, k) = (light_at(next[0]), down);
         vertex(x, y + low, z + 1.0, k, u0, v1, l);
         vertex(x, y + low, z, k, u0, v0, l);
         vertex(x + 1.0, y + low, z, k, u1, v0, l);
@@ -221,7 +222,8 @@ pub fn build(v: &View, s: &State, here: usize, at: [f32; 3], tint: [f32; 3], out
         let [u0, u1, v0, v1, _] = if glass { overlay } else { moving };
         let (half, gv) = (u0 + (u1 - u0) * 0.5, |k: f32| v0 + (v1 - v0) * k);
         let (ta, tb, tm) = (gv((1.0 - a) * 0.5), gv((1.0 - b) * 0.5), gv(0.5));
-        let k = up * if d < 4 { v.shades[2] } else { v.shades[4] };
+        let k = up * if d < 4 { ns } else { we };
+        let l = if v.bare_hides { light_at(next[d]) } else { l };
         let c = [(x0, y + a, z0, u0, ta), (x1, y + b, z1, half, tb), (x1, y + low, z1, half, tm), (x0, y + low, z0, u0, tm)];
         for i in 0..4 {
             vertex(c[i].0, c[i].1, c[i].2, k, c[i].3, c[i].4, l);
