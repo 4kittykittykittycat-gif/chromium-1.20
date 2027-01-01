@@ -25,7 +25,7 @@
  			this.buffers.values().forEach(VertexBuffer::close);
 +			eaglercraftonline.Terrain.release(this);
  		}
-@@ -394,3 +398,67 @@
+@@ -394,3 +398,66 @@
  
 +		/** The thread has built this section: what can be seen through it, and which layers have something in them. */
 +		public void eoDone(long sides, int layers, List<BlockEntity> all, List<BlockEntity> far) {
@@ -58,7 +58,6 @@
 +			}
 +
 +			this.compiled.set(c);
-+			this.initialCompilationCancelCount.set(0);
 +			ChunkRenderDispatcher.this.renderer.addRecentlyCompiledChunk(this);
 +		}
 +
