@@ -89,15 +89,26 @@ public final class ChromiumTag {
 		return name.equalsIgnoreCase(myName()) ? Character.valueOf(mine) : here.get(name.toLowerCase(Locale.ROOT));
 	}
 
+	/** Letters of the logo's font: the microphone and the speaker next to names (Room). */
+	static Component letters(String s) {
+		return Component.literal(s).setStyle(LOGO);
+	}
+
 	private static Component with(Character logo, Component c) {
 		return logo == null ? c : Component.empty().append(Component.literal(String.valueOf(logo.charValue())).setStyle(LOGO)).append(" ").append(c);
 	}
 
-	/** A name in the tab list or over a head, with the logo in front when they play on Chromium Client. */
+	/** What stands behind a name: the microphone of the voice chat. */
+	private static Component signed(Component name, String player) {
+		Component sign = Room.sign(player);
+		return sign == Room.NONE ? name : Component.empty().append(name).append(sign);
+	}
+
+	/** A name in the tab list or over a head, with the logo in front when they play on Chromium Client, and their microphone behind it. */
 	public static Component name(String player, Component shown) {
 		if (shown == null) return shown;
 		try {
-			return with(logo(player), clean(shown));
+			return signed(with(logo(player), clean(shown)), player);
 		} catch (Throwable t) {
 			return shown;
 		}
@@ -114,7 +125,7 @@ public final class ChromiumTag {
 				int end = wordEnd(text, i);
 				if (end > i) {
 					Character l = logo(text.substring(i, end));
-					if (l != null) return with(l, clean(shown));
+					if (l != null) return signed(with(l, clean(shown)), text.substring(i, end));
 					i = end;
 				}
 			}
@@ -143,7 +154,12 @@ public final class ChromiumTag {
 
 	/** A chat line whose sender the game knows. */
 	public static Component chat(Component c, GameProfile sender) {
-		return sender == null || sender.getName() == null || sender.getName().isEmpty() ? chat(c) : name(sender.getName(), c);
+		if (c == null || sender == null || sender.getName() == null || sender.getName().isEmpty()) return chat(c);
+		try {
+			return with(logo(sender.getName()), clean(c));
+		} catch (Throwable t) {
+			return c;
+		}
 	}
 
 	/** A chat line without a signature: the server only says what to show as the sender's name. */
@@ -304,7 +320,7 @@ public final class ChromiumTag {
 	}
 
 	private static boolean isLogo(char c) {
-		return c >= OWNER && c <= PLAYER;
+		return c >= OWNER && c <= '\ue105'; // the signs of the voice chat come right after the logos
 	}
 
 	/** Takes out logos that somebody else put into a text. In any other font the characters are no logo, but maybe a server's own picture. */
