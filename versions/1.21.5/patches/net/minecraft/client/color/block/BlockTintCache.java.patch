@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/color/block/BlockTintCache.java
++++ b/net/minecraft/client/color/block/BlockTintCache.java
+@@ -49,2 +49,3 @@
+ 	public void invalidateForChunk(int v0, int v1) {
++		eaglercraftonline.TintMemo.forget();
+ 		try {
+@@ -67,2 +68,3 @@
+ 	public void invalidateAll() {
++		eaglercraftonline.TintMemo.forget();
+ 		try {

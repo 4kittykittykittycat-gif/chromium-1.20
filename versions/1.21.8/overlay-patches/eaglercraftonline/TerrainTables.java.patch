@@ -50,17 +50,17 @@
 -						Vec3 v = s.getOffset(none, p);
 +						Vec3 v = s.getOffset(p);
  						most = Math.max(most, (float) Math.max(Math.abs(v.x), Math.abs(v.z)));
-@@ -289,3 +290,3 @@
+@@ -290,3 +291,3 @@
  		@Override
 -		public int getMinBuildHeight() {
 +		public int getMinY() {
  			return -64;
-@@ -295,3 +296,3 @@
+@@ -296,3 +297,3 @@
  	/** The number of a model, -1: one that isn't made of fixed pieces. */
 -	private int model(BakedModel m, BlockState s) {
 +	private int model(BlockStateModel m, BlockState s) {
  		int known = this.models.getInt(m);
-@@ -299,8 +300,6 @@
+@@ -300,8 +301,6 @@
  		List<List<int[]>> parts = new ArrayList<>();
 -		boolean multi = m instanceof MultiPartBakedModel;
 +		boolean multi = m instanceof MultiPartModel;
@@ -72,12 +72,12 @@
 +			for (BlockStateModel p : ((MultiPartModel) m).eoParts()) if (!variants(p, parts)) return -1;
 +		} else if (!variants(m, parts)) {
  			return -1;
-@@ -317,3 +316,3 @@
+@@ -318,3 +317,3 @@
  		}
 -		if (!multi) this.models.put(m, this.modelCount);
 +		this.models.put(m, this.modelCount);
  		return this.modelCount++;
-@@ -321,11 +320,11 @@
+@@ -322,11 +321,11 @@
  
 -	private boolean variants(BakedModel m, BlockState s, List<List<int[]>> parts) {
 +	private boolean variants(BlockStateModel m, List<List<int[]>> parts) {
@@ -96,12 +96,12 @@
 +		} else if (m instanceof SingleVariant one) {
 +			out.add(new int[] { 1, shape(one.eoPart()) });
  		} else {
-@@ -337,3 +336,3 @@
+@@ -338,3 +337,3 @@
  
 -	private int shape(BakedModel m, BlockState s) {
 +	private int shape(BlockModelPart m) {
  		int known = this.shapes.getInt(m);
-@@ -342,11 +341,10 @@
+@@ -343,11 +342,10 @@
  		u8(m.useAmbientOcclusion() ? 1 : 0);
 -		RandomSource r = RandomSource.create(42L);
  		for (int i = 0; i < 7; ++i) {
@@ -117,7 +117,7 @@
 +				u8(q.direction().get3DDataValue() | (q.shade() ? 8 : 0));
 +				u8(q.tintIndex());
  			}
-@@ -395,4 +393,3 @@
+@@ -396,4 +394,3 @@
  		if (r == null) return;
 -		all.add(e);
 -		if (r.shouldRenderOffScreen(e)) far.add(e);

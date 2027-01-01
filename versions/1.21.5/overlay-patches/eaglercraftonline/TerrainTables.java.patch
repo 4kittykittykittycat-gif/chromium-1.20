@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/TerrainTables.java
 +++ b/eaglercraftonline/TerrainTables.java
-@@ -393,3 +393,4 @@
+@@ -394,3 +394,4 @@
  		if (r == null) return;
 -		if (!r.shouldRenderOffScreen()) all.add(e); // the world keeps a list of the others
 +		all.add(e);
