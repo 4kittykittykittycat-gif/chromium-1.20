@@ -45,6 +45,7 @@ EARLIER = (
     (754, r"/item replace block (\S+ \S+ \S+) (container\.\d+) with ", r"/replaceitem block \1 \2 "),
     (760, r"/fillbiome .* minecraft:plains", "/time query day"),  # the tests stand in plains already
     (762, r"\bfront_text:\{messages:\[([^\]]*)\]\}", lambda m: ",".join(f"Text{i + 1}:{t}" for i, t in enumerate(re.findall(r"'[^']*'", m[1])))),
+    (761, r"/damage @s 200 minecraft:fall", "/effect give @s minecraft:instant_damage 1 10"),
     (761, r"/damage @e\[type=end_crystal,limit=1\] 5", "/execute at @e[type=end_crystal,limit=1] run summon arrow ~ ~4 ~ {Motion:[0.0,-2.0,0.0]}"),
 )
 SIGN = "Text1" if json.loads((Path(__file__).resolve().parents[2] / "versions" / os.environ.get("GAME_VERSION", "1.20.4") / "version.json").read_text())["protocol"] < 763 else "front_text.messages"

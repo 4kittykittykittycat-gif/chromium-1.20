@@ -902,7 +902,7 @@ def server_log(text, wait=20):
 
 def server_do(command):
     with open(Path(os.environ["SERVER_DIR"], "in"), "w") as f:
-        f.write(command + "\n")
+        f.write(words.now("/" + command, bot.PROTOCOL)[1:] + "\n")
 
 
 def t_server(g):
