@@ -194,6 +194,41 @@ public abstract class Setting {
 		}
 	}
 
+	/** Opens a screen of its own. */
+	public static final class Open extends Setting {
+		private final String says;
+		private final java.util.function.Function<net.minecraft.client.gui.screen.Screen, net.minecraft.client.gui.screen.Screen> screen;
+
+		public Open(String id, String name, String says, java.util.function.Function<net.minecraft.client.gui.screen.Screen, net.minecraft.client.gui.screen.Screen> screen) {
+			super(id, name);
+			this.says = says;
+			this.screen = screen;
+		}
+
+		@Override
+		String save() {
+			return "";
+		}
+
+		@Override
+		void load(String s) {
+		}
+
+		@Override
+		void reset() {
+		}
+
+		@Override
+		String label() {
+			return this.name + ": " + this.says;
+		}
+
+		@Override
+		void next(boolean back) {
+			Mod.mc.displayGuiScreen(this.screen.apply(Mod.mc.currentScreen));
+		}
+	}
+
 	/** Minecraft's own text colors. */
 	public static final class Color extends Setting {
 		static final int[] RGB = { 0xFFFFFF, 0xAAAAAA, 0x555555, 0x000000, 0xFF5555, 0xAA0000, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x00AA00, 0x55FFFF, 0x00AAAA, 0x5555FF, 0x0000AA, 0xFF55FF, 0xAA00AA };

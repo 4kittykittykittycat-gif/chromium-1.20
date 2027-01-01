@@ -14,7 +14,7 @@ public abstract class Mod {
 	final boolean first;
 	final List<Setting> settings = new ArrayList<>();
 	String group = "HUD";
-	private boolean on;
+	private boolean on, always;
 
 	/** id: how it is saved, never changes. first: on for somebody new. */
 	protected Mod(String id, String name, String about, boolean first) {
@@ -30,7 +30,7 @@ public abstract class Mod {
 	}
 
 	public final void set(boolean on) {
-		if (this.on == on) return;
+		if (this.on == on || this.always) return;
 		this.on = on;
 		this.switched();
 	}
@@ -38,6 +38,15 @@ public abstract class Mod {
 	protected final <T extends Setting> T add(T s) {
 		this.settings.add(s);
 		return s;
+	}
+
+	/** No switch: it only has settings. */
+	protected final void always() {
+		this.always = true;
+	}
+
+	final boolean isAlways() {
+		return this.always;
 	}
 
 	/** Where it stands in the Mods menu: one of Mods.GROUPS. */

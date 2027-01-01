@@ -174,7 +174,7 @@ public final class ModsScreen extends Screen {
 		GlStateManager.popMatrix();
 		int x = this.sideLeft(), w = this.sideWide();
 		Flat.text(Flat.fit(this.mod.name, w - 22), x, this.top + 13, Flat.WHITE);
-		Flat.toggle(x + w - 18, this.top + 12, this.mod.isOn() ? 1.0F : 0.0F);
+		if (!this.mod.isAlways()) Flat.toggle(x + w - 18, this.top + 12, this.mod.isOn() ? 1.0F : 0.0F);
 		int pre = this.previewTall();
 		if (pre > 0) {
 			Flat.box(x - 4, this.top + 28, w + 8, pre, 0x5A000000);
@@ -276,7 +276,7 @@ public final class ModsScreen extends Screen {
 			boolean chosen = ModsScreen.this.mod == this.m, over = this.isHovered();
 			if (chosen || over) Flat.box(this.x, this.y, this.width, this.height, chosen ? 0x20FFFFFF : 0x10FFFFFF);
 			Flat.text(Flat.fit(this.m.name, this.width - 42), this.x + 8, this.y + (this.height - 8) / 2, chosen ? Flat.WHITE : this.m.isOn() ? Flat.TEXT : Flat.DIM);
-			Flat.toggle(this.x + this.width - 25, this.y + (this.height - 10) / 2, this.slide);
+			if (!this.m.isAlways()) Flat.toggle(this.x + this.width - 25, this.y + (this.height - 10) / 2, this.slide);
 		}
 	}
 

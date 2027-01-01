@@ -53,6 +53,8 @@ public final class Mods {
 	public static final ToggleSneak SNEAK = add(new ToggleSneak());
 	public static final Zoom ZOOM = add(new Zoom(), "Utility");
 	public static final Freelook FREELOOK = add(new Freelook());
+	public static final EmoteKeys EMOTES = add(new EmoteKeys());
+	public static final VoiceKeys VOICE = add(new VoiceKeys());
 
 	private static boolean loaded;
 
@@ -123,7 +125,7 @@ public final class Mods {
 		for (Mod m : ALL) {
 			b.append(m.id).append('\t').append(m.isOn() ? 1 : 0);
 			if (m instanceof HudMod) b.append("\tx=").append(((HudMod) m).x).append("\ty=").append(((HudMod) m).y);
-			for (Setting s : m.settings) if (!(s instanceof Setting.Key)) b.append('\t').append(s.id).append('=').append(s.save());
+			for (Setting s : m.settings) if (!(s instanceof Setting.Key || s instanceof Setting.Open)) b.append('\t').append(s.id).append('=').append(s.save());
 			b.append('\n');
 		}
 		EaglercraftOnlineNet.call("__eaglercraftOnlineMods", b.toString());
