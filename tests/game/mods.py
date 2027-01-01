@@ -14,7 +14,7 @@ def size(g):
 GROUPS = {"PvP": ["Hitboxes", "Elytra Hitbox", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "Totem Pop", "Old Animations", "Hurt Cam"],
     "HUD": ["AppleSkin", "Armor", "Effect Timers", "CPS", "Keystrokes", "Inventory", "Totem Counter", "Coordinates", "Direction", "Clock", "FPS", "Ping"],
     "Visuals": ["Block Outline", "Enchant Glint", "No Shading", "Low Fire", "Fullbright", "Time and Weather"],
-    "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook", "Emotes"] + (["Voice Chat"] if "voice.py" in {f.name for f in Path(__file__).parent.iterdir()} else [])}
+    "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook", "Emotes"] + (["Voice Chat"] if (Path(__file__).parents[2] / "versions/1.20.4/overlay/eaglercraftonline/mods/game/VoiceKeys.java").exists() else [])}
 
 
 def saved(g):
@@ -43,9 +43,9 @@ def t_mods(g):
     g.menu()
     size(g)
     P.new_world(g, "Mods")  # a creative one: only there the commands below are allowed
-    ask(g, "/gamemode survival", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
+    ask(g, "/gamerule doMobSpawning false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/fill 4 99 4 12 103 12 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
         "/item replace entity @s armor.feet with iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/item replace entity @s weapon.offhand with shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
-        "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}")
+        "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}", "/gamemode survival")  # survival last: there you fall and starve
     g.pg.wait_for_timeout(8500)
     items = " ".join(g.state()["world"]["items"])
     check("mods: everything for the pictures is there", all(i in items for i in ("diamond_sword", "cooked_beef", "totem_of_undying", "shield", "diamond_chestplate")), items)
