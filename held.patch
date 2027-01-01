@@ -395,19 +395,35 @@ index cfba014..4c755ae 100644
  
     private BlockState.Cache cache;
     private final int lightLevel;
+diff --git a/src/main/java/net/minecraft/client/KeyboardListener.java b/src/main/java/net/minecraft/client/KeyboardListener.java
+index 25a2e85..26f4f77 100644
+--- a/src/main/java/net/minecraft/client/KeyboardListener.java
++++ b/src/main/java/net/minecraft/client/KeyboardListener.java
+@@ -391,7 +391,7 @@ public class KeyboardListener {
+             int glfwKey = net.lax1dude.eaglercraft.KeyboardConstants.getGLFWKeyFromEagler(eaglerKey);
+             int action = pressed ? 1 : 0;
+             this.onKeyEvent(0L, glfwKey, 0, action, 0);
+-            if (eventChar != 0 && pressed) {
++            if (eventChar != 0 && pressed && (!Screen.hasControlDown() || Screen.hasAltDown())) { // Ctrl+A selects, it does not type an a
+                 this.onCharEvent(0L, eventChar, 0);
+             }
+         }
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..fd17c79 100644
+index 3b1ef6a..8039884 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -828,6 +828,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -828,6 +828,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              }
          }
          eaglercraftonline.RealmHost.frame(); // realm players' packets every frame
++        if (this.world != null) {
++            this.world.getChunkProvider().eoLight();
++        }
 +        eaglercraftonline.TestView.frame(); // only for our own tests
  
          this.mouseHelper.updatePlayerLook();
          this.mainWindow.setRenderPhase("Render");
-@@ -1275,6 +1276,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -1275,6 +1279,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
              eaglercraftonline.RealmHost.tick(); // players in this world's realm
              eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
@@ -530,6 +546,30 @@ index c910661..3bdb597 100644
      public int getRowWidth() {
          return 220;
      }
+diff --git a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
+index df8c8cc..999c534 100644
+--- a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
++++ b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
+@@ -129,9 +129,17 @@ public class ClientChunkProvider extends AbstractChunkProvider implements ChunkS
+         }
+     }
+ 
+-    public void tick(BooleanSupplier hasTimeLeft) {
+-        this.lightManager.tick(100, true, true);
++    /** Every frame: light spreads as far as it gets in 2.5 ms (it was 100 steps per tick, so new places stayed black for seconds). */
++    public void eoLight() {
++        if (!this.lightManager.func_215570_a()) {
++            return;
++        }
++        long end = net.minecraft.util.Util.nanoTime() + 2500000L;
++        while (this.lightManager.tick(2000, true, true) == 0 && net.minecraft.util.Util.nanoTime() < end) {
++        }
++    }
+ 
++    public void tick(BooleanSupplier hasTimeLeft) {
+         if (!this.needsTrackingUpdate) {
+             return;
+         }
 diff --git a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java b/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
 index e20ee8d..8a66b7e 100644
 --- a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java

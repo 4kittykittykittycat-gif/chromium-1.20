@@ -348,7 +348,10 @@ public final class Terrain {
 		if (status == 1) {
 			checking = TerrainPage.checking();
 			d.eoBuildHere(s);
-			if (checking) TerrainPage.ownDone(s.eoSlot);
+			BlockPos at = s.getPosition();
+			boolean inside = true; // at the edge of the world that is here the light of the other side isn't known
+			for (int i = 0; i < 9; ++i) inside &= chunk((at.getX() >> 4) + i % 3 - 1, (at.getZ() >> 4) + i / 3 - 1) != null;
+			if (checking && inside) TerrainPage.ownDone(s.eoSlot);
 			checking = false;
 			return true;
 		}

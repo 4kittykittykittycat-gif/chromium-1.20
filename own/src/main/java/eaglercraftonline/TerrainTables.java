@@ -1,6 +1,8 @@
 package eaglercraftonline;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import static net.lax1dude.eaglercraft.opengl.ImageData.swapRB;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -248,7 +250,8 @@ public final class TerrainTables {
 				out.add(new int[] { 0, 0xFFFFFF });
 				continue;
 			}
-			int kind = (c & 0xFFFFFC) == MARK ? (c & 3) + 1 : 0;
+			// BlockColors turns grass and leaves around (red and blue), and leaves water as it is
+			int turned = swapRB(c) & 0xFFFFFF, kind = (turned & 0xFFFFFC) == MARK && (turned & 3) < 2 ? (turned & 3) + 1 : (c & 0xFFFFFF) == MARK + 2 ? 3 : 0;
 			if (kind != 0) need |= 1 << kind - 1;
 			out.add(new int[] { kind, c & 0xFFFFFF });
 		}
@@ -433,7 +436,7 @@ public final class TerrainTables {
 			for (int x = 0; x < size; ++x, ++i) {
 				p.setPos((cx << 4) + x - r, (cy << 4) + 8, (cz << 4) + z - r);
 				Biome b = w.getBiome(p);
-				raw[i] = (kind == 0 ? b.getGrassColor(p) : kind == 1 ? b.getFoliageColor(p) : b.getWaterColor()) & 0xFFFFFF;
+				raw[i] = (kind == 0 ? swapRB(b.getGrassColor(p)) : kind == 1 ? swapRB(b.getFoliageColor(p)) : b.getWaterColor()) & 0xFFFFFF;
 				one &= raw[i] == raw[0];
 			}
 		}
