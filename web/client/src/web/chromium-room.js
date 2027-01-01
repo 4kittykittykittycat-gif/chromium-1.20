@@ -390,7 +390,7 @@
 	function save() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { } }
 
 	var S = { key: "", name: "", told: null, status: "none", me: 0, mic: 0, gate: 0, group: 0, used: 0, muted: 0, rev: 1, note: "", notes: 0, people: new Map(), groups: new Map(), talkers: 0, emotes: 0 };
-	var W = null, can = null, A = null, stream = null, source = null, tries = 0, test = false, meter = false, level = 0, nearSaid = "", nearAt = 0, skipSaid = "", rest = 0, back = null, devices = [];
+	var W = null, can = null, A = null, stream = null, source = null, tries = 0, failed = 0, test = false, meter = false, level = 0, nearSaid = "", nearAt = 0, skipSaid = "", rest = 0, back = null, devices = [];
 	function changed() { S.rev++; }
 	function note(t) { S.note = t; S.notes++; changed(); }
 	function tell(m, ports) { worker(); W.postMessage(m, ports || []); }
@@ -468,7 +468,8 @@
 		if (e.a === "count" && room.counted) room.counted(e.c);
 		if (e.a === "shut") {
 			empty(); S.me = 0;
-			S.status = { 4001: "twice", 4002: "full", 4003: "taken", 4004: "banned", 4012: "off", 4013: "account" }[e.code] || (S.status === "on" || S.status === "lost" ? "lost" : "wait");
+			failed = e.code === 4008 ? 0 : failed + 1; // 4008: the account server doesn't know yet that I am on this server
+			S.status = { 4001: "twice", 4002: "full", 4003: "taken", 4004: "banned", 4012: "off", 4013: "account" }[e.code] || (failed > 2 ? "down" : S.status === "on" || S.status === "lost" ? "lost" : "wait");
 			if (e.wait < 0) mic(0);
 			changed();
 		}
@@ -476,12 +477,13 @@
 	function heard(m) {
 		var p = S.people.get(m.id);
 		if (m.t === "hi") {
-			empty(); S.me = m.me; S.status = "on"; S.muted = m.muted || 0;
+			empty(); S.me = m.me; S.status = "on"; S.muted = m.muted || 0; failed = 0;
 			(m.groups || []).forEach(function (g) { S.groups.set(g.id, { id: g.id, name: g.name, lock: g.lock, at: 0, n: 0 }); });
 			(m.list || []).forEach(person);
 			if (S.mic === 1 && !m.mic && !m.muted || S.mic !== 1 && m.mic || !set.snd === !!m.snd) say({ t: "st", mic: S.mic === 1 ? 1 : 0, snd: set.snd ? 1 : 0 }); // it changed while the line was being made
 			if (m.muted) mic(0);
 			if (S.used) say({ t: "st", use: 1 }); // also when that began while the line was being made
+			if (emote && Date.now() - emoteAt < 8000) say({ t: "emote", e: emote }); // one that began before, or while the line was down
 			if (back) { // into the group from before; it may have to be made again
 				var g0 = null; pending = { pw: back.pw }; S.groups.forEach(function (g) { if (g.name.toLowerCase() === back.name.toLowerCase()) g0 = g; });
 				say(g0 ? { t: "group", id: g0.id, pw: back.pw } : { t: "group", name: back.name, pw: back.pw });
@@ -685,6 +687,7 @@
 			case "account": return "Sign in to your Chromium account in the launcher to use voice chat.";
 			case "wait": return "Connecting...";
 			case "lost": return "Connection lost. Trying again...";
+			case "down": return "The voice server is offline. Trying again...";
 			case "full": return "Voice chat is full here.";
 			case "taken": return "Somebody else uses voice chat here as " + S.name + ".";
 			case "twice": return "You opened this server in another window.";
@@ -720,7 +723,7 @@
 	function trim(o) { var k = Object.keys(o); while (k.length > 300) delete o[k.shift()]; }
 	window.__chromiumVoiceDo = function (arg) {
 		var a = String(arg).split("\t"), p;
-		function again() { if (W && /^(lost|full|taken|twice)$/.test(S.status)) tell({ a: "again" }); }
+		function again() { if (W && /^(lost|down|full|taken|twice)$/.test(S.status)) tell({ a: "again" }); }
 		function regrab() { release(); p = S.mic; grab().then(state, function (e) { S.mic = 0; test = false; state(); if (p) say({ t: "st", mic: 0 }); if (why(e)) note(why(e)); }); }
 		function sound() { S.people.forEach(function (p) { if (p.k >= 0) A.out.port.postMessage({ id: p.id, k: p.k, g: gain(p) }); }); }
 		switch (a[0]) {
@@ -759,14 +762,14 @@
 		changed();
 		return "";
 	};
-	var emote = "", bought = ""; // the one I do, and one the relay doesn't know yet that it is mine
+	var emote = "", emoteAt = 0, bought = ""; // the one I do, and one the relay doesn't know yet that it is mine
 	var pending = {}; // the password (its hash) of the group I am going into, to get back in after the line was down
 
 	/* ---- emotes: for the emote wheel ---- */
 	var room = window.__chromiumRoom = {
 		here: here,
 		/* "" = stopped. Others see it if the account owns it. */
-		emote: function (id) { use(); emote = String(id || ""); bought = ""; say({ t: "emote", e: emote }); },
+		emote: function (id) { use(); emote = String(id || ""); emoteAt = Date.now(); bought = ""; say({ t: "emote", e: emote }); },
 		/* one was bought while I play: the relay asks the account server again which are mine */
 		refresh: function () { if (W && S.status === "on") tell({ a: "fresh" }); }
 	};
