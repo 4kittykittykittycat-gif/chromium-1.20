@@ -103,7 +103,7 @@ def t_mods(g):
     import numpy
     from PIL import Image
     part = lambda x0, y0, x1, y1: numpy.asarray(Image.open(sorted(P.OUT.glob("mods*-*.png"), key=lambda f: f.stat().st_mtime)[-1]).convert("RGB")).astype(float)[y0:y1, x0:x1]
-    stone = lambda: part(560, 420, 720, 560)
+    stone = lambda: part(580, 310, 700, 400)  # the side of the block
     was = {"stone": stone()}
     for m in ("Enchant Glint", "No Shading", "Old Animations", "Totem Pop", "Hurt Cam", "Low Fire", "Elytra Hitbox"):
         g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, m, True); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(900); g.shot("with-" + m.split()[-1].lower())
