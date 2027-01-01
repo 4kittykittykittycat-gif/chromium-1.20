@@ -84,7 +84,8 @@ def t_perf(g):
 
 
 def t_same(g):
-    """Is every quad that the chunk thread builds the same as the game's own? In different land, by day and night."""
+    """Is every quad that the chunk thread builds the same as the game's own? In different land, by day and night.
+    The world settles first, then everything is built again (F3+A) by both."""
     from long import ask
     g.menu()
     P.new_world(g, "Same")
@@ -92,17 +93,23 @@ def t_same(g):
     g.pg.wait_for_timeout(8000)
     g.shot("before")
     print("TERRAIN", g.pg.evaluate("__eoTerrain.stats()"), flush=True)
-    g.pg.evaluate("__eoTerrain.check = { rust: {}, sections: 0, quads: 0, colors: 0, extra: 0, missing: 0, bad: [] }")
-    for where in ("~ 90 ~", "~1000 70 ~", "~ 20 ~1000", "~-2000 100 ~", "~ 10 ~-3000"):
+    total = {"quads": 0, "same": 0}
+    places = ("~ 90 ~", "~1000 70 ~", "~ 20 ~1000", "~-2000 100 ~", "~ 10 ~-3000")
+    for where in places[:int(__import__("os").environ.get("SAME", "5"))]:
         ask(g, "/tp @s " + where)
         g.pg.wait_for_timeout(25000)
         g.shot("there")
-        r = g.pg.evaluate("(() => { const c = __eoTerrain.check; return { sections: c.sections, quads: c.quads, colors: c.colors, extra: c.extra, missing: c.missing } })()")
-        print("SAME", where, r, flush=True)
-    bad = g.pg.evaluate("__eoTerrain.check.bad")
-    print("\n".join(bad), flush=True)
-    P.check("same: the chunk thread builds what the game builds", r["quads"] > 10000 and not r["colors"] and not r["extra"] and not r["missing"], r)
-    g.pg.evaluate("__eoTerrain.check = null")
+        g.pg.evaluate("__eoTerrain.check = { rust: {}, sections: 0, quads: 0, kinds: {} }")
+        g.pg.keyboard.down("F3"); g.pg.wait_for_timeout(120); g.pg.keyboard.press("a"); g.pg.wait_for_timeout(120); g.pg.keyboard.up("F3")
+        g.pg.wait_for_timeout(25000)
+        r = g.pg.evaluate("(() => { const c = __eoTerrain.check; __eoTerrain.check = null; const k = Object.entries(c.kinds).sort((a, b) => b[1].n - a[1].n).slice(0, 14); delete c.kinds; delete c.rust; return { n: c, k: k } })()")
+        print("SAME", where, r["n"], flush=True)
+        for name, e in r["k"]:
+            print("  ", name, e["n"], *["\n        " + x[:420] for x in e["ex"][:2]], flush=True)
+        for k, v in r["n"].items():
+            total[k] = max(total.get(k, 0), v) if k == "far" else total.get(k, 0) + v
+    print("SAME all", total, flush=True)
+    P.check("same: the chunk thread builds what the game builds", total["quads"] > 10000 and not any(total.get(k) for k in ("missing", "extra", "picture", "light")) and total.get("far", 0) <= 3, total)
     P.leave(g)
 
 

@@ -1,7 +1,7 @@
 name: 1.14.4 build and test
 on:
   push:
-    branches: [held-114]
+    branches: ["held-114*"]
     paths-ignore: ["**.md"]
 permissions:
   contents: read

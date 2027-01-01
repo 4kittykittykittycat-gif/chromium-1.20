@@ -33,7 +33,7 @@ index 6bfe5e7..360e915 100644
 +	return "";
 +};
 diff --git a/eaglercraftonline/inject.py b/eaglercraftonline/inject.py
-index acee216..7b6b40e 100644
+index acee216..15b1a82 100644
 --- a/eaglercraftonline/inject.py
 +++ b/eaglercraftonline/inject.py
 @@ -5,7 +5,7 @@ import os, re, sys
@@ -41,7 +41,7 @@ index acee216..7b6b40e 100644
  here = os.path.dirname(os.path.abspath(__file__))
  html_path = sys.argv[1]
 -names = ["eaglercraft-online-net.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
-+names = ["eaglercraft-online-net.js", "chromium-look.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
++names = ["eaglercraft-online-net.js", "chromium-look.js", "chromium-terrain.js"] + (["wispcraft.js"] if "--wisp" in sys.argv else [])
  tags = ""
  for n in names:
      js = open(os.path.join(here, n), encoding="utf-8").read()
@@ -106,6 +106,55 @@ index 129ca3d..ce82065 100644
  			try {
  				EaglerProfile.save();
  			} catch (Throwable t) {
+diff --git a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
+index 103ff1b..f2d5806 100644
+--- a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
++++ b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
+@@ -24,6 +24,11 @@ public class ChunkRenderContainer extends ChunkRender {
+         this.graphicsStates[index] = this.backend.upload(this, builder, this.graphicsStates[index]);
+     }
+ 
++    /** One layer from the chunk thread. */
++    public void eoUpload(int layer, int bytes) {
++        this.graphicsStates[layer] = this.backend.eoUpload(this, layer, bytes, this.graphicsStates[layer]);
++    }
++
+     public MultidrawGraphicsState getGraphicsState(BlockRenderLayer layer) {
+         return this.graphicsStates[layer.ordinal()];
+     }
+diff --git a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/backends/multidraw/MultidrawChunkRenderBackend.java b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/backends/multidraw/MultidrawChunkRenderBackend.java
+index 09fdf6a..c792abc 100644
+--- a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/backends/multidraw/MultidrawChunkRenderBackend.java
++++ b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/backends/multidraw/MultidrawChunkRenderBackend.java
+@@ -144,6 +144,28 @@ public class MultidrawChunkRenderBackend {
+         return new MultidrawGraphicsState(region, segment, (baseVertex >> 2) * 24, indexCount);
+     }
+ 
++    /** One layer of the section that the chunk thread finished. */
++    public MultidrawGraphicsState eoUpload(ChunkRenderContainer render, int layer, int bytes, MultidrawGraphicsState graphics) {
++        if (graphics != null) {
++            this.deleteGraphicsState(graphics);
++        }
++        int vertices = bytes / VERTEX_STRIDE;
++        if (vertices <= 0) {
++            return null;
++        }
++        EaglercraftGPU.bindGLArrayBuffer(this.uploadBuffer);
++        eaglercraftonline.Terrain.part(layer);
++        BlockPos pos = render.getPosition();
++        ChunkRegion<MultidrawGraphicsState> region = this.bufferManager.getOrCreateRegion(pos.getX() >> 4,
++                pos.getY() >> 4, pos.getZ() >> 4);
++        GlBufferSegment segment = region.getBufferArena().uploadBuffer(this.uploadBuffer, 0, bytes);
++        int baseVertex = segment.getStart() / VERTEX_STRIDE;
++        this.ensureIndexBufferCapacity(baseVertex + vertices);
++        region.setIndexBuffer(this.indexBuffer);
++        ++this.geometryRevision;
++        return new MultidrawGraphicsState(region, segment, (baseVertex >> 2) * 24, vertices + (vertices >> 1));
++    }
++
+     private void ensureIndexBufferCapacity(int requiredVertices) {
+         if (requiredVertices <= this.indexVertexCapacity) {
+             return;
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
 index 2015ff4..0faec4b 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
@@ -333,6 +382,19 @@ index 479fda4..96452b0 100644
          GlStateManager.rotate(180.0f, 1.0f, 0.0f, 0.0f);
          GlStateManager.scale(1.0f, -1.0f, 1.0f);
  
+diff --git a/src/main/java/net/minecraft/block/BlockState.java b/src/main/java/net/minecraft/block/BlockState.java
+index cfba014..4c755ae 100644
+--- a/src/main/java/net/minecraft/block/BlockState.java
++++ b/src/main/java/net/minecraft/block/BlockState.java
+@@ -51,6 +51,8 @@ import net.minecraftforge.api.distmarker.Dist;
+ import net.minecraftforge.api.distmarker.OnlyIn;
+ 
+ public class BlockState extends StateHolder<Block, BlockState> implements IStateHolder<BlockState> {
++   /** Its number in the chunk thread. */
++   public int eoId = -1;
+ 
+    private BlockState.Cache cache;
+    private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
 index 3b1ef6a..fd17c79 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
@@ -513,10 +575,26 @@ index e20ee8d..8a66b7e 100644
          }
          return null;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..9d44277 100644
+index 165f57d..3260de6 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-@@ -722,7 +722,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    }
+ 
+    public void setWorldAndLoadRenderers( ClientWorld worldClientIn) {
++      eaglercraftonline.Terrain.world(worldClientIn);
+       this.frustumUpdatePosX = Double.MIN_VALUE;
+       this.frustumUpdatePosY = Double.MIN_VALUE;
+       this.frustumUpdatePosZ = Double.MIN_VALUE;
+@@ -503,6 +504,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    }
+ 
+    public void loadRenderers() {
++      eaglercraftonline.Terrain.everything();
+       if (this.world != null) {
+          if (this.renderDispatcher == null) {
+             this.renderDispatcher = new ChunkRenderDispatcher(this.mc.isJava64bit());
+@@ -722,7 +724,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        return String.format("C: %d/%d %sD: %d, %s", j, i, this.mc.renderChunksMany ? "(s) " : "", this.renderDistanceChunks, this.renderDispatcher == null ? "null" : this.renderDispatcher.getDebugInfo());
     }
  
@@ -525,6 +603,182 @@ index 165f57d..9d44277 100644
        int i = 0;
  
        for(int j = 0, l = this.renderInfos.size(); j < l; ++j) {
+@@ -981,6 +983,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       int i = flag ? -1 : this.renderInfos.size();
+       int j1 = flag ? -1 : 1;
+       boolean markAnimatedSprites = p_215323_1_ == BlockRenderLayer.SOLID;
++      if (flag && eaglercraftonline.Terrain.moved()) {
++         List<ChunkRender> near = new java.util.ArrayList<>();
++         for (int j = 0; j < this.renderInfos.size() && near.size() < 15; ++j) {
++            ChunkRender c = this.renderInfos.get(j).renderChunk;
++            if (!c.compiledChunk.isLayerEmpty(p_215323_1_)) {
++               near.add(c);
++            }
++         }
++         eaglercraftonline.Terrain.sort(near);
++      }
+ 
+       for(int j = i1; j != i; j += j1) {
+          ChunkRender chunkrender = (this.renderInfos.get(j)).renderChunk;
+@@ -1482,7 +1494,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       }
+       if (!this.chunksToUpdate.isEmpty()) {
+          int processed = 0;
+-         int budget = this.mc.gameSettings.updatesPerFrame;
++         int budget = eaglercraftonline.Terrain.active() ? Integer.MAX_VALUE : this.mc.gameSettings.updatesPerFrame;
+          Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
+ 
+          while(iterator.hasNext()) {
+@@ -1859,6 +1871,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+ 
+    @Override
+    public void onChunkRemoved(int x, int z) {
++      eaglercraftonline.Terrain.unload(x, z);
+       this.scheduleRebuildForChunks(x - 1, 0, z - 1, x + 1, 15, z + 1);
+       this.setDisplayListEntitiesDirty();
+    }
+diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
+index 9da7215..19171cf 100644
+--- a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
++++ b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
+@@ -73,6 +73,10 @@ public class ChunkRender {
+    private final BlockPos.MutableBlockPos chunkCachePos2 = new BlockPos.MutableBlockPos();
+    private final Random rebuildRandom = new XoRoShiRoRandom();
+    private boolean needsImmediateUpdate;
++   /** For the chunk thread: its number there, the section that number stands for, and whether something was asked for. */
++   public int eoSlot = -1;
++   public long eoPlace = Long.MIN_VALUE;
++   public boolean eoWaiting;
+ 
+    public ChunkRender(World worldIn, WorldRenderer worldRendererIn) {
+       this.world = worldIn;
+@@ -277,7 +281,22 @@ public class ChunkRender {
+       }
+    }
+ 
++   /** The chunk thread's result: the corners are on the graphics card already. */
++   public void eoDone(CompiledChunk compiled, Set<TileEntity> far) {
++      if (far == null ? !this.setTileEntities.isEmpty() : !this.setTileEntities.equals(far)) {
++         Set<TileEntity> added = far == null ? new HashSet<>() : new HashSet<>(far);
++         added.removeAll(this.setTileEntities);
++         Set<TileEntity> removed = new HashSet<>(this.setTileEntities);
++         if (far != null) removed.removeAll(far);
++         this.setTileEntities.clear();
++         if (far != null) this.setTileEntities.addAll(far);
++         this.renderGlobal.updateTileEntities(removed, added);
++      }
++      this.setCompiledChunk(compiled);
++   }
++
+    protected void finishCompileTask() {
++      eaglercraftonline.Terrain.forgetJob(this);
+ 
+       try {
+          if (this.compileTask != null && this.compileTask.getStatus() != ChunkRenderTask.Status.DONE) {
+@@ -422,6 +441,7 @@ public class ChunkRender {
+ 
+    public void deleteGlResources() {
+       this.stopCompileTask();
++      eaglercraftonline.Terrain.release(this);
+       this.world = null;
+ 
+       for(int i = 0; i < BlockRenderLayer._VALUES.length; ++i) {
+diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
+index bb78656..6f9d178 100644
+--- a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
++++ b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
+@@ -64,7 +64,7 @@ public class ChunkRenderDispatcher {
+    }
+ 
+    public boolean runChunkUploads(long finishTimeNano) {
+-      boolean flag = false;
++      boolean flag = eaglercraftonline.Terrain.active() && eaglercraftonline.Terrain.take(this);
+       int processedTasks = 0;
+ 
+       while(true) {
+@@ -112,6 +112,10 @@ public class ChunkRenderDispatcher {
+          return true;
+       }
+ 
++      if (eaglercraftonline.Terrain.active()) {
++         return eaglercraftonline.Terrain.build(chunkRenderer, false);
++      }
++
+       if (this.getSchedulingBudget() <= 0) {
+          return false;
+       }
+@@ -134,7 +138,22 @@ public class ChunkRenderDispatcher {
+       return flag1;
+    }
+ 
++   /** A section that the chunk thread can't build, or that the test wants to compare. */
++   public void eoBuildHere(ChunkRender chunkRenderer) {
++      try {
++         ChunkRenderTask task = chunkRenderer.makeCompileTaskChunk();
++         if (task != null) {
++            this.renderWorker.processTask(task);
++         }
++      } catch (InterruptedException e) {
++         ;
++      }
++   }
++
+    public boolean updateChunkNow(ChunkRender chunkRenderer) {
++      if (eaglercraftonline.Terrain.active()) {
++         return chunkRenderer.trySetEmptyCompiledChunk() || eaglercraftonline.Terrain.build(chunkRenderer, true);
++      }
+ 
+       boolean flag;
+       try {
+@@ -216,6 +235,7 @@ public class ChunkRenderDispatcher {
+    public ListenableFuture<Void> uploadChunk(BlockRenderLayer layerIn, BufferBuilder builderIn, ChunkRender renderChunkIn, CompiledChunk compiledChunkIn, double distanceSqIn) {
+       if (Minecraft.getInstance().isOnExecutionThread()) {
+          if (renderChunkIn instanceof ChunkRenderContainer) {
++            eaglercraftonline.Terrain.own(renderChunkIn, layerIn, builderIn);
+             ((ChunkRenderContainer) renderChunkIn).upload(layerIn, builderIn);
+          } else if (GLX.useVbo()) {
+             this.uploadVertexBuffer(builderIn, renderChunkIn.getVertexBufferByLayer(layerIn.ordinal()));
+@@ -262,7 +282,7 @@ public class ChunkRenderDispatcher {
+    }
+ 
+    public boolean hasNoChunkUpdates() {
+-      return this.queueChunkUpdates.isEmpty() && this.queueChunkUploads.isEmpty();
++      return this.queueChunkUpdates.isEmpty() && this.queueChunkUploads.isEmpty() && eaglercraftonline.Terrain.idle();
+    }
+ 
+    public void stopWorkerThreads() {
+diff --git a/src/main/java/net/minecraft/client/renderer/chunk/CompiledChunk.java b/src/main/java/net/minecraft/client/renderer/chunk/CompiledChunk.java
+index eccff63..6331023 100644
+--- a/src/main/java/net/minecraft/client/renderer/chunk/CompiledChunk.java
++++ b/src/main/java/net/minecraft/client/renderer/chunk/CompiledChunk.java
+@@ -52,6 +52,11 @@ public class CompiledChunk {
+         this.layersStarted[layer.ordinal()] = true;
+     }
+ 
++    public void eoLayer(BlockRenderLayer layer) {
++        this.setLayerStarted(layer);
++        this.setLayerUsed(layer);
++    }
++
+     public boolean isLayerStarted(BlockRenderLayer layer) {
+         return this.layersStarted[layer.ordinal()];
+     }
+diff --git a/src/main/java/net/minecraft/client/renderer/chunk/SetVisibility.java b/src/main/java/net/minecraft/client/renderer/chunk/SetVisibility.java
+index 5deaef7..b5ba75b 100644
+--- a/src/main/java/net/minecraft/client/renderer/chunk/SetVisibility.java
++++ b/src/main/java/net/minecraft/client/renderer/chunk/SetVisibility.java
+@@ -43,6 +43,11 @@ public class SetVisibility {
+       }
+    }
+ 
++   /** All answers at once, in the same order. */
++   public void eoSet(long bits) {
++      this.bitSet = bits;
++   }
++
+    public void setAllVisible(boolean visible) {
+       if (visible) {
+           this.bitSet = (1L << 36) - 1;
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
 index 99f2fbd..bea4640 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
@@ -568,6 +822,140 @@ index cbf61ad..2c52fda 100644
        this.bipedDeadmau5Head = new RendererModel(this, 24, 0);
        this.bipedDeadmau5Head.addBox(-3.0F, -6.0F, -1.0F, 6, 6, 1, modelSize);
        this.bipedCape = new RendererModel(this, 0, 0);
+diff --git a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java b/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
+index dd1e0c8..3ebb342 100644
+--- a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
++++ b/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
+@@ -72,6 +72,10 @@ public class MultipartBakedModel implements IBakedModel {
+         return list;
+     }
+ 
++    public List<Pair<Predicate<BlockState>, IBakedModel>> eoSelectors() {
++        return this.selectors;
++    }
++
+     public boolean isAmbientOcclusion() {
+         return this.ambientOcclusion;
+     }
+diff --git a/src/main/java/net/minecraft/client/renderer/model/WeightedBakedModel.java b/src/main/java/net/minecraft/client/renderer/model/WeightedBakedModel.java
+index f0a2318..9071cc1 100644
+--- a/src/main/java/net/minecraft/client/renderer/model/WeightedBakedModel.java
++++ b/src/main/java/net/minecraft/client/renderer/model/WeightedBakedModel.java
+@@ -26,6 +26,18 @@ public class WeightedBakedModel implements IBakedModel {
+       return (WeightedRandom.getRandomItem(this.models, Math.abs((int)rand.nextLong()) % this.totalWeight)).model.getQuads(state, side, rand);
+    }
+ 
++   public int eoCount() {
++      return this.models.size();
++   }
++
++   public IBakedModel eoModel(int i) {
++      return this.models.get(i).model;
++   }
++
++   public int eoWeight(int i) {
++      return this.models.get(i).eoWeight();
++   }
++
+    public boolean isAmbientOcclusion() {
+       return this.baseModel.isAmbientOcclusion();
+    }
+diff --git a/src/main/java/net/minecraft/util/WeightedRandom.java b/src/main/java/net/minecraft/util/WeightedRandom.java
+index 0deb1b1..8cfb14e 100644
+--- a/src/main/java/net/minecraft/util/WeightedRandom.java
++++ b/src/main/java/net/minecraft/util/WeightedRandom.java
+@@ -50,5 +50,9 @@ public class WeightedRandom {
+         public Item(int itemWeightIn) {
+             this.itemWeight = itemWeightIn;
+         }
++
++        public int eoWeight() {
++            return this.itemWeight;
++        }
+     }
+ }
+diff --git a/src/main/java/net/minecraft/world/biome/BiomeColors.java b/src/main/java/net/minecraft/world/biome/BiomeColors.java
+index 370c47a..d823364 100644
+--- a/src/main/java/net/minecraft/world/biome/BiomeColors.java
++++ b/src/main/java/net/minecraft/world/biome/BiomeColors.java
+@@ -58,14 +58,17 @@ public class BiomeColors {
+    }
+ 
+    public static int getGrassColor(IEnviromentBlockReader reader, BlockPos pos) {
++      if (reader instanceof eaglercraftonline.TerrainTables.Asking) return ((eaglercraftonline.TerrainTables.Asking)reader).color(0);
+       return getColor(reader, pos, GRASS_COLOR);
+    }
+ 
+    public static int getFoliageColor(IEnviromentBlockReader reader, BlockPos pos) {
++      if (reader instanceof eaglercraftonline.TerrainTables.Asking) return ((eaglercraftonline.TerrainTables.Asking)reader).color(1);
+       return getColor(reader, pos, FOLIAGE_COLOR);
+    }
+ 
+    public static int getWaterColor(IEnviromentBlockReader reader, BlockPos pos) {
++      if (reader instanceof eaglercraftonline.TerrainTables.Asking) return ((eaglercraftonline.TerrainTables.Asking)reader).color(2);
+       return getColor(reader, pos, WATER_COLOR);
+    }
+ 
+diff --git a/src/main/java/net/minecraft/world/chunk/BlockStateContainer.java b/src/main/java/net/minecraft/world/chunk/BlockStateContainer.java
+index f61641e..b3c86f0 100644
+--- a/src/main/java/net/minecraft/world/chunk/BlockStateContainer.java
++++ b/src/main/java/net/minecraft/world/chunk/BlockStateContainer.java
+@@ -107,6 +107,10 @@ public class BlockStateContainer<T> implements IBlockStatePaletteResizer<T> {
+         return (T) this.get(getIndex(x, y, z));
+     }
+ 
++    public T eoGet(int index) {
++        return this.get(index);
++    }
++
+     protected T get(int index) {
+         T t = this.palette.get(this.storage.getAt(index));
+         return (T) (t == null ? this.defaultState : t);
+diff --git a/src/main/java/net/minecraft/world/chunk/ChunkSection.java b/src/main/java/net/minecraft/world/chunk/ChunkSection.java
+index 7ba8e6c..b4021ac 100644
+--- a/src/main/java/net/minecraft/world/chunk/ChunkSection.java
++++ b/src/main/java/net/minecraft/world/chunk/ChunkSection.java
+@@ -16,6 +16,8 @@ public class ChunkSection {
+    private short blockTickRefCount;
+    private short fluidRefCount;
+    private final BlockStateContainer<BlockState> data;
++   /** Counts changes, for the chunk thread. */
++   public int eoVersion;
+ 
+    public ChunkSection(int yBaseIn) {
+       this(yBaseIn, (short)0, (short)0, (short)0);
+@@ -49,6 +51,7 @@ public class ChunkSection {
+    }
+ 
+    public BlockState setBlockState(int x, int y, int z, BlockState state, boolean p_177484_5_) {
++      ++this.eoVersion;
+       BlockState blockstate;
+       if (p_177484_5_) {
+          blockstate = this.data.func_222641_a(x, y, z, state);
+@@ -136,6 +139,7 @@ public class ChunkSection {
+ 
+    @OnlyIn(Dist.CLIENT)
+    public void read(PacketBuffer p_222634_1_) {
++      ++this.eoVersion;
+       this.blockRefCount = p_222634_1_.readShort();
+       this.data.read(p_222634_1_);
+    }
+diff --git a/src/main/java/net/minecraft/world/lighting/LightEngine.java b/src/main/java/net/minecraft/world/lighting/LightEngine.java
+index 3a6f12c..ab4843e 100644
+--- a/src/main/java/net/minecraft/world/lighting/LightEngine.java
++++ b/src/main/java/net/minecraft/world/lighting/LightEngine.java
+@@ -167,6 +167,11 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+         return this.storage.getArray(p_215612_1_.asLong());
+     }
+ 
++    /** The light of a section as it is shown now, null: none of its own. */
++    public NibbleArray eoShown(long section) {
++        return this.storage.getArray(section, false);
++    }
++
+     public int getLightFor(BlockPos worldPos) {
+         return this.storage.getLightOrDefault(worldPos.toLong());
+     }
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..5ea996c 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
