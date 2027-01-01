@@ -102,6 +102,12 @@ ours("net/minecraft/client/main/WebMain", ('"release", false, false)', '"release
 ours("net/minecraft/client/gui/components/TestView", ("mc.player.input.up +", "mc.player.input.keyPresses.forward() +"), ("net.minecraft.world.entity.vehicle.Boat boat", "net.minecraft.world.entity.vehicle.AbstractBoat boat"))
 ours(P + "minecraft/WorldClient", ("mc.tell(() -> {", "mc.schedule(() -> {"), ("getToasts()", "getToastManager()"))
 ours(P + "minecraft/WorldHost", ("registryOrThrow(Registries.LEVEL_STEM)", "lookupOrThrow(Registries.LEVEL_STEM)"), ('"made_in_1.21"', '"made_in_1.21.4"'))
+ours("eaglercraftonline/voice/Flat",
+     ("		RenderSystem.enableBlend();\n		g.setColor(1.0F, 1.0F, 1.0F, alpha);\n		g.blit(ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		g.blit(net.minecraft.client.renderer.RenderType::guiTextured, ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16, Math.round(alpha * 255.0F) << 24 | 0xFFFFFF);\n"),
+     ("import com.mojang.blaze3d.systems.RenderSystem;\n", ""),
+     ("		float c = bright ? 1.0F : 0.45F;\n		g.setColor(c, c, c, 1.0F);\n		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);\n		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		PlayerFaceRenderer.draw(g, i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkin(), x, y, 16, bright ? -1 : 0xFF737373);\n"))
 ours("eaglercraftonline/EaglercraftOnline", ("mc.getToasts()", "mc.getToastManager()"))
 ours("com/mojang/realmsclient/client/FileUpload", ("	public void upload(Consumer<UploadResult> done) {\n		done.accept(new UploadResult.Builder().withErrorMessage(\"Not available\").build());", "	public UploadResult upload() {\n		return new UploadResult.Builder().withErrorMessage(\"Not available\").build();"),
      ("import java.util.function.Consumer;\n", ""))

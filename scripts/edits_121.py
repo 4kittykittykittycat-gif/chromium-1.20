@@ -149,6 +149,7 @@ edit("net/minecraft/server/level/ServerChunkCache", ("""			return false;
 # --- our own files
 ours("eaglercraftonline/RealmsScreen", ('new ResourceLocation("eaglercraftonline", ', 'ResourceLocation.fromNamespaceAndPath("eaglercraftonline", '))
 ours("eaglercraftonline/ChromiumTag", ('new ResourceLocation("chromium_logo")', 'ResourceLocation.withDefaultNamespace("chromium_logo")'))
+ours("eaglercraftonline/voice/Flat", ('new ResourceLocation("textures', 'ResourceLocation.withDefaultNamespace("textures'))
 ours("net/lax1dude/eaglercraft/v1_8/profile/CustomSkin", ("new ResourceLocation(", "ResourceLocation.parse("))
 ours("net/lax1dude/eaglercraft/v1_8/profile/CustomCape", ("new ResourceLocation(", "ResourceLocation.parse("))
 ours("net/lax1dude/eaglercraft/v1_8/profile/DefaultSkins", ("new ResourceLocation(", "ResourceLocation.withDefaultNamespace("))
