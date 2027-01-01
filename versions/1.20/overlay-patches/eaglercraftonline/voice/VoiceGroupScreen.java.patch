@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/voice/VoiceGroupScreen.java
++++ b/eaglercraftonline/voice/VoiceGroupScreen.java
+@@ -157,3 +157,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			boolean over = Flat.over(this.isHovered(), this.isFocused());
+@@ -191,3 +191,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			Room.Person p = Room.person(this.mc);

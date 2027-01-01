@@ -112,7 +112,7 @@ public final class VoiceGroupScreen extends VoiceUi {
 	}
 
 	@Override
-	void paint(int mouseX, int mouseY) {
+	void paint() {
 		int x = this.left + 12, w = this.wide - 24;
 		if (Room.group != 0) {
 			Room.Group g = Room.group(Room.group);

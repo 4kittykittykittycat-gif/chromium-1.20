@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/gui/Gui.java
 +++ b/net/minecraft/client/gui/Gui.java
-@@ -340,4 +340,3 @@
+@@ -178,2 +178,3 @@
+ 			.add(this::renderTitle)
++			.add((v0x, v1x) -> eaglercraftonline.Room.draw(v0x))
+ 			.add(this::renderChat)
+@@ -340,4 +341,3 @@
  		Objective v3 = v2.getDisplayObjective(DisplaySlot.LIST);
 -		if (!this.minecraft.options.keyPlayerList.isDown()
 -			|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v3 == null) {

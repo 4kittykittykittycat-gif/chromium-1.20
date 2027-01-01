@@ -70,8 +70,8 @@ public abstract class VoiceUi extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double x, double y, double sideways, double by) {
-		this.scroll += by > 0 ? -1 : 1;
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		this.scroll += scrollY > 0 ? -1 : 1;
 		this.place();
 		return true;
 	}
@@ -135,7 +135,7 @@ public abstract class VoiceUi extends Screen {
 	}
 
 	/** What is on the panel besides the buttons. */
-	abstract void paint(int mouseX, int mouseY);
+	abstract void paint();
 
 	/** What stands below the panel, or "". */
 	String message() {
@@ -157,7 +157,7 @@ public abstract class VoiceUi extends Screen {
 		Flat.g = g;
 		Flat.fill(0, 0, this.width, this.height, 0x46000000);
 		Flat.panel(this.left, this.top, this.wide, this.tall);
-		this.paint(mouseX, mouseY);
+		this.paint();
 	}
 
 	@Override

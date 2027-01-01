@@ -20,22 +20,34 @@
 -		GraphicsStatus.FANCY,
 +		GraphicsStatus.FAST,
  		v0x -> {}
-@@ -678,3 +678,3 @@
+@@ -486,2 +486,4 @@
+ 	public final KeyMapping keyLoadHotbarActivator = new KeyMapping("key.loadToolbarActivator", 88, "key.categories.creative");
++	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, "key.categories.misc");
++	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", 71, "key.categories.misc");
+ 	public final KeyMapping[] keyMappings = ArrayUtils.addAll(
+@@ -512,3 +514,5 @@
+ 			this.keyLoadHotbarActivator,
+-			this.keyAdvancements
++			this.keyAdvancements,
++			this.keyVoice,
++			this.keyTalk
+ 		}),
+@@ -678,3 +682,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	public boolean syncWrites;
-@@ -741,3 +741,3 @@
+@@ -741,3 +745,3 @@
  		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
 -		if (!v3.equals(v1)) {
 +		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
  			this.minecraft.reloadResourcePacks();
-@@ -1007,3 +1007,3 @@
+@@ -1007,3 +1011,3 @@
  			new OptionInstance.IntRange(2, v3 ? 32 : 16),
 -			v2 ? 12 : 8,
 +			6,
  			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
-@@ -1015,3 +1015,3 @@
+@@ -1015,3 +1019,3 @@
  			new OptionInstance.IntRange(5, v3 ? 32 : 16),
 -			v2 ? 12 : 8,
 +			5,

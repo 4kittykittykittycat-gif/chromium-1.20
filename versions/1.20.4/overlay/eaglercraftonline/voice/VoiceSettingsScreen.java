@@ -127,7 +127,7 @@ public final class VoiceSettingsScreen extends VoiceUi {
 	}
 
 	@Override
-	void paint(int mouseX, int mouseY) {
+	void paint() {
 		Flat.fill(this.left, this.top, this.left + this.rail, this.top + this.tall, 0x3C000000);
 		Flat.text("Settings", this.left + 13, this.top + 12, Flat.WHITE);
 		if (sound) {

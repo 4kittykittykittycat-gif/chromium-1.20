@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -100,4 +100,4 @@
+ 		g.setColor(c, c, c, 1.0F);
+-		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);
+-		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);
++		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultSkin(), x, y, 16);
++		else PlayerFaceRenderer.draw(g, i.getSkinLocation(), x, y, 16);
+ 		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);

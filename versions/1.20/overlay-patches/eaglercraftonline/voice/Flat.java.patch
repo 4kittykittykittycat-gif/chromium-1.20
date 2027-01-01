@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -114,3 +114,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			boolean over = over(this.isHovered(), this.isFocused());
