@@ -156,6 +156,18 @@ def t_spikes(g):
     for _ in range(2): go(10); stop(); g.pg.wait_for_timeout(25000); print("out", where(), flush=True)
     g.shot("out"); ask(g, "/tp @s ~ ~ ~ 180 25"); g.pg.wait_for_timeout(1000)
     go(3); spikes(g, "flying back", 25, 20); stop(); g.shot("flown"); print("state", where(), flush=True)
+    def light():
+        for _ in range(60):
+            g.pg.evaluate("window.__eoState = null; window.__eoTest = 'light'"); r = None
+            while not r: g.pg.wait_for_timeout(50); r = g.pg.evaluate("window.__eoState")
+            r = json.loads(r)
+            if r.get("still"): return r["light"]
+            g.pg.wait_for_timeout(1000)
+        return r["light"]
+    g.pg.wait_for_timeout(45000); g.shot("settled"); one = light(); print("settled", where(), flush=True)
+    P.leave(g); g.click("Singleplayer"); g.screen("SelectWorldScreen", 120); g.pg.wait_for_timeout(2500); g.click("Spikes"); g.click("Play Selected World"); P.enter(g); g.pg.wait_for_timeout(4000); ask(g, "/gamemode spectator"); g.pg.wait_for_timeout(45000); g.shot("again"); two = light(); print("again", where(), flush=True)
+    both = [k for k in one if k in two]; bad = [k for k in both if one[k] != two[k]]
+    P.check("spikes: the light after flying is the light of a fresh start", len(both) > 800 and not bad, [len(one), len(two), len(both), len(bad), bad[:12]])
 
 
 def t_same(g):

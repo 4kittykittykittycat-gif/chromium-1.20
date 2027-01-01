@@ -1641,8 +1641,23 @@ index bd2644c..471184c 100644
                          float f14 = 1.0F - f10;
                          float f15 = 1.0F - f11;
                          float f16 = 1.0F - f12;
+diff --git a/src/main/java/net/minecraft/client/renderer/ViewFrustum.java b/src/main/java/net/minecraft/client/renderer/ViewFrustum.java
+index 4e7292d..d5da020 100644
+--- a/src/main/java/net/minecraft/client/renderer/ViewFrustum.java
++++ b/src/main/java/net/minecraft/client/renderer/ViewFrustum.java
+@@ -97,6 +97,10 @@ public class ViewFrustum {
+ 
+             for (int j1 = 0; j1 < this.countChunksZ; ++j1) {
+                 int k1 = this.getBaseCoordinate(j, k, j1);
++                BlockPos was = this.renderChunks[this.getIndex(l, 0, j1)].getPosition();
++                if (was.getX() == i1 && was.getZ() == k1) { // the same for all 16 above each other
++                    continue;
++                }
+ 
+                 for (int l1 = 0; l1 < this.countChunksY; ++l1) {
+                     int i2 = l1 * 16;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..e34a938 100644
+index 165f57d..aa89ef0 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 @@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
@@ -1670,7 +1685,35 @@ index 165f57d..e34a938 100644
        int i = 0;
  
        for(int j = 0, l = this.renderInfos.size(); j < l; ++j) {
-@@ -981,6 +983,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -740,6 +742,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       return "E: " + this.countEntitiesRendered + "/" + this.world.func_217425_f() + ", B: " + this.countEntitiesHidden;
+    }
+ 
++   private long eoLooked;
++
+    public void setupTerrain(ActiveRenderInfo p_215320_1_, ICamera p_215320_2_, int p_215320_3_, boolean p_215320_4_) {
+       if (this.mc.gameSettings.renderDistanceChunks != this.renderDistanceChunks) {
+          this.loadRenderers();
+@@ -783,12 +787,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       this.lastViewEntityYaw = (double)f1;
+       int chunkX = blockpos1.getX() >> 4;
+       int chunkZ = blockpos1.getZ() >> 4;
+-      this.displayListEntitiesDirty |= chunkX != this.lastRebuildChunkX || chunkZ != this.lastRebuildChunkZ || rotChanged;
++      boolean moved = chunkX != this.lastRebuildChunkX || chunkZ != this.lastRebuildChunkZ || rotChanged;
++      this.displayListEntitiesDirty |= moved;
+       this.lastRebuildChunkX = chunkX;
+       this.lastRebuildChunkZ = chunkZ;
+       boolean flag = this.debugFixedClippingHelper != null;
+       this.mc.getProfiler().endStartSection("update");
+-      if (!flag && this.displayListEntitiesDirty) {
++      // looking for everything in sight again only because another chunk is ready: 25 times a second is enough, it was every frame while land loads
++      long now = net.minecraft.util.Util.nanoTime();
++      if (!flag && this.displayListEntitiesDirty && (moved || now - this.eoLooked > 40000000L)) {
++         this.eoLooked = now;
+          this.displayListEntitiesDirty = false;
+          ++this.terrainRenderListRevision;
+          this.renderInfos.clear();
+@@ -981,6 +989,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        int i = flag ? -1 : this.renderInfos.size();
        int j1 = flag ? -1 : 1;
        boolean markAnimatedSprites = p_215323_1_ == BlockRenderLayer.SOLID;
@@ -1687,7 +1730,7 @@ index 165f57d..e34a938 100644
  
        for(int j = i1; j != i; j += j1) {
           ChunkRender chunkrender = (this.renderInfos.get(j)).renderChunk;
-@@ -1482,7 +1494,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1482,7 +1500,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        }
        if (!this.chunksToUpdate.isEmpty()) {
           int processed = 0;
@@ -1696,7 +1739,7 @@ index 165f57d..e34a938 100644
           Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
  
           while(iterator.hasNext()) {
-@@ -1684,7 +1696,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1684,7 +1702,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
           if (!blockstate.isAir() && this.world.getWorldBorder().contains(blockpos)) {
              GlStateManager.enableBlend();
              GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
@@ -1707,7 +1750,7 @@ index 165f57d..e34a938 100644
              GlStateManager.disableTexture();
              GlStateManager.depthMask(false);
              GlStateManager.matrixMode(5889);
-@@ -1693,7 +1707,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1693,7 +1713,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
              double d0 = p_215325_1_.getProjectedView().x;
              double d1 = p_215325_1_.getProjectedView().y;
              double d2 = p_215325_1_.getProjectedView().z;
@@ -1716,7 +1759,7 @@ index 165f57d..e34a938 100644
              GlStateManager.popMatrix();
              GlStateManager.matrixMode(5888);
              GlStateManager.depthMask(true);
-@@ -1859,6 +1873,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1859,6 +1879,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
     @Override
     public void onChunkRemoved(int x, int z) {
@@ -2399,7 +2442,7 @@ index 14a645c..cc8dc61 100644
  
      public ImprovedNoiseGenerator getNoiseGenerator() {
 diff --git a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java b/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
-index c8d8bf9..43cc7c8 100644
+index c8d8bf9..47a23e1 100644
 --- a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
 +++ b/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
 @@ -1,14 +1,15 @@
@@ -2420,39 +2463,29 @@ index c8d8bf9..43cc7c8 100644
      private int minLevelToUpdate;
      private volatile boolean needsUpdate;
  
-@@ -69,6 +70,38 @@ public abstract class LevelBasedGraph {
+@@ -69,6 +70,28 @@ public abstract class LevelBasedGraph {
  
      }
  
-+    /** Cancels what waits for a section. With little waiting, looking through that is quicker than asking for all 4096 places. */
-+    protected void eoCancelSection(long section) {
-+        int waiting = this.propagationLevels.size();
-+        if (waiting == 0) {
++    /** Cancels everything that waits for one of these sections, looking once through what waits. For each section it asked for all 4096 places. */
++    protected void eoCancelSections(it.unimi.dsi.fastutil.longs.LongSet sections) {
++        if (sections.isEmpty() || this.propagationLevels.isEmpty()) {
 +            return;
 +        }
-+        if (waiting < 8192) {
-+            LongArrayList list = null;
-+            for (LongIterator it = this.propagationLevels.keySet().iterator(); it.hasNext(); ) {
-+                long pos = it.nextLong();
-+                if (net.minecraft.util.math.SectionPos.worldToSection(pos) == section) {
-+                    if (list == null) {
-+                        list = new LongArrayList();
-+                    }
-+                    list.add(pos);
++        LongArrayList list = null;
++        for (LongIterator it = this.propagationLevels.keySet().iterator(); it.hasNext(); ) {
++            long pos = it.nextLong();
++            if (sections.contains(net.minecraft.util.math.SectionPos.worldToSection(pos))) {
++                if (list == null) {
++                    list = new LongArrayList();
 +                }
++                list.add(pos);
 +            }
-+            if (list != null) {
-+                for (int i = 0; i < list.size(); ++i) {
-+                    this.cancelUpdate(list.getLong(i));
-+                }
-+            }
-+            return;
 +        }
-+        int x = net.minecraft.util.math.SectionPos.extractX(section) << 4;
-+        int y = net.minecraft.util.math.SectionPos.extractY(section) << 4;
-+        int z = net.minecraft.util.math.SectionPos.extractZ(section) << 4;
-+        for (int i = 0; i < 4096; ++i) {
-+            this.cancelUpdate(net.minecraft.util.math.BlockPos.pack(x + (i & 15), y + (i >> 8), z + (i >> 4 & 15)));
++        if (list != null) {
++            for (int i = 0; i < list.size(); ++i) {
++                this.cancelUpdate(list.getLong(i));
++            }
 +        }
 +    }
 +
@@ -2460,7 +2493,7 @@ index c8d8bf9..43cc7c8 100644
          int i = this.propagationLevels.get(positionIn) & 255;
          if (i != 255) {
 diff --git a/src/main/java/net/minecraft/world/lighting/LightEngine.java b/src/main/java/net/minecraft/world/lighting/LightEngine.java
-index 3a6f12c..d497569 100644
+index 3a6f12c..5e4ba46 100644
 --- a/src/main/java/net/minecraft/world/lighting/LightEngine.java
 +++ b/src/main/java/net/minecraft/world/lighting/LightEngine.java
 @@ -23,6 +23,8 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
@@ -2477,11 +2510,11 @@ index 3a6f12c..d497569 100644
  
      public boolean func_215619_a() {
 -        return this.needsUpdate() || this.storage.needsUpdate() || this.storage.hasSectionsToUpdate();
-+        return this.needsUpdate() || this.storage.needsUpdate() || this.storage.hasSectionsToUpdate() || this.storage.eoWaiting();
++        return this.needsUpdate() || this.storage.needsUpdate() || this.storage.hasSectionsToUpdate() || this.storage.eoWaiting() || !this.eoBlocks.isEmpty();
      }
  
      public int tick(int toUpdateCount, boolean updateSkyLight, boolean updateBlockLight) {
-@@ -140,10 +142,11 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+@@ -140,10 +142,14 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
              if (this.storage.needsUpdate()) {
                  toUpdateCount = this.storage.processUpdates(toUpdateCount);
                  if (toUpdateCount == 0) {
@@ -2491,10 +2524,13 @@ index 3a6f12c..d497569 100644
                  }
              }
 +            this.storage.eoTurnOn();
++            while (!this.eoBlocks.isEmpty()) {
++                this.checkLight(this.eoBlocks.removeFirstLong());
++            }
  
              this.storage.updateSections(this, updateSkyLight, updateBlockLight);
          }
-@@ -155,7 +158,7 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+@@ -155,7 +161,7 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
          }
  
          this.field_215629_e = false;
@@ -2503,7 +2539,7 @@ index 3a6f12c..d497569 100644
          return toUpdateCount;
      }
  
-@@ -167,6 +170,15 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+@@ -167,6 +173,15 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
          return this.storage.getArray(p_215612_1_.asLong());
      }
  
@@ -2519,7 +2555,26 @@ index 3a6f12c..d497569 100644
      public int getLightFor(BlockPos worldPos) {
          return this.storage.getLightOrDefault(worldPos.toLong());
      }
-@@ -195,6 +207,10 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+@@ -176,8 +191,17 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+         return "" + this.storage.getLevel(sectionPosIn);
+     }
+ 
++    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet eoBlocks = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
++
+     public void checkLight(BlockPos worldPos) {
+-        long i = worldPos.toLong();
++        if (this.eoSpread) { // in tick(), when the levels of all sections are up to date. Here that meant to do all of them at once first
++            this.eoBlocks.add(worldPos.toLong());
++            return;
++        }
++        this.checkLight(worldPos.toLong());
++    }
++
++    private void checkLight(long i) {
+         this.scheduleUpdate(i);
+ 
+         for (Direction direction : DIRECTIONS) {
+@@ -195,6 +219,10 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
  
      public void func_215620_a(ChunkPos p_215620_1_, boolean p_215620_2_) {
          long i = SectionPos.toSectionColumnPos(SectionPos.asLong(p_215620_1_.x, 0, p_215620_1_.z));
@@ -2531,13 +2586,14 @@ index 3a6f12c..d497569 100644
          this.storage.func_215526_b(i, p_215620_2_);
      }
 diff --git a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
-index f82ccbd..97d3d40 100644
+index f82ccbd..22b43d1 100644
 --- a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
 +++ b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
-@@ -146,19 +146,7 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -145,20 +145,12 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+       return nibblearray != null ? nibblearray : new NibbleArray();
     }
  
-    protected void cancelSectionUpdates(LightEngine<?, ?> engine, long sectionPosIn) {
+-   protected void cancelSectionUpdates(LightEngine<?, ?> engine, long sectionPosIn) {
 -      int i = SectionPos.toWorld(SectionPos.extractX(sectionPosIn));
 -      int j = SectionPos.toWorld(SectionPos.extractY(sectionPosIn));
 -      int k = SectionPos.toWorld(SectionPos.extractZ(sectionPosIn));
@@ -2550,12 +2606,48 @@ index f82ccbd..97d3d40 100644
 -            }
 -         }
 -      }
--
-+      engine.eoCancelSection(sectionPosIn);
++   private final LongSet eoOne = new LongOpenHashSet();
+ 
++   protected void cancelSectionUpdates(LightEngine<?, ?> engine, long sectionPosIn) {
++      this.eoOne.clear();
++      this.eoOne.add(sectionPosIn);
++      engine.eoCancelSections(this.eoOne);
     }
  
     protected boolean hasSectionsToUpdate() {
-@@ -300,8 +288,45 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -167,8 +159,8 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+ 
+    protected void updateSections(LightEngine<M, ?> engine, boolean updateSkyLight, boolean updateBlockLight) {
+       if (this.hasSectionsToUpdate() || !this.newArrays.isEmpty()) {
++         engine.eoCancelSections(this.noLightSections);
+          for(long i : this.noLightSections) {
+-            this.cancelSectionUpdates(engine, i);
+             NibbleArray nibblearray = this.newArrays.remove(i);
+             NibbleArray nibblearray1 = this.cachedLightData.removeArray(i);
+             if (this.chunksToRetain.contains(SectionPos.toSectionColumnPos(i))) {
+@@ -189,12 +181,20 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+          this.noLightSections.clear();
+          this.hasSectionsToUpdate = false;
+ 
++         this.eoOne.clear();
++         for(Entry<NibbleArray> entry : this.newArrays.long2ObjectEntrySet()) {
++            long j = entry.getLongKey();
++            if (this.hasSection(j) && this.cachedLightData.getArray(j) != entry.getValue()) {
++               this.eoOne.add(j);
++            }
++         }
++         engine.eoCancelSections(this.eoOne);
++
+          for(Entry<NibbleArray> entry : this.newArrays.long2ObjectEntrySet()) {
+             long j = entry.getLongKey();
+             if (this.hasSection(j)) {
+                NibbleArray nibblearray2 = entry.getValue();
+                if (this.cachedLightData.getArray(j) != nibblearray2) {
+-                  this.cancelSectionUpdates(engine, j);
+                   this.cachedLightData.setArray(j, nibblearray2);
+                   this.dirtyCachedSections.add(j);
+ 
+@@ -300,8 +300,45 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
  
     }
  
