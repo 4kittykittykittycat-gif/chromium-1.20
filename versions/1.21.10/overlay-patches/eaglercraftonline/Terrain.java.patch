@@ -1,21 +1,21 @@
 --- a/eaglercraftonline/Terrain.java
 +++ b/eaglercraftonline/Terrain.java
-@@ -403,3 +403,3 @@
+@@ -428,3 +428,3 @@
  	public static boolean resort(int slot) {
 -		Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 +		Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
  		return resort(slot, c.x, c.y, c.z);
-@@ -412,3 +412,3 @@
+@@ -437,3 +437,3 @@
  	public static int layer(ChunkSectionLayer t) {
 -		return t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT ? 2 : t == ChunkSectionLayer.TRANSLUCENT ? 3 : 4;
 +		return t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT_MIPPED ? 1 : t == ChunkSectionLayer.CUTOUT ? 2 : t == ChunkSectionLayer.TRANSLUCENT ? 3 : 4;
  	}
-@@ -416,3 +416,3 @@
+@@ -441,3 +441,3 @@
  	public static ChunkSectionLayer layer(int i) {
 -		return i == 0 ? ChunkSectionLayer.SOLID : i == 1 ? null : i == 2 ? ChunkSectionLayer.CUTOUT : i == 3 ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.TRIPWIRE;
 +		return i == 0 ? ChunkSectionLayer.SOLID : i == 1 ? ChunkSectionLayer.CUTOUT_MIPPED : i == 2 ? ChunkSectionLayer.CUTOUT : i == 3 ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.TRIPWIRE;
  	}
-@@ -439,4 +439,6 @@
+@@ -464,4 +464,6 @@
  	/** Where the regions are, for all layers: all of it goes to the graphics card at once, before drawing begins. */
 -	public static com.mojang.blaze3d.buffers.GpuBufferSlice[] places(org.joml.Matrix4fc view, double x, double y, double z, int width, int height) {
 -		List<net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo> all = new ArrayList<>();
@@ -24,19 +24,19 @@
 +		org.joml.Matrix4f texture = new org.joml.Matrix4f();
 +		List<net.minecraft.client.renderer.DynamicUniforms.Transform> all = new ArrayList<>();
  		for (int i = 0; i < 5; ++i) {
-@@ -444,4 +446,4 @@
+@@ -469,4 +471,4 @@
  			from(i);
 -			while (step(0.0, 0.0, 0.0)) { // blocks count from the world's middle, the shader takes the camera away
 -				all.add(new net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo(view, (int) where(0), (int) where(1), (int) where(2), 1.0F, width, height));
 +			while (step(x, y, z)) {
 +				all.add(new net.minecraft.client.renderer.DynamicUniforms.Transform(view, color, new org.joml.Vector3f((float) where(0), (float) where(1), (float) where(2)), texture, 1.0F));
  			}
-@@ -449,3 +451,3 @@
+@@ -474,3 +476,3 @@
  		first[5] = all.size();
 -		return com.mojang.blaze3d.systems.RenderSystem.getDynamicUniforms().writeChunkSections(all.toArray(new net.minecraft.client.renderer.DynamicUniforms.ChunkSectionInfo[0]));
 +		return com.mojang.blaze3d.systems.RenderSystem.getDynamicUniforms().writeTransforms(all.toArray(new net.minecraft.client.renderer.DynamicUniforms.Transform[0]));
  	}
-@@ -457,3 +459,3 @@
+@@ -482,3 +484,3 @@
  		from(layer);
 -		((eaglercraftonline.gpu.WebPass) pass).lend("ChunkSection", places, at, first[layer + 1], () -> {
 +		((eaglercraftonline.gpu.WebPass) pass).lend("DynamicTransforms", places, at, first[layer + 1], () -> {

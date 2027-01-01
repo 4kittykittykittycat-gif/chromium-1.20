@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -256,8 +257,9 @@ public final class Terrain {
 				was.neighbors = near;
 				for (int t = 0; t < 4; ++t) {
 					if ((was.colors >> t & 1) == 0) continue;
+					tints(TerrainTables.COLORS[t], x << 4, (y << 4) + 8, z << 4);
 					for (int c = 0; c < 256; ++c) {
-						int rgb = level.getBlockTint(at.set((x << 4) + (c & 15), (y << 4) + 8, (z << 4) + (c >> 4)), TerrainTables.COLORS[t]);
+						int rgb = tints[c];
 						packet[n++] = (byte) rgb;
 						packet[n++] = (byte) (rgb >> 8);
 						packet[n++] = (byte) (rgb >> 16);
@@ -272,6 +274,29 @@ public final class Terrain {
 		byte[] b = new byte[n];
 		System.arraycopy(packet, 0, b, 0, n);
 		section(x, y, z, flags, Int8Array.fromJavaArray(b));
+	}
+
+	private static final int[] tints = new int[256], red = new int[31 * 31], green = new int[31 * 31], blue = new int[31 * 31];
+
+	/** ClientLevel.calculateBlockTint for 16 by 16 blocks at once: every place is asked and added up only once. */
+	private static void tints(ColorResolver c, int x, int y, int z) {
+		int r = Minecraft.getInstance().options.biomeBlendRadius().get(), w = 17 + 2 * r, n = (2 * r + 1) * (2 * r + 1);
+		for (int j = 1; j < w; ++j) {
+			int sumR = 0, sumG = 0, sumB = 0;
+			for (int i = 1; i < w; ++i) {
+				at.set(x - r + i - 1, y, z - r + j - 1);
+				if (!TintMemo.at(c, at)) TintMemo.put(c.getColor(level.getBiome(at).value(), at.getX(), at.getZ()));
+				int rgb = TintMemo.color, k = j * 31 + i;
+				red[k] = red[k - 31] + (sumR += rgb >> 16 & 255);
+				green[k] = green[k - 31] + (sumG += rgb >> 8 & 255);
+				blue[k] = blue[k - 31] + (sumB += rgb & 255);
+			}
+		}
+		int d = 2 * r + 1;
+		for (int j = 0; j < 16; ++j) for (int i = 0; i < 16; ++i) {
+			int k = j * 31 + i, q = k + d * 31;
+			tints[j << 4 | i] = (red[q + d] - red[q] - red[k + d] + red[k]) / n << 16 | (green[q + d] - green[q] - green[k + d] + green[k]) / n << 8 | (blue[q + d] - blue[q] - blue[k + d] + blue[k]) / n;
+		}
 	}
 
 	/** A section without sky light of its own: what comes down from the next one that has some. */
