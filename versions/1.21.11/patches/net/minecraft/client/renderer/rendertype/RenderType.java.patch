@@ -12,7 +12,7 @@
 @@ -57,3 +60,3 @@
  		GpuBufferSlice v3 = RenderSystem.getDynamicUniforms()
 -			.writeTransform(RenderSystem.getModelViewMatrix(), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), this.state.textureTransform.getMatrix());
-+			.writeTransform(RenderSystem.getModelViewMatrix(), this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(), new Vector3f(), this.state.textureTransform.getMatrix());
++			.writeTransform(RenderSystem.getModelViewMatrix(), this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(this.eoGlint == 2), new Vector3f(), this.state.textureTransform.getMatrix());
  		Map<String, RenderSetup.TextureAndSampler> v4 = this.state.getTextures();
 @@ -94,3 +97,3 @@
  				for (Entry<String, RenderSetup.TextureAndSampler> v16 : v4.entrySet()) {

@@ -503,7 +503,7 @@ edit(LAYERS + "EquipmentLayerRenderer", ("					if (v13) {\n", f"					if (v13 && 
 TYPE = "net/minecraft/client/renderer/rendertype/RenderType"
 edit(TYPE, ("	protected final String name;\n", "	protected final String name;\n	/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */\n	private final int eoGlint;\n"),
      ("		this.name = v0;\n", '		this.name = v0;\n		this.eoGlint = !v0.contains("glint") ? 0 : v0.startsWith("armor") ? 2 : 1;\n'),
-     ("new Vector4f(1.0F, 1.0F, 1.0F, 1.0F)", "this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color()"),
+     ("new Vector4f(1.0F, 1.0F, 1.0F, 1.0F)", "this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(this.eoGlint == 2)"),
      ("v16.getValue().textureView()", "this.eoGlint == 0 ? v16.getValue().textureView() : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, v16.getValue().textureView())"))
 # the sky's own time
 edit("net/minecraft/world/attribute/EnvironmentAttributeSystem", ("		LongSupplier v4 = v1::getDayTime;\n", f"		LongSupplier v4 = !v1.isClientSide() ? v1::getDayTime : () -> {{\n			long eo = {MODS}SKY.time();\n			return eo < 0L ? v1.getDayTime() : eo;\n		}};\n"))
@@ -517,26 +517,27 @@ rename("eaglercraftonline/emotes/Dancer", ("net.minecraft.client.model.PlayerMod
 ours("eaglercraftonline/emotes/Dancer", # armor has no boxes where it has nothing to show
      ("		if (!r.visible || r.skipDraw) return;\n", "		if (!r.visible || r.skipDraw || r.cubes.isEmpty()) return;\n"),
      ("		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,", "		if (r.cubes.isEmpty()) {\n			p.straight(k, r.x, r.y, r.z, r.xRot, r.yRot, r.zRot, k == Pose.RIGHT_ARM ? -1.0F : k == Pose.LEFT_ARM ? 1.0F : 0.0F, k <= Pose.LEFT_ARM ? -2.0F : 0.0F);\n			return;\n		}\n		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,"))
+# one key can do several things now, and the game marks that only where somebody has changed one of them
+ours("eaglercraftonline/mods/Setting", ("if (k != me && k.same(me)) return true;", "if (k != me && k.same(me) && !(k.isDefault() && me.isDefault())) return true;"))
 ours("eaglercraftonline/mods/game/Outline", ("	public RenderType line() {\n		return this.isOn() ? ThickLines.of(this.wide.value) : RenderType.lines();\n	}\n", "	public float wide() {\n		return (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);\n	}\n"),
      ("import net.minecraft.client.renderer.RenderType;\nimport net.minecraft.client.renderer.ThickLines;\n", ""))
 f = OURS / "eaglercraftonline/mods/game/Glint.java"
 s = f.read_text()
 a, b = s.index("	/** The game is about to draw a glint,"), s.index("	private static DynamicTexture gray(")
-s = s[:a] + """	/** What the shine is multiplied with. */
-	public static Vector4f color() {
+s = s[:a] + """	/** What the shine is multiplied with. Asked before the drawing begins: a new picture can't be made any more while it goes on. */
+	public static Vector4f color(boolean worn) {
 		Glint g = Mods.GLINT;
 		if (!g.isOn()) return WHITE;
+		int i = worn ? 1 : 0;
+		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
 		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
 		return OWN.set(g.part(16) * s, g.part(8) * s, g.part(0) * s, 1.0F);
 	}
 
 	/** The picture of it: without its purple while this is on. */
 	public static GpuTextureView picture(boolean worn, GpuTextureView normal) {
-		Glint g = Mods.GLINT;
-		if (!g.isOn()) return normal;
-		int i = worn ? 1 : 0;
-		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
-		return g.gray[i].getTextureView();
+		DynamicTexture t = Mods.GLINT.isOn() ? Mods.GLINT.gray[worn ? 1 : 0] : null;
+		return t == null ? normal : t.getTextureView();
 	}
 
 """ + s[b:]

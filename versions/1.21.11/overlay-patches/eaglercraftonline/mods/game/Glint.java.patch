@@ -19,7 +19,7 @@
 -	private boolean busy;
 +	private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), OWN = new Vector4f();
  
-@@ -37,22 +38,20 @@
+@@ -37,22 +38,19 @@
  
 -	/** The game is about to draw a glint, its picture is chosen already. */
 -	public void begin() {
@@ -31,10 +31,12 @@
 -		this.alpha = RenderSystem.getShaderGlintAlpha();
 -		RenderSystem.setShaderGlintAlpha(1.0F);
 -		this.busy = true;
-+	/** What the shine is multiplied with. */
-+	public static Vector4f color() {
++	/** What the shine is multiplied with. Asked before the drawing begins: a new picture can't be made any more while it goes on. */
++	public static Vector4f color(boolean worn) {
 +		Glint g = Mods.GLINT;
 +		if (!g.isOn()) return WHITE;
++		int i = worn ? 1 : 0;
++		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
 +		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
 +		return OWN.set(g.part(16) * s, g.part(8) * s, g.part(0) * s, 1.0F);
  	}
@@ -46,17 +48,14 @@
 -		RenderSystem.setShaderGlintAlpha(this.alpha);
 +	/** The picture of it: without its purple while this is on. */
 +	public static GpuTextureView picture(boolean worn, GpuTextureView normal) {
-+		Glint g = Mods.GLINT;
-+		if (!g.isOn()) return normal;
-+		int i = worn ? 1 : 0;
-+		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
-+		return g.gray[i].getTextureView();
++		DynamicTexture t = Mods.GLINT.isOn() ? Mods.GLINT.gray[worn ? 1 : 0] : null;
++		return t == null ? normal : t.getTextureView();
  	}
  
 -	private static DynamicTexture gray(ResourceLocation from) {
 +	private static DynamicTexture gray(Identifier from) {
  		NativeImage p = null;
-@@ -64,9 +63,8 @@
+@@ -64,9 +62,8 @@
  		int most = 1;
 -		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixelRGBA(x, y)));
 +		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixel(x, y)));

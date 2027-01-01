@@ -9,7 +9,7 @@
 @@ -913,3 +916,3 @@
  					RenderSystem.getModelViewMatrix(),
 -					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-+					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(),
++					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(this.eoGlint == 2),
  					new Vector3f(),
 @@ -955,3 +958,3 @@
  						if (vw14 != null) {

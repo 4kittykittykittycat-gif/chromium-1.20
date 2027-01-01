@@ -118,7 +118,7 @@ for name in MODELS:
 (R / "net/minecraft/client/model/player").rmdir()
 edit("net/minecraft/client/renderer/RenderType",
      ("		@Override\n		public void draw(MeshData vw0) {\n", '		/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */\n		private final int eoGlint = !this.name.contains("glint") ? 0 : this.name.startsWith("armor") ? 2 : 1;\n\n		@Override\n		public void draw(MeshData vw0) {\n'),
-     ("					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),\n", "					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(),\n"),
+     ("					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),\n", "					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(this.eoGlint == 2),\n"),
      ('vw11.bindSampler("Sampler" + vw13, vw14);', 'vw11.bindSampler("Sampler" + vw13, this.eoGlint == 0 || vw13 != 0 ? vw14 : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, vw14));'))
 edit(VIEW, ("			v7.popPush(\"debug\");\n", f"			{MODS}HITBOXES.draw(v16, v17, v5.cameraRenderState.pos);\n			{MODS}ELYTRA_HITBOX.draw(v16, v17, v5.cameraRenderState.pos);\n			v7.popPush(\"debug\");\n"))
 ours("eaglercraftonline/mods/game/Glint", ('		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n', '		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n		t.setFilter(true, false);\n'))

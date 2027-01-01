@@ -6,3 +6,8 @@
 +			this.key().setKey(to);
 +			Mod.mc.options.save();
  			net.minecraft.client.KeyMapping.resetMapping();
+@@ -168,3 +169,3 @@
+ 			if (me.isUnbound()) return false;
+-			for (net.minecraft.client.KeyMapping k : Mod.mc.options.keyMappings) if (k != me && k.same(me)) return true;
++			for (net.minecraft.client.KeyMapping k : Mod.mc.options.keyMappings) if (k != me && k.same(me) && !(k.isDefault() && me.isDefault())) return true;
+ 			return false;
