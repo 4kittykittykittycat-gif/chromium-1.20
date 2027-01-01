@@ -215,6 +215,8 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient",
      ("		c.configurePacketHandler(pipeline);\n", "		pipeline.addLast(\"packet_handler\", c);\n"),
      ("mc.disconnect(screen);", "mc.clearLevel(screen);"))
 ours("eaglercraftonline/ChromiumLook", ("texture(p.getSkin())", "p.getSkinTextureLocation()"))
+ours("eaglercraftonline/voice/Flat", ("DefaultPlayerSkin.getDefaultTexture()", "DefaultPlayerSkin.getDefaultSkin()"), ("i.getSkin()", "i.getSkinLocation()"))
+ours("eaglercraftonline/Room", ("mc.getDebugOverlay().showDebugScreen()", "mc.options.renderDebug"))
 OLD = (("SectionRenderDispatcher", "ChunkRenderDispatcher"), ("SectionBufferBuilderPack", "ChunkBufferBuilderPack"), ("CompiledSection", "CompiledChunk"), ("RenderSection", "RenderChunk"))
 edit("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", *pairs("1.20.4", "edit(DISPATCH,", *OLD))
 edit("net/minecraft/client/renderer/"  "LevelRenderer", ("	static class RenderChunkInfo {\n		final ChunkRenderDispatcher.RenderChunk chunk;\n", "	public static class RenderChunkInfo {\n		public final ChunkRenderDispatcher.RenderChunk chunk;\n"))
