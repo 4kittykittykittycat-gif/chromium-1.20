@@ -42,6 +42,11 @@ public final class TestView {
 		for (int i = 0; i < n.length; i += 2) NAMES.put(n[i], n[i + 1]);
 	}
 
+	/** The start and the end of a frame's work, for measuring. */
+	public static void mark(boolean start) {
+		if (testing != null && testing) EaglercraftOnlineNet.call("__eaglercraftOnlineFrame", start ? "1" : "");
+	}
+
 	/** Every frame. */
 	public static void frame() {
 		if (testing == null) testing = "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTesting", ""));

@@ -35,7 +35,7 @@ jobs:
           python3 eaglercraftonline/inject.py ../out/game.html --wisp
           python3 ../door.py ../out/game.html ../out/game2.html && mv ../out/game2.html ../out/game.html
           mv ../out/game.html "../out/Eaglercraft-Online-1.14.4-U$U.html"
-          ls -la ../out target_teavm_wasm_gc/javascript_dist
+          ls -la ../out target_teavm_wasm_gc/javascript_dist target_teavm_wasm_gc/javascript
       - name: Lock the finished file
         run: |
           mkdir locked && cd out

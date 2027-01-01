@@ -9,14 +9,17 @@ COUNT = """(() => {
   const s = window.__perf = { on: false, frames: [], work: [], draws: 0, verts: 0, upload: 0, uploads: 0, uniforms: 0, binds: 0 };
   const p = WebGL2RenderingContext.prototype, wrap = (n, f) => { const o = p[n]; if (o) p[n] = function () { if (s.on) f(arguments); return o.apply(this, arguments); }; };
   wrap('drawElements', a => { s.draws++; s.verts += a[1]; }); wrap('drawArrays', a => { s.draws++; s.verts += a[2]; });
-  const x = p.getExtension; p.getExtension = function (n) { const e = x.call(this, n); if (n === 'WEBGL_multi_draw' && e && !e.__c) { const o = e.multiDrawElementsWEBGL; e.__c = true; e.multiDrawElementsWEBGL = function () { if (s.on) { s.draws++; for (const c of arguments[1]) s.verts += c; } return o.apply(e, arguments); }; } return e; };
+  const x = p.getExtension; p.getExtension = function (n) { const e = x.call(this, n); if (n === 'WEBGL_multi_draw' && e && !e.__c) { const o = e.multiDrawElementsWEBGL; e.__c = true; e.multiDrawElementsWEBGL = function (m, c, at, t, l, lo, n) { if (s.on) { s.draws++; for (let i = 0; i < n; i++) s.verts += c[at + i]; } return o.call(e, m, c, at, t, l, lo, n); }; } return e; };
   wrap('drawElementsInstanced', a => { s.draws++; s.verts += a[1] * a[4]; });
-  const size = d => d && d.byteLength !== undefined ? d.byteLength : 0;
-  wrap('bufferData', a => { s.uploads++; s.upload += size(a[1]); }); wrap('bufferSubData', a => { s.uploads++; s.upload += size(a[2]); });
+  const size = (d, n) => n !== undefined && d && d.BYTES_PER_ELEMENT ? n * d.BYTES_PER_ELEMENT : d && d.byteLength !== undefined ? d.byteLength : 0;
+  wrap('bufferData', a => { s.uploads++; s.upload += size(a[1], a[4]); }); wrap('bufferSubData', a => { s.uploads++; s.upload += size(a[2], a[4]); });
   for (const n of ['uniform1i', 'uniform1f', 'uniform2fv', 'uniform3fv', 'uniform4fv', 'uniformMatrix4fv', 'uniform3f', 'uniform4f', 'uniform1fv', 'uniform1iv']) wrap(n, () => s.uniforms++);
   for (const n of ['bindVertexArray', 'bindBuffer', 'bindTexture', 'useProgram', 'bindBufferRange']) wrap(n, () => s.binds++);
   const raf = window.requestAnimationFrame; let last = 0;
   window.requestAnimationFrame = f => raf.call(window, t => { const a = performance.now(); f(t); const b = performance.now(); if (s.on) { if (last) s.frames.push(a - last); s.work.push(b - a); } last = a; });
+  // 1.14.4 has its own loop and says itself when a frame's work starts and ends
+  let begun = 0, before = 0;
+  window.__eaglercraftOnlineFrame = a => { const t = performance.now(); if (a) { begun = t; if (s.on && before) s.frames.push(t - before); before = t; } else if (begun && s.on) s.work.push(t - begun); return ''; };
   window.__perfStart = () => { Object.assign(s, { on: true, frames: [], work: [], draws: 0, verts: 0, upload: 0, uploads: 0, uniforms: 0, binds: 0, t: performance.now() }); last = 0; };
   window.__perfStop = () => { s.on = false; const q = (l, k) => { l = l.slice().sort((a, b) => a - b); return +(l[Math.min(l.length - 1, Math.floor(l.length * k))] || 0).toFixed(1); }, n = s.frames.length || 1;
     return { frames: n, fps: +(1000 * n / (performance.now() - s.t)).toFixed(1), frame50: q(s.frames, .5), frame95: q(s.frames, .95), frame99: q(s.frames, .99), worst: q(s.frames, 1), work50: q(s.work, .5), work95: q(s.work, .95), work99: q(s.work, .99),
@@ -39,6 +42,8 @@ def measure(g, name, seconds):
 def t_perf(g):
     from long import ask
     g.ctx.add_init_script(COUNT)
+    if __import__("os").environ.get("OLD_CHUNKS"):  # the game's own builder, to compare
+        g.ctx.add_init_script("window.__eoNoTerrain = 1")
     g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
     g.reload()
     g.menu()

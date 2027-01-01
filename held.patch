@@ -409,7 +409,7 @@ index 25a2e85..26f4f77 100644
              }
          }
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..8039884 100644
+index 3b1ef6a..61a27e1 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -828,6 +828,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
@@ -423,7 +423,17 @@ index 3b1ef6a..8039884 100644
  
          this.mouseHelper.updatePlayerLook();
          this.mainWindow.setRenderPhase("Render");
-@@ -1275,6 +1279,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -870,7 +874,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+             this.touchOverlayRenderer.render(this.mainWindow.getFramebufferWidth(), this.mainWindow.getFramebufferHeight(), this.mainWindow);
+         }
+         this.profiler.startTick();
++        eaglercraftonline.TestView.mark(false);
+         this.updateDisplay(true);
++        eaglercraftonline.TestView.mark(true);
+         this.mainWindow.setRenderPhase("Post render");
+         ++this.fpsCounter;
+         boolean flag = this.isSingleplayer() && (this.currentScreen != null && this.currentScreen.isPauseScreen() || this.loadingGui != null && this.loadingGui.isPauseScreen()) && !(this.integratedServer != null && this.integratedServer.getPublic()) && !eaglercraftonline.RealmHost.isHosting(); // a realm keeps running for its players
+@@ -1275,6 +1281,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
              eaglercraftonline.RealmHost.tick(); // players in this world's realm
              eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
