@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/mods/Setting.java
++++ b/eaglercraftonline/mods/Setting.java
+@@ -160,3 +160,4 @@
+ 		void put(com.mojang.blaze3d.platform.InputConstants.Key to) {
+-			Mod.mc.options.setKey(this.key(), to);
++			this.key().setKey(to);
++			Mod.mc.options.save();
+ 			net.minecraft.client.KeyMapping.resetMapping();

@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/hud/Coordinates.java
++++ b/eaglercraftonline/mods/hud/Coordinates.java
+@@ -4,3 +4,3 @@
+ import eaglercraftonline.mods.Setting;
+-import net.minecraft.Util;
++import net.minecraft.util.Util;
+ import net.minecraft.client.resources.language.I18n;
+@@ -24,3 +24,3 @@
+ 	private String biome(BlockPos at) {
+-		return mc.level.getBiome(at).unwrapKey().map(k -> I18n.get(Util.makeDescriptionId("biome", k.location()))).orElse("");
++		return mc.level.getBiome(at).unwrapKey().map(k -> I18n.get(Util.makeDescriptionId("biome", k.identifier()))).orElse("");
+ 	}

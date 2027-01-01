@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/mods/hud/TotemCounter.java
++++ b/eaglercraftonline/mods/hud/TotemCounter.java
+@@ -19,4 +19,4 @@
+ 		if (mc.player == null) return 0;
+-		for (ItemStack s : mc.player.getInventory().items) if (s.getItem() == Items.TOTEM_OF_UNDYING) n += s.getCount();
+-		for (ItemStack s : mc.player.getInventory().offhand) if (s.getItem() == Items.TOTEM_OF_UNDYING) n += s.getCount();
++		for (ItemStack s : mc.player.getInventory().getNonEquipmentItems()) if (s.getItem() == Items.TOTEM_OF_UNDYING) n += s.getCount();
++		if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) n += mc.player.getOffhandItem().getCount();
+ 		return n;

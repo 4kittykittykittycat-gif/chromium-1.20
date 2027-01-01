@@ -1,0 +1,34 @@
+--- a/eaglercraftonline/emotes/EmoteWheel.java
++++ b/eaglercraftonline/emotes/EmoteWheel.java
+@@ -109,3 +109,3 @@
+ 	public static boolean click(int button) {
+-		if (!open || Minecraft.getInstance().options.keyEmotes.matchesMouse(button)) return false;
++		if (!open || Minecraft.getInstance().options.keyEmotes.matchesMouse(new net.minecraft.client.input.MouseButtonEvent(0.0, 0.0, new net.minecraft.client.input.MouseButtonInfo(button, 0)))) return false;
+ 		if (button == 0) pick(false);
+@@ -199,4 +199,5 @@
+ 		@Override
+-		public boolean keyPressed(int key, int scan, int mods) {
+-			if (this.minecraft.options.keyEmotes.matches(key, scan)) {
++		public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
++			if (this.minecraft.options.keyEmotes.matches(event)) {
+ 				if (!this.down) { // pressed again
+@@ -211,3 +212,3 @@
+ 			}
+-			return super.keyPressed(key, scan, mods);
++			return super.keyPressed(event);
+ 		}
+@@ -215,4 +216,4 @@
+ 		@Override
+-		public boolean keyReleased(int key, int scan, int mods) {
+-			if (!this.minecraft.options.keyEmotes.matches(key, scan)) return super.keyReleased(key, scan, mods);
++		public boolean keyReleased(net.minecraft.client.input.KeyEvent event) {
++			if (!this.minecraft.options.keyEmotes.matches(event)) return super.keyReleased(event);
+ 			this.down = false;
+@@ -223,3 +224,5 @@
+ 		@Override
+-		public boolean mouseClicked(double x, double y, int button) {
++		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
+ 			if (button == 0) pick(false);

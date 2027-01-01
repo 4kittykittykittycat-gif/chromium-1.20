@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer.java
++++ b/net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer.java
+@@ -19,3 +19,3 @@
+ import net.minecraft.world.phys.Vec3;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -33,2 +33,3 @@
+ 				if (!v6.isInvisible()
++					&& !eaglercraftonline.mods.Mods.HITBOXES.shows(v6) && !eaglercraftonline.mods.Mods.ELYTRA_HITBOX.shows(v6)
+ 					&& v4.isVisible(v6.getBoundingBox())

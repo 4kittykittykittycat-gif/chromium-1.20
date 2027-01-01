@@ -1,0 +1,60 @@
+--- a/eaglercraftonline/mods/game/Hitboxes.java
++++ b/eaglercraftonline/mods/game/Hitboxes.java
+@@ -2,9 +2,6 @@
+ 
+-import com.mojang.blaze3d.vertex.PoseStack;
+-import com.mojang.blaze3d.vertex.VertexConsumer;
+ import eaglercraftonline.mods.Mod;
+ import eaglercraftonline.mods.Setting;
+-import net.minecraft.client.renderer.LevelRenderer;
+-import net.minecraft.client.renderer.MultiBufferSource;
+-import net.minecraft.client.renderer.ThickLines;
++import net.minecraft.gizmos.GizmoStyle;
++import net.minecraft.gizmos.Gizmos;
+ import net.minecraft.world.entity.Entity;
+@@ -12,2 +9,3 @@
+ import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.phys.AABB;
+ import net.minecraft.world.phys.Vec3;
+@@ -32,20 +30,24 @@
+ 
+-	/** Draws it if it is on for this one. p: where the entity stands. */
+-	public boolean draw(Entity e, PoseStack p, MultiBufferSource to, float partialTicks) {
+-		if (!this.isOn() || e == mc.player && mc.options.getCameraType().isFirstPerson() || e.isInvisible()) return false;
+-		if (this.elytra ? !(e instanceof Player l && l.isFallFlying()) : !(e instanceof Player) && (this.players.on || !(e instanceof LivingEntity))) return false;
+-		int c = this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb();
+-		float r = (c >> 16 & 255) / 255.0F, g = (c >> 8 & 255) / 255.0F, b = (c & 255) / 255.0F;
+-		double h = e.getBbWidth() / 2.0;
+-		VertexConsumer v = to.getBuffer(ThickLines.of(this.wide.value));
+-		LevelRenderer.renderLineBox(p, v, -h, 0.0, -h, h, e.getBbHeight(), h, r, g, b, 1.0F);
+-		float ey = e.getEyeHeight();
+-		if (this.eyes.on && e instanceof LivingEntity) LevelRenderer.renderLineBox(p, v, -h, ey - 0.01, -h, h, ey + 0.01, h, 1.0F, 0.3F, 0.3F, 1.0F);
+-		if (this.facing.on) {
+-			Vec3 l = e.getViewVector(partialTicks);
+-			float x = (float) l.x, y = (float) l.y, z = (float) l.z;
+-			v.addVertex(p.last().pose(), 0.0F, ey, 0.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
+-			v.addVertex(p.last().pose(), x * 2.0F, ey + y * 2.0F, z * 2.0F).setColor(122, 190, 255, 255).setNormal(p.last(), x, y, z);
++	/** Is it on for this one? */
++	public boolean shows(Entity e) {
++		if (!this.isOn() || e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() || e.isInvisible()) return false;
++		return this.elytra ? e instanceof Player l && l.isFallFlying() : e instanceof Player || !this.players.on && e instanceof LivingEntity;
++	}
++
++	/** The game draws all of these lines with the world. */
++	public void draw(float partialTicks) {
++		if (!this.isOn() || mc.level == null) return;
++		float w = (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);
++		for (Entity e : mc.level.entitiesForRendering()) {
++			if (!this.shows(e)) continue;
++			Vec3 at = e.getPosition(partialTicks);
++			AABB box = e.getBoundingBox().move(at.subtract(e.position()));
++			Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | (this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb()), w));
++			double eye = at.y + e.getEyeHeight();
++			if (this.eyes.on && e instanceof LivingEntity) Gizmos.cuboid(new AABB(box.minX, eye - 0.01, box.minZ, box.maxX, eye + 0.01, box.maxZ), GizmoStyle.stroke(0xFFFF4D4D, w));
++			if (this.facing.on) {
++				Vec3 from = new Vec3(at.x, eye, at.z);
++				Gizmos.line(from, from.add(e.getViewVector(partialTicks).scale(2.0)), 0xFF7ABEFF, w);
++			}
+ 		}
+-		return true;
+ 	}

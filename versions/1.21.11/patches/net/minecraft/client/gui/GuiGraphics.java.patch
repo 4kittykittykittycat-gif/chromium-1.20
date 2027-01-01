@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -83,3 +83,3 @@
+ import org.joml.Vector3f;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -92,3 +92,3 @@
+ 	private final TextureAtlas guiSprites;
+-	final GuiRenderState guiRenderState;
++	public final GuiRenderState guiRenderState;
+ 	private CursorType pendingCursor = CursorType.DEFAULT;

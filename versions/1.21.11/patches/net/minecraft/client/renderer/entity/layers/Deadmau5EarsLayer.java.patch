@@ -1,0 +1,9 @@
+--- a/net/minecraft/client/renderer/entity/layers/Deadmau5EarsLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/Deadmau5EarsLayer.java
+@@ -25,3 +25,6 @@
+ 			int v6 = LivingEntityRenderer.getOverlayCoords(v3, 0.0F);
++			v0.pushPose();
++			eaglercraftonline.emotes.Dancer.head(this.getParentModel(), v0);
+ 			v1.submitModel(this.model, v3, v0, RenderTypes.entitySolid(v3.skin.body().texturePath()), v2, v6, v3.outlineColor, null);
++			v0.popPose();
+ 		}

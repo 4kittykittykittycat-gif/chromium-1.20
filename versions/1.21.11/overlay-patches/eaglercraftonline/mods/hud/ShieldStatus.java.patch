@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/hud/ShieldStatus.java
++++ b/eaglercraftonline/mods/hud/ShieldStatus.java
+@@ -64,3 +64,3 @@
+ 			if (at != null) left = Math.max(0.0F, 1.0F - (System.nanoTime() - at) / (float) OFF);
+-			if (p == mc.player) left = mc.player.getCooldowns().getCooldownPercent(Items.SHIELD, 0.0F);
++			if (p == mc.player) left = mc.player.getCooldowns().getCooldownPercent(Items.SHIELD.getDefaultInstance(), 0.0F);
+ 			kind = left > 0.0F ? 2 : p.isUsingItem() && p.getUseItem().getItem() == Items.SHIELD ? 1 : 0;

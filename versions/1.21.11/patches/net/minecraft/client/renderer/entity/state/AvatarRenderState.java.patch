@@ -1,0 +1,13 @@
+--- a/net/minecraft/client/renderer/entity/state/AvatarRenderState.java
++++ b/net/minecraft/client/renderer/entity/state/AvatarRenderState.java
+@@ -8,3 +8,3 @@
+ import net.minecraft.world.entity.player.PlayerSkin;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -12,2 +12,5 @@
+ 	public PlayerSkin skin = DefaultPlayerSkin.getDefaultSkin();
++	/** The emote this player dances, nearly always null, and if he has nothing else to do. */
++	public eaglercraftonline.emotes.Dance eoDance;
++	public boolean eoFree;
+ 	public float capeFlap;

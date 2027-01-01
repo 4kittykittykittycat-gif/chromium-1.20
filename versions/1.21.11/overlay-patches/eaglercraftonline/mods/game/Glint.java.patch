@@ -1,0 +1,72 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -3,4 +3,5 @@
+ import com.mojang.blaze3d.platform.NativeImage;
+-import com.mojang.blaze3d.systems.RenderSystem;
++import com.mojang.blaze3d.textures.GpuTextureView;
+ import eaglercraftonline.mods.Mod;
++import eaglercraftonline.mods.Mods;
+ import eaglercraftonline.mods.Setting;
+@@ -10,3 +11,4 @@
+ import net.minecraft.client.renderer.texture.DynamicTexture;
+-import net.minecraft.resources.ResourceLocation;
++import net.minecraft.resources.Identifier;
++import org.joml.Vector4f;
+ 
+@@ -19,4 +21,3 @@
+ 	private final DynamicTexture[] gray = new DynamicTexture[2];
+-	private float alpha;
+-	private boolean busy;
++	private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), OWN = new Vector4f();
+ 
+@@ -37,22 +38,20 @@
+ 
+-	/** The game is about to draw a glint, its picture is chosen already. */
+-	public void begin() {
+-		if (!this.isOn()) return;
+-		int i = RenderSystem.getShaderTexture(0) == mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ENTITY).getId() ? 1 : 0;
+-		if (this.gray[i] == null) this.gray[i] = gray(i == 1 ? ItemRenderer.ENCHANTED_GLINT_ENTITY : ItemRenderer.ENCHANTED_GLINT_ITEM);
+-		RenderSystem.setShaderTexture(0, this.gray[i].getId());
+-		RenderSystem.setShaderColor(this.part(16), this.part(8), this.part(0), 1.0F);
+-		this.alpha = RenderSystem.getShaderGlintAlpha();
+-		RenderSystem.setShaderGlintAlpha(1.0F);
+-		this.busy = true;
++	/** What the shine is multiplied with. */
++	public static Vector4f color() {
++		Glint g = Mods.GLINT;
++		if (!g.isOn()) return WHITE;
++		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
++		return OWN.set(g.part(16) * s, g.part(8) * s, g.part(0) * s, 1.0F);
+ 	}
+ 
+-	public void end() {
+-		if (!this.busy) return;
+-		this.busy = false;
+-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+-		RenderSystem.setShaderGlintAlpha(this.alpha);
++	/** The picture of it: without its purple while this is on. */
++	public static GpuTextureView picture(boolean worn, GpuTextureView normal) {
++		Glint g = Mods.GLINT;
++		if (!g.isOn()) return normal;
++		int i = worn ? 1 : 0;
++		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
++		return g.gray[i].getTextureView();
+ 	}
+ 
+-	private static DynamicTexture gray(ResourceLocation from) {
++	private static DynamicTexture gray(Identifier from) {
+ 		NativeImage p = null;
+@@ -64,9 +63,8 @@
+ 		int most = 1;
+-		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixelRGBA(x, y)));
++		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixel(x, y)));
+ 		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) {
+-			int b = bright(p.getPixelRGBA(x, y)) * 255 / most;
+-			p.setPixelRGBA(x, y, 0xFF000000 | b << 16 | b << 8 | b);
++			int b = bright(p.getPixel(x, y)) * 255 / most;
++			p.setPixel(x, y, 0xFF000000 | b << 16 | b << 8 | b);
+ 		}
+-		DynamicTexture t = new DynamicTexture(p);
+-		t.setFilter(true, false);
++		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);
+ 		return t;

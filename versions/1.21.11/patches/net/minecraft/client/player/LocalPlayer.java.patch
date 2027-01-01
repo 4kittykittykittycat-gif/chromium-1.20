@@ -11,3 +11,8 @@
 +		if (this.connection.hasClientLoaded() && (this.level().getChunkSource().hasChunk(this.getBlockX() >> 4, this.getBlockZ() >> 4)
 +			|| this.getAbilities().flying || this.isFallFlying() || this.isSpectator() || this.isPassenger())) {
  			this.dropSpamThrottler.tick();
+@@ -770,3 +771,3 @@
+ 
+-			if (this.input.keyPresses.sprint()) {
++			if (this.input.keyPresses.sprint() || eaglercraftonline.mods.Mods.SPRINT.isOn()) {
+ 				this.setSprinting(true);

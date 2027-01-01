@@ -1,0 +1,27 @@
+--- a/eaglercraftonline/emotes/Dance.java
++++ b/eaglercraftonline/emotes/Dance.java
+@@ -3,5 +3,4 @@
+ import net.minecraft.client.model.HumanoidModel;
+-import net.minecraft.world.InteractionHand;
++import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+ import net.minecraft.world.entity.HumanoidArm;
+-import net.minecraft.world.entity.LivingEntity;
+ 
+@@ -69,5 +68,6 @@
+ 
+-	/** A player's body right now, or null: as the game has put it. walks: how much the legs are needed to walk, 0 to 1. */
+-	public Pose of(LivingEntity who, HumanoidModel<?> m, float walks) {
+-		if (who.isInvisible()) {
++	/** A player's body right now, or null: as the game has put it. */
++	public Pose of(AvatarRenderState who, HumanoidModel<?> m) {
++		if (this == Emotes.menu) return this.of(m);
++		if (who.isInvisible) {
+ 			this.shows = 0.0F;
+@@ -76,5 +76,4 @@
+ 		// with something else to do the emote waits, it comes back when there is time for it left
+-		boolean free = Emotes.free(who) && m.swimAmount <= 0.0F && !m.riding && !m.young;
+-		HumanoidArm main = who.getMainArm(), side = who.swingingArm == InteractionHand.OFF_HAND ? main.getOpposite() : main;
+-		return this.of(m, Emotes.time, 1.0F, free, walks, m.attackTime > 0.0F, side == HumanoidArm.LEFT ? Pose.LEFT_ARM : Pose.RIGHT_ARM, who.isUsingItem());
++		boolean free = who.eoFree && who.swimAmount <= 0.0F && !who.isBaby;
++		return this.of(m, Emotes.time, 1.0F, free, who.walkAnimationSpeed, who.attackTime > 0.0F, who.attackArm == HumanoidArm.LEFT ? Pose.LEFT_ARM : Pose.RIGHT_ARM, who.isUsingItem);
+ 	}

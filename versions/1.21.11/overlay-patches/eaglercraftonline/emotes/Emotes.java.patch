@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/emotes/Emotes.java
++++ b/eaglercraftonline/emotes/Emotes.java
+@@ -64,3 +64,3 @@
+ 		any = !me.over(time) || !others.isEmpty();
+-		for (AbstractClientPlayer p : mc.level.players()) p.eoDance = !any ? null : p != mc.player ? of(p.getGameProfile().getName()) : me.over(time) ? null : me;
++		for (AbstractClientPlayer p : mc.level.players()) p.eoDance = !any ? null : p != mc.player ? of(p.getGameProfile().name()) : me.over(time) ? null : me;
+ 	}
+@@ -92,3 +92,3 @@
+ 		String all = alone ? null : EaglercraftOnlineNet.call("__chromiumRoomEmotes", "");
+-		String self = mc.player.getGameProfile().getName();
++		String self = mc.player.getGameProfile().name();
+ 		List<Dance> still = new ArrayList<>();
+@@ -163,3 +163,3 @@
+ 	/** Has this body nothing else to do? */
+-	static boolean free(LivingEntity e) {
++	public static boolean free(LivingEntity e) {
+ 		return e.isAlive() && e.getPose() == net.minecraft.world.entity.Pose.STANDING && !e.isPassenger() && !e.isSpectator();

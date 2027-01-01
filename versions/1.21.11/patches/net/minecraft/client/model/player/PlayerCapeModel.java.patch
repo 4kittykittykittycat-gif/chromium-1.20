@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/model/player/PlayerCapeModel.java
++++ b/net/minecraft/client/model/player/PlayerCapeModel.java
+@@ -35,2 +35,7 @@
+ 		super.setupAnim(v0);
++		if (this.eoPose != null) {
++			this.eoPose = null;
++			this.body.resetPose();
++		}
++
+ 		this.cape

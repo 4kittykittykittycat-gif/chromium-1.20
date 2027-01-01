@@ -11,7 +11,7 @@
  
 @@ -18,3 +17,3 @@
  	public static final int MIC = 0, MUTED = 1, SPEAKER = 2, SOUND_OFF = 3, SLIDERS = 4;
--	private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/chromium_voice.png");
+-	private static final ResourceLocation ICONS = ResourceLocation.withDefaultNamespace("textures/gui/chromium_voice.png");
 +	private static final Identifier ICONS = Identifier.withDefaultNamespace("textures/gui/chromium_voice.png");
  	/** Where everything is drawn right now. */
 @@ -86,6 +85,3 @@

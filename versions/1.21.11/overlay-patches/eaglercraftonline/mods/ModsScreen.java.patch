@@ -1,0 +1,93 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -65,5 +65,5 @@
+ 			@Override
+-			public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderWidget(g, mouseX, mouseY, partialTicks);
++				super.renderContents(g, mouseX, mouseY, partialTicks);
+ 			}
+@@ -113,3 +113,3 @@
+ 		int x = this.sideLeft(), w = this.sideWide(), pre = this.previewTall();
+-		this.optionTop = this.top + 30 + (pre > 0 ? pre + 8 : this.font.wordWrapHeight(m.about, w) + 8);
++		this.optionTop = this.top + 30 + (pre > 0 ? pre + 8 : this.font.wordWrapHeight(Component.literal(m.about), w) + 8);
+ 		this.optionEnd = this.top + this.tall - 26;
+@@ -197,3 +197,3 @@
+ 			for (FormattedCharSequence l : this.font.split(Component.literal(this.mod.about), w)) {
+-				Flat.g.drawString(this.font, l, x, y, Flat.DIM, false);
++				Flat.g.drawString(this.font, l, x, y, Flat.solid(Flat.DIM), false);
+ 				y += 9;
+@@ -210,3 +210,5 @@
+ 	@Override
+-	public boolean mouseClicked(double x, double y, int button) {
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
+ 		if (asking != null) { // a mouse button can be the key too
+@@ -222,3 +224,3 @@
+ 		}
+-		return super.mouseClicked(x, y, button);
++		return super.mouseClicked(event, twice);
+ 	}
+@@ -233,5 +235,6 @@
+ 	@Override
+-	public boolean keyPressed(int key, int scan, int mods) {
+-		if (asking == null) return super.keyPressed(key, scan, mods);
+-		asking.put(key == 256 ? InputConstants.UNKNOWN : InputConstants.getKey(key, scan));
++	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
++		if (asking == null) return super.keyPressed(event);
++		asking.put(key == 256 ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+ 		asking = null;
+@@ -265,3 +268,4 @@
+ 		@Override
+-		public void onClick(double mouseX, double mouseY) {
++		public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double mouseX = event.x();
+ 			if (mouseX >= this.getX() + this.width - 32) this.m.set(!this.m.isOn());
+@@ -271,3 +275,3 @@
+ 		@Override
+-		public void onPress() { // Enter or Space
++		public void onPress(net.minecraft.client.input.InputWithModifiers how) { // Enter or Space
+ 			this.m.set(!this.m.isOn());
+@@ -277,3 +281,3 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			long now = System.nanoTime();
+@@ -300,4 +304,6 @@
+ 		@Override
+-		public boolean mouseClicked(double x, double y, int button) {
+-			if (button != 1 || !this.active || !this.visible || !this.clicked(x, y)) return super.mouseClicked(x, y, button);
++		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
++			if (button != 1 || !this.active || !this.visible || !this.isMouseOver(x, y)) return super.mouseClicked(event, twice);
+ 			click();
+@@ -309,5 +315,5 @@
+ 		@Override
+-		public void onPress() {
++		public void onPress(net.minecraft.client.input.InputWithModifiers how) {
+ 			if (this.s instanceof Setting.Key) asking = (Setting.Key) this.s;
+-			this.s.next(Screen.hasShiftDown());
++			this.s.next(how.hasShiftDown());
+ 			this.setMessage(Component.literal(this.s.label()));
+@@ -316,3 +322,3 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			if (this.s instanceof Setting.Key) this.setMessage(Component.literal(this.s.label()));
+@@ -347,3 +353,4 @@
+ 		@Override
+-		public void onClick(double mouseX, double mouseY) {
++		public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double mouseX = event.x();
+ 			this.to(mouseX);
+@@ -352,4 +359,4 @@
+ 		@Override
+-		protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
+-			this.to(mouseX);
++		protected void onDrag(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
++			this.to(event.x());
+ 		}

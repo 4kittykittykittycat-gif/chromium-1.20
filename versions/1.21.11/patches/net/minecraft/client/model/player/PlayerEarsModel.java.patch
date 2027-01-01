@@ -1,0 +1,14 @@
+--- a/net/minecraft/client/model/player/PlayerEarsModel.java
++++ b/net/minecraft/client/model/player/PlayerEarsModel.java
+@@ -15,2 +15,11 @@
+ 
++	@Override
++	public void setupAnim(net.minecraft.client.renderer.entity.state.AvatarRenderState v0) {
++		super.setupAnim(v0);
++		if (this.eoPose != null) {
++			this.eoPose = null;
++			this.head.resetPose();
++		}
++	}
++
+ 	public static LayerDefinition createEarsLayer() {

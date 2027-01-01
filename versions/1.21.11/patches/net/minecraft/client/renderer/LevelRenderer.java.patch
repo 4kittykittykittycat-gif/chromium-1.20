@@ -13,7 +13,19 @@
  			this.level.clearTintCaches();
 +			eaglercraftonline.Terrain.everything();
  			if (this.sectionRenderDispatcher == null) {
-@@ -996,2 +998,7 @@
+@@ -496,2 +498,4 @@
+ 		v11.popPush("debug");
++		eaglercraftonline.mods.Mods.HITBOXES.draw(v1.getGameTimeDeltaPartialTick(false));
++		eaglercraftonline.mods.Mods.ELYTRA_HITBOX.draw(v1.getGameTimeDeltaPartialTick(false));
+ 		this.debugRenderer.emitGizmos(v13, v12.x, v12.y, v12.z, v1.getGameTimeDeltaPartialTick(false));
+@@ -947,4 +951,4 @@
+ 				VertexConsumer v7 = v0.getBuffer(RenderTypes.lines());
+-				int v8 = v4.highContrast() ? -11010079 : ARGB.black(102);
+-				this.renderHitOutline(v1, v7, v5.x, v5.y, v5.z, v4, v8, this.minecraft.getWindow().getAppropriateLineWidth());
++				int v8 = eaglercraftonline.mods.Mods.OUTLINE.isOn() ? eaglercraftonline.mods.Mods.OUTLINE.argb() : v4.highContrast() ? -11010079 : ARGB.black(102);
++				this.renderHitOutline(v1, v7, v5.x, v5.y, v5.z, v4, v8, eaglercraftonline.mods.Mods.OUTLINE.isOn() ? eaglercraftonline.mods.Mods.OUTLINE.wide() : this.minecraft.getWindow().getAppropriateLineWidth());
+ 				v0.endLastBatch();
+@@ -996,2 +1000,7 @@
  	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {
 +		if (eaglercraftonline.Terrain.ready()) {
 +			GpuTextureView eo = this.minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
@@ -21,7 +33,7 @@
 +		}
 +
  		ObjectListIterator<SectionRenderDispatcher.RenderSection> v4 = this.visibleSections.listIterator(0);
-@@ -1132,2 +1139,8 @@
+@@ -1132,2 +1141,8 @@
  		ProfilerFiller v1 = Profiler.get();
 +		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.position())) {
 +			this.sectionRenderDispatcher.uploadAllPendingUploads();

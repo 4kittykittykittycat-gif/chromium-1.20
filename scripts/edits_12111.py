@@ -4,7 +4,7 @@
 The renderer is Mojang's new one (GpuDevice). Ours for it is overlay/eaglercraftonline/gpu, from 26.2.
 Usage: python3 -I scripts/edits_12111.py <working copy>/java
 """
-import re, sys
+import ast, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -387,11 +387,201 @@ skip('edit("net/minecraft/client/resources/model/WeightedBakedModel"', 'edit("ne
 
 # --- voice chat. G is the game's own key for quick actions since 1.21.6, so push to talk begins without one
 other("net/minecraft/client/Options", "			this.keyAdvancements\n", lambda o, n: ("				this.keyQuickActions,\n", "				this.keyQuickActions,\n				this.keyVoice,\n				this.keyTalk,\n"))
-other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings =", swap(("\"Push to Talk\", 71,", "\"Push to Talk\", InputConstants.UNKNOWN.getValue(),"), ("\"key.categories.misc\"", "KeyMapping.Category.MISC"), ("ArrayUtils.addAll(", "Stream.of(")))
 skip('edit("net/minecraft/client/KeyMapping"')  # a key can belong to two controls since 1.21.9
 other("net/minecraft/world/level/chunk/PalettedContainer", "v2x -> v2x.pack(v0, v2));", swap(("v2x -> v2x.pack(v0, v2)", "v1x -> v1x.pack(v1)"), ("v2x -> ((PalettedContainerRO<T>)v2x).pack(v0, v2)", "v1x -> ((PalettedContainerRO<T>)v1x).pack(v1)")))
 other("net/minecraft/client/gui/Gui", "			.add(this::renderChat)\n", lambda o, n: ("				this.renderChat(v0, v1);\n", "				eaglercraftonline.Room.draw(v0);\n				this.renderChat(v0, v1);\n"))
+# --- client mods and emotes. Most of it is as in 1.21.4 and 1.21.8, so that is taken from there
+STATEMENTS = {v: [ast.get_source_segment(script(v).read_text(), n) for n in ast.parse(script(v).read_text()).body] for v in ("1.21.4", "1.21.8")}
+
+
+def like(version, first, last, *but):
+    """Runs the statements of another version's script from one to another, but not those that begin like this."""
+    all = STATEMENTS[version]
+    a = [i for i, s in enumerate(all) if s.startswith(first)]
+    b = [i for i, s in enumerate(all) if s.startswith(last)]
+    if len(a) != 1 or len(b) != 1 or b[0] < a[0]:
+        sys.exit(f"not once in {version}'s edits any more: {first!r} {last!r}")
+    for s in all[a[0]:b[0] + 1]:
+        if not s.startswith(but):
+            exec(compile(s, version, "exec"), globals())
+
+
+def like_1214(first, last, *but):
+    like("1.21.4", first, last, "other(SKIN,", "other(PLAYER,", *but)  # those two are written anew
+
+
+# these have another name or place now. The older edits know them by the old one
+SEATS = [("net/minecraft/client/model/player/PlayerModel", "net/minecraft/client/model/PlayerModel"),
+         ("net/minecraft/client/renderer/entity/player/AvatarRenderer", "net/minecraft/client/renderer/entity/player/PlayerRenderer"),
+         ("net/minecraft/client/renderer/entity/state/AvatarRenderState", "net/minecraft/client/renderer/entity/state/PlayerRenderState")]
+for new, old in SEATS:
+    (R / (new + ".java")).rename(R / (old + ".java"))
+like("1.21.8", 'like_1214("MODS, EMOTES ="', 'skip(\'edit("net/minecraft/client/gui/GuiGraphics"\')', "other(SHARD", "other(DRAWS", "other(MOUSE")
+OPTIONS, LIVING = "net/minecraft/client/Options", ENTITY + "LivingEntityRenderer"
+MISC = lambda o, n: tuple(x.replace('"key.categories.misc"', "KeyMapping.Category.MISC").replace("ArrayUtils.addAll(", "Stream.of(").replace('"Push to Talk", 71,', '"Push to Talk", InputConstants.UNKNOWN.getValue(),') for x in (o, n))
+other(OPTIONS, "	public final KeyMapping[] keyMappings =", MISC)
+other(OPTIONS, '	public final KeyMapping keyMods = new KeyMapping("Client Mods"', MISC)
+other(OPTIONS, '	public final KeyMapping keyFreelook = new KeyMapping("Freelook"', MISC)
+LIST_OF_KEYS = lambda o, n: tuple("".join("	" + l.rstrip(",") + ",\n" for l in x.split("\n") if l.startswith("			this.")) for x in (o, n))
+for last in ("keyTalk\n		}),", "keyMods\n", "keyFreelook\n"):
+    other(OPTIONS, f"			this.{last}", LIST_OF_KEYS)
+for key in ("sneak", "sprint"):
+    other(OPTIONS, f'		"key.{key}", ', swap(("MOVEMENT_TOGGLE : MOVEMENT_HOLD", "KEY_TOGGLE : KEY_HOLD")))
+CLICK = "			MouseButtonInfo v5 = this.simulateRightClick(v1, v4);\n			if (v4) {\n"
+other(MOUSE, "				this.activeButton = v5;\n", swap(("click(v5)", "click(v5.button())")))
+other(MOUSE, "			int v5 = v1;\n			if (v4) {\n", lambda o, n: (CLICK, CLICK.replace("			if (v4) {\n", "") + n.split("\n", 1)[1].replace("click(v5)", "click(v5.button())")))
+TURN = "this.minecraft.options.invertMouseX().get() ? -v6 : v6, this.minecraft.options.invertMouseY().get() ? -v7 : v7"
+other(MOUSE, "			this.minecraft.player.turn(v6, v7 * v12);\n", lambda o, n: (f"			this.minecraft.player.turn({TURN});\n",
+    f"			if ({MODS}FREELOOK.looking()) {{\n				{MODS}FREELOOK.turn({TURN});\n			}} else {{\n				this.minecraft.player.turn({TURN});\n			}}\n"))
+other("net/minecraft/client/renderer/LightTexture", "float v29 = this.minecraft", swap(("float v29", "float v19")))
+LEVEL = "net/minecraft/client/multiplayer/ClientLevel"
+other(LEVEL, "		boolean v2 = this.effects()", lambda o, n: ("		DimensionType.CardinalLightType v2 = this.dimensionType().cardinalLightType();\n		if (!v1) {", f"		DimensionType.CardinalLightType v2 = this.dimensionType().cardinalLightType();\n		if (!v1 || {MODS}NO_SHADING.isOn()) {{"))
+# the sky's time goes into the attributes (below), the rain as before
+other(LEVEL, "	@Override\n	public float getShade(", lambda o, n: (o, "	@Override\n" + n[n.index("	public float getRainLevel("):].replace("return super.getRainLevel(1.0F)", "return this.canHaveWeather() && super.getRainLevel(1.0F)")))
+other(VIEW, "				VertexConsumer v53 = v22.getBuffer(", lambda o, n: (
+    "				int v8 = v4.highContrast() ? -11010079 : ARGB.black(102);\n				this.renderHitOutline(v1, v7, v5.x, v5.y, v5.z, v4, v8, this.minecraft.getWindow().getAppropriateLineWidth());\n",
+    f"				int v8 = {MODS}OUTLINE.isOn() ? {MODS}OUTLINE.argb() : v4.highContrast() ? -11010079 : ARGB.black(102);\n				this.renderHitOutline(v1, v7, v5.x, v5.y, v5.z, v4, v8, {MODS}OUTLINE.isOn() ? {MODS}OUTLINE.wide() : this.minecraft.getWindow().getAppropriateLineWidth());\n"))
+other(DRAWS := ENTITY + "EntityRenderDispatcher", "			if (this.renderHitBoxes && !v0.isInvisible()", None)  # all lines for developers are drawn in one place now, see below
+skip('edit("net/minecraft/client/renderer/RenderStateShard"')  # RenderType.draw, below
+other(FOIL, "		return v2 ? VertexMultiConsumer.create(v0.getBuffer(RenderType.armorEntityGlint()", None)
+other(FOIL, "		if (v3) {\n			return Minecraft.useShaderTransparency()", swap(("return Minecraft.useShaderTransparency()", "return useTransparentGlint(v1)")))
+other(HAND, "			float v3 = v0.getAttackStrengthScale(1.0F);\n", swap(("getAttackStrengthScale", "getItemSwapScale")))
+other(HAND, "							this.applyItemArmTransform(v7, v11, v6);\n							v7.translate(v24 * -0.2785682F", lambda o, n: (
+    "							v7.translate(v21 * -0.2785682F,", n.replace("							this.applyItemArmTransform(v7, v11, v6);\n", "", 1).replace("v24", "v21")))
+other("net/minecraft/client/player/AbstractClientPlayer", "public abstract class", swap(("extends Player {", "extends Player implements ClientAvatarEntity {")))
+other(HUMAN, "		v0.crouching = this.crouching;\n", None)  # every model puts itself up when it is drawn
+other(HUMAN, "		this.getArm(v0).translateAndRotate(v1);\n", lambda o, n: ("		this.getArm(v1).translateAndRotate(v2);\n", n.replace("v1", "v2").replace("v0", "v1")))
+other(LAYERS + "CustomHeadLayer", "			this.getParentModel().getHead()", lambda o, n: ("			v6.root().translateAndRotate(v0);\n			v6.translateToHead(v0);\n",
+    f"			if (!{EMOTES}Dancer.head(v6, v0)) {{\n				v6.root().translateAndRotate(v0);\n				v6.translateToHead(v0);\n			}}\n\n"))
 base("1.21.1")
+like_1214('edit("net/minecraft/client/model/Model"', 'ours("eaglercraftonline/emotes/Dancer",', "edit(SKIN,", "edit(PLAYER,", "edit(LAYERS", 'ours("eaglercraftonline/mods/Flat"', 'ours("eaglercraftonline/emotes/Shape"')
+# a model is put up twice: for what is on the body when the game says what to draw, and again when it is drawn
+edit(SKIN, ("		super.setupAnim(v0);\n", "		super.setupAnim(v0);\n		this.eoPose = v0.eoDance == null ? null : v0.eoDance.of(v0, this);\n"),
+     ("		this.root().translateAndRotate(v2);\n		ModelPart v3 = this.getArm(v1);\n", f"		if (this.eoPose != null) {{\n			{EMOTES}Dancer.hand(this, v1, v2);\n			return;\n		}}\n\n		this.root().translateAndRotate(v2);\n		ModelPart v3 = this.getArm(v1);\n"))
+edit(PLAYER, ("		v1.skin = v0.getSkin();\n", f"""		v1.skin = v0.getSkin();
+		v1.eoDance = v0 instanceof net.minecraft.client.player.AbstractClientPlayer eo ? eo.eoDance : null;
+		v1.eoFree = v1.eoDance != null && {EMOTES}Emotes.free(v0);
+		if ({MODS}OLD.hides(v0, v0.getOffhandItem())) {{
+			(v0.getMainArm() == HumanoidArm.RIGHT ? v1.leftHandItemState : v1.rightHandItemState).clear();
+		}}
+
+"""),
+     ("	private static HumanoidModel.ArmPose getArmPose(Avatar v0, HumanoidArm v1) {\n", f"	private static HumanoidModel.ArmPose getArmPose(Avatar v0, HumanoidArm v1) {{\n		if ({MODS}OLD.blocks(v0)) {{\n			return v0.getMainArm() == v1 ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;\n		}}\n\n"),
+     ("	public AvatarRenderState createRenderState() {\n", """	/** A dancer's arms and steps go further than the player's box. */
+	@Override
+	public boolean shouldRender(AvatarlikeEntity v0, net.minecraft.client.renderer.culling.Frustum v1, double v2, double v3, double v4) {
+		return super.shouldRender(v0, v1, v2, v3, v4) || v0 instanceof net.minecraft.client.player.AbstractClientPlayer v5 && v5.eoDance != null && v0.shouldRender(v2, v3, v4) && v1.isVisible(v0.getBoundingBox().inflate(1.4, 0.7, 1.4));
+	}
+
+	public AvatarRenderState createRenderState() {
+"""))
+# the cape and the ears are models of their own on the body and on the head
+edit("net/minecraft/client/model/player/PlayerCapeModel", ("		super.setupAnim(v0);\n", "		super.setupAnim(v0);\n		if (this.eoPose != null) {\n			this.eoPose = null;\n			this.body.resetPose();\n		}\n\n"))
+edit("net/minecraft/client/model/player/PlayerEarsModel", ("	public static LayerDefinition createEarsLayer() {\n", """	@Override
+	public void setupAnim(net.minecraft.client.renderer.entity.state.AvatarRenderState v0) {
+		super.setupAnim(v0);
+		if (this.eoPose != null) {
+			this.eoPose = null;
+			this.head.resetPose();
+		}
+	}
+
+	public static LayerDefinition createEarsLayer() {
+"""))
+edit(LAYERS + "CapeLayer", ("					v0.pushPose();\n", f"					v0.pushPose();\n					{EMOTES}Dancer.body(this.getParentModel(), v0);\n"))
+edit(LAYERS + "WingsLayer", ("			v0.pushPose();\n", f"			v0.pushPose();\n			{EMOTES}Dancer.body(this.getParentModel(), v0);\n"))
+edit(LAYERS + "Deadmau5EarsLayer", ("			v1.submitModel(this.model, v3, v0, RenderTypes.entitySolid(v3.skin.body().texturePath()), v2, v6, v3.outlineColor, null);\n",
+     f"			v0.pushPose();\n			{EMOTES}Dancer.head(this.getParentModel(), v0);\n			v1.submitModel(this.model, v3, v0, RenderTypes.entitySolid(v3.skin.body().texturePath()), v2, v6, v3.outlineColor, null);\n			v0.popPose();\n"))
+like("1.21.8", 'ours("eaglercraftonline/mods/Flat"', 'ours("eaglercraftonline/emotes/Dance"', 'ours("eaglercraftonline/mods/game/Glint"', 'rename("eaglercraftonline/mods/game/Glint"')
+edit("net/minecraft/client/gui/GuiGraphics", ("	final GuiRenderState guiRenderState;\n", "	public final GuiRenderState guiRenderState;\n"))
+edit(VIEWER, ("				new GuiSkinRenderer(v4),\n", f"				new GuiSkinRenderer(v4),\n				{EMOTES}Picture.painter(v4),\n"))
+edit(TOTEM, ("			this.itemActivationTicks--;\n", f"			this.itemActivationTicks = Math.max(0, this.itemActivationTicks - {MODS}TOTEM_POP.step());\n"),
+     ("			float v4 = (v3 + v1) / 40.0F;\n", f"			float v4 = Math.min(1.0F, (v3 + v1 * {MODS}TOTEM_POP.step()) / 40.0F);\n"),
+     ("			float v12 = 0.8F;\n			v0.scale(0.8F, 0.8F, 0.8F);\n", f"			float v12 = Math.max(0.001F, 0.8F * {MODS}TOTEM_POP.size());\n			v0.scale(v12, v12, v12);\n"))
+edit(FOIL, ("	public static List<RenderType> getFoilRenderTypes(RenderType v0, boolean v1, boolean v2) {\n		if (v2) {\n", f"	public static List<RenderType> getFoilRenderTypes(RenderType v0, boolean v1, boolean v2) {{\n		if (v2 && !{MODS}GLINT.none(false)) {{\n"))
+edit(LAYERS + "EquipmentLayerRenderer", ("					if (v13) {\n", f"					if (v13 && !{MODS}GLINT.none(true)) {{\n"))
+TYPE = "net/minecraft/client/renderer/rendertype/RenderType"
+edit(TYPE, ("	protected final String name;\n", "	protected final String name;\n	/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */\n	private final int eoGlint;\n"),
+     ("		this.name = v0;\n", '		this.name = v0;\n		this.eoGlint = !v0.contains("glint") ? 0 : v0.startsWith("armor") ? 2 : 1;\n'),
+     ("new Vector4f(1.0F, 1.0F, 1.0F, 1.0F)", "this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color()"),
+     ("v16.getValue().textureView()", "this.eoGlint == 0 ? v16.getValue().textureView() : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, v16.getValue().textureView())"))
+# the sky's own time
+edit("net/minecraft/world/attribute/EnvironmentAttributeSystem", ("		LongSupplier v4 = v1::getDayTime;\n", f"		LongSupplier v4 = !v1.isClientSide() ? v1::getDayTime : () -> {{\n			long eo = {MODS}SKY.time();\n			return eo < 0L ? v1.getDayTime() : eo;\n		}};\n"))
+# hitboxes: the game collects all such lines and draws them, each as thick as it says
+edit(VIEW, ("		this.debugRenderer.emitGizmos(", f"		{MODS}HITBOXES.draw(v1.getGameTimeDeltaPartialTick(false));\n		{MODS}ELYTRA_HITBOX.draw(v1.getGameTimeDeltaPartialTick(false));\n		this.debugRenderer.emitGizmos("))
+edit("net/minecraft/client/renderer/debug/EntityHitboxDebugRenderer", ("				if (!v6.isInvisible()\n", f"				if (!v6.isInvisible()\n					&& !{MODS}HITBOXES.shows(v6) && !{MODS}ELYTRA_HITBOX.shows(v6)\n"))
+
+rename("eaglercraftonline/emotes/Dance", ("PlayerRenderState", "AvatarRenderState"))
+rename("eaglercraftonline/emotes/Dancer", ("net.minecraft.client.model.PlayerModel", "net.minecraft.client.model.player.PlayerModel"), (".pos().x", ".x()"), (".pos().y", ".y()"), (".pos().z", ".z()"))
+ours("eaglercraftonline/emotes/Dancer", # armor has no boxes where it has nothing to show
+     ("		if (!r.visible || r.skipDraw) return;\n", "		if (!r.visible || r.skipDraw || r.cubes.isEmpty()) return;\n"),
+     ("		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,", "		if (r.cubes.isEmpty()) {\n			p.straight(k, r.x, r.y, r.z, r.xRot, r.yRot, r.zRot, k == Pose.RIGHT_ARM ? -1.0F : k == Pose.LEFT_ARM ? 1.0F : 0.0F, k <= Pose.LEFT_ARM ? -2.0F : 0.0F);\n			return;\n		}\n		ModelPart.Cube box = r.cubes.get(0);\n		p.straight(k,"))
+ours("eaglercraftonline/mods/game/Outline", ("	public RenderType line() {\n		return this.isOn() ? ThickLines.of(this.wide.value) : RenderType.lines();\n	}\n", "	public float wide() {\n		return (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);\n	}\n"),
+     ("import net.minecraft.client.renderer.RenderType;\nimport net.minecraft.client.renderer.ThickLines;\n", ""))
+f = OURS / "eaglercraftonline/mods/game/Glint.java"
+s = f.read_text()
+a, b = s.index("	/** The game is about to draw a glint,"), s.index("	private static DynamicTexture gray(")
+s = s[:a] + """	/** What the shine is multiplied with. */
+	public static Vector4f color() {
+		Glint g = Mods.GLINT;
+		if (!g.isOn()) return WHITE;
+		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
+		return OWN.set(g.part(16) * s, g.part(8) * s, g.part(0) * s, 1.0F);
+	}
+
+	/** The picture of it: without its purple while this is on. */
+	public static GpuTextureView picture(boolean worn, GpuTextureView normal) {
+		Glint g = Mods.GLINT;
+		if (!g.isOn()) return normal;
+		int i = worn ? 1 : 0;
+		if (g.gray[i] == null) g.gray[i] = gray(worn ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
+		return g.gray[i].getTextureView();
+	}
+
+""" + s[b:]
+for old, new in (("	private float alpha;\n", "	private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), OWN = new Vector4f();\n"), ("	private boolean busy;\n", ""), ("new DynamicTexture(p)", 'new DynamicTexture(() -> "gray glint", p)'), ("		t.setFilter(true, false);\n", ""),
+                 ("import com.mojang.blaze3d.systems.RenderSystem;\n", "import com.mojang.blaze3d.textures.GpuTextureView;\n"), ("import eaglercraftonline.mods.Mod;\n", "import eaglercraftonline.mods.Mod;\nimport eaglercraftonline.mods.Mods;\n"),
+                 ("import net.minecraft.resources.ResourceLocation;\n", "import net.minecraft.resources.ResourceLocation;\nimport org.joml.Vector4f;\n")):
+    if s.count(old) != 1:
+        FAILED.append("Glint: " + old)
+    s = s.replace(old, new)
+f.write_text(s)
+f = OURS / "eaglercraftonline/mods/game/Hitboxes.java"
+s = f.read_text()
+a = s.index("	/** Draws it if it is on for this one.")
+s = s[:a] + """	/** Is it on for this one? */
+	public boolean shows(Entity e) {
+		if (!this.isOn() || e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson() || e.isInvisible()) return false;
+		return this.elytra ? e instanceof Player l && l.isFallFlying() : e instanceof Player || !this.players.on && e instanceof LivingEntity;
+	}
+
+	/** The game draws all of these lines with the world. */
+	public void draw(float partialTicks) {
+		if (!this.isOn() || mc.level == null) return;
+		float w = (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);
+		for (Entity e : mc.level.entitiesForRendering()) {
+			if (!this.shows(e)) continue;
+			Vec3 at = e.getPosition(partialTicks);
+			AABB box = e.getBoundingBox().move(at.subtract(e.position()));
+			Gizmos.cuboid(box, GizmoStyle.stroke(0xFF000000 | (this.near.on && mc.crosshairPickEntity == e ? 0xFF4040 : this.color.rgb()), w));
+			double eye = at.y + e.getEyeHeight();
+			if (this.eyes.on && e instanceof LivingEntity) Gizmos.cuboid(new AABB(box.minX, eye - 0.01, box.minZ, box.maxX, eye + 0.01, box.maxZ), GizmoStyle.stroke(0xFFFF4D4D, w));
+			if (this.facing.on) {
+				Vec3 from = new Vec3(at.x, eye, at.z);
+				Gizmos.line(from, from.add(e.getViewVector(partialTicks).scale(2.0)), 0xFF7ABEFF, w);
+			}
+		}
+	}
+}
+"""
+for old, new in (("import com.mojang.blaze3d.vertex.PoseStack;\nimport com.mojang.blaze3d.vertex.VertexConsumer;\n", ""), ("import net.minecraft.client.renderer.ShapeRenderer;\nimport net.minecraft.client.renderer.MultiBufferSource;\nimport net.minecraft.client.renderer.ThickLines;\n", "import net.minecraft.gizmos.GizmoStyle;\nimport net.minecraft.gizmos.Gizmos;\n"),
+                 ("import net.minecraft.world.phys.Vec3;\n", "import net.minecraft.world.phys.AABB;\nimport net.minecraft.world.phys.Vec3;\n")):
+    if s.count(old) != 1:
+        FAILED.append("Hitboxes: " + old)
+    s = s.replace(old, new)
+f.write_text(s)
+for new, old in SEATS:
+    (R / (old + ".java")).rename(R / (new + ".java"))
 edit("net/minecraft/client/renderer/ViewArea", ("			v0.reset();\n", "			v0.reset();\n			eaglercraftonline.Terrain.release(v0);\n"))
 edit("net/minecraft/client/renderer/chunk/ChunkSectionsToRender", ("""			for (ChunkSectionLayer v10 : v5) {
 """, """			for (ChunkSectionLayer v10 : v5) {
@@ -695,6 +885,31 @@ ours("eaglercraftonline/voice/Flat",
      ("		float c = bright ? 1.0F : 0.45F;\n		g.setColor(c, c, c, 1.0F);\n		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);\n		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
       "		PlayerFaceRenderer.draw(g, i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkin(), x, y, 16, bright ? -1 : 0xFF737373);\n"))
 ours("eaglercraftonline/Room", ("eye.getYRot()", "eye.yRot()"), ("eye.getXRot()", "eye.xRot()"), ("mc.getWindow().getWindow()", "mc.getWindow()"))
+# --- the same for client mods and emotes
+E = HOW + "MouseButtonEvent event"
+for f in sorted((OURS / "eaglercraftonline").rglob("*.java")):
+    if f.parent.name not in ("mods", "emotes") or (ROOT / "versions/1.21.11/overlay" / f.relative_to(OURS)).exists():
+        continue
+    s = f.read_text()
+    s = re.sub(r"public boolean mouseClicked\(double (\w+), double (\w+), int button\) \{", rf"public boolean mouseClicked({E}, boolean twice) {{\n\t\tdouble \1 = event.x(), \2 = event.y();\n\t\tint button = event.button();", s)
+    s = re.sub(r"public boolean mouseReleased\(double (\w+), double (\w+), int button\) \{", rf"public boolean mouseReleased({E}) {{\n\t\tdouble \1 = event.x(), \2 = event.y();\n\t\tint button = event.button();", s)
+    s = re.sub(r"public boolean mouseDragged\(double (\w+), double (\w+), int button, double dx, double dy\) \{", rf"public boolean mouseDragged({E}, double dx, double dy) {{\n\t\tdouble \1 = event.x(), \2 = event.y();\n\t\tint button = event.button();", s)
+    s = re.sub(r"super\.mouseClicked\(\w+, \w+, button\)", "super.mouseClicked(event, twice)", s)
+    s = re.sub(r"super\.mouseReleased\(\w+, \w+, button\)", "super.mouseReleased(event)", s)
+    s = re.sub(r"super\.mouseDragged\(\w+, \w+, button, dx, dy\)", "super.mouseDragged(event, dx, dy)", s)
+    s = s.replace("public void onClick(double mouseX, double mouseY) {\n", f"public void onClick({E}, boolean twice) {{\n			double mouseX = event.x();\n")
+    s = s.replace("protected void onDrag(double mouseX, double mouseY, double dx, double dy) {\n			this.to(mouseX);", f"protected void onDrag({E}, double dx, double dy) {{\n			this.to(event.x());")
+    s = s.replace("public boolean keyReleased(int key, int scan, int mods) {", f"public boolean keyReleased({HOW}KeyEvent event) {{").replace("super.keyReleased(key, scan, mods)", "super.keyReleased(event)")
+    s = s.replace(".matches(key, scan)", ".matches(event)").replace("InputConstants.getKey(key, scan)", "InputConstants.getKey(event)")
+    s = s.replace("this.s.next(Screen.hasShiftDown())", "this.s.next(how.hasShiftDown())").replace("Screen.hasShiftDown()", "Mod.mc.hasShiftDown()")
+    # buttons draw what is in them. Slide is no button
+    s = re.sub(r"public void renderWidget\((?=GuiGraphics g, int mouseX, int mouseY, float partialTicks\) \{\n(?!\t\t\tString v =))", "protected void renderContents(", s).replace("super.renderWidget(", "super.renderContents(")
+    f.write_text(s)
+ours("eaglercraftonline/emotes/EmoteWheel", ("keyEmotes.matchesMouse(button)", f"keyEmotes.matchesMouse(new {HOW}MouseButtonEvent(0.0, 0.0, new {HOW}MouseButtonInfo(button, 0)))"))
+ours("eaglercraftonline/mods/ModsScreen", ("this.font.wordWrapHeight(m.about, w)", "this.font.wordWrapHeight(Component.literal(m.about), w)"))
+ours("eaglercraftonline/mods/hud/Coordinates", ("k.location()", "k.identifier()"))
+f = R / (SCREENS + "TitleScreen.java")
+f.write_text(f.read_text().replace("public boolean keyPressed(int key, int scan, int modifiers) {", f"public boolean keyPressed({HOW}KeyEvent event) {{").replace(".matches(key, scan)", ".matches(event)").replace("super.keyPressed(key, scan, modifiers)", "super.keyPressed(event)"))
 f = OURS / "eaglercraftonline/RegionsScreen.java"
 f.write_text(f.read_text().replace("protected void renderWidget(", "protected void renderContents("))
 ours("eaglercraftonline/AccountsScreen",

@@ -1,0 +1,25 @@
+--- a/eaglercraftonline/mods/game/Outline.java
++++ b/eaglercraftonline/mods/game/Outline.java
+@@ -4,4 +4,2 @@
+ import eaglercraftonline.mods.Setting;
+-import net.minecraft.client.renderer.RenderType;
+-import net.minecraft.client.renderer.ThickLines;
+ 
+@@ -15,13 +13,8 @@
+ 
+-	public RenderType line() {
+-		return this.isOn() ? ThickLines.of(this.wide.value) : RenderType.lines();
++	public float wide() {
++		return (float) this.wide.value * Math.max(1.0F, mc.getWindow().getWidth() / 1920.0F);
+ 	}
+ 
+-	/** One part of its color, 0 to 1. part: 16 red, 8 green, 0 blue. */
+-	public float part(int part) {
+-		return this.isOn() ? (this.color.rgb() >> part & 255) / 255.0F : 0.0F;
+-	}
+-
+-	public float alpha() {
+-		return this.isOn() ? 0.9F : 0.4F;
++	public int argb() {
++		return 0xE6000000 | this.color.rgb();
+ 	}

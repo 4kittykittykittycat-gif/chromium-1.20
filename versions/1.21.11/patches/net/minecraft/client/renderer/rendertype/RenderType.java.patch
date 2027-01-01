@@ -1,0 +1,21 @@
+--- a/net/minecraft/client/renderer/rendertype/RenderType.java
++++ b/net/minecraft/client/renderer/rendertype/RenderType.java
+@@ -30,2 +30,4 @@
+ 	protected final String name;
++	/** The shine on enchanted things. 1: on items, 2: on armor, 0: something else. */
++	private final int eoGlint;
+ 
+@@ -33,2 +35,3 @@
+ 		this.name = v0;
++		this.eoGlint = !v0.contains("glint") ? 0 : v0.startsWith("armor") ? 2 : 1;
+ 		this.state = v1;
+@@ -57,3 +60,3 @@
+ 		GpuBufferSlice v3 = RenderSystem.getDynamicUniforms()
+-			.writeTransform(RenderSystem.getModelViewMatrix(), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), this.state.textureTransform.getMatrix());
++			.writeTransform(RenderSystem.getModelViewMatrix(), this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(), new Vector3f(), this.state.textureTransform.getMatrix());
+ 		Map<String, RenderSetup.TextureAndSampler> v4 = this.state.getTextures();
+@@ -94,3 +97,3 @@
+ 				for (Entry<String, RenderSetup.TextureAndSampler> v16 : v4.entrySet()) {
+-					v14.bindTexture(v16.getKey(), v16.getValue().textureView(), v16.getValue().sampler());
++					v14.bindTexture(v16.getKey(), this.eoGlint == 0 ? v16.getValue().textureView() : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, v16.getValue().textureView()), v16.getValue().sampler());
+ 				}

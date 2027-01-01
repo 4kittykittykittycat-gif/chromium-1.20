@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/CustomHeadLayer.java
+@@ -43,4 +43,7 @@
+ 			M v6 = this.getParentModel();
+-			v6.root().translateAndRotate(v0);
+-			v6.translateToHead(v0);
++			if (!eaglercraftonline.emotes.Dancer.head(v6, v0)) {
++				v6.root().translateAndRotate(v0);
++				v6.translateToHead(v0);
++			}
++
+ 			if (v3.wornHeadType != null) {

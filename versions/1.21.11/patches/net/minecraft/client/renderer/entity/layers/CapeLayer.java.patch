@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/entity/layers/CapeLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/CapeLayer.java
+@@ -46,2 +46,3 @@
+ 					v0.pushPose();
++					eaglercraftonline.emotes.Dancer.body(this.getParentModel(), v0);
+ 					if (this.hasLayer(v3.chestEquipment, EquipmentClientInfo.LayerType.HUMANOID)) {

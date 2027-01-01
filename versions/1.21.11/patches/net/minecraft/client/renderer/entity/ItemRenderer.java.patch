@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/renderer/entity/ItemRenderer.java
++++ b/net/minecraft/client/renderer/entity/ItemRenderer.java
+@@ -31,3 +31,3 @@
+ 		VertexConsumer v10;
+-		if (v8 == ItemStackRenderState.FoilType.SPECIAL) {
++		if (v8 == ItemStackRenderState.FoilType.SPECIAL && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 			PoseStack.Pose v9 = v1.last().copy();
+@@ -55,3 +55,3 @@
+ 	public static VertexConsumer getFoilBuffer(MultiBufferSource v0, RenderType v1, boolean v2, boolean v3) {
+-		if (v3) {
++		if (v3 && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 			return useTransparentGlint(v1)
+@@ -65,3 +65,3 @@
+ 	public static List<RenderType> getFoilRenderTypes(RenderType v0, boolean v1, boolean v2) {
+-		if (v2) {
++		if (v2 && !eaglercraftonline.mods.Mods.GLINT.none(false)) {
+ 			return useTransparentGlint(v0) ? List.of(v0, RenderTypes.glintTranslucent()) : List.of(v0, v1 ? RenderTypes.glint() : RenderTypes.entityGlint());

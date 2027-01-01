@@ -1,0 +1,46 @@
+--- a/eaglercraftonline/mods/HudScreen.java
++++ b/eaglercraftonline/mods/HudScreen.java
+@@ -112,4 +112,6 @@
+ 	@Override
+-	public boolean mouseClicked(double x, double y, int button) {
+-		if (super.mouseClicked(x, y, button)) return true;
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
++		if (super.mouseClicked(event, twice)) return true;
+ 		int c = button == 0 ? this.corner(x, y) : 0;
+@@ -144,5 +146,7 @@
+ 	@Override
+-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
++	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
+ 		HudMod m = this.held;
+-		if (m == null) return super.mouseDragged(x, y, button, dx, dy);
++		if (m == null) return super.mouseDragged(event, dx, dy);
+ 		if (this.sizing) {
+@@ -158,3 +162,3 @@
+ 		this.lineX = this.lineY = -1;
+-		if (!Screen.hasShiftDown()) { // Shift: no sticking
++		if (!Mod.mc.hasShiftDown()) { // Shift: no sticking
+ 			double bestX = NEAR, bestY = NEAR, toX = l, toY = t;
+@@ -208,4 +212,6 @@
+ 	@Override
+-	public boolean mouseReleased(double x, double y, int button) {
+-		if (this.held == null) return super.mouseReleased(x, y, button);
++	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
++		double x = event.x(), y = event.y();
++		int button = event.button();
++		if (this.held == null) return super.mouseReleased(event);
+ 		this.held = null;
+@@ -218,3 +224,4 @@
+ 	@Override
+-	public boolean keyPressed(int key, int scan, int mods) {
++	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
+ 		if (this.chosen != null && key >= 262 && key <= 265) {
+@@ -225,3 +232,3 @@
+ 		}
+-		return super.keyPressed(key, scan, mods);
++		return super.keyPressed(event);
+ 	}

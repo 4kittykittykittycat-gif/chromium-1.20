@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/renderer/entity/layers/WingsLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/WingsLayer.java
+@@ -17,3 +17,3 @@
+ import net.minecraft.world.item.equipment.Equippable;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -38,2 +38,3 @@
+ 			v0.pushPose();
++			eaglercraftonline.emotes.Dancer.body(this.getParentModel(), v0);
+ 			v0.translate(0.0F, 0.0F, 0.125F);

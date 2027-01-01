@@ -1,0 +1,12 @@
+--- a/net/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer.java
++++ b/net/minecraft/client/renderer/entity/layers/EquipmentLayerRenderer.java
+@@ -25,3 +25,3 @@
+ import net.minecraft.world.item.equipment.trim.ArmorTrim;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -77,3 +77,3 @@
+ 					v6.order(v14++).submitModel(v2, v3, v5, RenderTypes.armorCutoutNoCull(v17), v7, OverlayTexture.NO_OVERLAY, v16, null, v9, null);
+-					if (v13) {
++					if (v13 && !eaglercraftonline.mods.Mods.GLINT.none(true)) {
+ 						v6.order(v14++).submitModel(v2, v3, v5, RenderTypes.armorEntityGlint(), v7, OverlayTexture.NO_OVERLAY, v16, null, v9, null);

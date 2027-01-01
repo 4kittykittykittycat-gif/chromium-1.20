@@ -25,23 +25,63 @@
 -		0.75,
 +		0.0,
  		v0x -> {}
-@@ -666,2 +666,4 @@
+@@ -540,6 +540,6 @@
+ 	private final OptionInstance<Boolean> toggleCrouch = new OptionInstance<>(
+-		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? KEY_TOGGLE : KEY_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sneak", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? KEY_TOGGLE : KEY_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v0x)
+ 	);
+ 	private final OptionInstance<Boolean> toggleSprint = new OptionInstance<>(
+-		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? KEY_TOGGLE : KEY_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> {}
++		"key.sprint", OptionInstance.noTooltip(), (v0x, v1x) -> v1x ? KEY_TOGGLE : KEY_HOLD, OptionInstance.BOOLEAN_VALUES, false, v0x -> eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v0x)
+ 	);
+@@ -579,4 +579,4 @@
+ 	public final KeyMapping keyJump = new KeyMapping("key.jump", 32, KeyMapping.Category.MOVEMENT);
+-	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, KeyMapping.Category.MOVEMENT, this.toggleCrouch::get, true);
+-	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, KeyMapping.Category.MOVEMENT, this.toggleSprint::get, true);
++	public final KeyMapping keyShift = new ToggleKeyMapping("key.sneak", 340, KeyMapping.Category.MOVEMENT, () -> eaglercraftonline.mods.Mods.SNEAK.toggles(), true);
++	public final KeyMapping keySprint = new ToggleKeyMapping("key.sprint", 341, KeyMapping.Category.MOVEMENT, () -> false, true);
+ 	public final KeyMapping keyInventory = new KeyMapping("key.inventory", 69, KeyMapping.Category.INVENTORY);
+@@ -666,2 +666,14 @@
  	};
 +	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, KeyMapping.Category.MISC);
 +	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
++	public final KeyMapping keyMods = new KeyMapping("Client Mods", 344, KeyMapping.Category.MISC);
++	public final KeyMapping keyZoom = new KeyMapping("Zoom", 67, KeyMapping.Category.MISC);
++	public final KeyMapping keyHitboxes = new KeyMapping("Hitboxes On/Off", -1, KeyMapping.Category.MISC);
++	public final KeyMapping keyFullbright = new KeyMapping("Fullbright On/Off", -1, KeyMapping.Category.MISC);
++	public final KeyMapping keySprintMod = new KeyMapping("Toggle Sprint On/Off", -1, KeyMapping.Category.MISC);
++	public final KeyMapping keySneakMod = new KeyMapping("Toggle Sneak On/Off", -1, KeyMapping.Category.MISC);
++	public final KeyMapping keyFreelook = new KeyMapping("Freelook", 342, KeyMapping.Category.MISC);
++	public final KeyMapping keyEmotes = new KeyMapping("Emote Wheel", 66, KeyMapping.Category.MISC);
++	public String emoteSlices = "", emotesMet = "";
++	public boolean emoteFirstPerson;
  	public final KeyMapping[] keyMappings = Stream.of(
-@@ -697,2 +699,4 @@
+@@ -697,2 +709,12 @@
  				this.keyQuickActions,
 +				this.keyVoice,
 +				this.keyTalk,
++				this.keyMods,
++				this.keyZoom,
++				this.keyHitboxes,
++				this.keyFullbright,
++				this.keySprintMod,
++				this.keySneakMod,
++				this.keyFreelook,
++				this.keyEmotes,
  				this.keyDebugOverlay,
-@@ -864,3 +868,3 @@
+@@ -864,3 +886,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
-@@ -990,3 +994,3 @@
+@@ -990,3 +1012,3 @@
  		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
 -		if (!v3.equals(v1)) {
 +		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
  			this.minecraft.reloadResourcePacks();
+@@ -1459,2 +1481,5 @@
+ 		this.lastMpIp = v0.process("lastServer", this.lastMpIp);
++		this.emoteSlices = v0.process("emoteSlices", this.emoteSlices);
++		this.emotesMet = v0.process("emotesMet", this.emotesMet);
++		this.emoteFirstPerson = v0.process("emoteFirstPerson", this.emoteFirstPerson);
+ 		this.languageCode = v0.process("lang", this.languageCode);

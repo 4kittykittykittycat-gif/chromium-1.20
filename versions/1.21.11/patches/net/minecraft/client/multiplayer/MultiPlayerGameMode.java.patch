@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/multiplayer/MultiPlayerGameMode.java
++++ b/net/minecraft/client/multiplayer/MultiPlayerGameMode.java
+@@ -65,3 +65,3 @@
+ import org.apache.commons.lang3.mutable.MutableObject;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ import org.slf4j.Logger;
+@@ -410,2 +410,3 @@
+ 		this.ensureHasSentCarriedItem();
++		eaglercraftonline.mods.Mods.REACH.hit(v1);
+ 		this.connection.send(ServerboundInteractPacket.createAttackPacket(v1, v0.isShiftKeyDown()));

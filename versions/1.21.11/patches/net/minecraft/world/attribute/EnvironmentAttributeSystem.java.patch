@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
++++ b/net/minecraft/world/attribute/EnvironmentAttributeSystem.java
+@@ -23,3 +23,3 @@
+ import net.minecraft.world.timeline.Timeline;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -58,3 +58,6 @@
+ 		BiomeManager v3 = v1.getBiomeManager();
+-		LongSupplier v4 = v1::getDayTime;
++		LongSupplier v4 = !v1.isClientSide() ? v1::getDayTime : () -> {
++			long eo = eaglercraftonline.mods.Mods.SKY.time();
++			return eo < 0L ? v1.getDayTime() : eo;
++		};
+ 		addDimensionLayer(v0, v1.dimensionType());

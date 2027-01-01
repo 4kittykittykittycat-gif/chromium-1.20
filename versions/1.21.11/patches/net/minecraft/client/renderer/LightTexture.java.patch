@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/LightTexture.java
++++ b/net/minecraft/client/renderer/LightTexture.java
+@@ -126,3 +126,3 @@
+ 				float v18 = this.blockLightRedFlicker + 1.5F;
+-				float v19 = this.minecraft.options.gamma().get().floatValue();
++				float v19 = eaglercraftonline.mods.Mods.FULLBRIGHT.isOn() ? 15.0F : this.minecraft.options.gamma().get().floatValue();
+ 				CommandEncoder v20 = RenderSystem.getDevice().createCommandEncoder();

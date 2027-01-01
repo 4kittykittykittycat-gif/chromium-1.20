@@ -1,0 +1,41 @@
+--- a/eaglercraftonline/emotes/EmotesScreen.java
++++ b/eaglercraftonline/emotes/EmotesScreen.java
+@@ -51,5 +51,5 @@
+ 			@Override
+-			public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderWidget(g, mouseX, mouseY, partialTicks);
++				super.renderContents(g, mouseX, mouseY, partialTicks);
+ 			}
+@@ -199,4 +199,6 @@
+ 	@Override
+-	public boolean mouseClicked(double mx, double my, int button) {
+-		if (super.mouseClicked(mx, my, button)) return true;
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++		double mx = event.x(), my = event.y();
++		int button = event.button();
++		if (super.mouseClicked(event, twice)) return true;
+ 		this.downX = mx;
+@@ -235,5 +237,7 @@
+ 	@Override
+-	public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
++	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
++		double mx = event.x(), my = event.y();
++		int button = event.button();
+ 		if (button == 0 && !this.held.isEmpty() && Math.abs(mx - this.downX) + Math.abs(my - this.downY) > 4.0) this.drags = true;
+-		return super.mouseDragged(mx, my, button, dx, dy);
++		return super.mouseDragged(event, dx, dy);
+ 	}
+@@ -241,3 +245,5 @@
+ 	@Override
+-	public boolean mouseReleased(double mx, double my, int button) {
++	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
++		double mx = event.x(), my = event.y();
++		int button = event.button();
+ 		if (button == 0 && this.drags) {
+@@ -247,3 +253,3 @@
+ 		}
+-		return super.mouseReleased(mx, my, button);
++		return super.mouseReleased(event);
+ 	}

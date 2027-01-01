@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/player/AbstractClientPlayer.java
++++ b/net/minecraft/client/player/AbstractClientPlayer.java
+@@ -23,5 +23,7 @@
+ import net.minecraft.world.scores.Scoreboard;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+ public abstract class AbstractClientPlayer extends Player implements ClientAvatarEntity {
++	/** The emote this player dances (Emotes puts it here), nearly always null. */
++	public eaglercraftonline.emotes.Dance eoDance;
+ 	@Nullable
