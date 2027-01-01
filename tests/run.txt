@@ -1,2 +1,2 @@
 # the tests of this push (tests/game/play.py)
-look jump menumods server
+menumods mods look jump

@@ -16,24 +16,42 @@ public final class Mods {
 	private static final Logger LOGGER = LogManager.getLogger("Mods");
 	public static final List<Mod> ALL = new ArrayList<>();
 
-	// on the screen
-	public static final Fps FPS = add(new Fps());
-	public static final Coordinates COORDINATES = add(new Coordinates());
-	public static final Keystrokes KEYSTROKES = add(new Keystrokes());
-	public static final Cps CPS = add(new Cps());
-	public static final Ping PING = add(new Ping());
+	public static final String[] GROUPS = { "PvP", "HUD", "Visuals", "Utility" };
+
+	// in this order in the menu, and it stays that way: everything keeps its place
+	public static final Hitboxes HITBOXES = add(new Hitboxes(false));
+	public static final Hitboxes ELYTRA_HITBOX = add(new Hitboxes(true));
+	public static final Crosshair CROSSHAIR = add(new Crosshair());
+	public static final Centered CENTERED = add(new Centered());
+	public static final ShieldStatus SHIELD = add(new ShieldStatus());
+	public static final Reach REACH = add(new Reach(), "PvP");
+	public static final TotemPop TOTEM_POP = add(new TotemPop());
+	public static final NoShake NO_SHAKE = add(new NoShake(), "PvP");
+
+	public static final AppleSkin APPLE_SKIN = add(new AppleSkin());
 	public static final Armor ARMOR = add(new Armor());
 	public static final Effects EFFECTS = add(new Effects());
+	public static final Cps CPS = add(new Cps());
+	public static final Keystrokes KEYSTROKES = add(new Keystrokes());
+	public static final Inventory INVENTORY = add(new Inventory());
+	public static final TotemCounter TOTEMS = add(new TotemCounter());
+	public static final Coordinates COORDINATES = add(new Coordinates());
 	public static final Direction DIRECTION = add(new Direction());
 	public static final Clock CLOCK = add(new Clock());
-	// in the game
-	public static final ToggleSprint SPRINT = add(new ToggleSprint());
-	public static final Zoom ZOOM = add(new Zoom());
-	public static final Fullbright FULLBRIGHT = add(new Fullbright());
-	public static final Outline OUTLINE = add(new Outline());
-	public static final Sky SKY = add(new Sky());
-	public static final LowFire LOW_FIRE = add(new LowFire());
-	public static final NoShake NO_SHAKE = add(new NoShake());
+	public static final Fps FPS = add(new Fps());
+	public static final Ping PING = add(new Ping());
+
+	public static final Outline OUTLINE = add(new Outline(), "Visuals");
+	public static final Glint GLINT = add(new Glint());
+	public static final NoShading NO_SHADING = add(new NoShading());
+	public static final LowFire LOW_FIRE = add(new LowFire(), "Visuals");
+	public static final Fullbright FULLBRIGHT = add(new Fullbright(), "Visuals");
+	public static final Sky SKY = add(new Sky(), "Visuals");
+
+	public static final ToggleSprint SPRINT = add(new ToggleSprint(), "Utility");
+	public static final ToggleSneak SNEAK = add(new ToggleSneak());
+	public static final Zoom ZOOM = add(new Zoom(), "Utility");
+	public static final Freelook FREELOOK = add(new Freelook());
 
 	private static boolean loaded;
 
@@ -43,6 +61,18 @@ public final class Mods {
 	private static <T extends Mod> T add(T m) {
 		ALL.add(m);
 		return m;
+	}
+
+	private static <T extends Mod> T add(T m, String group) {
+		m.group(group);
+		return add(m);
+	}
+
+	/** The mods of one group. */
+	static List<Mod> in(String group) {
+		List<Mod> l = new ArrayList<>();
+		for (Mod m : ALL) if (m.group.equals(group)) l.add(m);
+		return l;
 	}
 
 	// ---- saving: one line per mod, the same in all versions: id, 1 or 0, name=value ... ----

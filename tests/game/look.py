@@ -135,6 +135,13 @@ def t_look(g):
             P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 {turn} 0")
         g.pg.wait_for_timeout(5000)
         g.shot("others-" + name)
+    # from right behind, with nothing in front: everybody's cape
+    for turn in (90, 0, 340, 0):
+        for n, x in (("SantaGuy", 3.4), ("KingGirl", 1.7), ("WizBoy", 0), ("PlainSanta", -1.7), ("Nobody", -3.4)):
+            P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 {turn} 0")
+        g.pg.wait_for_timeout(1500)
+    print("LOOKS", g.pg.evaluate("['santaguy', 'kinggirl', 'wizboy', 'plainsanta'].map(n => n + ' ' + window.__eaglercraftOnlineLook(n + '\\tother\\tx') + ' ' + (window.__eaglercraftOnlineLookPicture(window.__eaglercraftOnlineLook(n + '\\tother\\tx').split('\\t')[3]) || '').length)"), flush=True)
+    g.pg.wait_for_timeout(9000); g.shot("capes-behind")
     for n, h in (("SantaGuy", "diamond_helmet"), ("WizBoy", "iron_helmet"), ("PlainSanta", "carved_pumpkin")):
         P.server_do(f"replaceitem entity {n} armor.head {h}" if P.bot.PROTOCOL == 498 else f"item replace entity {n} armor.head with {h}"); P.server_do(f"execute at {ME} as {n} run tp {n} ~{dict(SantaGuy=3.4, WizBoy=0, PlainSanta=-1.7)[n]} ~ ~4 200 0")
     g.pg.wait_for_timeout(2500); g.shot("helmets")
@@ -160,3 +167,30 @@ def t_look(g):
 
 
 TESTS["look"] = t_look
+
+
+
+def t_scenes(g):
+    """Pictures of real places without the HUD, to draw menus on."""
+    g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
+    g.reload(); g.menu(); g.pg.wait_for_timeout(2000)
+    g.click("Multiplayer"); g.screen("JoinMultiplayerScreen", 60)
+    P.add_server(g, "Look server", "play.example.com"); g.pg.wait_for_timeout(3000)
+    g.click("Look server"); g.click("Join Server")
+    P.enter(g, 180); ME = g.state()["name"]
+    sd = P.server_do; w = g.pg.wait_for_timeout
+    for c in (f"op {ME}", "gamerule sendCommandFeedback false", "time set noon", "weather clear", f"gamemode spectator {ME}"): sd(c)
+    g.pg.set_viewport_size({"width": 1920, "height": 1080}); w(3000)
+    g.key("F1"); w(500)
+    for i, (x, z, yaw) in enumerate(((0, 0, 40), (300, 300, 120), (-400, 250, 200))):
+        sd(f"execute in overworld run tp {ME} {x} 95 {z} {yaw} 18"); w(15000); g.shot(f"over{i}")
+    for i, (x, y, z, yaw) in enumerate(((0, 50, 0, 40), (80, 60, -60, 130), (-120, 45, 90, 220), (200, 70, 150, 300))):
+        sd(f"execute in the_nether run tp {ME} {x} {y} {z} {yaw} 10"); w(13000); g.shot(f"nether{i}")
+    sd(f"execute in the_end run tp {ME} 30 75 30 135 12"); w(12000); g.shot("end")
+    sd(f"execute in overworld run tp {ME} 0 120 0 0 20"); w(8000)
+    for a in range(4): sd(f"fill {-32 + a * 16} 110 0 {-17 + a * 16} 112 90 snow_block")
+    w(6000); g.shot("snow"); P.leave(g)
+
+
+TESTS["look"] = t_look
+TESTS["scenes"] = t_scenes

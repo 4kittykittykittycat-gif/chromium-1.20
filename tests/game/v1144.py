@@ -67,92 +67,108 @@ def t_again(g):
         P.leave(g)
 
 
+GROUPS = {"PvP": ["Hitboxes", "Elytra Hitbox", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "Totem Pop", "Hurt Cam"],
+    "HUD": ["AppleSkin", "Armor", "Effect Timers", "CPS", "Keystrokes", "Inventory", "Totem Counter", "Coordinates", "Direction", "Clock", "FPS", "Ping"],
+    "Visuals": ["Block Outline", "Enchant Glint", "No Shading", "Low Fire", "Fullbright", "Time and Weather"],
+    "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook"]}
+
+
+def saved(g):
+    return {l.split("\t")[0]: l.split("\t")[1:] for l in g.pg.evaluate("localStorage.getItem('eaglercraftOnline.mods.v1') || ''").split("\n") if l}
+
+
+def pick(g, name, switch=False):
+    """Opens a mod in the menu, or flips its switch."""
+    group = next(k for k, v in GROUPS.items() if name in v)
+    g.click(group); g.pg.wait_for_timeout(200)
+    s = g.state(); r = next(w for w in s["widgets"] if w["type"].endswith("Row") and w["text"] == name)
+    g.aim(*g.point(s, r["x"] + (r["w"] - 15 if switch else 20), r["y"] + r["h"] / 2)); g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up(); g.pg.wait_for_timeout(200)
+
+
 def t_mods(g):
-    """Client mods: the screen opens, switches work, settings and places stay after a reload, everything draws."""
+    """Client mods: the menu opens, every mod is at its place, switches work, settings and places stay after a reload, everything draws."""
     from long import ask
     check = P.check
-    saved = lambda: {l.split("\t")[0]: l.split("\t")[1:] for l in g.pg.evaluate("localStorage.getItem('eaglercraftOnline.mods.v1') || ''").split("\n") if l}
     g.menu()
     new_world(g, "Mods")
-    ask(g, "/gamemode creative", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/setblock 8 99 11 stone", "/replaceitem entity @s armor.chest diamond_chestplate{Damage:400}",
-        "/replaceitem entity @s armor.feet iron_boots", "/give @s diamond_sword", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90")
+    ask(g, "/gamemode survival", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/setblock 8 99 11 stone", "/replaceitem entity @s armor.chest diamond_chestplate{Damage:400}",
+        "/replaceitem entity @s armor.feet iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/replaceitem entity @s weapon.offhand shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
+        "/effect give @s hunger 8 200", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}")
+    g.pg.wait_for_timeout(8500)
     g.shot("before")
     g.key("ShiftRight")
-    s = g.screen("ModsScreen", 20)
-    g.pg.wait_for_timeout(500); g.shot("mods")
-    check("mods: all are there", len([w for w in s["widgets"] if w["type"].endswith("Card")]) >= 8, [w["text"] for w in s["widgets"]])
-    for m in ("Keystrokes", "CPS", "Ping", "Armor", "Potion Effects", "Direction", "Clock"):
-        for _ in range(6):
-            if any(w["text"] == m for w in g.state()["widgets"]): break
-            g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(200)
-        g.click(m, "Card")
-    g.shot("on")
-    g.pg.mouse.wheel(0, -1200); g.pg.wait_for_timeout(400)
-    g.click("Move Things Around")
+    g.screen("ModsScreen", 20); g.pg.wait_for_timeout(500)
+    for k, v in GROUPS.items():
+        g.click(k); g.pg.wait_for_timeout(300); g.shot("menu-" + k.lower())
+        have = [w["text"] for w in g.state()["widgets"] if w["type"].endswith("Row")]
+        check("mods: " + k + " has its mods, in this order", have == v, have)
+    was = saved(g)
+    for m in ("Hitboxes", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "CPS", "Keystrokes", "Inventory", "Totem Counter", "Direction", "Clock", "Ping"): pick(g, m, True)
+    pick(g, "Keystrokes"); g.shot("keystrokes"); pick(g, "AppleSkin"); g.shot("appleskin")
+    g.click("Move HUD")
     g.screen("HudScreen", 10); g.pg.wait_for_timeout(400); g.shot("move")
-    # drags the keystrokes to the right edge
-    k = saved()["keystrokes"]; s = g.state(); sw, sh = P.W / s["scale"], P.H / s["scale"]
-    x, y = g.point(s, 2 + 30, 2 + 0.45 * (sh - 4 - 80) + 30)
+    k = saved(g)["keystrokes"]; s = g.state(); sw, sh = P.W / s["scale"], P.H / s["scale"]
+    x, y = g.point(s, 2 + 30, 2 + 0.3 * (sh - 4 - 80) + 30)
     g.aim(x, y); g.pg.mouse.down(); g.pg.wait_for_timeout(80)
     for i in range(1, 11): g.move(x + (P.W - 60 - x) * i / 10, y); g.pg.wait_for_timeout(40)
-    g.shot("drag"); g.pg.mouse.up(); g.pg.wait_for_timeout(300)
+    g.shot("drag"); g.pg.mouse.up(); g.pg.wait_for_timeout(300); g.shot("dragged")
     g.click("Done"); g.screen("ModsScreen", 10)
-    now = saved()["keystrokes"]
+    now = saved(g)["keystrokes"]
     check("mods: dragged to the right edge", "x=1.0" in now and "x=0.0" in k, [k, now])
-    def edit(name):
-        for _ in range(8):
-            l = [w for w in g.state()["widgets"] if w["type"].endswith("Card") and w["text"] == name]
-            if l: break
-            g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(200)
-        s = g.state(); c = next(w for w in s["widgets"] if w["text"] == name); e = next(w for w in s["widgets"] if w["text"] == "Edit" and c["x"] < w["x"] < c["x"] + c["w"] and c["y"] <= w["y"] < c["y"] + c["h"])
-        g.aim(*g.point(s, e["x"] + 15, e["y"] + 7)); g.pg.mouse.down(); g.pg.wait_for_timeout(60); g.pg.mouse.up(); g.screen("ModScreen", 10); g.pg.wait_for_timeout(300)
-    edit("Coordinates"); g.shot("edit")
-    g.click("Whole Numbers"); g.click("Color"); g.click("Color"); g.shot("edited"); g.click("Done"); g.screen("ModsScreen", 10)
-    check("mods: a setting is saved", "whole=1" in saved()["coordinates"], saved()["coordinates"])
-    for m in ("Fullbright", "Block Outline", "Time and Weather"):
-        for _ in range(8):
-            if any(w["text"] == m for w in g.state()["widgets"]): break
-            g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(200)
-        g.click(m, "Card")
+    pick(g, "Coordinates"); g.click("Whole Numbers"); g.click("Color"); g.click("Color"); g.shot("edited")
+    for m in ("Fullbright", "Block Outline", "Time and Weather"): pick(g, m, True)
     g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(1500)
+    check("mods: a setting is saved", "whole=1" in saved(g)["coordinates"], saved(g)["coordinates"])
     g.pg.keyboard.down("w"); g.pg.keyboard.down("a"); g.pg.wait_for_timeout(300); g.shot("playing"); g.pg.keyboard.up("w"); g.pg.keyboard.up("a")
-    for _ in range(5): g.pg.mouse.down(); g.pg.mouse.up(); g.pg.wait_for_timeout(60)
-    g.shot("clicked")
-    onoff = lambda: {k: v[0] for k, v in saved().items()}; print('after Done', onoff(), flush=True)
-    P.leave(g); print('after leaving', onoff(), flush=True)
-    g.reload(); g.menu(); print('new page', onoff(), flush=True)
-    check("mods: everything is still set in a new page", saved()["keystrokes"][0] == "1" and "x=1.0" in saved()["keystrokes"] and saved()["sky"][0] == "1", {k: v[0] for k, v in saved().items()})
+    ask(g, "/tp @s 8 99 8 0 5"); g.pg.wait_for_timeout(600); g.shot("zombie")
+    for _ in range(3): g.pg.mouse.down(); g.pg.mouse.up(); g.pg.wait_for_timeout(700)
+    g.shot("hit")
+    g.pg.keyboard.press("2"); g.pg.wait_for_timeout(500)
+    for i in range(3): g.pg.wait_for_timeout(350); g.shot(f"food{i}")
+    yaw = g.state()["yaw"]
+    g.pg.keyboard.down("AltLeft"); g.pg.wait_for_timeout(300); g.pg.mouse.move(900, 400, steps=5); g.pg.wait_for_timeout(300); g.shot("freelook-off"); g.pg.keyboard.up("AltLeft")
+    g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Freelook", True); pick(g, "Toggle Sneak", True); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(500)
+    a = g.state(); g.pg.keyboard.down("AltLeft"); g.pg.wait_for_timeout(300)
+    for i in range(20): g.pg.evaluate("document.querySelector('canvas').dispatchEvent(new MouseEvent('mousemove', {movementX: 20, movementY: 2, bubbles: true}))"); g.pg.wait_for_timeout(20)
+    g.pg.wait_for_timeout(300); g.shot("freelook"); b = g.state(); g.pg.keyboard.up("AltLeft"); g.pg.wait_for_timeout(300); c = g.state()
+    check("mods: freelook doesn't turn the player", abs(a["yaw"] - b["yaw"]) < 0.01 and abs(a["yaw"] - c["yaw"]) < 0.01, [a["yaw"], b["yaw"], c["yaw"]])
+    g.shot("freelook-after")
+    g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(600); g.shot("sneaking"); g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(400)
+    g.key("e"); g.pg.wait_for_timeout(700)
+    s = g.state(); g.shot("inventory"); g.key("Escape")
+    onoff = lambda: {k: v[0] for k, v in saved(g).items()}
+    P.leave(g)
+    g.reload(); g.menu()
+    check("mods: everything is still set in a new page", saved(g)["keystrokes"][0] == "1" and "x=1.0" in saved(g)["keystrokes"] and saved(g)["sky"][0] == "1" and saved(g)["sneak"][0] == "1", onoff())
+    check("mods: no mod had a problem", "has a problem" not in (P.OUT / "console.txt").read_text(errors="replace"))
 
 
 def t_menumods(g):
-    """Everything about the mods from the main menu, where there is no world and no player: every mod on, every settings screen, moving each one."""
+    """Everything about the mods from the main menu, where there is no world and no player: every mod on, every mod's settings, moving each one, small windows."""
     check = P.check
-    ids = "fps coordinates keystrokes cps ping armor effects direction clock sprint zoom fullbright outline sky lowfire noshake".split()
+    ids = "hitboxes elytrabox crosshair centered shield reach totempop noshake appleskin armor effects cps keystrokes inventory totems coordinates direction clock fps ping outline glint lowfire fullbright sky sprint sneak zoom freelook".split()
     g.menu()
     for biome in (0, 1):
         g.pg.evaluate("s => localStorage.setItem('eaglercraftOnline.mods.v1', s)", "".join(f"{i}\t1" + ("\tbiome=1\twhole=1" if i == "coordinates" and biome else "") + ("\tback=1" if biome else "") + "\n" for i in ids))
         g.reload(); g.menu(); g.pg.wait_for_timeout(1000)
         g.pg.keyboard.press("ShiftRight"); g.screen("ModsScreen", 15); g.pg.wait_for_timeout(400); g.shot("list")
-        g.click("Move Things Around"); g.screen("HudScreen", 10); g.pg.wait_for_timeout(600); g.shot("move")
+        for k, v in GROUPS.items():
+            for m in v:
+                pick(g, m)
+                if m in ("Armor", "AppleSkin", "Inventory", "Shield Status", "Enchant Glint", "Zoom") and not biome: g.shot("edit-" + m.split()[-1].lower())
+        check(f"menumods: every mod's settings open ({biome})", g.state()["screen"] == "ModsScreen", g.state()["screen"])
+        g.click("Move HUD"); g.screen("HudScreen", 10); g.pg.wait_for_timeout(600); g.shot("move")
         for i in range(0, 41):  # over everything
             for y in (60, 200, 330, 470, 600, 700): g.pg.mouse.move(8 + i * 31, y)
             g.pg.wait_for_timeout(20)
-        for x, y in ((40, 12), (60, 40), (1240, 560), (640, 10), (60, 270), (1230, 710), (1200, 40)):
+        for x, y in ((40, 12), (60, 40), (1240, 560), (60, 270), (1230, 710), (1200, 40)):
             g.pg.mouse.move(x, y); g.pg.mouse.down(); g.pg.mouse.move(x + (150 if x < 600 else -150), min(650, y + 90), steps=6); g.pg.mouse.up(); g.pg.wait_for_timeout(80)
         g.shot("moved"); check(f"menumods: moving things without a world ({biome})", g.state()["screen"] == "HudScreen", g.state()["screen"])
-        g.click("As It Was"); g.pg.wait_for_timeout(200); g.shot("home"); g.click("Done"); g.screen("ModsScreen", 10); g.pg.wait_for_timeout(300)
-        seen = set()
-        for _ in range(12):
-            s = g.state()
-            for e in [w for w in s["widgets"] if w["text"] == "Edit"]:
-                c = [w for w in s["widgets"] if w["type"].endswith("Card") and w["x"] < e["x"] < w["x"] + w["w"] and w["y"] <= e["y"] < w["y"] + w["h"]]
-                if not c or c[0]["text"] in seen or e["y"] < 40 or e["y"] > 720 / s["scale"] - 50: continue
-                seen.add(c[0]["text"]); g.aim(*g.point(s, e["x"] + 15, e["y"] + 7)); g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up()
-                g.screen("ModScreen", 10); g.pg.wait_for_timeout(250)
-                if c[0]["text"] in ("Armor", "Coordinates", "Potion Effects"): g.shot("edit-" + c[0]["text"].split()[-1].lower())
-                g.click("Done"); g.screen("ModsScreen", 10)
-            g.pg.mouse.move(640, 300); g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(250)
-        check(f"menumods: the settings of every mod open ({biome})", len(seen) >= 9, sorted(seen))
+        g.click("Reset"); g.pg.wait_for_timeout(200); g.click("Done"); g.screen("ModsScreen", 10); g.pg.wait_for_timeout(300)
+        if biome:
+            for w, h in ((1920, 950), (854, 480), (640, 400)):
+                g.pg.set_viewport_size({"width": w, "height": h}); g.pg.wait_for_timeout(1500); g.shot(f"list-{w}")
+            g.pg.set_viewport_size({"width": 1280, "height": 720}); g.pg.wait_for_timeout(1500)
         g.click("Done"); g.screen("TitleScreen", 10)
         check("menumods: no mod had a problem", "has a problem" not in (P.OUT / "console.txt").read_text(errors="replace"))
 

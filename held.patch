@@ -1,11 +1,11 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..7facc89 100644
+index d99e90e..81b5c5d 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+36
++37
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
 index 6bfe5e7..18ab9f8 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
@@ -457,7 +457,7 @@ index 3600110..c02a748 100644
  
      public static DefaultSkins getSkinFromId(int id) {
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java b/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
-index 2ef2e6e..2f89b5d 100644
+index 2ef2e6e..870ade1 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
 @@ -415,6 +415,7 @@ public class EaglerProfile {
@@ -468,11 +468,36 @@ index 2ef2e6e..2f89b5d 100644
              GuiScreenEditProfile.customSkins.add(newSkin);
          }
  
+@@ -443,17 +444,13 @@ public class EaglerProfile {
+         }
+         GuiScreenEditProfile.customSkinId = customSkinId;
+ 
+-        if (presetCapeId == -1) {
+-            if (GuiScreenEditProfile.customCapeId < 0 || GuiScreenEditProfile.customCapeId >= GuiScreenEditProfile.customCapes.size()) {
+-                presetCapeId = 0;
+-                GuiScreenEditProfile.customCapeId = -1;
+-            }
+-        } else {
+-            GuiScreenEditProfile.customCapeId = -1;
+-            if (presetCapeId < 0 || presetCapeId >= DefaultCapes.defaultCapesMap.length) {
+-                presetCapeId = 0;
+-            }
+-        }
++        noOwnCape();
++    }
++
++    /** Capes only come from the launcher's Wardrobe (ChromiumLook): free ones, or owned. No files, no built-in list. */
++    public static void noOwnCape() {
++        presetCapeId = 0;
++        GuiScreenEditProfile.customCapeId = -1;
+     }
+ 
+     public static void save() {
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
-index 2015ff4..34a8276 100644
+index 2015ff4..fd0e569 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
-@@ -26,17 +26,31 @@ public class GuiScreenEditCape extends Screen {
+@@ -26,42 +26,43 @@ public class GuiScreenEditCape extends Screen {
      private boolean dragging = false;
      private int mousex = 0;
      private int mousey = 0;
@@ -483,11 +508,11 @@ index 2015ff4..34a8276 100644
          this.parent = parent;
      }
  
-+    /** The capes from the launcher's Wardrobe: id, name, "1" if worn, picture. They come first, after your own files. */
++    /** The capes from the launcher's Wardrobe: id, name, "1" if worn, picture. These, and no cape, are all there is: free ones and what you own. */
 +    private final java.util.List<String[]> wardrobe = eaglercraftonline.ChromiumLook.capes();
 +
 +    private String[] fromWardrobe() {
-+        int i = selectedSlot - GuiScreenEditProfile.customCapes.size();
++        int i = selectedSlot - 1;
 +        return i >= 0 && i < wardrobe.size() ? wardrobe.get(i) : null;
 +    }
 +
@@ -496,31 +521,65 @@ index 2015ff4..34a8276 100644
          this.mc.keyboardListener.enableRepeatEvents(true);
          screenTitle = I18n.format("editCape.title");
 -        selectedSlot = EaglerProfile.presetCapeId == -1 ? GuiScreenEditProfile.customCapeId : (EaglerProfile.presetCapeId + GuiScreenEditProfile.customCapes.size());
-+        selectedSlot = EaglerProfile.presetCapeId == -1 ? GuiScreenEditProfile.customCapeId : (EaglerProfile.presetCapeId + GuiScreenEditProfile.customCapes.size() + wardrobe.size());
++        selectedSlot = 0;
 +        for (int i = 0; i < wardrobe.size(); ++i) {
 +            if (wardrobe.get(i)[2].equals("1")) {
-+                selectedSlot = GuiScreenEditProfile.customCapes.size() + i;
++                selectedSlot = i + 1;
 +            }
 +        }
          addButton(new Button(width / 2 - 100, height / 6 + 168, 200, 20, I18n.format("gui.done"), (btn) -> {
              safeProfile();
              this.mc.displayGuiScreen(parent);
-@@ -55,10 +69,13 @@ public class GuiScreenEditCape extends Screen {
+         }));
+-        addButton(new Button(width / 2 - 21, height / 6 + 80, 71, 20, I18n.format("editCape.addCape"), (btn) -> {
+-            EagRuntime.displayFileChooser("image/png", "png");
+-        }));
+-        addButton(new Button(width / 2 - 21 + 71, height / 6 + 80, 72, 20, I18n.format("editCape.clearCape"), (btn) -> {
+-            GuiScreenEditProfile.clearCustomCapes();
+-            safeProfile();
+-            updateOptions();
+-            selectedSlot = 0;
+-        }));
+         updateOptions();
+     }
  
      private void updateOptions() {
-         int numCustom = GuiScreenEditProfile.customCapes.size();
+-        int numCustom = GuiScreenEditProfile.customCapes.size();
 -        String[] n = new String[numCustom + DefaultCapes.defaultCapesMap.length];
-+        String[] n = new String[numCustom + wardrobe.size() + DefaultCapes.defaultCapesMap.length];
-         for (int i = 0; i < numCustom; ++i) {
-             n[i] = GuiScreenEditProfile.customCapes.get(i).name;
+-        for (int i = 0; i < numCustom; ++i) {
+-            n[i] = GuiScreenEditProfile.customCapes.get(i).name;
+-        }
+-        int numDefault = DefaultCapes.defaultCapesMap.length;
+-        for (int j = 0; j < numDefault; ++j) {
+-            n[numCustom + j] = DefaultCapes.defaultCapesMap[j].name;
++        String[] n = new String[1 + wardrobe.size()];
++        n[0] = DefaultCapes.NO_CAPE.name;
++        for (int i = 0; i < wardrobe.size(); ++i) {
++            n[i + 1] = wardrobe.get(i)[1];
          }
-+        for (String[] cape : wardrobe) {
-+            n[numCustom++] = cape[1];
+         dropDownOptions = n;
+     }
+@@ -72,6 +73,11 @@ public class GuiScreenEditCape extends Screen {
+         drawCenteredString(font, screenTitle, width / 2, 15, 16777215);
+         drawString(font, I18n.format("editCape.playerCape"), width / 2 - 20, height / 6 + 36, 10526880);
+ 
++        if (!dropDownOpen) {
++            drawString(font, "More capes are in the", width / 2 - 20, height / 6 + 84, 10526880);
++            drawString(font, "launcher's Shop", width / 2 - 20, height / 6 + 95, 10526880);
 +        }
-         int numDefault = DefaultCapes.defaultCapesMap.length;
-         for (int j = 0; j < numDefault; ++j) {
-             n[numCustom + j] = DefaultCapes.defaultCapesMap[j].name;
-@@ -172,22 +189,16 @@ public class GuiScreenEditCape extends Screen {
++
+         mousex = mx;
+         mousey = my;
+ 
+@@ -90,7 +96,6 @@ public class GuiScreenEditCape extends Screen {
+         }
+ 
+         int numberOfCustomSkins = GuiScreenEditProfile.customSkins.size();
+-        int numberOfCustomCapes = GuiScreenEditProfile.customCapes.size();
+         ResourceLocation skinTexture;
+         SkinModel model;
+         if (parent.selectedSlot < numberOfCustomSkins) {
+@@ -172,22 +177,10 @@ public class GuiScreenEditCape extends Screen {
              GlStateManager.popMatrix();
          }
  
@@ -533,21 +592,48 @@ index 2015ff4..34a8276 100644
 -        skinHeight = 130;
 -
          ResourceLocation capeTexture;
-         if (selectedSlot < numberOfCustomCapes) {
-             capeTexture = GuiScreenEditProfile.customCapes.get(selectedSlot).getResource();
-+        } else if (fromWardrobe() != null) {
-+            capeTexture = eaglercraftonline.ChromiumLook.capePicture(fromWardrobe());
-         } else {
+-        if (selectedSlot < numberOfCustomCapes) {
+-            capeTexture = GuiScreenEditProfile.customCapes.get(selectedSlot).getResource();
+-        } else {
 -            capeTexture = DefaultCapes.getCapeFromId(selectedSlot - numberOfCustomCapes).location;
-+            capeTexture = DefaultCapes.getCapeFromId(selectedSlot - numberOfCustomCapes - wardrobe.size()).location;
-         }
+-        }
++        capeTexture = fromWardrobe() != null ? eaglercraftonline.ChromiumLook.capePicture(fromWardrobe()) : null;
  
 -        SkinPreviewRenderer.renderPreview(xx, yy, mx, my, true, model, skinTexture, capeTexture);
 +        SkinPreviewRenderer.inBox(width / 2 - 80, height / 6 + 8, 130, spin.yaw(), model, skinTexture, capeTexture);
      }
  
      @Override
-@@ -286,6 +297,11 @@ public class GuiScreenEditCape extends Screen {
+@@ -209,28 +202,6 @@ public class GuiScreenEditCape extends Screen {
+ 
+     @Override
+     public void tick() {
+-        if (EagRuntime.fileChooserHasResult()) {
+-            FileChooserResult result = EagRuntime.getFileChooserResult();
+-            if (result != null) {
+-                ImageData loadedCape = ImageData.loadImageFile(result.fileData, ImageData.getMimeFromType(result.fileName));
+-                if (loadedCape != null) {
+-                    if ((loadedCape.width == 32 || loadedCape.width == 64) && loadedCape.height == 32) {
+-                        byte[] resized = new byte[1173];
+-                        SkinConverter.convertCape32x32RGBAto23x17RGB(loadedCape, resized);
+-                        int k;
+-                        if ((k = GuiScreenEditProfile.addCustomCape(result.fileName, resized)) != -1) {
+-                            selectedSlot = k;
+-                            updateOptions();
+-                            safeProfile();
+-                        }
+-                    } else {
+-                        EagRuntime.showPopup("The selected image '" + result.fileName + "' is not the right size!\nEaglercraft only supports 32x32 or 64x32 capes");
+-                    }
+-                } else {
+-                    EagRuntime.showPopup("The selected file '" + result.fileName + "' is not a supported format!");
+-                }
+-            }
+-        }
+         if (dropDownOpen) {
+             if (Mouse.isButtonDown(0)) {
+                 int skinX = width / 2 - 20;
+@@ -286,6 +257,11 @@ public class GuiScreenEditCape extends Screen {
                  }
              }
  
@@ -559,7 +645,7 @@ index 2015ff4..34a8276 100644
              int skinX = width / 2 + 140 - 40;
              int skinY = height / 6 + 52;
  
-@@ -321,15 +337,33 @@ public class GuiScreenEditCape extends Screen {
+@@ -321,14 +297,25 @@ public class GuiScreenEditCape extends Screen {
          return super.mouseClicked(mx, my, button);
      }
  
@@ -574,15 +660,14 @@ index 2015ff4..34a8276 100644
 +    }
 +
      protected void safeProfile() {
-         int customLen = GuiScreenEditProfile.customCapes.size();
-         if (selectedSlot < customLen) {
-             EaglerProfile.presetCapeId = -1;
-             GuiScreenEditProfile.customCapeId = selectedSlot;
-         } else {
+-        int customLen = GuiScreenEditProfile.customCapes.size();
+-        if (selectedSlot < customLen) {
+-            EaglerProfile.presetCapeId = -1;
+-            GuiScreenEditProfile.customCapeId = selectedSlot;
+-        } else {
 -            EaglerProfile.presetCapeId = selectedSlot - customLen;
-+            EaglerProfile.presetCapeId = fromWardrobe() != null ? 0 : selectedSlot - customLen - wardrobe.size();
-             GuiScreenEditProfile.customCapeId = -1;
-         }
+-            GuiScreenEditProfile.customCapeId = -1;
++        EaglerProfile.noOwnCape();
 +        String now = fromWardrobe() != null ? fromWardrobe()[0] : "", worn = "";
 +        for (String[] cape : wardrobe) {
 +            if (cape[2].equals("1")) worn = cape[0];
@@ -590,10 +675,9 @@ index 2015ff4..34a8276 100644
 +        }
 +        if (!now.equals(worn)) {
 +            eaglercraftonline.ChromiumLook.wearCape(now); // the launcher, every other version and the other players get it too
-+        }
+         }
      }
  
- }
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
 index 1945e59..7cbba08 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
@@ -864,7 +948,7 @@ index 1945e59..7cbba08 100644
              return resource;
          }
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java b/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
-index f076164..3fca7fa 100644
+index f076164..ec86083 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/ServerCapeCache.java
 @@ -109,7 +109,7 @@ public class ServerCapeCache {
@@ -876,6 +960,25 @@ index f076164..3fca7fa 100644
                          new ResourceLocation("eagler:capes/multiplayer/tex_" + texId++));
              } catch (Throwable t) {
                  etr = new CapeCacheEntry(0);
+@@ -262,16 +262,9 @@ public class ServerCapeCache {
+             this.customCape = null;
+         }
+ 
++        /** Capes in game are the ones from the Wardrobe (ChromiumLook). What somebody sends over a server himself doesn't count. */
+         public ResourceLocation getResourceLocation() {
+-            if (isPresetCape) {
+-                return DefaultCapes.getCapeFromId(presetCapeId).location;
+-            } else {
+-                if (customCape != null) {
+-                    return customCape.resourceLocation;
+-                } else {
+-                    return null;
+-                }
+-            }
++            return null;
+         }
+ 
+         protected void free() {
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
 index c51b8f8..5c3d891 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
@@ -1259,21 +1362,22 @@ index cfba014..4c755ae 100644
     private BlockState.Cache cache;
     private final int lightLevel;
 diff --git a/src/main/java/net/minecraft/client/GameSettings.java b/src/main/java/net/minecraft/client/GameSettings.java
-index 22fa9a9..cf5744c 100644
+index 22fa9a9..1a775c0 100644
 --- a/src/main/java/net/minecraft/client/GameSettings.java
 +++ b/src/main/java/net/minecraft/client/GameSettings.java
-@@ -143,8 +143,9 @@ public class GameSettings {
+@@ -143,8 +143,10 @@ public class GameSettings {
     public final KeyBinding keyBindSaveToolbar = new KeyBinding("key.saveToolbarActivator", 67, "key.categories.creative");
     public final KeyBinding keyBindLoadToolbar = new KeyBinding("key.loadToolbarActivator", 88, "key.categories.creative");
      public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
++    public final KeyBinding keyBindFreelook = new KeyBinding("Freelook", 342, "key.categories.misc");
 +    public final KeyBinding keyBindMods = new KeyBinding("Client Mods", 344, "key.categories.misc");
      public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
 -    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
-+    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
++    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindFreelook, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
     protected Minecraft mc;
     public final VFile2 optionsFile;
     public Difficulty difficulty = Difficulty.NORMAL;
-@@ -676,6 +677,7 @@ if ("maxFps".equals(s1)) {
+@@ -676,6 +678,7 @@ if ("maxFps".equals(s1)) {
                 }
              } catch (Exception var11) {
                 LOGGER.warn("Skipping bad option: {}:{}", s1, s2);
@@ -1385,7 +1489,7 @@ index 3b1ef6a..9b19647 100644
          }
          if (this.rightClickDelayTimer > 0) {
 diff --git a/src/main/java/net/minecraft/client/MouseHelper.java b/src/main/java/net/minecraft/client/MouseHelper.java
-index 75442d2..2a84a68 100644
+index 75442d2..09d3c3e 100644
 --- a/src/main/java/net/minecraft/client/MouseHelper.java
 +++ b/src/main/java/net/minecraft/client/MouseHelper.java
 @@ -85,6 +85,7 @@ public class MouseHelper {
@@ -1405,6 +1509,16 @@ index 75442d2..2a84a68 100644
           if (yoffset > 0.0D) {
              this.minecraft.gameRenderer.zoomTarget = Math.max(0.01D, this.minecraft.gameRenderer.zoomTarget - 0.05D);
           } else if (yoffset < 0.0D) {
+@@ -246,7 +247,8 @@ public class MouseHelper {
+ 
+          this.minecraft.getTutorial().onMouseMove(d2, d3);
+          if (this.minecraft.player != null) {
+-            this.minecraft.player.rotateTowards(d2, d3 * (double)i);
++            if (eaglercraftonline.mods.Mods.FREELOOK.looking()) eaglercraftonline.mods.Mods.FREELOOK.turn(d2, d3 * (double)i);
++            else this.minecraft.player.rotateTowards(d2, d3 * (double)i);
+          }
+ 
+       } else {
 diff --git a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
 index 569b0a6..268f2c1 100644
 --- a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
@@ -1472,7 +1586,7 @@ index c62b82d..9caba08 100644
        }
  
 diff --git a/src/main/java/net/minecraft/client/gui/IngameGui.java b/src/main/java/net/minecraft/client/gui/IngameGui.java
-index c457c93..1799882 100644
+index c457c93..42eaae5 100644
 --- a/src/main/java/net/minecraft/client/gui/IngameGui.java
 +++ b/src/main/java/net/minecraft/client/gui/IngameGui.java
 @@ -380,7 +380,7 @@ public class IngameGui extends AbstractGui {
@@ -1484,7 +1598,26 @@ index c457c93..1799882 100644
  
        drawSingleplayerStats();
  
-@@ -479,40 +479,6 @@ public class IngameGui extends AbstractGui {
+@@ -435,7 +435,17 @@ public class IngameGui extends AbstractGui {
+ 
+                GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+ 
+-               this.blit((this.scaledWidth - 15) / 2, (this.scaledHeight - 15) / 2, 0, 0, 15, 15);
++               GlStateManager.pushMatrix();
++               GlStateManager.translated(eaglercraftonline.mods.Mods.CENTERED.x(), eaglercraftonline.mods.Mods.CENTERED.y(), 0.0D);
++               if (eaglercraftonline.mods.Mods.CROSSHAIR.now()) {
++                  GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
++                  eaglercraftonline.mods.Mods.CROSSHAIR.draw((this.scaledWidth - 15) / 2 + 7, (this.scaledHeight - 15) / 2 + 7);
++                  this.mc.getTextureManager().bindTexture(AbstractGui.GUI_ICONS_LOCATION);
++                  GlStateManager.enableBlend();
++               } else {
++                  this.blit((this.scaledWidth - 15) / 2, (this.scaledHeight - 15) / 2, 0, 0, 15, 15);
++               }
++               GlStateManager.popMatrix();
+ 
+                if (this.mc.gameSettings.attackIndicator == AttackIndicatorStatus.CROSSHAIR) {
+ 
+@@ -479,40 +489,6 @@ public class IngameGui extends AbstractGui {
        }
     }
  
@@ -1525,7 +1658,7 @@ index c457c93..1799882 100644
     private int drawSingleplayerStats() {
        if (mc.isDemo()) {
           return 13;
-@@ -706,7 +672,7 @@ public class IngameGui extends AbstractGui {
+@@ -706,7 +682,7 @@ public class IngameGui extends AbstractGui {
  
     protected void renderPotionEffects() {
        Collection<EffectInstance> collection = this.mc.player.getActivePotionEffects();
@@ -1534,6 +1667,22 @@ index c457c93..1799882 100644
           GlStateManager.enableBlend();
           int i = 0;
           int j = 0;
+@@ -1190,6 +1166,7 @@ public class IngameGui extends AbstractGui {
+             }
+          }
+ 
++         if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) eaglercraftonline.mods.Mods.APPLE_SKIN.health(this, playerentity, i1, k1, j2);
+          LivingEntity livingentity = this.func_212305_n();
+          int j6 = this.func_212306_a(livingentity);
+          if (j6 == 0) {
+@@ -1219,6 +1196,7 @@ public class IngameGui extends AbstractGui {
+                }
+             }
+ 
++            if (eaglercraftonline.mods.Mods.APPLE_SKIN.isOn()) eaglercraftonline.mods.Mods.APPLE_SKIN.food(this, playerentity, j1, k1);
+             l2 -= 10;
+          }
+ 
 diff --git a/src/main/java/net/minecraft/client/gui/NewChatGui.java b/src/main/java/net/minecraft/client/gui/NewChatGui.java
 index f99dc0f..31655f2 100644
 --- a/src/main/java/net/minecraft/client/gui/NewChatGui.java
@@ -1634,10 +1783,19 @@ index ae0f979..221d2e2 100644
              return true;
          } else {
 diff --git a/src/main/java/net/minecraft/client/gui/screen/Screen.java b/src/main/java/net/minecraft/client/gui/screen/Screen.java
-index 4932762..1e12722 100644
+index 4932762..ea4984d 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/Screen.java
 +++ b/src/main/java/net/minecraft/client/gui/screen/Screen.java
-@@ -616,18 +616,18 @@ public abstract class Screen extends FocusableGui implements IRenderable {
+@@ -166,6 +166,8 @@ public abstract class Screen extends FocusableGui implements IRenderable {
+ 
+     public List<String> getTooltipFromItem(ItemStack p_getTooltipFromItem_1_) {
+         List<ITextComponent> list = p_getTooltipFromItem_1_.getTooltip(this.mc.player, this.mc.gameSettings.advancedItemTooltips ? ITooltipFlag.TooltipFlags.ADVANCED : ITooltipFlag.TooltipFlags.NORMAL);
++        String food = eaglercraftonline.mods.Mods.APPLE_SKIN.line(p_getTooltipFromItem_1_);
++        if (food != null) list.add(new net.minecraft.util.text.StringTextComponent(food));
+         List<String> list1 = Lists.newArrayList();
+ 
+         for (ITextComponent itextcomponent : list) {
+@@ -616,18 +618,18 @@ public abstract class Screen extends FocusableGui implements IRenderable {
  
      public static boolean hasControlDown() {
          if (Minecraft.IS_RUNNING_ON_MAC) {
@@ -1757,11 +1915,38 @@ index df8c8cc..bcb9340 100644
          if (!this.needsTrackingUpdate) {
              return;
          }
+diff --git a/src/main/java/net/minecraft/client/multiplayer/PlayerController.java b/src/main/java/net/minecraft/client/multiplayer/PlayerController.java
+index 97b786c..301d8da 100644
+--- a/src/main/java/net/minecraft/client/multiplayer/PlayerController.java
++++ b/src/main/java/net/minecraft/client/multiplayer/PlayerController.java
+@@ -317,6 +317,7 @@ public class PlayerController {
+ 
+    public void attackEntity(PlayerEntity playerIn, Entity targetEntity) {
+       this.syncCurrentPlayItem();
++      if (eaglercraftonline.mods.Mods.REACH.isOn()) eaglercraftonline.mods.Mods.REACH.hit(targetEntity);
+       this.connection.sendPacket(new CUseEntityPacket(targetEntity));
+       if (this.currentGameType != GameType.SPECTATOR) {
+          playerIn.attackTargetEntityWithCurrentItem(targetEntity);
 diff --git a/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java b/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
-index 24d7686..407d4b8 100644
+index 24d7686..105a1a8 100644
 --- a/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
 +++ b/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
-@@ -1884,7 +1884,7 @@ public class ClientPlayNetHandler implements IClientPlayNetHandler {
+@@ -786,12 +786,13 @@ public class ClientPlayNetHandler implements IClientPlayNetHandler {
+                 this.client.getSoundHandler().play(new GuardianSound((GuardianEntity) entity));
+             } else if (packetIn.getOpCode() == 35) {
+                 int i = 40;
+-                this.client.particles.emitParticleAtEntity(entity, ParticleTypes.TOTEM_OF_UNDYING, 30);
++                this.client.particles.emitParticleAtEntity(entity, ParticleTypes.TOTEM_OF_UNDYING, eaglercraftonline.mods.Mods.TOTEM_POP.isOn() && eaglercraftonline.mods.Mods.TOTEM_POP.dust.on ? 4 : 30);
+                 this.world.playSound(entity.posX, entity.posY, entity.posZ, SoundEvents.ITEM_TOTEM_USE, entity.getSoundCategory(), 1.0F, 1.0F, false);
+                 if (entity == this.client.player) {
+                     this.client.gameRenderer.displayItemActivation(func_217282_a(this.client.player));
+                 }
+             } else {
++                if (packetIn.getOpCode() == 30) eaglercraftonline.mods.Mods.SHIELD.broke(entity);
+                 entity.handleStatusUpdate(packetIn.getOpCode());
+             }
+         }
+@@ -1884,7 +1885,7 @@ public class ClientPlayNetHandler implements IClientPlayNetHandler {
              boolean flag = (p_217284_5_ & 1 << i) != 0;
              boolean flag1 = (p_217284_6_ & 1 << i) != 0;
              if (flag || flag1) {
@@ -1814,6 +1999,20 @@ index e20ee8d..8a66b7e 100644
              }
          }
          return null;
+diff --git a/src/main/java/net/minecraft/client/renderer/ActiveRenderInfo.java b/src/main/java/net/minecraft/client/renderer/ActiveRenderInfo.java
+index 3ea4de3..3d35711 100644
+--- a/src/main/java/net/minecraft/client/renderer/ActiveRenderInfo.java
++++ b/src/main/java/net/minecraft/client/renderer/ActiveRenderInfo.java
+@@ -38,7 +38,8 @@ public class ActiveRenderInfo {
+       this.renderViewEntity = renderViewEntity;
+       this.thirdPerson = thirdPersonIn;
+       this.thirdPersonReverse = thirdPersonReverseIn;
+-      this.setDirection(renderViewEntity.getYaw(partialTicks), renderViewEntity.getPitch(partialTicks));
++      if (eaglercraftonline.mods.Mods.FREELOOK.looking() && renderViewEntity == net.minecraft.client.Minecraft.getInstance().player) this.setDirection(eaglercraftonline.mods.Mods.FREELOOK.yaw(), eaglercraftonline.mods.Mods.FREELOOK.pitch());
++      else this.setDirection(renderViewEntity.getYaw(partialTicks), renderViewEntity.getPitch(partialTicks));
+       this.setPosition(MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosX, renderViewEntity.posX), MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosY, renderViewEntity.posY) + (double)MathHelper.lerp(partialTicks, this.previousHeight, this.height), MathHelper.lerp((double)partialTicks, renderViewEntity.prevPosZ, renderViewEntity.posZ));
+       if (thirdPersonIn) {
+          if (thirdPersonReverseIn) {
 diff --git a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java b/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
 index 9a1a81f..1cb7362 100644
 --- a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
@@ -1836,9 +2035,18 @@ index 9a1a81f..1cb7362 100644
              bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
              bufferbuilder.pos(-0.5D, -0.5D, -0.5D).tex((double) f2, (double) f4).endVertex();
 diff --git a/src/main/java/net/minecraft/client/renderer/GameRenderer.java b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
-index 12dd0c9..91dda02 100644
+index 12dd0c9..f3842d4 100644
 --- a/src/main/java/net/minecraft/client/renderer/GameRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
+@@ -265,7 +265,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+       }
+ 
+       if (this.itemActivationTicks > 0) {
+-         --this.itemActivationTicks;
++         this.itemActivationTicks = Math.max(0, this.itemActivationTicks - (eaglercraftonline.mods.Mods.TOTEM_POP.isOn() ? (int) Math.round(eaglercraftonline.mods.Mods.TOTEM_POP.speed.value) : 1));
+          if (this.itemActivationTicks == 0) {
+             this.itemActivationItem = null;
+          }
 @@ -383,12 +383,12 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
           if (!ifluidstate.isEmpty()) {
              d0 = d0 * 60.0D / 70.0D;
@@ -1864,6 +2072,45 @@ index 12dd0c9..91dda02 100644
        if (this.mc.getRenderViewEntity() instanceof LivingEntity) {
           LivingEntity livingentity = (LivingEntity)this.mc.getRenderViewEntity();
           float f = (float)livingentity.hurtTime - partialTicks;
+@@ -1145,7 +1148,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+    private void renderItemActivation(int widthsp, int heightScaled, float partialTicks) {
+       if (this.itemActivationItem != null && this.itemActivationTicks > 0) {
+          int i = 40 - this.itemActivationTicks;
+-         float f = ((float)i + partialTicks) / 40.0F;
++         float f = Math.min(1.0F, ((float)i + partialTicks * (eaglercraftonline.mods.Mods.TOTEM_POP.isOn() ? (float) Math.round(eaglercraftonline.mods.Mods.TOTEM_POP.speed.value) : 1.0F)) / 40.0F);
+          float f1 = f * f;
+          float f2 = f * f1;
+          float f3 = 10.25F * f2 * f1 - 24.95F * f1 * f1 + 25.5F * f2 - 13.8F * f1 + 4.0F * f;
+@@ -1159,7 +1162,7 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+          GlStateManager.disableCull();
+          RenderHelper.enableStandardItemLighting();
+          GlStateManager.translatef((float)(widthsp / 2) + f5 * MathHelper.abs(MathHelper.sin(f4 * 2.0F)), (float)(heightScaled / 2) + f6 * MathHelper.abs(MathHelper.sin(f4 * 2.0F)), -50.0F);
+-         float f7 = 50.0F + 175.0F * MathHelper.sin(f4);
++         float f7 = (50.0F + 175.0F * MathHelper.sin(f4)) * (eaglercraftonline.mods.Mods.TOTEM_POP.isOn() ? (float) eaglercraftonline.mods.Mods.TOTEM_POP.size.value / 100.0F : 1.0F);
+          GlStateManager.scalef(f7, -f7, f7);
+          GlStateManager.rotatef(900.0F * MathHelper.abs(MathHelper.sin(f4)), 0.0F, 1.0F, 0.0F);
+          GlStateManager.rotatef(6.0F * MathHelper.cos(f * 8.0F), 1.0F, 0.0F, 0.0F);
+diff --git a/src/main/java/net/minecraft/client/renderer/ItemRenderer.java b/src/main/java/net/minecraft/client/renderer/ItemRenderer.java
+index f597ef5..61ba5fb 100644
+--- a/src/main/java/net/minecraft/client/renderer/ItemRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/ItemRenderer.java
+@@ -99,7 +99,7 @@ public class ItemRenderer implements IResourceManagerReloadListener {
+                     GlStateManager.depthFunc(514);
+ 
+                     renderEffect(this.textureManager, () -> {
+-                        this.renderModel(model, -8372020);
++                        this.renderModel(model, eaglercraftonline.mods.Mods.GLINT.argb(-8372020));
+                     }, 8);
+ 
+                     GlStateManager.depthFunc(515);
+@@ -112,6 +112,7 @@ public class ItemRenderer implements IResourceManagerReloadListener {
+     }
+ 
+     public static void renderEffect(TextureManager textureManagerIn, Runnable renderModelFunction, int scale) {
++        if (eaglercraftonline.mods.Mods.GLINT.none(false)) return;
+         GlStateManager.depthMask(false);
+         GlStateManager.depthFunc(514);
+         GlStateManager.disableLighting();
 diff --git a/src/main/java/net/minecraft/client/renderer/LightTexture.java b/src/main/java/net/minecraft/client/renderer/LightTexture.java
 index bd2644c..471184c 100644
 --- a/src/main/java/net/minecraft/client/renderer/LightTexture.java
@@ -2455,6 +2702,21 @@ index 99f2fbd..096f505 100644
           int i = "deadmau5".equals(str) ? -10 : 0;
           GameRenderer.drawNameplate(this.getFontRendererFromRenderManager(), str, (float)x, (float)y + f2, (float)z, i, f, f1, flag);
  
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/EntityRendererManager.java b/src/main/java/net/minecraft/client/renderer/entity/EntityRendererManager.java
+index 37e628b..6f123dd 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/EntityRendererManager.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/EntityRendererManager.java
+@@ -384,6 +384,10 @@ public class EntityRendererManager {
+                throw new ReportedException(CrashReport.makeCrashReport(throwable2, "Post-rendering entity in world"));
+             }
+ 
++            if (!p_188391_10_) {
++               if (eaglercraftonline.mods.Mods.HITBOXES.wants(entityIn)) eaglercraftonline.mods.Mods.HITBOXES.draw(entityIn, x, y, z, partialTicks);
++               else if (eaglercraftonline.mods.Mods.ELYTRA_HITBOX.wants(entityIn)) eaglercraftonline.mods.Mods.ELYTRA_HITBOX.draw(entityIn, x, y, z, partialTicks);
++            }
+             if (this.debugBoundingBox && !entityIn.isInvisible() && !p_188391_10_ && !Minecraft.getInstance().isReducedDebug()) {
+                try {
+                   this.renderDebugBoundingBox(entityIn, x, y, z, yaw, partialTicks);
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java
 index b3d4c54..ce0853a 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/LivingRenderer.java
@@ -2480,6 +2742,27 @@ index c2bf0fb..fd67680 100644
          if (clientPlayer.isSpectator()) {
              playermodel.setVisible(false);
              playermodel.bipedHead.showModel = true;
+diff --git a/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java b/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java
+index 4745799..cdb9064 100644
+--- a/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java
++++ b/src/main/java/net/minecraft/client/renderer/entity/layers/ArmorLayer.java
+@@ -89,6 +89,7 @@ public abstract class ArmorLayer<T extends LivingEntity, M extends BipedModel<T>
+     }
+ 
+     public static <T extends Entity> void func_215338_a(Consumer<ResourceLocation> p_215338_0_, T p_215338_1_, EntityModel<T> p_215338_2_, float p_215338_3_, float p_215338_4_, float p_215338_5_, float p_215338_6_, float p_215338_7_, float p_215338_8_, float p_215338_9_) {
++        if (eaglercraftonline.mods.Mods.GLINT.none(true)) return;
+         float f = (float) p_215338_1_.ticksExisted + p_215338_5_;
+         p_215338_0_.accept(ENCHANTED_ITEM_GLINT_RES);
+         GameRenderer gamerenderer = Minecraft.getInstance().gameRenderer;
+@@ -103,7 +104,7 @@ public abstract class ArmorLayer<T extends LivingEntity, M extends BipedModel<T>
+             GlStateManager.disableLighting();
+             GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE);
+             float f2 = 0.76F;
+-            GlStateManager.color4f(0.38F, 0.19F, 0.608F, 1.0F);
++            GlStateManager.color4f(eaglercraftonline.mods.Mods.GLINT.part(16, 0.38F), eaglercraftonline.mods.Mods.GLINT.part(8, 0.19F), eaglercraftonline.mods.Mods.GLINT.part(0, 0.608F), 1.0F);
+             GlStateManager.matrixMode(5890);
+             GlStateManager.loadIdentity();
+             float f3 = 0.33333334F;
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
 index cbf61ad..c613d1c 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
@@ -2497,6 +2780,18 @@ index cbf61ad..c613d1c 100644
        this.bipedDeadmau5Head = new RendererModel(this, 24, 0);
        this.bipedDeadmau5Head.addBox(-3.0F, -6.0F, -1.0F, 6, 6, 1, modelSize);
        this.bipedCape = new RendererModel(this, 0, 0);
+diff --git a/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java b/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java
+index 46c83fb..e134a2a 100644
+--- a/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java
++++ b/src/main/java/net/minecraft/client/renderer/model/FaceBakery.java
+@@ -80,6 +80,7 @@ public class FaceBakery {
+    }
+ 
+    private int getFaceShadeColor(Direction facing) {
++      if (eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.NO_SHADING)) return -1;
+       float f = this.getFaceBrightness(facing);
+       int i = MathHelper.clamp((int)(f * 255.0F), 0, 255);
+       return -16777216 | i << 16 | i << 8 | i;
 diff --git a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java b/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
 index dd1e0c8..3ebb342 100644
 --- a/src/main/java/net/minecraft/client/renderer/model/MultipartBakedModel.java
@@ -2728,10 +3023,10 @@ index ff460bb..f86cce0 100644
      public boolean sneak;
  
 diff --git a/src/main/java/net/minecraft/util/MovementInputFromOptions.java b/src/main/java/net/minecraft/util/MovementInputFromOptions.java
-index 1398639..35c447e 100644
+index 1398639..2f2b2a7 100644
 --- a/src/main/java/net/minecraft/util/MovementInputFromOptions.java
 +++ b/src/main/java/net/minecraft/util/MovementInputFromOptions.java
-@@ -25,7 +25,11 @@ public class MovementInputFromOptions extends MovementInput {
+@@ -25,9 +25,13 @@ public class MovementInputFromOptions extends MovementInput {
                  || TouchControls.isPressed(EnumTouchControl.DPAD_UP_RIGHT);
          this.moveForward = this.forwardKeyDown == this.backKeyDown ? 0.0F : (float) (this.forwardKeyDown ? 1 : -1);
          this.moveStrafe = this.leftKeyDown == this.rightKeyDown ? 0.0F : (float) (this.leftKeyDown ? 1 : -1);
@@ -2742,8 +3037,11 @@ index 1398639..35c447e 100644
 +        this.eoTapped = tapped;
 +        this.jump = tapped || this.gameSettings.keyBindJump.isKeyDown() || TouchControls.isPressed(EnumTouchControl.JUMP)
                  || TouchControls.isPressed(EnumTouchControl.FLY_UP);
-         this.sneak = this.gameSettings.keyBindSneak.isKeyDown() || TouchControls.getSneakToggled()
+-        this.sneak = this.gameSettings.keyBindSneak.isKeyDown() || TouchControls.getSneakToggled()
++        this.sneak = eaglercraftonline.mods.Mods.SNEAK.sneak(this.gameSettings.keyBindSneak.isKeyDown()) || TouchControls.getSneakToggled()
                  || TouchControls.isPressed(EnumTouchControl.FLY_DOWN);
+         if (!noDampening && (this.sneak || slow)) {
+             this.moveStrafe = (float) ((double) this.moveStrafe * 0.3D);
 diff --git a/src/main/java/net/minecraft/util/WeightedRandom.java b/src/main/java/net/minecraft/util/WeightedRandom.java
 index 0deb1b1..8cfb14e 100644
 --- a/src/main/java/net/minecraft/util/WeightedRandom.java

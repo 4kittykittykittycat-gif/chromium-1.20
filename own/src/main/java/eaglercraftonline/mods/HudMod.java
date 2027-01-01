@@ -61,6 +61,16 @@ public abstract class HudMod extends Mod {
 		GlStateManager.popMatrix();
 	}
 
+	/** Its example at 0, 0, for the Mods menu. */
+	final void show() {
+		if (this.broken) return;
+		try {
+			this.draw(true);
+		} catch (RuntimeException e) {
+			this.broke(e);
+		}
+	}
+
 	private void paint(int w, int h, boolean example) {
 		if (this.width(example) <= 0) return;
 		int[] b = this.box(w, h, example);

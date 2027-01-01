@@ -13,6 +13,7 @@ public abstract class Mod {
 	public final String id, name, about;
 	final boolean first;
 	final List<Setting> settings = new ArrayList<>();
+	String group = "HUD";
 	private boolean on;
 
 	/** id: how it is saved, never changes. first: on for somebody new. */
@@ -37,6 +38,19 @@ public abstract class Mod {
 	protected final <T extends Setting> T add(T s) {
 		this.settings.add(s);
 		return s;
+	}
+
+	/** Where it stands in the Mods menu: one of Mods.GROUPS. */
+	protected final void group(String g) {
+		this.group = g;
+	}
+
+	/** How tall its picture in the Mods menu is. 0: none, its words are there instead. */
+	protected int previewTall() {
+		return 0;
+	}
+
+	protected void preview(int w, int h) {
 	}
 
 	/** It was turned on or off. */
