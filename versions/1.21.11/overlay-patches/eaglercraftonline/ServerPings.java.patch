@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/ServerPings.java
++++ b/eaglercraftonline/ServerPings.java
+@@ -33,3 +33,4 @@
+ 		p.pingServer(d, () -> {
+-		});
++		}, () -> {
++		}, net.minecraft.server.network.EventLoopGroupHolder.remote(false));
+ 	}

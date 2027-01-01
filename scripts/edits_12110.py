@@ -121,6 +121,7 @@ edit("net/minecraft/client/renderer/RenderType",
      ("					new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),\n", "					this.eoGlint == 0 ? new Vector4f(1.0F, 1.0F, 1.0F, 1.0F) : eaglercraftonline.mods.game.Glint.color(this.eoGlint == 2),\n"),
      ('vw11.bindSampler("Sampler" + vw13, vw14);', 'vw11.bindSampler("Sampler" + vw13, this.eoGlint == 0 || vw13 != 0 ? vw14 : eaglercraftonline.mods.game.Glint.picture(this.eoGlint == 2, vw14));'))
 edit(VIEW, ("			v7.popPush(\"debug\");\n", f"			{MODS}HITBOXES.draw(v16, v17, v5.cameraRenderState.pos);\n			{MODS}ELYTRA_HITBOX.draw(v16, v17, v5.cameraRenderState.pos);\n			v7.popPush(\"debug\");\n"))
+ours("eaglercraftonline/ServerPings", (", net.minecraft.server.network.EventLoopGroupHolder.remote(false));", ");"))
 ours("eaglercraftonline/mods/game/Glint", ('		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n', '		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);\n		t.setFilter(true, false);\n'))
 edit("net/minecraft/client/renderer/entity/EntityRenderer", ("!v1.isInvisible && !v31.showOnlyReducedInfo()) {", f"!v1.isInvisible && !v31.showOnlyReducedInfo()\n			&& !{MODS}HITBOXES.shows(v0) && !{MODS}ELYTRA_HITBOX.shows(v0)) {{"))
 f = OURS / "eaglercraftonline/mods/game/Hitboxes.java"
