@@ -230,6 +230,64 @@ index dc09f80..a13e452 100644
      }
  
      public final static long murmurHash3(long x) {
+diff --git a/src/main/java/it/unimi/dsi/fastutil/longs/Long2IntOpenHashMap.java b/src/main/java/it/unimi/dsi/fastutil/longs/Long2IntOpenHashMap.java
+index 9c762ec..3df6860 100644
+--- a/src/main/java/it/unimi/dsi/fastutil/longs/Long2IntOpenHashMap.java
++++ b/src/main/java/it/unimi/dsi/fastutil/longs/Long2IntOpenHashMap.java
+@@ -648,6 +648,24 @@ public class Long2IntOpenHashMap extends AbstractLong2IntMap implements java.io.
+         this.used = newUsed;
+     }
+ 
++    /** Makes another map the same as this one, in the memory it already has if that fits. */
++    public void eoCopyTo(Long2IntOpenHashMap c) {
++        if (c.n == this.n) {
++            System.arraycopy(this.key, 0, c.key, 0, this.key.length);
++            System.arraycopy(this.value, 0, c.value, 0, this.value.length);
++            System.arraycopy(this.used, 0, c.used, 0, this.used.length);
++        } else {
++            c.key = this.key.clone();
++            c.value = this.value.clone();
++            c.used = this.used.clone();
++            c.n = this.n;
++            c.maxFill = this.maxFill;
++            c.mask = this.mask;
++        }
++        c.size = this.size;
++        c.defRetValue = this.defRetValue;
++    }
++
+     /**
+      * Returns a deep copy of this map.
+      *
+diff --git a/src/main/java/it/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap.java b/src/main/java/it/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap.java
+index ac3fe50..79212e5 100644
+--- a/src/main/java/it/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap.java
++++ b/src/main/java/it/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap.java
+@@ -594,6 +594,24 @@ public class Long2ObjectOpenHashMap<V> extends AbstractLong2ObjectMap<V>
+         this.used = newUsed;
+     }
+ 
++    /** Makes another map the same as this one, in the memory it already has if that fits. */
++    public void eoCopyTo(Long2ObjectOpenHashMap<V> c) {
++        if (c.n == this.n) {
++            System.arraycopy(this.key, 0, c.key, 0, this.key.length);
++            System.arraycopy(this.value, 0, c.value, 0, this.value.length);
++            System.arraycopy(this.used, 0, c.used, 0, this.used.length);
++        } else {
++            c.key = this.key.clone();
++            c.value = this.value.clone();
++            c.used = this.used.clone();
++            c.n = this.n;
++            c.maxFill = this.maxFill;
++            c.mask = this.mask;
++        }
++        c.size = this.size;
++        c.defRetValue = this.defRetValue;
++    }
++
+     /**
+      * Returns a deep copy of this map.
+      *
 diff --git a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
 index 103ff1b..f2d5806 100644
 --- a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
@@ -1582,6 +1640,19 @@ index df8c8cc..bcb9340 100644
          if (!this.needsTrackingUpdate) {
              return;
          }
+diff --git a/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java b/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
+index 24d7686..407d4b8 100644
+--- a/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
++++ b/src/main/java/net/minecraft/client/network/play/ClientPlayNetHandler.java
+@@ -1884,7 +1884,7 @@ public class ClientPlayNetHandler implements IClientPlayNetHandler {
+             boolean flag = (p_217284_5_ & 1 << i) != 0;
+             boolean flag1 = (p_217284_6_ & 1 << i) != 0;
+             if (flag || flag1) {
+-                lightManager.setData(type, SectionPos.of(chunkX, j, chunkZ), flag ? new NibbleArray((byte[]) p_217284_7_.next().clone()) : new NibbleArray());
++                lightManager.setData(type, SectionPos.of(chunkX, j, chunkZ), flag ? new NibbleArray(p_217284_7_.next()) : new NibbleArray());
+                 this.world.markSurroundingsForRerender(chunkX, j, chunkZ);
+             }
+         }
 diff --git a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java b/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
 index e20ee8d..8a66b7e 100644
 --- a/src/main/java/net/minecraft/client/network/play/NetworkPlayerInfo.java
@@ -1705,10 +1776,33 @@ index 4e7292d..d5da020 100644
                  for (int l1 = 0; l1 < this.countChunksY; ++l1) {
                      int i2 = l1 * 16;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..4aad5f2 100644
+index 165f57d..7aa9eb4 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-@@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -118,9 +118,19 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    private final TextureManager textureManager;
+    private final EntityRendererManager renderManager;
+    private ClientWorld world;
+-   private Set<ChunkRender> chunksToUpdate = new java.util.LinkedHashSet<>(128);
+-   private Set<ChunkRender> chunksToUpdateScratch = new java.util.LinkedHashSet<>(128);
+-   private final Set<ChunkRender> chunksToUpdateForced = new java.util.LinkedHashSet<>(32);
++   // What has to be built, nearest first. ChunkRender.eoList says in which version of the list a chunk waits, so nothing has to be looked up. The first eoNext are done
++   private java.util.ArrayList<ChunkRender> chunksToUpdate = new java.util.ArrayList<>(1024);
++   private java.util.ArrayList<ChunkRender> chunksToUpdateScratch = new java.util.ArrayList<>(1024);
++   private final java.util.ArrayList<ChunkRender> chunksToUpdateForced = new java.util.ArrayList<>(64);
++   private int eoNext, eoNextForced, eoList = 1, eoAsked = -1, eoNearX, eoNearY, eoNearZ;
++
++   private void eoForget() {
++      this.chunksToUpdate.clear();
++      this.chunksToUpdateForced.clear();
++      this.eoNext = this.eoNextForced = 0;
++      this.eoList += 2;
++      this.eoAsked = ChunkRender.eoAsked - 1;
++   }
+    private final List<WorldRenderer.LocalRenderInformationContainer> renderInfos = Lists.newArrayListWithCapacity(4096);
+    private final List<WorldRenderer.LocalRenderInformationContainer> renderInfoPool = Lists.newArrayListWithCapacity(4096);
+    private int renderInfoPoolUsed;
+@@ -465,6 +475,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
     }
  
     public void setWorldAndLoadRenderers( ClientWorld worldClientIn) {
@@ -1716,7 +1810,16 @@ index 165f57d..4aad5f2 100644
        this.frustumUpdatePosX = Double.MIN_VALUE;
        this.frustumUpdatePosY = Double.MIN_VALUE;
        this.frustumUpdatePosZ = Double.MIN_VALUE;
-@@ -503,6 +504,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -483,7 +494,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+          this.loadRenderers();
+          worldClientIn.getChunkProvider().setListener(this);
+       } else {
+-         this.chunksToUpdate.clear();
++         this.eoForget();
+          if (this.viewFrustum != null) {
+             this.viewFrustum.deleteGlResources();
+             this.viewFrustum = null;
+@@ -503,6 +514,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
     }
  
     public void loadRenderers() {
@@ -1724,7 +1827,16 @@ index 165f57d..4aad5f2 100644
        if (this.world != null) {
           if (this.renderDispatcher == null) {
              this.renderDispatcher = new ChunkRenderDispatcher(this.mc.isJava64bit());
-@@ -722,7 +724,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -556,7 +568,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    }
+ 
+    protected void stopChunkUpdates() {
+-      this.chunksToUpdate.clear();
++      this.eoForget();
+       this.renderDispatcher.stopChunkUpdates();
+    }
+ 
+@@ -722,7 +734,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        return String.format("C: %d/%d %sD: %d, %s", j, i, this.mc.renderChunksMany ? "(s) " : "", this.renderDistanceChunks, this.renderDispatcher == null ? "null" : this.renderDispatcher.getDebugInfo());
     }
  
@@ -1733,7 +1845,7 @@ index 165f57d..4aad5f2 100644
        int i = 0;
  
        for(int j = 0, l = this.renderInfos.size(); j < l; ++j) {
-@@ -740,6 +742,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -740,6 +752,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        return "E: " + this.countEntitiesRendered + "/" + this.world.func_217425_f() + ", B: " + this.countEntitiesHidden;
     }
  
@@ -1742,7 +1854,7 @@ index 165f57d..4aad5f2 100644
     public void setupTerrain(ActiveRenderInfo p_215320_1_, ICamera p_215320_2_, int p_215320_3_, boolean p_215320_4_) {
        if (this.mc.gameSettings.renderDistanceChunks != this.renderDistanceChunks) {
           this.loadRenderers();
-@@ -783,12 +787,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -783,12 +797,17 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        this.lastViewEntityYaw = (double)f1;
        int chunkX = blockpos1.getX() >> 4;
        int chunkZ = blockpos1.getZ() >> 4;
@@ -1756,12 +1868,13 @@ index 165f57d..4aad5f2 100644
 -      if (!flag && this.displayListEntitiesDirty) {
 +      // looking for everything in sight again only because another chunk is ready: 25 times a second is enough, it was every frame while land loads
 +      long now = net.minecraft.util.Util.nanoTime();
-+      if (!flag && this.displayListEntitiesDirty && (moved || now - this.eoLooked > 40000000L)) {
++      boolean looked = !flag && this.displayListEntitiesDirty && (moved || now - this.eoLooked > 40000000L);
++      if (looked) {
 +         this.eoLooked = now;
           this.displayListEntitiesDirty = false;
           ++this.terrainRenderListRevision;
           this.renderInfos.clear();
-@@ -840,20 +848,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -840,20 +859,8 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
           this.mc.getProfiler().startSection("iteration");
  
@@ -1784,7 +1897,84 @@ index 165f57d..4aad5f2 100644
           }
  
           this.mc.getProfiler().endSection();
-@@ -941,32 +937,56 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -868,37 +875,49 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+       }
+ 
+       this.mc.getProfiler().endStartSection("rebuildNear");
+-      Set<ChunkRender> set = this.chunksToUpdate;
+-      this.chunksToUpdate = this.chunksToUpdateScratch;
+-      this.chunksToUpdateScratch = set;
+-      this.chunksToUpdate.clear();
+-      this.chunksToUpdateForced.clear();
+-
+-      boolean setHasUpdates = !set.isEmpty();
+-      for (int idx = 0, len = this.renderInfos.size(); idx < len; ++idx) {
+-         ChunkRender chunkrender4 = this.renderInfos.get(idx).renderChunk;
+-         if (chunkrender4.needsUpdate() || (setHasUpdates && set.contains(chunkrender4))) {
+-            BlockPos blockpos2 = this.scratchBlockPos2.setPos(chunkrender4.getPosition()).move(8, 8, 8);
+-            double maxDistanceSq = this.mc.gameSettings.chunkFix ? 363.0D : 768.0D;
+-
+-            boolean isNear = blockpos2.distanceSq(blockpos1) < maxDistanceSq;
+-
+-            if (isNear && chunkrender4.needsImmediateUpdate()
+-                  && !net.lax1dude.eaglercraft.sp.SingleplayerServerController.isRunningSingleThreadMode()) {
+-               this.mc.getProfiler().startSection("build near");
+-               this.renderDispatcher.updateChunkNow(chunkrender4);
+-               chunkrender4.clearNeedsUpdate();
+-               this.displayListEntitiesDirty = true;
+-               this.mc.getProfiler().endSection();
+-            } else if (isNear) {
+-               this.chunksToUpdateForced.add(chunkrender4);
+-            } else {
++      // the list is made again only when something was looked for, asked for or came near
++      if (looked || this.eoAsked != ChunkRender.eoAsked || this.eoNearX != blockpos1.getX() || this.eoNearY != blockpos1.getY() || this.eoNearZ != blockpos1.getZ()) {
++         this.eoAsked = ChunkRender.eoAsked;
++         this.eoNearX = blockpos1.getX();
++         this.eoNearY = blockpos1.getY();
++         this.eoNearZ = blockpos1.getZ();
++         int last = this.eoList, list = ++this.eoList;
++         java.util.ArrayList<ChunkRender> before = this.chunksToUpdate;
++         this.chunksToUpdate = this.chunksToUpdateScratch;
++         this.chunksToUpdateScratch = before;
++         this.chunksToUpdate.clear();
++         this.chunksToUpdateForced.clear();
++         double maxDistanceSq = this.mc.gameSettings.chunkFix ? 363.0D : 768.0D;
++         for (int idx = 0, len = this.renderInfos.size(); idx < len; ++idx) {
++            ChunkRender chunkrender4 = this.renderInfos.get(idx).renderChunk;
++            if (chunkrender4.needsUpdate() || chunkrender4.eoList == last) {
++               BlockPos at = chunkrender4.getPosition();
++               double dx = at.getX() + 8 - blockpos1.getX(), dy = at.getY() + 8 - blockpos1.getY(), dz = at.getZ() + 8 - blockpos1.getZ();
++               boolean isNear = dx * dx + dy * dy + dz * dz < maxDistanceSq;
++               if (isNear && chunkrender4.needsImmediateUpdate()
++                     && !net.lax1dude.eaglercraft.sp.SingleplayerServerController.isRunningSingleThreadMode()) {
++                  this.mc.getProfiler().startSection("build near");
++                  this.renderDispatcher.updateChunkNow(chunkrender4);
++                  chunkrender4.clearNeedsUpdate();
++                  chunkrender4.eoList = 0;
++                  this.displayListEntitiesDirty = true;
++                  this.mc.getProfiler().endSection();
++               } else {
++                  chunkrender4.eoList = list;
++                  (isNear ? this.chunksToUpdateForced : this.chunksToUpdate).add(chunkrender4);
++               }
++            }
++         }
++         for (int idx = this.eoNext, len = before.size(); idx < len; ++idx) {
++            ChunkRender chunkrender4 = before.get(idx);
++            if (chunkrender4.eoList == last) {
++               chunkrender4.eoList = list;
+                this.chunksToUpdate.add(chunkrender4);
+             }
+          }
++         before.clear();
++         this.eoNext = this.eoNextForced = 0;
+       }
+-      this.chunksToUpdate.addAll(set);
+-      set.clear();
+       this.mc.getProfiler().endSection();
+    }
+ 
+@@ -941,32 +960,56 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        return this.cachedVisibleFacings;
     }
  
@@ -1866,7 +2056,7 @@ index 165f57d..4aad5f2 100644
        }
     }
  
-@@ -981,6 +1001,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -981,6 +1024,16 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
        int i = flag ? -1 : this.renderInfos.size();
        int j1 = flag ? -1 : 1;
        boolean markAnimatedSprites = p_215323_1_ == BlockRenderLayer.SOLID;
@@ -1883,16 +2073,56 @@ index 165f57d..4aad5f2 100644
  
        for(int j = i1; j != i; j += j1) {
           ChunkRender chunkrender = (this.renderInfos.get(j)).renderChunk;
-@@ -1482,7 +1512,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
-       }
-       if (!this.chunksToUpdate.isEmpty()) {
-          int processed = 0;
--         int budget = this.mc.gameSettings.updatesPerFrame;
-+         int budget = eaglercraftonline.Terrain.active() ? Integer.MAX_VALUE : this.mc.gameSettings.updatesPerFrame;
-          Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
+@@ -1467,37 +1520,18 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
-          while(iterator.hasNext()) {
-@@ -1684,7 +1714,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    public void updateChunks(long finishTimeNano) {
+       boolean rebuiltChunk = this.renderDispatcher.runChunkUploads(finishTimeNano);
+-      if (!this.chunksToUpdateForced.isEmpty()) {
+-         Iterator<ChunkRender> iterator = this.chunksToUpdateForced.iterator();
+-         while(iterator.hasNext()) {
+-            ChunkRender chunkrender = iterator.next();
+-            if (this.renderDispatcher.updateChunkLater(chunkrender)) {
+-               chunkrender.clearNeedsUpdate();
+-               this.chunksToUpdate.remove(chunkrender);
+-               iterator.remove();
+-            } else {
+-               break;
+-            }
+-         }
++      for (int len = this.chunksToUpdateForced.size(); this.eoNextForced < len; ++this.eoNextForced) {
++         ChunkRender chunkrender = this.chunksToUpdateForced.get(this.eoNextForced);
++         if (!this.renderDispatcher.updateChunkLater(chunkrender)) break;
++         chunkrender.clearNeedsUpdate();
++         chunkrender.eoList = 0;
+       }
+-      if (!this.chunksToUpdate.isEmpty()) {
+-         int processed = 0;
+-         int budget = this.mc.gameSettings.updatesPerFrame;
+-         Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
+-
+-         while(iterator.hasNext()) {
+-            ChunkRender chunkrender = iterator.next();
+-            if (this.renderDispatcher.updateChunkLater(chunkrender)) {
+-               chunkrender.clearNeedsUpdate();
+-               iterator.remove();
+-               ++processed;
+-               if (processed >= budget) {
+-                  break;
+-               }
+-            } else {
+-               break;
+-            }
+-         }
++      int budget = eaglercraftonline.Terrain.active() ? Integer.MAX_VALUE : this.mc.gameSettings.updatesPerFrame;
++      for (int len = this.chunksToUpdate.size(); this.eoNext < len && budget > 0; ++this.eoNext, --budget) {
++         ChunkRender chunkrender = this.chunksToUpdate.get(this.eoNext);
++         if (!this.renderDispatcher.updateChunkLater(chunkrender)) break;
++         chunkrender.clearNeedsUpdate();
++         chunkrender.eoList = 0;
+       }
+ 
+       if (rebuiltChunk) {
+@@ -1684,7 +1718,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
           if (!blockstate.isAir() && this.world.getWorldBorder().contains(blockpos)) {
              GlStateManager.enableBlend();
              GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
@@ -1903,7 +2133,7 @@ index 165f57d..4aad5f2 100644
              GlStateManager.disableTexture();
              GlStateManager.depthMask(false);
              GlStateManager.matrixMode(5889);
-@@ -1693,7 +1725,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1693,7 +1729,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
              double d0 = p_215325_1_.getProjectedView().x;
              double d1 = p_215325_1_.getProjectedView().y;
              double d2 = p_215325_1_.getProjectedView().z;
@@ -1912,7 +2142,7 @@ index 165f57d..4aad5f2 100644
              GlStateManager.popMatrix();
              GlStateManager.matrixMode(5888);
              GlStateManager.depthMask(true);
-@@ -1859,6 +1891,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1859,6 +1895,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
     @Override
     public void onChunkRemoved(int x, int z) {
@@ -1920,20 +2150,30 @@ index 165f57d..4aad5f2 100644
        this.scheduleRebuildForChunks(x - 1, 0, z - 1, x + 1, 15, z + 1);
        this.setDisplayListEntitiesDirty();
     }
-@@ -2302,7 +2335,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -2302,7 +2339,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
     }
  
     public boolean hasNoChunkUpdates() {
 -      return this.chunksToUpdate.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
-+      return this.renderDispatcher != null && this.chunksToUpdate.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
++      return this.renderDispatcher != null && this.eoNext >= this.chunksToUpdate.size() && this.eoNextForced >= this.chunksToUpdateForced.size() && this.renderDispatcher.hasNoChunkUpdates();
     }
  
     public void setDisplayListEntitiesDirty() {
 diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
-index 9da7215..19171cf 100644
+index 9da7215..8d6124d 100644
 --- a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
 +++ b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
-@@ -73,6 +73,10 @@ public class ChunkRender {
+@@ -58,6 +58,9 @@ public class ChunkRender {
+    public AxisAlignedBB boundingBox;
+    private int frameIndex = -1;
+    private boolean needsUpdate = true;
++   /** How often any chunk was asked to be built again, and the list of WorldRenderer this one waits in. */
++   public static int eoAsked;
++   public int eoList;
+    private final BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos(-1, -1, -1);
+    private final BlockPos.MutableBlockPos scratchNeighborPos = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos[] mapEnumFacing = Util.make(new BlockPos.MutableBlockPos[6], (p_205125_0_) -> {
+@@ -73,6 +76,10 @@ public class ChunkRender {
     private final BlockPos.MutableBlockPos chunkCachePos2 = new BlockPos.MutableBlockPos();
     private final Random rebuildRandom = new XoRoShiRoRandom();
     private boolean needsImmediateUpdate;
@@ -1944,7 +2184,7 @@ index 9da7215..19171cf 100644
  
     public ChunkRender(World worldIn, WorldRenderer worldRendererIn) {
        this.world = worldIn;
-@@ -277,7 +281,22 @@ public class ChunkRender {
+@@ -277,7 +284,22 @@ public class ChunkRender {
        }
     }
  
@@ -1967,7 +2207,12 @@ index 9da7215..19171cf 100644
  
        try {
           if (this.compileTask != null && this.compileTask.getStatus() != ChunkRenderTask.Status.DONE) {
-@@ -422,6 +441,7 @@ public class ChunkRender {
+@@ -418,10 +440,12 @@ public class ChunkRender {
+       this.finishCompileTask();
+       this.compiledChunk = CompiledChunk.DUMMY;
+       this.needsUpdate = true;
++      ++eoAsked;
+    }
  
     public void deleteGlResources() {
        this.stopCompileTask();
@@ -1975,6 +2220,14 @@ index 9da7215..19171cf 100644
        this.world = null;
  
        for(int i = 0; i < BlockRenderLayer._VALUES.length; ++i) {
+@@ -441,6 +465,7 @@ public class ChunkRender {
+          immediate |= this.needsImmediateUpdate;
+       }
+ 
++      ++eoAsked;
+       this.needsUpdate = true;
+       this.needsImmediateUpdate = immediate;
+    }
 diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
 index bb78656..6f9d178 100644
 --- a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRenderDispatcher.java
@@ -2654,6 +2907,23 @@ index c8d8bf9..47a23e1 100644
      protected void cancelUpdate(long positionIn) {
          int i = this.propagationLevels.get(positionIn) & 255;
          if (i != 255) {
+diff --git a/src/main/java/net/minecraft/world/lighting/LightDataMap.java b/src/main/java/net/minecraft/world/lighting/LightDataMap.java
+index 5232057..c977d0e 100644
+--- a/src/main/java/net/minecraft/world/lighting/LightDataMap.java
++++ b/src/main/java/net/minecraft/world/lighting/LightDataMap.java
+@@ -17,6 +17,12 @@ public abstract class LightDataMap<M extends LightDataMap<M>> {
+ 
+     public abstract M copy();
+ 
++    /** Like copy(), but into an older copy that nobody uses any more: this happens 20 times a second while land loads. */
++    public void eoCopyTo(M old) {
++        this.arrays.eoCopyTo(old.arrays);
++        ((LightDataMap<?>) old).invalidateCaches();
++    }
++
+     public void copyArray(long sectionPosIn) {
+         this.arrays.put(sectionPosIn, this.arrays.get(sectionPosIn).copy());
+         this.invalidateCaches();
 diff --git a/src/main/java/net/minecraft/world/lighting/LightEngine.java b/src/main/java/net/minecraft/world/lighting/LightEngine.java
 index 3a6f12c..5e4ba46 100644
 --- a/src/main/java/net/minecraft/world/lighting/LightEngine.java
@@ -2748,10 +3018,18 @@ index 3a6f12c..5e4ba46 100644
          this.storage.func_215526_b(i, p_215620_2_);
      }
 diff --git a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
-index f82ccbd..22b43d1 100644
+index f82ccbd..80f6dde 100644
 --- a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
 +++ b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
-@@ -145,20 +145,12 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -24,6 +24,7 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+    protected final LongSet addedEmptySections = new LongOpenHashSet();
+    protected final LongSet addedActiveLightSections = new LongOpenHashSet();
+    protected volatile M uncachedLightData;
++   private M eoSpare;
+    protected final M cachedLightData;
+    protected final LongSet dirtyCachedSections = new LongOpenHashSet();
+    protected final LongSet changedLightPositions = new LongOpenHashSet();
+@@ -145,20 +146,12 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
        return nibblearray != null ? nibblearray : new NibbleArray();
     }
  
@@ -2777,7 +3055,7 @@ index f82ccbd..22b43d1 100644
     }
  
     protected boolean hasSectionsToUpdate() {
-@@ -167,8 +159,8 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -167,8 +160,8 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
  
     protected void updateSections(LightEngine<M, ?> engine, boolean updateSkyLight, boolean updateBlockLight) {
        if (this.hasSectionsToUpdate() || !this.newArrays.isEmpty()) {
@@ -2787,7 +3065,7 @@ index f82ccbd..22b43d1 100644
              NibbleArray nibblearray = this.newArrays.remove(i);
              NibbleArray nibblearray1 = this.cachedLightData.removeArray(i);
              if (this.chunksToRetain.contains(SectionPos.toSectionColumnPos(i))) {
-@@ -189,12 +181,20 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -189,12 +182,20 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
           this.noLightSections.clear();
           this.hasSectionsToUpdate = false;
  
@@ -2809,7 +3087,7 @@ index f82ccbd..22b43d1 100644
                    this.cachedLightData.setArray(j, nibblearray2);
                    this.dirtyCachedSections.add(j);
  
-@@ -300,8 +300,45 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+@@ -300,8 +301,45 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
  
     }
  
@@ -2855,6 +3133,40 @@ index f82ccbd..22b43d1 100644
        if (!flag && !isEmpty) {
           this.addedActiveLightSections.add(sectionPosIn);
           this.scheduleUpdate(Long.MAX_VALUE, sectionPosIn, 0, true);
+@@ -323,8 +361,14 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+ 
+    protected void updateAndNotify() {
+       if (!this.dirtyCachedSections.isEmpty()) {
+-         M m = this.cachedLightData.copy();
+-         m.disableCaching();
++         M m = this.eoSpare;
++         if (m == null) {
++            m = this.cachedLightData.copy();
++            m.disableCaching();
++         } else {
++            this.cachedLightData.eoCopyTo(m);
++         }
++         this.eoSpare = this.uncachedLightData;
+          this.uncachedLightData = m;
+          this.dirtyCachedSections.clear();
+       }
+diff --git a/src/main/java/net/minecraft/world/lighting/SkyLightStorage.java b/src/main/java/net/minecraft/world/lighting/SkyLightStorage.java
+index cfcc124..a36adff 100644
+--- a/src/main/java/net/minecraft/world/lighting/SkyLightStorage.java
++++ b/src/main/java/net/minecraft/world/lighting/SkyLightStorage.java
+@@ -284,6 +284,12 @@ public class SkyLightStorage extends SectionLightStorage<SkyLightStorage.Storage
+          this.field_215652_b = p_i50496_3_;
+       }
+ 
++      public void eoCopyTo(SkyLightStorage.StorageMap old) {
++         super.eoCopyTo(old);
++         this.field_215653_c.eoCopyTo(old.field_215653_c);
++         old.field_215652_b = this.field_215652_b;
++      }
++
+       public SkyLightStorage.StorageMap copy() {
+          return new SkyLightStorage.StorageMap(this.arrays.clone(), this.field_215653_c.clone(), this.field_215652_b);
+       }
 diff --git a/src/main/java/net/minecraft/world/lighting/WorldLightManager.java b/src/main/java/net/minecraft/world/lighting/WorldLightManager.java
 index 986a776..dda103d 100644
 --- a/src/main/java/net/minecraft/world/lighting/WorldLightManager.java

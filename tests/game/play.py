@@ -1759,6 +1759,8 @@ import look
 TESTS.update(look.TESTS)
 import perf
 TESTS.update(perf.TESTS)
+import garbage
+TESTS.update(garbage.TESTS)
 import v1144
 TESTS.update(v1144.TESTS)
 
