@@ -1,0 +1,32 @@
+--- a/eaglercraftonline/Hats.java
++++ b/eaglercraftonline/Hats.java
+@@ -5,3 +5,3 @@
+ import java.util.Map;
+-import net.minecraft.client.model.player.PlayerModel;
++import net.minecraft.client.model.PlayerModel;
+ import net.minecraft.client.model.geom.ModelPart;
+@@ -12,3 +12,3 @@
+ import net.minecraft.client.model.geom.builders.MeshDefinition;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+@@ -51,3 +51,3 @@
+ 	/** How far the hat goes above the head, in blocks. */
+-	public static float over(Identifier skin) {
++	public static float over(ResourceLocation skin) {
+ 		float top = 8.0F;
+@@ -58,3 +58,3 @@
+ 	/** How much higher the name has to float so that the hat doesn't go through it. */
+-	public static float lift(Identifier skin) {
++	public static float lift(ResourceLocation skin) {
+ 		return Math.max(0.0F, over(skin) * 0.9375F - 0.11F);
+@@ -69,3 +69,3 @@
+ 
+-	public static void show(PlayerModel model, Identifier skin) {
++	public static void show(PlayerModel model, ResourceLocation skin) {
+ 		model.eoHat.wear(ChromiumLook.hat(skin), false);
+@@ -74,3 +74,3 @@
+ 	/** Over a helmet it's a bit bigger. With a block or a head on the head there is no room for it. */
+-	public static void show(PlayerModel model, Identifier skin, AvatarRenderState who) {
++	public static void show(PlayerModel model, ResourceLocation skin, AvatarRenderState who) {
+ 		model.eoHat.wear(who.headItem.isEmpty() && who.wornHeadType == null ? ChromiumLook.hat(skin) : "", !who.headEquipment.isEmpty());

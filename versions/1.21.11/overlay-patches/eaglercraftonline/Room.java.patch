@@ -1,0 +1,26 @@
+--- a/eaglercraftonline/Room.java
++++ b/eaglercraftonline/Room.java
+@@ -113,3 +113,3 @@
+ 		feed.setLength(0);
+-		feed.append(Math.round(eye.getYRot() * 10.0F)).append(' ').append(Math.round(eye.getXRot() * 10.0F));
++		feed.append(Math.round(eye.yRot() * 10.0F)).append(' ').append(Math.round(eye.xRot() * 10.0F));
+ 		double x = me.getX(), y = me.getEyeY(), z = me.getZ();
+@@ -130,6 +130,6 @@
+ 		for (AbstractClientPlayer p : mc.level.players()) {
+-			Person o = person(p.getGameProfile().getName());
++			Person o = person(p.getGameProfile().name());
+ 			if (o == null) continue;
+ 			PlayerInfo i = mc.getConnection().getPlayerInfo(p.getUUID());
+-			if (i != null && p.getGameProfile().getName().equals(i.getProfile().getName())) real.put(p.getUUID(), o);
++			if (i != null && p.getGameProfile().name().equals(i.getProfile().name())) real.put(p.getUUID(), o);
+ 		}
+@@ -227,3 +227,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		if (mc.player != null && name.equalsIgnoreCase(mc.player.getGameProfile().getName())) return SIGNS[(mic == 1 ? 1 : 0) + (sound ? 2 : 0)];
++		if (mc.player != null && name.equalsIgnoreCase(mc.player.getGameProfile().name())) return SIGNS[(mic == 1 ? 1 : 0) + (sound ? 2 : 0)];
+ 		Person p = person(name);
+@@ -252,3 +252,3 @@
+ 		InputConstants.Key i = InputConstants.getKey(k.saveString());
+-		return i.getType() == InputConstants.Type.KEYSYM && !k.isUnbound() && InputConstants.isKeyDown(mc.getWindow().getWindow(), i.getValue());
++		return i.getType() == InputConstants.Type.KEYSYM && !k.isUnbound() && InputConstants.isKeyDown(mc.getWindow(), i.getValue());
+ 	}

@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/Room.java
++++ b/eaglercraftonline/Room.java
+@@ -113,3 +113,3 @@
+ 		feed.setLength(0);
+-		feed.append(Math.round(eye.yRot() * 10.0F)).append(' ').append(Math.round(eye.xRot() * 10.0F));
++		feed.append(Math.round(eye.getYRot() * 10.0F)).append(' ').append(Math.round(eye.getXRot() * 10.0F));
+ 		double x = me.getX(), y = me.getEyeY(), z = me.getZ();

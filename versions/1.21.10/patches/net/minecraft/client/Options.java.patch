@@ -20,22 +20,34 @@
 -		GraphicsStatus.FANCY,
 +		GraphicsStatus.FAST,
  		v0x -> {}
-@@ -744,3 +744,3 @@
+@@ -553,2 +553,4 @@
+ 	public final KeyMapping keySpectatorHotbar = new KeyMapping("key.spectatorHotbar", InputConstants.Type.MOUSE, 2, KeyMapping.Category.SPECTATOR);
++	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, KeyMapping.Category.MISC);
++	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
+ 	public final KeyMapping[] keyMappings = ArrayUtils.addAll(
+@@ -581,3 +583,5 @@
+ 			this.keyAdvancements,
+-			this.keyQuickActions
++			this.keyQuickActions,
++			this.keyVoice,
++			this.keyTalk
+ 		}),
+@@ -744,3 +748,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
-@@ -839,3 +839,3 @@
+@@ -839,3 +843,3 @@
  		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
 -		if (!v3.equals(v1)) {
 +		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {
  			this.minecraft.reloadResourcePacks();
-@@ -1181,3 +1181,3 @@
+@@ -1181,3 +1185,3 @@
  			new OptionInstance.IntRange(2, v2 ? 32 : 16, false),
 -			12,
 +			6,
  			v0x -> Minecraft.getInstance().levelRenderer.needsUpdate()
-@@ -1189,3 +1189,3 @@
+@@ -1189,3 +1193,3 @@
  			new OptionInstance.IntRange(SharedConstants.DEBUG_ALLOW_LOW_SIM_DISTANCE ? 2 : 5, v2 ? 32 : 16, false),
 -			12,
 +			5,

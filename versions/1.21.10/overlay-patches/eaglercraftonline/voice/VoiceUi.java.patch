@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/voice/VoiceUi.java
++++ b/eaglercraftonline/voice/VoiceUi.java
+@@ -201,5 +201,5 @@
+ 		@Override
+-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			if (!this.strong && !this.chosen) Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-			super.renderContents(g, mouseX, mouseY, partialTicks);
++			super.renderWidget(g, mouseX, mouseY, partialTicks);
+ 		}
+@@ -247,3 +247,3 @@
+ 		@Override
+-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			String v = this.value();

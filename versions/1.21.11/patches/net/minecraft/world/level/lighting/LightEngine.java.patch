@@ -1,0 +1,15 @@
+--- a/net/minecraft/world/level/lighting/LightEngine.java
++++ b/net/minecraft/world/level/lighting/LightEngine.java
+@@ -17,3 +17,3 @@
+ import net.minecraft.world.phys.shapes.VoxelShape;
+-import org.jspecify.annotations.Nullable;
++import javax.annotation.Nullable;
+ 
+@@ -206,2 +206,7 @@
+ 	}
++
++	/** What the game shows now, not what waits to be worked in. */
++	public DataLayer eoShown(long v0) {
++		return this.storage.getDataLayer(v0, false);
++	}
+ 

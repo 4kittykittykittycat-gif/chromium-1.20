@@ -1,0 +1,21 @@
+--- a/eaglercraftonline/voice/VoiceVolumesScreen.java
++++ b/eaglercraftonline/voice/VoiceVolumesScreen.java
+@@ -62,3 +62,3 @@
+ 			this.info = mc == null ? null : VoiceVolumesScreen.this.info(mc);
+-			this.name = mc == null ? "Everyone" : this.info == null ? mc : this.info.getProfile().getName();
++			this.name = mc == null ? "Everyone" : this.info == null ? mc : this.info.getProfile().name();
+ 			this.setMessage(Component.literal(this.name));
+@@ -79,4 +79,6 @@
+ 		@Override
+-		public boolean mouseClicked(double x, double y, int button) { // not on the name: a finger that scrolls shouldn't change anything
+-			return x >= this.from() - 4 && y >= this.getY() + 11 && super.mouseClicked(x, y, button);
++		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double x = event.x(), y = event.y();
++			int button = event.button(); // not on the name: a finger that scrolls shouldn't change anything
++			return x >= this.from() - 4 && y >= this.getY() + 11 && super.mouseClicked(event, twice);
+ 		}
+@@ -136,3 +138,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			if (Flat.over(this.isHovered(), this.isFocused())) Flat.box(this.getX(), this.getY() + 2, 20, 20, Flat.LIGHT);

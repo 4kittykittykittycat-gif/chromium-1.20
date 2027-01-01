@@ -1,0 +1,7 @@
+--- a/net/lax1dude/eaglercraft/v1_8/profile/Spin.java
++++ b/net/lax1dude/eaglercraft/v1_8/profile/Spin.java
+@@ -2,3 +2,3 @@
+ 
+-import net.minecraft.Util;
++import net.minecraft.util.Util;
+ 

@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/voice/Flat.java
++++ b/eaglercraftonline/voice/Flat.java
+@@ -9,3 +9,3 @@
+ import net.minecraft.network.chat.Component;
+-import net.minecraft.resources.Identifier;
++import net.minecraft.resources.ResourceLocation;
+ 
+@@ -17,3 +17,3 @@
+ 	public static final int MIC = 0, MUTED = 1, SPEAKER = 2, SOUND_OFF = 3, SLIDERS = 4;
+-	private static final Identifier ICONS = Identifier.withDefaultNamespace("textures/gui/chromium_voice.png");
++	private static final ResourceLocation ICONS = ResourceLocation.withDefaultNamespace("textures/gui/chromium_voice.png");
+ 	/** Where everything is drawn right now. */
+@@ -106,3 +106,3 @@
+ 		@Override
+-		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			boolean over = over(this.isHovered(), this.isFocused());

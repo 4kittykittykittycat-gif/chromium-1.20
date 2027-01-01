@@ -1,0 +1,21 @@
+--- a/eaglercraftonline/voice/VoiceSettingsScreen.java
++++ b/eaglercraftonline/voice/VoiceSettingsScreen.java
+@@ -164,5 +164,6 @@
+ 	@Override
+-	public boolean keyPressed(int key, int scan, int mods) {
+-		if (!this.asking) return super.keyPressed(key, scan, mods);
+-		this.put(key == 256 ? InputConstants.UNKNOWN : InputConstants.getKey(key, scan));
++	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
++		if (!this.asking) return super.keyPressed(event);
++		this.put(key == 256 ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+ 		return true;
+@@ -171,4 +172,6 @@
+ 	@Override
+-	public boolean mouseClicked(double x, double y, int button) {
+-		if (!this.asking) return super.mouseClicked(x, y, button);
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double x = event.x(), y = event.y();
++			int button = event.button();
++		if (!this.asking) return super.mouseClicked(event, twice);
+ 		this.put(InputConstants.Type.MOUSE.getOrCreate(button)); // the buttons on the side of a mouse are good for it

@@ -25,12 +25,22 @@
 -		0.75,
 +		0.0,
  		v0x -> {}
-@@ -864,3 +864,3 @@
+@@ -666,2 +666,4 @@
+ 	};
++	public final KeyMapping keyVoice = new KeyMapping("Voice Chat", 86, KeyMapping.Category.MISC);
++	public final KeyMapping keyTalk = new KeyMapping("Push to Talk", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
+ 	public final KeyMapping[] keyMappings = Stream.of(
+@@ -697,2 +699,4 @@
+ 				this.keyQuickActions,
++				this.keyVoice,
++				this.keyTalk,
+ 				this.keyDebugOverlay,
+@@ -864,3 +868,3 @@
  	);
 -	public boolean onboardAccessibility = true;
 +	public boolean onboardAccessibility = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
  	private static final Component MUSIC_FREQUENCY_TOOLTIP = Component.translatable("options.music_frequency.tooltip");
-@@ -990,3 +990,3 @@
+@@ -990,3 +994,3 @@
  		List<String> v3 = ImmutableList.copyOf(this.resourcePacks);
 -		if (!v3.equals(v1)) {
 +		if (!v3.equals(v1) && !(v1.isEmpty() && v3.equals(List.of("vanilla")))) {

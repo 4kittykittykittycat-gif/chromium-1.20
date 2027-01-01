@@ -1,0 +1,19 @@
+--- a/net/minecraft/world/level/chunk/PalettedContainer.java
++++ b/net/minecraft/world/level/chunk/PalettedContainer.java
+@@ -27,2 +27,11 @@
+ 	private volatile PalettedContainer.Data<T> data;
++
++	public BitStorage eoStorage() {
++		return this.data.storage();
++	}
++
++	public Palette<T> eoPalette() {
++		return this.data.palette();
++	}
++
+ 	private final Strategy<T> strategy;
+@@ -56,3 +65,3 @@
+ 			)
+-			.comapFlatMap(v2x -> v3.read(v1, v2x), v1x -> v1x.pack(v1));
++			.comapFlatMap(v2x -> v3.read(v1, v2x), v1x -> ((PalettedContainerRO<T>)v1x).pack(v1));
+ 	}

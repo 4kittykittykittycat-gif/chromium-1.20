@@ -10,12 +10,12 @@
 -	private Identifier resourceLocation;
 +	private ResourceLocation resourceLocation;
  
-@@ -47,3 +47,3 @@
+@@ -48,3 +48,3 @@
  
 -	public Identifier getResource() {
 +	public ResourceLocation getResource() {
  		if(resourceLocation == null) {
-@@ -63,4 +63,4 @@
+@@ -64,4 +64,4 @@
  	/** A picture of our own as a texture. */
 -	public static Identifier register(String name, NativeImage img) {
 -		Identifier loc = Identifier.parse(name);

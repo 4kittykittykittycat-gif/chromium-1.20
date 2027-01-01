@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/voice/VoiceButton.java
++++ b/eaglercraftonline/voice/VoiceButton.java
+@@ -17,4 +17,3 @@
+ 	@Override
+-	protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+-		this.renderDefaultSprite(g);
++	public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {
+ 		Flat.icon(g, Flat.MIC, this.getX() + 2, this.getY() + 2, 1.0F);

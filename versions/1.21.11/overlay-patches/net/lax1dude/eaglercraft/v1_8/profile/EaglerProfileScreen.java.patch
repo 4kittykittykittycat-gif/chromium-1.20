@@ -1,45 +1,35 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen.java
-@@ -17,4 +17,4 @@
+@@ -16,4 +16,4 @@
  import net.minecraft.network.chat.Component;
 -import net.minecraft.resources.ResourceLocation;
 -import net.minecraft.client.resources.PlayerSkin;
 +import net.minecraft.resources.Identifier;
 +import net.minecraft.world.entity.player.PlayerSkin;
  
-@@ -118,3 +118,3 @@
+@@ -108,3 +108,3 @@
  
 -	private ResourceLocation selectedTexture() {
 +	private Identifier selectedTexture() {
  		int numCustom = EaglerProfile.customSkins.size();
-@@ -148,4 +148,4 @@
+@@ -138,4 +138,4 @@
  
 -	private static PlayerSkin makePreviewSkin(ResourceLocation texture, PlayerSkin.Model model) {
 -		return new PlayerSkin(texture, null, null, null, model, false);
 +	private static PlayerSkin makePreviewSkin(Identifier texture, net.minecraft.world.entity.player.PlayerModelType model) {
 +		return PlayerSkin.insecure(EaglerProfile.asset(texture), null, null, model);
  	}
-@@ -215,3 +215,3 @@
+@@ -194,3 +194,3 @@
  		this.addRenderableWidget(new StringWidget(x, y + 8, 140, 9,
 -				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 +				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
  		this.usernameField = this.addRenderableWidget(new EditBox(this.font, x, y + 24, 140, 20, USERNAME_LABEL));
-@@ -241,3 +241,3 @@
+@@ -210,3 +210,3 @@
  		this.addRenderableWidget(new StringWidget(x, y + 66, 140, 9,
 -				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 +				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
  
-@@ -325,6 +325,6 @@
- 		CustomSkin newSkin = EaglerProfile.customSkins.get(selectedSlot);
--		ResourceLocation texture = newSkin.getResource();
-+		Identifier texture = newSkin.getResource();
- 
--		FocusableTextWidget question = this.addRenderableWidget(new FocusableTextWidget(
--				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font));
-+		FocusableTextWidget question = this.addRenderableWidget(FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)
-+				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build());
- 		question.setPosition(this.width / 2 - question.getWidth() / 2, Math.max(4, modelChooserY(this.height) - question.getHeight() - 8));
-@@ -365,7 +365,7 @@
+@@ -273,7 +273,7 @@
  	@Override
 -	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 +	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
@@ -50,7 +40,7 @@
 -					if(button == 0) {
 +					if(event.button() == 0) {
  						this.setDragging(true);
-@@ -375,3 +375,3 @@
+@@ -283,3 +283,3 @@
  			}
 -			return super.mouseClicked(mouseX, mouseY, button);
 +			return super.mouseClicked(event, twice);

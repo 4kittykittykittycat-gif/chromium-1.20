@@ -68,6 +68,9 @@ skip('f = R / "com/mojang/blaze3d/vertex/DefaultVertexFormat.java"')
 skip('words("net/minecraft/server/level/ServerChunkCache"', 'words("net/minecraft/util/Util"')
 
 skip('edit("net/minecraft/client/model/player/PlayerModel"')
+# the list of keys is written as it was before
+other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings = Stream.of(", swap(("Stream.of(", "ArrayUtils.addAll(")))
+other("net/minecraft/client/Options", "				this.keyQuickActions,", lambda o, n: ("			this.keyQuickActions\n", "			this.keyQuickActions,\n			this.keyVoice,\n			this.keyTalk\n"))
 base("1.21.11")
 
 for name in MOVED:
@@ -216,6 +219,10 @@ ours("com/mojang/realmsclient/client/FileDownload",
      ("	public static java.util.OptionalLong contentLength(String url) {\n		return java.util.OptionalLong.empty();\n", "	public long contentLength(String url) {\n		return 0L;\n"))
 f = OURS / "eaglercraftonline/RegionsScreen.java"
 f.write_text(f.read_text().replace("protected void renderContents(", "protected void renderWidget("))
+for f in sorted((OURS / "eaglercraftonline/voice").glob("*.java")):
+    f.write_text(f.read_text().replace("renderContents(", "renderWidget("))
+ours("eaglercraftonline/voice/VoiceButton", ("	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {\n		this.renderDefaultSprite(g);\n", "	public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {\n"))
+ours("eaglercraftonline/Room", ("eye.yRot()", "eye.getYRot()"), ("eye.xRot()", "eye.getXRot()"))
 # (lines that are drawn by themselves: MultiLineLabel is different in nearly every version)
 ours("eaglercraftonline/WorldCrashedScreen",
      ("	private MultiLineLabel text = MultiLineLabel.EMPTY;\n", "	private java.util.List<net.minecraft.util.FormattedCharSequence> text = java.util.List.of();\n"),
@@ -224,14 +231,11 @@ ours("eaglercraftonline/WorldCrashedScreen",
      ("		this.text.visitLines(net.minecraft.client.gui.TextAlignment.CENTER, this.width / 2, 60, 9, g.textRenderer());\n",
       "		int y = 60;\n		for (net.minecraft.util.FormattedCharSequence line : this.text) {\n			g.drawCenteredString(this.font, line, this.width / 2, y, 0xFFFFFFFF);\n			y += 9;\n		}\n"))
 P = "net/lax1dude/eaglercraft/v1_8/profile/"
-ours(P + "EaglerProfileScreen",
-     ("FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)\n				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build())",
-      "new FocusableTextWidget(\n				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font))"))
-f = OURS / (P + "EaglerCapedSkinWidget.java")
-f.write_text(f.read_text().replace("net.minecraft.client.model.player.", "net.minecraft.client.model.").replace("net.minecraft.client.renderer.rendertype.RenderTypes", "net.minecraft.client.renderer.RenderType").replace("RenderTypes.entitySolid", "RenderType.entitySolid"))
 
 edit("net/minecraft/client/model/PlayerModel",  # moved in 1.21.11
-     ("		this.slim = v1;\n", "		this.slim = v1;\n		eaglercraftonline.SantaHat.show(this.hat, null);\n"),
-     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());\n"))
+     ("	private final boolean slim;\n", "	private final boolean slim;\n	public final eaglercraftonline.Hats.Hat eoHat;\n"),
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		this.eoHat = eaglercraftonline.Hats.on(this.head);\n"),
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.Hats.show(this, v0.skin.body().texturePath(), v0);\n"))
+ours("eaglercraftonline/Hats", ("net.minecraft.client.model.player.PlayerModel", "net.minecraft.client.model.PlayerModel"))
 
 finish()

@@ -1,0 +1,102 @@
+--- a/eaglercraftonline/voice/VoiceUi.java
++++ b/eaglercraftonline/voice/VoiceUi.java
+@@ -84,6 +84,8 @@
+ 	@Override
+-	public boolean mouseClicked(double x, double y, int button) {
++	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double x = event.x(), y = event.y();
++			int button = event.button();
+ 		this.sliding = button == 0 && this.most() > 0 && x >= this.left + this.wide - 9 && x < this.left + this.wide + 4 && y >= this.listTop && y < this.listTop + this.shown * this.rowTall;
+ 		if (!this.sliding) {
+-			boolean took = super.mouseClicked(x, y, button);
++			boolean took = super.mouseClicked(event, twice);
+ 			if (this.typing != null) this.setFocused(this.typing); // the button that opened it would keep what is typed
+@@ -103,5 +105,5 @@
+ 	@Override
+-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+-		if (!this.sliding) return super.mouseDragged(x, y, button, dx, dy);
+-		this.slide(y);
++	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
++		if (!this.sliding) return super.mouseDragged(event, dx, dy);
++		this.slide(event.y());
+ 		return true;
+@@ -110,5 +112,5 @@
+ 	@Override
+-	public boolean mouseReleased(double x, double y, int button) {
++	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+ 		this.sliding = false;
+-		return super.mouseReleased(x, y, button);
++		return super.mouseReleased(event);
+ 	}
+@@ -116,4 +118,5 @@
+ 	@Override
+-	public boolean keyPressed(int key, int scan, int mods) {
+-		if (this.typing() || !this.minecraft.options.keyVoice.matches(key, scan)) return super.keyPressed(key, scan, mods);
++	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key();
++		if (this.typing() || !this.minecraft.options.keyVoice.matches(event)) return super.keyPressed(event);
+ 		this.minecraft.setScreen(null);
+@@ -185,3 +188,3 @@
+ 	PlayerInfo info(String mc) {
+-		if (this.minecraft.getConnection() != null) for (PlayerInfo i : this.minecraft.getConnection().getOnlinePlayers()) if (i.getProfile().getName() != null && i.getProfile().getName().equalsIgnoreCase(mc)) return i;
++		if (this.minecraft.getConnection() != null) for (PlayerInfo i : this.minecraft.getConnection().getOnlinePlayers()) if (i.getProfile().name() != null && i.getProfile().name().equalsIgnoreCase(mc)) return i;
+ 		return null;
+@@ -198,5 +201,5 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			if (!this.strong && !this.chosen) Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-			super.renderWidget(g, mouseX, mouseY, partialTicks);
++			super.renderContents(g, mouseX, mouseY, partialTicks);
+ 		}
+@@ -223,4 +226,4 @@
+ 		@Override
+-		public void onPress() {
+-			this.next(Screen.hasShiftDown());
++		public void onPress(net.minecraft.client.input.InputWithModifiers how) {
++			this.next(how.hasShiftDown());
+ 		}
+@@ -228,4 +231,6 @@
+ 		@Override
+-		public boolean mouseClicked(double x, double y, int button) {
+-			if (button != 1 || !this.isMouseOver(x, y)) return super.mouseClicked(x, y, button);
++		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double x = event.x(), y = event.y();
++			int button = event.button();
++			if (button != 1 || !this.isMouseOver(x, y)) return super.mouseClicked(event, twice);
+ 			this.playDownSound(Minecraft.getInstance().getSoundManager());
+@@ -242,3 +247,3 @@
+ 		@Override
+-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+ 			String v = this.value();
+@@ -298,4 +303,4 @@
+ 		@Override
+-		public void onClick(double mouseX, double mouseY) {
+-			this.drag(mouseX);
++		public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			this.drag(event.x());
+ 		}
+@@ -303,4 +308,4 @@
+ 		@Override
+-		protected void onDrag(double mouseX, double mouseY, double dx, double dy) {
+-			this.drag(mouseX);
++		protected void onDrag(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
++			this.drag(event.x());
+ 		}
+@@ -308,3 +313,4 @@
+ 		@Override
+-		public boolean keyPressed(int key, int scan, int mods) { // the arrow keys
++		public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
++			int key = event.key(); // the arrow keys
+ 			if (key != 262 && key != 263) return false;
+@@ -358,5 +364,7 @@
+ 		@Override
+-		public boolean mouseClicked(double x, double y, int button) { // the box around it too
++		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean twice) {
++			double x = event.x(), y = event.y();
++			int button = event.button(); // the box around it too
+ 			boolean in = x >= this.getX() - 6 && x < this.getX() + this.width + 6 && y >= this.getY() - 6 && y < this.getY() + 14;
+-			return super.mouseClicked(in ? Math.max(this.getX(), Math.min(this.getX() + this.width - 1, x)) : x, in ? this.getY() : y, button);
++			return super.mouseClicked(in ? new net.minecraft.client.input.MouseButtonEvent(Math.max(this.getX(), Math.min(this.getX() + this.width - 1, x)), this.getY(), event.buttonInfo()) : event, twice);
+ 		}

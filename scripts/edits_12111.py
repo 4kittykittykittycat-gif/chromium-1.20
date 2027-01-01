@@ -315,7 +315,26 @@ other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask
 
 skip('edit("net/minecraft/client/model/PlayerModel"', 'edit("net/minecraft/client/renderer/entity/player/PlayerRenderer"')
 other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
+# --- chunks in Rust draw with WebGL themselves, next to the game. Here the game draws through its new renderer, so it goes on building chunks itself
+# ("without" in version.json: Terrain and TerrainTables)
+DISPATCH = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
+for start in ("		private final Map<RenderType, VertexBuffer> buffers", "			this.origin.set(vw0, vw1, vw2);\n", "			this.buffers.values().forEach(VertexBuffer::close);\n", "		public boolean resortTransparency(",
+              "		return this.toBatchCount == 0 &&", "		return String.format(Locale.ROOT, \"pC:"):
+    other(DISPATCH, start, None)
+for start in ("		this.level = v0;\n		if (v0 != null) {\n			this.allChanged();", "			this.graphicsChanged();\n			this.level.clearTintCaches();\n", "		this.minecraft.getProfiler().push(\"populate_sections", "		while (v15 ? v16.hasNext()"):
+    other("net/minecraft/client/renderer/LevelRenderer", start, None)
+other("net/minecraft/client/multiplayer/ClientLevel", "	public void unload(LevelChunk v0) {\n", None)
+skip('edit("net/minecraft/client/resources/model/WeightedBakedModel"', 'edit("net/minecraft/client/resources/model/MultiPartBakedModel"')
+
+# --- voice chat. G is the game's own key for quick actions since 1.21.6, so push to talk begins without one
+other("net/minecraft/client/Options", "			this.keyAdvancements\n", lambda o, n: ("				this.keyQuickActions,\n", "				this.keyQuickActions,\n				this.keyVoice,\n				this.keyTalk,\n"))
+other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings =", swap(("\"Push to Talk\", 71,", "\"Push to Talk\", InputConstants.UNKNOWN.getValue(),"), ("\"key.categories.misc\"", "KeyMapping.Category.MISC"), ("ArrayUtils.addAll(", "Stream.of(")))
+skip('edit("net/minecraft/client/KeyMapping"')  # a key can belong to two controls since 1.21.9
+other("net/minecraft/world/level/chunk/PalettedContainer", "v2x -> v2x.pack(v0, v2));", swap(("v2x -> v2x.pack(v0, v2)", "v1x -> v1x.pack(v1)"), ("v2x -> ((PalettedContainerRO<T>)v2x).pack(v0, v2)", "v1x -> ((PalettedContainerRO<T>)v1x).pack(v1)")))
+other("net/minecraft/client/gui/Gui", "			.add(this::renderChat)\n", lambda o, n: ("				this.renderChat(v0, v1);\n", "				eaglercraftonline.Room.draw(v0);\n				this.renderChat(v0, v1);\n"))
 base("1.21.1")
+for gone in ("Terrain", "TerrainTables"):
+    (OURS / "eaglercraftonline" / (gone + ".java")).unlink()
 
 # --- B-1006: 1.21.11 gives the font file ready to read, 1.21.10 and older don't. Flipping it twice leaves nothing
 edit("net/minecraft/client/gui/font/providers/TrueTypeGlyphProviderDefinition", ("			v2.flip();\n", "			if (v2.position() > 0) {\n				v2.flip();\n			}\n"))
@@ -460,6 +479,31 @@ everywhere(
     # a color without its first two digits is see-through now, and nothing shows
     (r"(draw(?:Centered)?String\([^\n]*, )0x([0-9A-Fa-f]{6})\)", r"\g<1>0xFF\2)"))
 
+# --- voice chat: clicks and keys come as events, and buttons draw what is in them
+for f in sorted((OURS / "eaglercraftonline/voice").glob("*.java")):
+    s = f.read_text()
+    for old, now in (
+            ("public boolean mouseClicked(double x, double y, int button) {", f"public boolean mouseClicked({HOW}MouseButtonEvent event, boolean twice) {{\n			double x = event.x(), y = event.y();\n			int button = event.button();"),
+            ("super.mouseClicked(x, y, button)", "super.mouseClicked(event, twice)"),
+            ("super.mouseClicked(in ? Math.max(this.getX(), Math.min(this.getX() + this.width - 1, x)) : x, in ? this.getY() : y, button)",
+             f"super.mouseClicked(in ? new {HOW}MouseButtonEvent(Math.max(this.getX(), Math.min(this.getX() + this.width - 1, x)), this.getY(), event.buttonInfo()) : event, twice)"),
+            ("public boolean mouseDragged(double x, double y, int button, double dx, double dy) {", f"public boolean mouseDragged({HOW}MouseButtonEvent event, double dx, double dy) {{"),
+            ("super.mouseDragged(x, y, button, dx, dy);\n		this.slide(y);", "super.mouseDragged(event, dx, dy);\n		this.slide(event.y());"),
+            ("public boolean mouseReleased(double x, double y, int button) {", f"public boolean mouseReleased({HOW}MouseButtonEvent event) {{"), ("super.mouseReleased(x, y, button)", "super.mouseReleased(event)"),
+            ("public void onClick(double mouseX, double mouseY) {\n			this.drag(mouseX);", f"public void onClick({HOW}MouseButtonEvent event, boolean twice) {{\n			this.drag(event.x());"),
+            ("protected void onDrag(double mouseX, double mouseY, double dx, double dy) {\n			this.drag(mouseX);", f"protected void onDrag({HOW}MouseButtonEvent event, double dx, double dy) {{\n			this.drag(event.x());"),
+            ("Screen.hasShiftDown()", "how.hasShiftDown()"), (".matches(key, scan)", ".matches(event)"), ("InputConstants.getKey(key, scan)", "InputConstants.getKey(event)")):
+        s = s.replace(old, now)
+    s = re.sub(r"(class \w+ extends (?:Button|Plain|Flat\.Push) \{(?:(?!\n\t(?:\w+ )*class ).)*?)protected void renderWidget\(", r"\1protected void renderContents(", s, flags=re.S)
+    f.write_text(s.replace("super.renderWidget(g, mouseX, mouseY, partialTicks);\n		}\n	}\n\n	/** A line:", "super.renderContents(g, mouseX, mouseY, partialTicks);\n		}\n	}\n\n	/** A line:"))
+ours("eaglercraftonline/voice/VoiceButton", ("	public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {\n", "	protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {\n		this.renderDefaultSprite(g);\n"))
+ours("eaglercraftonline/voice/Flat",
+     ("		RenderSystem.enableBlend();\n		g.setColor(1.0F, 1.0F, 1.0F, alpha);\n		g.blit(ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ICONS, x, y, icon * 16.0F, 0.0F, 16, 16, 128, 16, Math.round(alpha * 255.0F) << 24 | 0xFFFFFF);\n"),
+     ("import com.mojang.blaze3d.systems.RenderSystem;\n", ""),
+     ("		float c = bright ? 1.0F : 0.45F;\n		g.setColor(c, c, c, 1.0F);\n		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultTexture(), x, y, 16);\n		else PlayerFaceRenderer.draw(g, i.getSkin(), x, y, 16);\n		g.setColor(1.0F, 1.0F, 1.0F, 1.0F);\n",
+      "		PlayerFaceRenderer.draw(g, i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkin(), x, y, 16, bright ? -1 : 0xFF737373);\n"))
+ours("eaglercraftonline/Room", ("eye.getYRot()", "eye.yRot()"), ("eye.getXRot()", "eye.xRot()"), ("mc.getWindow().getWindow()", "mc.getWindow()"))
 f = OURS / "eaglercraftonline/RegionsScreen.java"
 f.write_text(f.read_text().replace("protected void renderWidget(", "protected void renderContents("))
 ours("eaglercraftonline/AccountsScreen",
@@ -524,8 +568,6 @@ f.write_text(s.replace('skin.getByte("model")', 'skin.getByteOr("model", (byte) 
 f = OURS / (P + "EaglerProfileScreen.java")
 f.write_text(f.read_text().replace(", this.font).alignLeft());", ", this.font));"))
 ours(P + "EaglerProfileScreen",
-     ("new FocusableTextWidget(\n				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font))",
-      "FocusableTextWidget.builder(MODEL_QUESTION, this.font, 12)\n				.maxWidth(Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20)).build())"),
      ("new PlayerSkin(texture, null, null, null, model, false)", "PlayerSkin.insecure(EaglerProfile.asset(texture), null, null, model)"))
 for name, field in (("EaglerProfileScreen", "skinDropdown"), ("EaglerCapeScreen", "capeDropdown")):
     ours(P + name,
@@ -589,8 +631,6 @@ ours("net/minecraft/client/sounds/SoundEngineExecutor",
      ("	public void flush() {\n		this.shutdown = true;\n		this.dropAllTasks();\n		this.shutdown = false;\n	}\n",
       "	public void shutDown() {\n		this.shutdown = true;\n		this.dropAllTasks();\n	}\n\n	public void startUp() {\n		this.shutdown = false;\n	}\n"),
      ("	protected Runnable wrapRunnable(", "	public Runnable wrapRunnable("))
-edit("net/minecraft/client/gui/render/pip/GuiSkinRenderer",
-     ("		this.bufferSource.endBatch();\n		v3.popMatrix();\n", "		if (v0.playerModel() instanceof net.lax1dude.eaglercraft.v1_8.profile.EaglerCapedSkinWidget.CapedModel v6) {\n			v6.drawCape(v1, this.bufferSource); // Edit Profile shows the cape too\n		}\n\n		this.bufferSource.endBatch();\n		v3.popMatrix();\n"))
 
 # the numbers of the entity values: scripts/dev/entity_layout.py 1.21.11
 f = OURS / "net/minecraft/network/syncher/EntityDataLayout.java"
@@ -889,16 +929,19 @@ for f in R.rglob("*.java"):
     if "import org.jspecify.annotations.Nullable;" in s and old.exists() and s != old.read_text():
         f.write_text(re.sub(r"import org\.jspecify\.annotations\.Nullable;", "import javax.annotation.Nullable;", s))
 
-# --- the Santa hat: the hat is a part of the head now, and players are drawn from a description of them
+# --- hats: players are drawn from a description of them
 edit("net/minecraft/client/model/player/PlayerModel",
-     ("		this.slim = v1;\n", "		this.slim = v1;\n		eaglercraftonline.SantaHat.show(this.hat, null);\n"),
-     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.SantaHat.show(this.hat, v0.skin.body().texturePath());\n"))
-ours("eaglercraftonline/SantaHat", ('getRoot().getChild("hat")', 'getRoot().getChild("head").getChild("hat")'))
+     ("	private final boolean slim;\n", "	private final boolean slim;\n	public final eaglercraftonline.Hats.Hat eoHat;\n"),
+     ("		this.slim = v1;\n", "		this.slim = v1;\n		this.eoHat = eaglercraftonline.Hats.on(this.head);\n"),
+     ("		this.hat.visible = v0.showHat;\n", "		this.hat.visible = v0.showHat;\n		eaglercraftonline.Hats.show(this, v0.skin.body().texturePath(), v0);\n"))
+rename("eaglercraftonline/Hats", ("PlayerModel<?>", "PlayerModel"), ("net.minecraft.client.model.PlayerModel", "net.minecraft.client.model.player.PlayerModel"),
+     ("LivingEntity who) {\n		ItemStack head = who.getItemBySlot(EquipmentSlot.HEAD);\n		model.eoHat.wear(head.isEmpty() || head.getItem() instanceof ArmorItem ? ChromiumLook.hat(skin) : \"\", !head.isEmpty());",
+      "AvatarRenderState who) {\n		model.eoHat.wear(who.headItem.isEmpty() && who.wornHeadType == null ? ChromiumLook.hat(skin) : \"\", !who.headEquipment.isEmpty());"),
+     ("import net.minecraft.world.entity.EquipmentSlot;\nimport net.minecraft.world.entity.LivingEntity;\nimport net.minecraft.world.item.ArmorItem;\nimport net.minecraft.world.item.ItemStack;\n", "import net.minecraft.client.renderer.entity.state.AvatarRenderState;\n"))
 ours("eaglercraftonline/ChromiumLook",
      ("		return s.texture();", "		return s.body().texturePath();"), ("		return s.capeTexture();", "		return s.cape() == null ? null : s.cape().texturePath();"),
      ("new PlayerSkin(skin != null ? skin : given.texture(), null, cape != null ? cape : given.capeTexture(), cape != null ? null : given.elytraTexture(),",
       "new PlayerSkin(skin != null ? EaglerProfile.asset(skin) : given.body(), cape != null ? EaglerProfile.asset(cape) : given.cape(), cape != null ? null : given.elytra(),"),
      ("player.getName()", "player.name()"), ("player.getId()", "player.id()"), ("mc.getConnection().getLocalGameProfile().getId()", "mc.getConnection().getLocalGameProfile().id()"))
 
-ours("eaglercraftonline/SantaHat", (""".getAllParts().anyMatch(p -> p == part)""", """.getAllParts().contains(part)"""))
 finish()

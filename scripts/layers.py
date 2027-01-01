@@ -163,6 +163,8 @@ def our_files(version, dest):
     folder = ROOT / "versions" / version
     if below:
         our_files(below, dest)
+        for gone in info(version).get("without", []):
+            shutil.rmtree(dest / gone) if (dest / gone).is_dir() else (dest / gone).unlink()
         for p in sorted((folder / "overlay-patches").rglob("*.patch")):
             r = subprocess.run(["patch", "-p1", "--no-backup-if-mismatch", "-s", "-d", str(dest), "-i", str(p)], capture_output=True, text=True)
             if r.returncode:

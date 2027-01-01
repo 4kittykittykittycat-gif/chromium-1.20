@@ -18,22 +18,25 @@
 -		return mc.player != null ? mc.player.getGameProfile().getName() : mc.getUser() != null ? mc.getUser().getName() : "";
 +		return mc.player != null ? mc.player.getGameProfile().name() : mc.getUser() != null ? mc.getUser().getName() : "";
  	}
-@@ -107,3 +108,3 @@
+@@ -118,3 +119,3 @@
  	public static Component tab(PlayerInfo p, Component shown) {
 -		String real = p.getProfile().getName();
 +		String real = p.getProfile().name();
  		if (shown == null || p.getTabListDisplayName() == null || logo(real) != null) return name(real, shown);
-@@ -145,3 +146,3 @@
+@@ -156,5 +157,5 @@
  	public static Component chat(Component c, GameProfile sender) {
--		return sender == null || sender.getName() == null || sender.getName().isEmpty() ? chat(c) : name(sender.getName(), c);
-+		return sender == null || sender.name() == null || sender.name().isEmpty() ? chat(c) : name(sender.name(), c);
- 	}
-@@ -200,3 +201,3 @@
+-		if (c == null || sender == null || sender.getName() == null || sender.getName().isEmpty()) return chat(c);
++		if (c == null || sender == null || sender.name() == null || sender.name().isEmpty()) return chat(c);
+ 		try {
+-			return with(logo(sender.getName()), clean(c));
++			return with(logo(sender.name()), clean(c));
+ 		} catch (Throwable t) {
+@@ -216,3 +217,3 @@
  			for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
 -				String n = p.getProfile().getName();
 +				String n = p.getProfile().name();
  				if (n != null && !n.isEmpty()) tab.put(n.toLowerCase(Locale.ROOT), n);
-@@ -281,4 +282,5 @@
+@@ -297,4 +298,5 @@
  		ClickEvent click = style.getClickEvent();
 -		if (click != null && (click.getAction() == ClickEvent.Action.SUGGEST_COMMAND || click.getAction() == ClickEvent.Action.RUN_COMMAND)) {
 -			String[] w = click.getValue().trim().split(" ");
@@ -41,7 +44,7 @@
 +		if (command != null) {
 +			String[] w = command.trim().split(" ");
  			for (int i = 1; i < w.length; ++i) {
-@@ -288,7 +290,7 @@
+@@ -304,7 +306,7 @@
  		HoverEvent hover = style.getHoverEvent();
 -		HoverEvent.EntityTooltipInfo e = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
 +		HoverEvent.EntityTooltipInfo e = hover instanceof HoverEvent.ShowEntity s ? s.entity() : null;
@@ -52,12 +55,12 @@
 +			PlayerInfo p = mc.getConnection() == null || e.uuid == null ? null : mc.getConnection().getPlayerInfo(e.uuid);
 +			if (p != null) return p.getProfile().name();
  			List<Component> lines = e.getTooltipLines();
-@@ -313,3 +315,3 @@
+@@ -329,3 +331,3 @@
  		c.visit((style, s) -> {
 -			if (FONT.equals(style.getFont())) {
 +			if (LOGO_FONT.equals(style.getFont())) {
  				for (int i = 0; i < s.length(); ++i) fake[0] |= isLogo(s.charAt(i));
-@@ -321,3 +323,3 @@
+@@ -337,3 +339,3 @@
  		c.visit((style, s) -> {
 -			if (FONT.equals(style.getFont())) {
 +			if (LOGO_FONT.equals(style.getFont())) {

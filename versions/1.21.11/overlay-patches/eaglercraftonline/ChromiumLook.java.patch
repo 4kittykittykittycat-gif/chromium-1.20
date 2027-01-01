@@ -39,29 +39,29 @@
 -		ResourceLocation skin = texture(given), cape = cape(given);
 +		Identifier skin = texture(given), cape = cape(given);
  		boolean other = !skin.equals(l.given) || !java.util.Objects.equals(cape, l.givenCape);
-@@ -121,3 +121,3 @@
+@@ -127,3 +127,3 @@
  
 -	private static String ask(String key, UUID id, boolean me, ResourceLocation skin) {
 +	private static String ask(String key, UUID id, boolean me, Identifier skin) {
  		boolean checked = id != null && id.version() == 4 && skin.getPath().startsWith("skins/") && !skin.getNamespace().equals("eagler");
-@@ -133,3 +133,3 @@
+@@ -139,3 +139,3 @@
  	/** One of the game's own skins for the page to draw on: the PNG, or the 64x64 pixels of a skin from Edit Profile. */
 -	private static String pixels(ResourceLocation skin) {
 +	private static String pixels(Identifier skin) {
  		for (CustomSkin c : EaglerProfile.customSkins) {
-@@ -142,5 +142,5 @@
+@@ -148,5 +148,5 @@
  	/** One of the page's finished pictures as a texture. */
--	private static ResourceLocation picture(String key, boolean hat) {
-+	private static Identifier picture(String key, boolean hat) {
+-	private static ResourceLocation picture(String key, String hat) {
++	private static Identifier picture(String key, String hat) {
  		if (key.isEmpty()) return null;
 -		ResourceLocation loc = pictures.get(key);
 +		Identifier loc = pictures.get(key);
  		if (loc == null) {
-@@ -159,12 +159,12 @@
+@@ -165,12 +165,12 @@
  
--	private static ResourceLocation texture(PlayerSkin s) {
+-	public static ResourceLocation texture(PlayerSkin s) {
 -		return s.texture();
-+	private static Identifier texture(PlayerSkin s) {
++	public static Identifier texture(PlayerSkin s) {
 +		return s.body().texturePath();
  	}
  
@@ -76,17 +76,17 @@
 +	private static PlayerSkin dress(PlayerSkin given, Identifier skin, String model, Identifier cape) {
 +		return new PlayerSkin(skin != null ? EaglerProfile.asset(skin) : given.body(), cape != null ? EaglerProfile.asset(cape) : given.cape(), cape != null ? null : given.elytra(),
  				model.isEmpty() ? given.model() : ("slim".equals(model) ? SkinModel.ALEX : SkinModel.STEVE).getPlayerModelType(), false);
-@@ -173,3 +173,3 @@
- 	/** Is this one of our skins with the hat's cloth in its corner? */
--	public static boolean hasHat(ResourceLocation skin) {
-+	public static boolean hasHat(Identifier skin) {
- 		return skin != null && skin.getPath().startsWith(HAT);
-@@ -209,3 +209,3 @@
+@@ -179,3 +179,3 @@
+ 	/** The hat of one of our skins that have a hat's cloth in them, "" for every other skin. */
+-	public static String hat(ResourceLocation skin) {
++	public static String hat(Identifier skin) {
+ 		if (skin == null || !skin.getPath().startsWith(HAT)) return "";
+@@ -213,3 +213,3 @@
  
 -	public static ResourceLocation capePicture(String[] cape) {
 +	public static Identifier capePicture(String[] cape) {
- 		return picture(cape[3], false);
-@@ -219,3 +219,3 @@
+ 		return picture(cape[3], "");
+@@ -223,3 +223,3 @@
  	/** Your cape as Edit Profile shows it: the launcher's, or your own one from a file. */
 -	public static ResourceLocation myCape() {
 +	public static Identifier myCape() {
