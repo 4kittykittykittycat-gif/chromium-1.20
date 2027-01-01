@@ -1,0 +1,6 @@
+--- a/eaglercraftonline/ServerPings.java
++++ b/eaglercraftonline/ServerPings.java
+@@ -33,2 +33,3 @@
+ 		p.pingServer(d, () -> {
++		}, () -> {
+ 		});
