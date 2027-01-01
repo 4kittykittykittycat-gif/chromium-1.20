@@ -1377,6 +1377,19 @@ index f99dc0f..31655f2 100644
      public NewChatGui(Minecraft mcIn) {
          this.mc = mcIn;
      }
+diff --git a/src/main/java/net/minecraft/client/gui/screen/DisconnectedScreen.java b/src/main/java/net/minecraft/client/gui/screen/DisconnectedScreen.java
+index 5c1c0c2..b55318a 100644
+--- a/src/main/java/net/minecraft/client/gui/screen/DisconnectedScreen.java
++++ b/src/main/java/net/minecraft/client/gui/screen/DisconnectedScreen.java
+@@ -11,7 +11,7 @@ import java.util.List;
+ 
+ @OnlyIn(Dist.CLIENT)
+ public class DisconnectedScreen extends Screen {
+-    private final ITextComponent message;
++    public final ITextComponent message;
+     private List<String> multilineMessage;
+     private final Screen field_146307_h;
+     private int textHeight;
 diff --git a/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java b/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java
 index f06bbd4..8aa3105 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java

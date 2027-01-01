@@ -1,6 +1,6 @@
 """Test "perf": where the time goes. Frame times, work per frame on the page's thread, draw calls, and a profile with names, standing
 and flying in an own world and on a server. Runners have no graphics card: compare the work per frame, not the frames per second."""
-import json, sys, time
+import itertools, json, sys, time
 
 P = sys.modules["__main__"]
 TESTS = {}
@@ -129,14 +129,15 @@ def spikes(g, title, seconds, over=25):
                 if name[n] not in seen: seen.add(name[n]); alls[name[n]] = alls.get(name[n], 0) + d
                 n = parent.get(n)
         gc.append(mine.get("(garbage collector)", 0))
-    for f, c in sorted(zip(slow, gc), key=lambda x: x[0][0] - x[0][2])[:12]:
+    at_work = dict(zip((tuple(f) for f in frames), busy))
+    for f, c in sorted(zip(slow, gc), key=lambda x: -at_work[tuple(x[0])][0])[:12]:
         a, b = bisect.bisect(ts, f[0]), bisect.bisect(ts, f[2]); inc = {}
         for i in range(a, b):
             d = at[i][0] - at[i - 1][0]; n = at[i][1]; seen = set()
             while n is not None:
                 if name[n] not in seen: seen.add(name[n]); inc[name[n]] = inc.get(name[n], 0) + d
                 n = parent.get(n)
-        print(f"  {f[2] - f[0]:.0f} ms at {(f[0] - frames[0][0]) / 1000:.1f} s, work {f[1] - f[0]:.0f}, memory {c:.0f}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {d:.0f}" for n, d in sorted(inc.items(), key=lambda x: -x[1]) if d > 6)[:900], flush=True)
+        print(f"  own work {at_work[tuple(f)][0]:.0f}, {f[2] - f[0]:.0f} ms at {(f[0] - frames[0][0]) / 1000:.1f} s, work {f[1] - f[0]:.0f}, memory {c:.0f}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {d:.0f}" for n, d in sorted(inc.items(), key=lambda x: -x[1]) if d > 6)[:900], flush=True)
     for w, t in (("itself", selfs), ("with what it calls", alls)):
         print(f"  all slow frames, {w}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {d:.0f}" for n, d in sorted(t.items(), key=lambda x: -x[1])[:45]), flush=True)
     return slow
@@ -191,8 +192,14 @@ def t_spikes(g):
         return r["light"]
     g.pg.wait_for_timeout(45000); g.shot("settled"); one = light(); print("settled", where(), flush=True)
     P.leave(g); g.click("Singleplayer"); g.screen("SelectWorldScreen", 120); g.pg.wait_for_timeout(2500); g.click("Spikes"); g.click("Play Selected World"); P.enter(g); g.pg.wait_for_timeout(4000); ask(g, "/gamemode spectator"); g.pg.wait_for_timeout(45000); g.shot("again"); two = light(); print("again", where(), flush=True)
-    both = [k for k in one if k in two]; bad = [k for k in both if one[k] != two[k]]
-    P.check("spikes: the light after flying is the light of a fresh start", len(both) > 800 and not bad, [len(one), len(two), len(both), len(bad), bad[:12]])
+    both = [k for k in one if k in two]; other = {k for k in both if one[k][0] != two[k][0]}  # blocks that changed meanwhile (water, lava, leaves)
+    near = lambda k: any(tuple(int(a) + b for a, b in zip(k.split(), d)) in near.them for d in itertools.product((-1, 0, 1), repeat=3))
+    near.them = {tuple(map(int, k.split())) for k in other}
+    bad = [k for k in both if one[k][1] != two[k][1]]
+    for k in bad[:12]:
+        a, b = (c[1] if len(c[1]) > 1 else c[1] * 4096 for c in (one[k], two[k])); d = [(i & 15, i >> 8, i >> 4 & 15, divmod(ord(u) - 256, 16), divmod(ord(v) - 256, 16)) for i, (u, v) in enumerate(zip(a, b)) if u != v]
+        print(f"  section {k}: {len(d)} values differ, other blocks near {near(k)}; x y z, sky and block light after flying, then fresh:", d[:10], flush=True)
+    P.check("spikes: the light after flying is the light of a fresh start", len(both) > 800 and not [k for k in bad if not near(k)], [len(one), len(two), len(both), len(bad), len(other)])
 
 
 def t_same(g):

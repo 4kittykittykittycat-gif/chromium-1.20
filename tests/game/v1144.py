@@ -43,7 +43,7 @@ def t_again(g):
     check = P.check
     g.menu()
     new_world(g, "Keep me")
-    ask(g, "/gamemode creative", "/time set noon", "/tp @s 8 100 8 0 60", "/fill 4 98 4 12 98 12 stone", "/setblock 8 99 10 diamond_block", "/give @s emerald 7")
+    ask(g, "/gamemode creative", "/time set noon", "/tp @s 8 100 8 0 60", "/fill 4 98 4 12 98 12 stone", "/tp @s 8 100 8 0 60", "/setblock 8 99 10 diamond_block", "/give @s emerald 7")
     g.pg.wait_for_timeout(3000)
     was = g.state()["world"]; g.shot("before")
     P.leave(g)

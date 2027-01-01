@@ -57,7 +57,7 @@ public final class TestView {
 		if ("light".equals(want)) EaglercraftOnlineNet.call("__eaglercraftOnlineTest", light());
 	}
 
-	/** One number per section around the player that depends on every light value in it, to compare. "still": nothing waits. */
+	/** Every light value around the player (256 + sky * 16 + block; one alone: all the same) and a number for the blocks, per section. "still": nothing waits. */
 	private static String light() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.world == null || mc.player == null) return "{}";
@@ -65,13 +65,17 @@ public final class TestView {
 		net.minecraft.util.math.BlockPos.MutableBlockPos p = new net.minecraft.util.math.BlockPos.MutableBlockPos();
 		int cx = (int) Math.floor(mc.player.posX) >> 4, cz = (int) Math.floor(mc.player.posZ) >> 4;
 		String comma = "";
+		char[] light = new char[4096];
 		for (int x = cx - 4; x <= cx + 4; ++x) for (int z = cz - 4; z <= cz + 4; ++z) for (int y = 0; y < 16; ++y) {
-			int h = 0;
-			for (int i = 0; i < 4096; i += 3) {
+			int blocks = 0;
+			boolean one = true;
+			for (int i = 0; i < 4096; ++i) {
 				p.setPos((x << 4) + (i & 15), (y << 4) + (i >> 8), (z << 4) + (i >> 4 & 15));
-				h = h * 31 + mc.world.getLightFor(net.minecraft.world.LightType.SKY, p) * 16 + mc.world.getLightFor(net.minecraft.world.LightType.BLOCK, p);
+				light[i] = (char) (256 + mc.world.getLightFor(net.minecraft.world.LightType.SKY, p) * 16 + mc.world.getLightFor(net.minecraft.world.LightType.BLOCK, p));
+				one &= light[i] == light[0];
+				blocks = blocks * 31 + net.minecraft.block.Block.getStateId(mc.world.getBlockState(p));
 			}
-			b.append(comma).append('"').append(x).append(' ').append(y).append(' ').append(z).append("\":").append(h);
+			b.append(comma).append('"').append(x).append(' ').append(y).append(' ').append(z).append("\":[").append(blocks).append(",\"").append(light, 0, one ? 1 : 4096).append("\"]");
 			comma = ",";
 		}
 		return b.append("}}").toString();
@@ -147,6 +151,10 @@ public final class TestView {
 		text(b, s == null ? "" : name(s));
 		b.append(",\"title\":");
 		text(b, s == null || s.getTitle() == null ? "" : s.getTitle().getString());
+		if (s instanceof net.minecraft.client.gui.screen.DisconnectedScreen) {
+			b.append(",\"reason\":");
+			text(b, ((net.minecraft.client.gui.screen.DisconnectedScreen) s).message.getString());
+		}
 		b.append(",\"widgets\":[");
 		if (s != null) {
 			children(b, s.children(), 0);
