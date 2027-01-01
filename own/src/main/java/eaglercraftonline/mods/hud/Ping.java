@@ -10,6 +10,7 @@ public final class Ping extends HudMod.Lines {
 
 	@Override
 	protected String[] lines(boolean example) {
+		if (mc.player == null || mc.player.connection == null) return example ? new String[] { "32 ms" } : new String[0];
 		if (mc.isSingleplayer() && !example) return new String[0];
 		NetworkPlayerInfo i = mc.player.connection.getPlayerInfo(mc.player.getUniqueID());
 		return new String[] { (i == null ? 0 : i.getResponseTime()) + " ms" };

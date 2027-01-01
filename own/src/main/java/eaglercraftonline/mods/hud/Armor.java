@@ -19,11 +19,11 @@ public final class Armor extends HudMod {
 
 	private List<ItemStack> items(boolean example) {
 		List<ItemStack> l = new ArrayList<>(5);
-		for (int i = 3; i >= 0; --i) {
+		for (int i = 3; i >= 0 && mc.player != null; --i) {
 			ItemStack s = mc.player.inventory.armorInventory.get(i);
 			if (!s.isEmpty()) l.add(s);
 		}
-		ItemStack h = mc.player.getHeldItemMainhand();
+		ItemStack h = mc.player == null ? ItemStack.EMPTY : mc.player.getHeldItemMainhand();
 		if (this.hand.on && !h.isEmpty()) l.add(h);
 		if (l.isEmpty() && example) {
 			l.add(new ItemStack(Items.DIAMOND_HELMET));

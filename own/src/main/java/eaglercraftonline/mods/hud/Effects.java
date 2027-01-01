@@ -19,7 +19,7 @@ public final class Effects extends HudMod {
 	}
 
 	private List<EffectInstance> list(boolean example) {
-		List<EffectInstance> l = new ArrayList<>(mc.player.getActivePotionEffects());
+		List<EffectInstance> l = mc.player == null ? new ArrayList<>() : new ArrayList<>(mc.player.getActivePotionEffects());
 		if (l.isEmpty() && example) {
 			l.add(new EffectInstance(net.minecraft.potion.Effects.SPEED, 1800, 1));
 			l.add(new EffectInstance(net.minecraft.potion.Effects.STRENGTH, 900, 0));

@@ -1,11 +1,11 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..a787364 100644
+index d99e90e..8f92bfd 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+34
++35
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
 index 6bfe5e7..c06f88c 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
@@ -72,7 +72,7 @@ index acee216..15b1a82 100644
  for n in names:
      js = open(os.path.join(here, n), encoding="utf-8").read()
 diff --git a/src/main/java/eaglercraftonline/ChromiumTag.java b/src/main/java/eaglercraftonline/ChromiumTag.java
-index a4f688c..3ac70d2 100644
+index a4f688c..4cc8a80 100644
 --- a/src/main/java/eaglercraftonline/ChromiumTag.java
 +++ b/src/main/java/eaglercraftonline/ChromiumTag.java
 @@ -63,6 +63,11 @@ public final class ChromiumTag {
@@ -87,6 +87,18 @@ index a4f688c..3ac70d2 100644
  	private static Character logo(String name) {
  		if (name == null || name.isEmpty()) return null;
  		if (name.equalsIgnoreCase(myName())) return mine;
+@@ -70,6 +75,11 @@ public final class ChromiumTag {
+ 	}
+ 
+ 	/** Logo and a space for this player, or "" (put it before the name; it resets the text style). */
++	/** Your own name with the logo in front, the way others see it. */
++	public static String me() {
++		return prefix(Character.valueOf(mine)) + net.lax1dude.eaglercraft.profile.EaglerProfile.getName();
++	}
++
+ 	public static String prefix(String name) {
+ 		return prefix(logo(name));
+ 	}
 diff --git a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
 index 129ca3d..ce51997 100644
 --- a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
@@ -1465,7 +1477,7 @@ index f06bbd4..8aa3105 100644
              this.addButton(new ButtonWithStupidIcons(this.width / 2 - 102, this.height / 4 + 72 + -16, 204, 20, PauseMenuCustomizeState.serverInfoButtonText,
                      PauseMenuCustomizeState.icon_serverInfo_L, PauseMenuCustomizeState.icon_serverInfo_L_aspect,
 diff --git a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
-index ae0f979..367cc16 100644
+index ae0f979..221d2e2 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
 +++ b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
 @@ -104,10 +104,9 @@ public class MainMenuScreen extends Screen {
@@ -1484,7 +1496,7 @@ index ae0f979..367cc16 100644
                  this.updateOverlay.render(p_render_1_, p_render_2_, p_render_3_);
              }
  
-+            eaglercraftonline.MenuPlayer.render(this.width / 2 - 124, this.height / 4 + 48, this.height / 4 + 152, this.height);
++            eaglercraftonline.MenuPlayer.render(this.width / 2 + 124, this.height / 4 + 152, this.width);
 +            GlStateManager.enableTexture();
 +            GlStateManager.enableBlend();
              super.render(p_render_1_, p_render_2_, p_render_3_);

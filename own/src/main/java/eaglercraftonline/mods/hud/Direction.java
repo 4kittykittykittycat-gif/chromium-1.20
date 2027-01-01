@@ -12,6 +12,7 @@ public final class Direction extends HudMod.Lines {
 
 	@Override
 	protected String[] lines(boolean example) {
+		if (mc.player == null) return new String[] { "North" };
 		return new String[] { NAMES[MathHelper.floor(mc.player.rotationYaw / 45.0F + 0.5F) & 7] };
 	}
 }

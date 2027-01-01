@@ -25,6 +25,7 @@ public final class Coordinates extends HudMod.Lines {
 
 	@Override
 	protected String[] lines(boolean example) {
+		if (mc.player == null || mc.world == null) return this.biome.on ? new String[] { this.number(128.5) + "  " + this.number(64.0) + "  " + this.number(-256.5), "Plains" } : new String[] { this.number(128.5) + "  " + this.number(64.0) + "  " + this.number(-256.5) };
 		String at = this.number(mc.player.posX) + "  " + this.number(mc.player.posY) + "  " + this.number(mc.player.posZ);
 		return this.biome.on ? new String[] { at, mc.world.getBiome(mc.player.getPosition()).getDisplayName().getFormattedText() } : new String[] { at };
 	}

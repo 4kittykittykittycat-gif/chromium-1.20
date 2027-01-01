@@ -36,7 +36,8 @@ public final class HudScreen extends Screen {
 
 	@Override
 	public void render(int mouseX, int mouseY, float partialTicks) {
-		fill(0, 0, this.width, this.height, 0x60000000);
+		if (this.mc.world == null) this.renderBackground();
+		else fill(0, 0, this.width, this.height, 0x60000000);
 		if (this.held != null && this.lineX) fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x80FFFFFF);
 		if (this.held != null && this.lineY) fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x80FFFFFF);
 		HudMod over = this.held != null ? this.held : this.under(mouseX, mouseY);

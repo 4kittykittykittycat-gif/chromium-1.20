@@ -32,20 +32,43 @@ public abstract class HudMod extends Mod {
 
 	/** Left, top, width and height on a screen of this size. */
 	final int[] box(int w, int h, boolean example) {
-		int mw = (int) Math.ceil(this.width(example) * this.size.value), mh = (int) Math.ceil(this.height(example) * this.size.value);
+		int mw = 0, mh = 0;
+		try {
+			mw = (int) Math.ceil(this.width(example) * this.size.value);
+			mh = (int) Math.ceil(this.height(example) * this.size.value);
+		} catch (RuntimeException e) {
+			this.broke(e);
+		}
 		return new int[] { 2 + (int) Math.round(this.x * Math.max(0, w - 4 - mw)), 2 + (int) Math.round(this.y * Math.max(0, h - 4 - mh)), mw, mh };
 	}
 
+	private boolean broken;
+
+	/** Something in a mod went wrong. That must never end the game: it says so once, and the mod shows nothing for now. */
+	final void broke(RuntimeException e) {
+		if (this.broken) return;
+		this.broken = true;
+		org.apache.logging.log4j.LogManager.getLogger("Mods").error("The mod " + this.id + " has a problem", e);
+	}
+
 	final void render(int w, int h, boolean example) {
+		GlStateManager.pushMatrix();
+		try {
+			this.paint(w, h, example);
+		} catch (RuntimeException e) {
+			this.broke(e);
+		}
+		GlStateManager.popMatrix();
+	}
+
+	private void paint(int w, int h, boolean example) {
 		if (this.width(example) <= 0) return;
 		int[] b = this.box(w, h, example);
-		GlStateManager.pushMatrix();
 		GlStateManager.translatef(b[0], b[1], 0.0F);
 		GlStateManager.scalef((float) this.size.value, (float) this.size.value, 1.0F);
 		if (this.back.on) AbstractGui.fill(-2, -2, this.width(example) + 2, this.height(example) + 1, 0x80000000);
 		GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
 		this.draw(example);
-		GlStateManager.popMatrix();
 	}
 
 	protected static void text(String s, int x, int y, int rgb) {
@@ -75,7 +98,12 @@ public abstract class HudMod extends Mod {
 			long t = System.nanoTime();
 			if (t - this.asked > 40_000_000L || this.now.length == 0) { // 25 times a second is enough for numbers
 				this.asked = t;
-				this.now = this.lines(example);
+				try {
+					this.now = this.lines(example);
+				} catch (RuntimeException e) {
+					this.now = new String[0];
+					this.broke(e);
+				}
 				this.wide = 0;
 				for (String s : this.now) this.wide = Math.max(this.wide, wide(s));
 			}
