@@ -5,7 +5,7 @@ P = sys.modules["__main__"]
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = os.environ.get("WD") or str(P.OUT)
-READ = """async () => { const out = [], meta = []; for (const d of await indexedDB.databases()) { if (!/worlds/i.test(d.name)) continue;
+READ = """async () => { const out = [], meta = []; for (const d of await indexedDB.databases()) { if (!/worlds|1_12_2_$/i.test(d.name)) continue;
  const db = await new Promise((y, n) => { const r = indexedDB.open(d.name); r.onsuccess = () => y(r.result); r.onerror = n });
  for (const st of db.objectStoreNames) { const rows = await new Promise((y, n) => { const r = db.transaction(st).objectStore(st).getAll(); r.onsuccess = () => y(r.result); r.onerror = n });
   for (const w of rows) { const b = w.data instanceof ArrayBuffer ? new Uint8Array(w.data) : ArrayBuffer.isView(w.data) ? new Uint8Array(w.data.buffer, w.data.byteOffset, w.data.byteLength) : null; meta.push([d.name, st, w.path, b ? b.length : -1, Object.keys(w).join()]); if (b) out.push(b) } } db.close() }
