@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/hud/Armor.java
++++ b/eaglercraftonline/mods/hud/Armor.java
+@@ -24,3 +24,3 @@
+ 		for (int i = 3; i >= 0 && mc.player != null; --i) {
+-			ItemStack s = mc.player.getInventory().armor.get(i);
++			ItemStack s = mc.player.getInventory().getItem(36 + i);
+ 			if (!s.isEmpty()) l.add(s);

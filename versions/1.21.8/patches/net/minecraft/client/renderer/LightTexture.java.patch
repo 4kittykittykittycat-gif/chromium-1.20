@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/LightTexture.java
++++ b/net/minecraft/client/renderer/LightTexture.java
+@@ -122,3 +122,3 @@
+ 				boolean v16 = v2.effects().forceBrightLightmap();
+-				float v17 = this.minecraft.options.gamma().get().floatValue();
++				float v17 = eaglercraftonline.mods.Mods.FULLBRIGHT.isOn() ? 15.0F : this.minecraft.options.gamma().get().floatValue();
+ 				RenderSystem.AutoStorageIndexBuffer v18 = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);

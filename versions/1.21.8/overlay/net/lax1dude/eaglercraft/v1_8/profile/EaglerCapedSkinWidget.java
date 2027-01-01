@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.v1_8.profile;
 
+import eaglercraftonline.emotes.Dance;
 import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.ComponentPath;
@@ -63,6 +64,11 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		this.draw(g, this.getX() + this.getWidth() / 2.0F, this.getY() + this.getHeight() - (this.getHeight() - tall * (1.0F + this.over())) / 2.0F, tall);
 	}
 
+	/** What they do instead of standing around, or null. */
+	protected Dance dance() {
+		return null;
+	}
+
 	/** x: the middle, feet: where they stand, tall: how tall the player is without a hat. */
 	protected void draw(GuiGraphics g, float x, float feet, float tall) {
 		PlayerSkin s = this.skin.get();
@@ -78,10 +84,12 @@ public class EaglerCapedSkinWidget extends AbstractWidget {
 		this.player.yRot = Mth.sin(t * 0.035F) * 6.9F;
 		this.player.capeFlap = 1.0F + Mth.sin(t * 0.085F) * 1.5F;
 		this.player.bodyRot = 180.0F + this.spin.yaw();
+		this.player.eoDance = this.dance();
 		// the game makes players a bit smaller than their model (15/16), and it only draws inside of this box, around its middle
 		float scale = tall / 1.875F;
-		int x0 = Math.round(x - tall * 0.6F), x1 = Math.round(x + tall * 0.6F);
-		int y0 = Math.round(feet - tall * (1.0F + this.over())) - 6, y1 = Math.round(feet + tall * 0.1F) + 2;
+		float wide = this.player.eoDance == null ? 0.6F : 0.9F, more = this.player.eoDance == null ? 0.0F : tall * 0.25F; // arms and steps need room
+		int x0 = Math.round(x - tall * wide), x1 = Math.round(x + tall * wide);
+		int y0 = Math.round(feet - tall * (1.0F + this.over()) - more) - 6, y1 = Math.round(feet + tall * 0.1F) + 2;
 		g.submitEntityRenderState(this.player, scale, new Vector3f((x - (x0 + x1) / 2.0F) / scale, (feet - (y0 + y1) / 2.0F) / scale, 0.0F), this.upright, null, x0, y0, x1, y1);
 	}
 

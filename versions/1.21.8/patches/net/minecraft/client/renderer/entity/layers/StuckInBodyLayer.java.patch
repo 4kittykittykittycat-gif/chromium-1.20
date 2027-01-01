@@ -1,0 +1,15 @@
+--- a/net/minecraft/client/renderer/entity/layers/StuckInBodyLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/StuckInBodyLayer.java
+@@ -47,3 +47,2 @@
+ 				ModelPart.Cube v10 = v9.getRandomCube(v7);
+-				v9.translateAndRotate(v0);
+ 				float v11 = v7.nextFloat();
+@@ -64,2 +63,8 @@
+ 				}
++
++				if (this.getParentModel().eoPose != null) {
++					eaglercraftonline.emotes.Dancer.part(this.getParentModel(), v9, Mth.lerp(v12, v10.minY, v10.maxY), v0);
++				} else {
++					v9.translateAndRotate(v0);
++				}
+ 

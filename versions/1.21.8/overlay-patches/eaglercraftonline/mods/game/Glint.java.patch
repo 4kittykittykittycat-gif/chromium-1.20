@@ -1,0 +1,53 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -11,2 +11,3 @@
+ import net.minecraft.resources.ResourceLocation;
++import org.joml.Vector4f;
+ 
+@@ -19,3 +20,4 @@
+ 	private final DynamicTexture[] gray = new DynamicTexture[2];
+-	private float alpha;
++	private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), OWN = new Vector4f();
++	private static Vector4f now = WHITE;
+ 	private boolean busy;
+@@ -27,2 +29,7 @@
+ 
++	/** What everything that is drawn now is multiplied with. */
++	public static Vector4f color() {
++		return now;
++	}
++
+ 	/** Nothing to draw at all. */
+@@ -40,8 +47,7 @@
+ 		if (!this.isOn()) return;
+-		int i = RenderSystem.getShaderTexture(0) == mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ENTITY).getId() ? 1 : 0;
+-		if (this.gray[i] == null) this.gray[i] = gray(i == 1 ? ItemRenderer.ENCHANTED_GLINT_ENTITY : ItemRenderer.ENCHANTED_GLINT_ITEM);
+-		RenderSystem.setShaderTexture(0, this.gray[i].getId());
+-		RenderSystem.setShaderColor(this.part(16), this.part(8), this.part(0), 1.0F);
+-		this.alpha = RenderSystem.getShaderGlintAlpha();
+-		RenderSystem.setShaderGlintAlpha(1.0F);
++		int i = RenderSystem.getShaderTexture(0) != mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ITEM).getTextureView() ? 1 : 0;
++		if (this.gray[i] == null) this.gray[i] = gray(i == 1 ? ItemRenderer.ENCHANTED_GLINT_ARMOR : ItemRenderer.ENCHANTED_GLINT_ITEM);
++		RenderSystem.setShaderTexture(0, this.gray[i].getTextureView());
++		float s = 1.0F / Math.max(0.01F, mc.options.glintStrength().get().floatValue()); // the mod's own strength counts, not that option
++		now = OWN.set(this.part(16) * s, this.part(8) * s, this.part(0) * s, 1.0F);
+ 		this.busy = true;
+@@ -52,4 +58,3 @@
+ 		this.busy = false;
+-		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+-		RenderSystem.setShaderGlintAlpha(this.alpha);
++		now = WHITE;
+ 	}
+@@ -64,8 +69,8 @@
+ 		int most = 1;
+-		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixelRGBA(x, y)));
++		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixel(x, y)));
+ 		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) {
+-			int b = bright(p.getPixelRGBA(x, y)) * 255 / most;
+-			p.setPixelRGBA(x, y, 0xFF000000 | b << 16 | b << 8 | b);
++			int b = bright(p.getPixel(x, y)) * 255 / most;
++			p.setPixel(x, y, 0xFF000000 | b << 16 | b << 8 | b);
+ 		}
+-		DynamicTexture t = new DynamicTexture(p);
++		DynamicTexture t = new DynamicTexture(() -> "gray glint", p);
+ 		t.setFilter(true, false);
