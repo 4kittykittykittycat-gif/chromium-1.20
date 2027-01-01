@@ -1,0 +1,45 @@
+--- a/net/minecraft/client/gui/GuiGraphics.java
++++ b/net/minecraft/client/gui/GuiGraphics.java
+@@ -94,3 +94,3 @@
+ 	public int drawString(Font font, String text, int x, int y, int color, boolean shadow) {
+-		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), Font.DisplayMode.NORMAL, 0, 15728880);
++		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), false, 0, 15728880);
+ 		return shadow ? font.drawShadow(this.pose, text, x, y, color) : font.draw(this.pose, text, x, y, color);
+@@ -99,3 +99,3 @@
+ 	public int drawString(Font font, Component text, int x, int y, int color, boolean shadow) {
+-		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), Font.DisplayMode.NORMAL, 0, 15728880);
++		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), false, 0, 15728880);
+ 		return shadow ? font.drawShadow(this.pose, text, x, y, color) : font.draw(this.pose, text, x, y, color);
+@@ -104,3 +104,3 @@
+ 	public int drawString(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow) {
+-		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), Font.DisplayMode.NORMAL, 0, 15728880);
++		if (managed) return font.drawInBatch(text, x, y, color, shadow, this.pose.last().pose(), this.bufferSource(), false, 0, 15728880);
+ 		return shadow ? font.drawShadow(this.pose, text, x, y, color) : font.draw(this.pose, text, x, y, color);
+@@ -150,5 +150,19 @@
+ 
++	/** Items know nothing of pose() here. */
++	private void begin() {
++		RenderSystem.getModelViewStack().pushPose();
++		RenderSystem.getModelViewStack().mulPoseMatrix(this.pose.last().pose());
++		RenderSystem.applyModelViewMatrix();
++	}
++
++	private void end() {
++		RenderSystem.getModelViewStack().popPose();
++		RenderSystem.applyModelViewMatrix();
++	}
++
+ 	public void renderItem(ItemStack item, int x, int y) {
+ 		if (managed) this.flush();
+-		Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(this.pose, item, x, y);
++		this.begin();
++		Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(item, x, y);
++		this.end();
+ 	}
+@@ -157,3 +171,5 @@
+ 		if (managed) this.flush();
+-		Minecraft.getInstance().getItemRenderer().renderGuiItemDecorations(this.pose, font, item, x, y);
++		this.begin();
++		Minecraft.getInstance().getItemRenderer().renderGuiItemDecorations(font, item, x, y);
++		this.end();
+ 	}

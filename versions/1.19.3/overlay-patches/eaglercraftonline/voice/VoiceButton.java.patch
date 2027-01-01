@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/voice/VoiceButton.java
++++ b/eaglercraftonline/voice/VoiceButton.java
+@@ -17,5 +17,8 @@
+ 	@Override
+-	public void renderString(com.mojang.blaze3d.vertex.PoseStack poses, net.minecraft.client.gui.Font font, int color) {
+-		GuiGraphics g = new GuiGraphics(poses);
+-		Flat.icon(g, Flat.MIC, this.getX() + 2, this.getY() + 2, 1.0F);
++	public void renderButton(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTicks) {
++		Component name = this.getMessage();
++		this.setMessage(net.minecraft.network.chat.CommonComponents.EMPTY); // the button itself without its words
++		super.renderButton(pose, mouseX, mouseY, partialTicks);
++		this.setMessage(name);
++		Flat.icon(GuiGraphics.of(pose), Flat.MIC, this.getX() + 2, this.getY() + 2, 1.0F);
+ 	}

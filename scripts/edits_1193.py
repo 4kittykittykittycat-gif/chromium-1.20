@@ -44,7 +44,15 @@ other("net/minecraft/client/gui/screens/worldselection/EditWorldScreen", "		this
 skip('cut("net/minecraft/server/MinecraftServer"', 'for name, kind, way in (("Connection"')
 
 other("net/minecraft/client/renderer/LevelRenderer", "		while (v15 ? ", swap(("v15 ? v16.hasNext() : v16.hasPrevious()", "v11 ? v12.hasNext() : v12.hasPrevious()")))
+# --- client mods, emotes, voice chat
+other("net/minecraft/client/gui/screens/PauseScreen", "		v0.visitWidgets(this::addRenderableWidget);\n", swap(("v0.visitWidgets(this::addRenderableWidget);", "this.addRenderableWidget(v0);")))
+other("net/minecraft/client/gui/Gui", "					blit(v0, (this.screenWidth - 15) / 2,", swap(("blit(v0, (this.screenWidth", "this.blit(v0, (this.screenWidth")))
+other("net/minecraft/client/multiplayer/ClientPacketListener", "			switch (v0.getEventId()) {\n", swap(("			switch (v0.getEventId()) {\n				case 21:\n", "			if (v0.getEventId() == 21) {\n")))
+other("net/minecraft/client/renderer/GameRenderer", "this.minecraft.getToasts().render(", None)
+other("net/minecraft/client/player/LocalPlayer", "v5 && this.minecraft.options.keySprint", swap(("v5 && ", "			&& ")))
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v51 = v21.getBuffer(", swap(("v51 = v21.", "v55 = v21.")))
 base("1.19.4")
+edit(MC, ("this.toast.render(", "if (!(this.screen instanceof eaglercraftonline.mods.FlatScreen)) this.toast.render("))
 edit("net/minecraft/world/level/block/state/BlockBehaviour", ("		public Vec3 getOffset(BlockGetter vw0, BlockPos vw1) {\n", "		public boolean eoMoves() {\n			return this.offsetType != BlockBehaviour.OffsetType.NONE;\n		}\n\n		public Vec3 getOffset(BlockGetter vw0, BlockPos vw1) {\n"))
 ours("eaglercraftonline/TerrainTables", ("s.hasOffsetFunction()", "s.eoMoves()"))
 
@@ -98,11 +106,51 @@ edit("net/minecraft/client/gui/components/AbstractWidget",
 # --- widgets draw in renderButton here, a dirt background has a number, and there are no texts with a fallback yet
 for f in OURS.rglob("*.java"):
     s = t = f.read_text()
-    s = s.replace("public void renderWidget(com.mojang.blaze3d.vertex.PoseStack ", "public void renderButton(com.mojang.blaze3d.vertex.PoseStack ")
+    s = re.sub(r"(?:public|protected) void renderWidget\(com\.mojang\.blaze3d\.vertex\.PoseStack ", "public void renderButton(com.mojang.blaze3d.vertex.PoseStack ", s).replace("super.renderWidget(", "super.renderButton(")
+    s = s.replace("this.renderDirtBackground(Flat.g.pose());", "this.renderDirtBackground(0);")
     s = s.replace("Component.translatableWithFallback(", "eaglercraftonline.Words.or(").replace("this.renderDirtBackground(graphics.pose());", "this.renderDirtBackground(0);")
     s = s.replace("CommonComponents.GUI_CONTINUE", 'Component.literal("Continue")').replace("CommonComponents.GUI_TO_TITLE", 'Component.translatable("gui.toTitle")')
     if s != t:
         f.write_text(s)
+rename("net/minecraft/client/gui/GuiGraphics", ("Font.DisplayMode.NORMAL", "false"),
+       ("		Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(this.pose, item, x, y);\n", "		this.begin();\n		Minecraft.getInstance().getItemRenderer().renderAndDecorateItem(item, x, y);\n		this.end();\n"),
+       ("		Minecraft.getInstance().getItemRenderer().renderGuiItemDecorations(this.pose, font, item, x, y);\n", "		this.begin();\n		Minecraft.getInstance().getItemRenderer().renderGuiItemDecorations(font, item, x, y);\n		this.end();\n"),
+       ("	public void renderItem(", """	/** Items know nothing of pose() here. */
+	private void begin() {
+		RenderSystem.getModelViewStack().pushPose();
+		RenderSystem.getModelViewStack().mulPoseMatrix(this.pose.last().pose());
+		RenderSystem.applyModelViewMatrix();
+	}
+
+	private void end() {
+		RenderSystem.getModelViewStack().popPose();
+		RenderSystem.applyModelViewMatrix();
+	}
+
+	public void renderItem("""))
+ours("eaglercraftonline/voice/VoiceUi",  # a screen doesn't tell a text box that it is the chosen one
+     ("			if (this.typing != null) this.setFocused(this.typing); // the button that opened it would keep what is typed\n", "			if (this.typing != null) this.focus(this.typing); // the button that opened it would keep what is typed\n			else for (net.minecraft.client.gui.components.events.GuiEventListener e : this.children()) if (e instanceof EditBox b && e != this.getFocused()) b.setFocus(false);\n"),
+     ("		this.setFocused(f);\n", "		this.setFocused(f);\n		f.setFocus(true);\n"))
+ours("eaglercraftonline/voice/Flat", ("focused && Minecraft.getInstance().getLastInputType().isKeyboard()", "focused"))  # a click alone focuses nothing here
+ours("eaglercraftonline/mods/Flat", ("this.isFocused() && Mod.mc.getLastInputType().isKeyboard()", "this.isFocused()"))
+ours("eaglercraftonline/mods/Game", ("MobEffectUtil.formatDuration(e, 1.0F).getString()", "MobEffectUtil.formatDuration(e, 1.0F)"))
+ours("eaglercraftonline/mods/game/Glint",  # one picture for everything, and how strong it is can't be said
+     ("		int i = RenderSystem.getShaderTexture(0) == mc.getTextureManager().getTexture(ItemRenderer.ENCHANTED_GLINT_ENTITY).getId() ? 1 : 0;\n		if (this.gray[i] == null) this.gray[i] = gray(i == 1 ? ItemRenderer.ENCHANTED_GLINT_ENTITY : ItemRenderer.ENCHANTED_GLINT_ITEM);\n",
+      "		int i = 0;\n		if (this.gray[i] == null) this.gray[i] = gray(ItemRenderer.ENCHANT_GLINT_LOCATION);\n"),
+     ("		this.alpha = RenderSystem.getShaderGlintAlpha();\n		RenderSystem.setShaderGlintAlpha(1.0F);\n", ""), ("		RenderSystem.setShaderGlintAlpha(this.alpha);\n", ""), ("	private float alpha;\n", ""))
+f = OURS / "eaglercraftonline/voice/VoiceButton.java"
+s = f.read_text()
+i = s.index("	@Override\n")
+f.write_text(s[:i] + """	@Override
+	public void renderButton(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTicks) {
+		Component name = this.getMessage();
+		this.setMessage(net.minecraft.network.chat.CommonComponents.EMPTY); // the button itself without its words
+		super.renderButton(pose, mouseX, mouseY, partialTicks);
+		this.setMessage(name);
+		Flat.icon(GuiGraphics.of(pose), Flat.MIC, this.getX() + 2, this.getY() + 2, 1.0F);
+	}
+}
+""")
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget",
      ("	public ComponentPath nextFocusPath(FocusNavigationEvent event) {\n		return null;", "	public boolean changeFocus(boolean forward) {\n		return false;"),
      ("import net.minecraft.client.gui.ComponentPath;\n", ""), ("import net.minecraft.client.gui.navigation.FocusNavigationEvent;\n", ""))

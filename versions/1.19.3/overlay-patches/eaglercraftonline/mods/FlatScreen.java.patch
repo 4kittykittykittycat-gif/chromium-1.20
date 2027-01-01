@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/FlatScreen.java
++++ b/eaglercraftonline/mods/FlatScreen.java
+@@ -37,3 +37,3 @@
+ 		else {
+-			this.renderDirtBackground(Flat.g.pose());
++			this.renderDirtBackground(0);
+ 			Flat.g.flush();

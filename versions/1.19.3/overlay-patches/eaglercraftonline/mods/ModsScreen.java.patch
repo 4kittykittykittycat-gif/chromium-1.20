@@ -1,0 +1,26 @@
+--- a/eaglercraftonline/mods/ModsScreen.java
++++ b/eaglercraftonline/mods/ModsScreen.java
+@@ -65,6 +65,6 @@
+ 			@Override
+-			public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+ 				GuiGraphics g = new GuiGraphics(poses);
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderWidget(g.pose(), mouseX, mouseY, partialTicks);
++				super.renderButton(g.pose(), mouseX, mouseY, partialTicks);
+ 			}
+@@ -278,3 +278,3 @@
+ 		@Override
+-		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+ 			GuiGraphics g = new GuiGraphics(poses);
+@@ -318,3 +318,3 @@
+ 		@Override
+-		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+ 			GuiGraphics g = new GuiGraphics(poses);
+@@ -360,3 +360,3 @@
+ 		@Override
+-		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++		public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
+ 			GuiGraphics g = new GuiGraphics(poses);
