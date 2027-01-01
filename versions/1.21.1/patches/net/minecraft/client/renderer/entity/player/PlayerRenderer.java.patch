@@ -1,6 +1,27 @@
 --- a/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
 +++ b/net/minecraft/client/renderer/entity/player/PlayerRenderer.java
-@@ -76,2 +76,3 @@
+@@ -67,3 +67,13 @@
+ 		this.setModelProperties(v0);
++		this.model.eoPose = null;
++		this.model.eoDance = v0.eoDance;
+ 		super.render(v0, v1, v2, v3, v4, v5);
++		this.model.eoDance = null;
++		this.model.eoPose = null;
++	}
++
++	/** A dancer's arms and steps go further than the player's box. */
++	@Override
++	public boolean shouldRender(AbstractClientPlayer v0, net.minecraft.client.renderer.culling.Frustum v1, double v2, double v3, double v4) {
++		return super.shouldRender(v0, v1, v2, v3, v4) || v0.eoDance != null && v0.shouldRender(v2, v3, v4) && v1.isVisible(v0.getBoundingBox().inflate(1.4, 0.7, 1.4));
+ 	}
+@@ -76,2 +86,3 @@
  		PlayerModel<AbstractClientPlayer> v1 = this.getModel();
 +		eaglercraftonline.Hats.show(v1, this.getTextureLocation(v0), v0);
  		if (v0.isSpectator()) {
+@@ -106,2 +117,6 @@
+ 	private static HumanoidModel.ArmPose getArmPose(AbstractClientPlayer v0, InteractionHand v1) {
++		if (eaglercraftonline.mods.Mods.OLD.blocks(v0)) {
++			return v1 == InteractionHand.MAIN_HAND ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;
++		}
++
+ 		ItemStack v2 = v0.getItemInHand(v1);

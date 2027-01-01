@@ -72,6 +72,20 @@ other("net/minecraft/client/renderer/chunk/SectionRenderDispatcher", "		public b
     ("			Vec3 from = SectionRenderDispatcher.this.getCameraPosition();\n", ""),
     ("SectionRenderDispatcher.RenderSection.RebuildTask.CompileResults r = task.compile((float)from.x, (float)from.y, (float)from.z, pack);", "SectionCompiler.Results r = SectionRenderDispatcher.this.sectionCompiler.compile(SectionPos.of(this.origin), task.region, this.createVertexSorting(), pack);"),
     ("BufferBuilder.RenderedBuffer b = ", "com.mojang.blaze3d.vertex.MeshData b = "), ("					b.release();\n", "					b.close();\n")))
+# --- client mods: other numbers of the locals, and fewer kinds of glint
+MODS = "eaglercraftonline.mods.Mods."
+VIEWER = "net/minecraft/client/renderer/GameRenderer"
+other(SCREENS + "PauseScreen", "		Component v2 = this.minecraft.isLocalServer() ? RETURN_TO_MENU", swap(("Component v2 =", "Component v3 =")))
+other(VIEWER, "			float v4 = (v3 + v2) / 40.0F;\n", swap(("float v4 =", "float v3 ="), ("(v3 + v2", "(v2 + v1")))
+other(VIEWER, "			float v12 = 50.0F + 175.0F * Mth.sin(v8);\n", swap(("float v12 =", "float v11 ="), ("Mth.sin(v8)", "Mth.sin(v7)")))
+other(VIEWER, "				this.minecraft.gui.render(v10, v3);\n", swap(("gui.render(v10, v3)", "gui.render(v8, v0)")))
+other(VIEWER, "				if (!this.minecraft.options.hideGui) {\n					this.renderItemActivation", swap(("draw(v10)", "draw(v8)")) )
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v54 = v23.getBuffer(", swap(("v54 = v23.", "v53 = v22.")))
+FOIL = "net/minecraft/client/renderer/entity/ItemRenderer"
+other(FOIL, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.armorGlint()", lambda o, n: ("		return v2 ? VertexMultiConsumer.create(v0.getBuffer(RenderType.armorEntityGlint()", f"		return v2 && !{MODS}GLINT.none(true) ? VertexMultiConsumer.create(v0.getBuffer(RenderType.armorEntityGlint()"))
+other(FOIL, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glintDirect()", swap(("RenderType.glintDirect()", "RenderType.glint()")))
+other("net/minecraft/client/renderer/ItemInHandRenderer", "							this.applyEatTransform(v7, v1, v11, v5);", swap(("applyEatTransform(v7, v1, v11, v5)", "applyEatTransform(v7, v1, v11, v5, v0)")))
+other("net/minecraft/client/model/HumanoidModel", "	@Override\n	protected Iterable<ModelPart> headParts() {\n", swap(("float v4, float v5, float v6, float v7) {", "int v4) {"), ("v3, v4, v5, v6, v7);", "v3, v4);")))
 base("1.20.6")
 
 prepare(GAME, "	public void onDisconnect(Component v0) {\n", "	public void onDisconnect(DisconnectionDetails v0) {\n")
@@ -200,11 +214,16 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
      ("		if (askedToSave) {\n", "		if (askedToSave && number >= wanted) {\n"),
      ("						askedToSave = true;\n", "						wanted = saves + 1; // one that runs already doesn't have the last blocks\n						askedToSave = true;\n"))
 
-# the browser's BufferedInputStream doubles its memory every time a looping sound starts over; after 13 rounds the game crashed (B-807)
-edit("net/minecraft/client/sounds/LoopingAudioStream",
-     ("import java.io.BufferedInputStream;\n", "import java.io.ByteArrayInputStream;\n"),
-     ("	private final BufferedInputStream bufferedInputStream;\n", "	private final ByteArrayInputStream bufferedInputStream;\n"),
-     ("		this.bufferedInputStream = new BufferedInputStream(v1);\n		this.bufferedInputStream.mark(Integer.MAX_VALUE);\n",
-      "		this.bufferedInputStream = new ByteArrayInputStream(v1.readAllBytes());\n		v1.close();\n"))
+# a color is one number, and points are put together in other words
+ours("eaglercraftonline/emotes/Shape", ("b.vertex(at, X[i] + OX[i] * out, Y[i] + OY[i] * out, 0.0F).color(argb >> 16 & 255, argb >> 8 & 255, argb & 255, a).endVertex();", "b.addVertex(at, X[i] + OX[i] * out, Y[i] + OY[i] * out, 0.0F).setColor(argb >> 16 & 255, argb >> 8 & 255, argb & 255, a);"))
+rename("eaglercraftonline/mods/game/Hitboxes", ("v.vertex(", "v.addVertex("), (".color(", ".setColor("), (".normal(p.last(), x, y, z).endVertex();", ".setNormal(p.last(), x, y, z);"))
+ours("eaglercraftonline/emotes/Dancer",
+     ("	private static int light, overlay;\n	private static float red, green, blue, alpha;\n", "	private static int light, overlay, color;\n"),
+     ("int lit, int over, float r, float g, float b, float a) {", "int lit, int over, int argb) {"),
+     ("		red = r;\n		green = g;\n		blue = b;\n		alpha = a;\n", "		color = argb;\n"),
+     ("r.render(pose, to, light, overlay, red, green, blue, alpha);", "r.render(pose, to, light, overlay, color);"),
+     ("to.vertex(P.x, P.y, P.z, red, green, blue, alpha, U[i]", "to.addVertex(P.x, P.y, P.z, color, U[i]"))
+ours("eaglercraftonline/emotes/Picture", ("OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);", "OverlayTexture.NO_OVERLAY);"))
+rename("eaglercraftonline/mods/Game", ("new ResourceLocation(", "ResourceLocation.withDefaultNamespace("))
 
 finish()
