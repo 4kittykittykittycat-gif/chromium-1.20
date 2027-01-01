@@ -193,6 +193,7 @@ edit("net/minecraft/world/level/chunk/storage/RegionFileVersion",
      ("import net.jpountz.lz4.LZ4BlockInputStream;\nimport net.jpountz.lz4.LZ4BlockOutputStream;\n", ""))
 
 # --- our own files of 1.20.4 (versions/1.20.4/overlay), where they touch something that is different here
+ours("eaglercraftonline/ServerPings", ("		p.pingServer(d, () -> {\n		});\n", "		p.pingServer(d, () -> {\n		}, () -> {\n		});\n"))
 ours("net/minecraft/server/packs/AssetMapPack",
      ("	private final String id;\n", ""), ("		this.id = id;\n", ""),
      ("	public AssetMapPack(BuiltInMetadata metadata, Set<String> namespaces, Map<String, byte[]> files, String root, String id) {\n		super(metadata,",

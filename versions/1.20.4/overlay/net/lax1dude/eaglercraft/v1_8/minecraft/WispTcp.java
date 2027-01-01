@@ -28,6 +28,9 @@ public final class WispTcp {
 	@JSBody(params = "address", script = "return window.__eoTcpOpen(address);")
 	private static native JSObject open(String address);
 
+	@JSBody(params = "address", script = "return window.__eoPingOpen(address);")
+	private static native JSObject openPing(String address);
+
 	@JSBody(params = "c", script = "return c.state;")
 	private static native int state(JSObject c);
 
@@ -58,6 +61,12 @@ public final class WispTcp {
 	private static int firstOne; // 0: nobody has connected yet, 1: the first one is on its way, 2: done
 	private static long firstSince;
 
+	/** ServerPings makes the first one, to a server that always answers. */
+	public static void first() {
+		firstOne = 1;
+		firstSince = System.currentTimeMillis();
+	}
+
 	/**
 	 * The very first connection goes alone, for as long as its answer takes. It sets up many of the game's network classes,
 	 * and a second thread would find them half finished: then servers in the list stay at "Pinging..." for good.
@@ -72,6 +81,11 @@ public final class WispTcp {
 			sleep();
 		}
 		firstOne = 2;
+	}
+
+	/** Only asked for the server list. The page asks all servers at once and remembers their answers, so nothing waits here. */
+	private static boolean forList() {
+		return Thread.currentThread().getName().startsWith("Server Pinger");
 	}
 
 	/** An Eaglercraft server's address starts with wss:// (or ws://). The game's own parser gets a short name for it. */
@@ -140,7 +154,9 @@ public final class WispTcp {
 	public static Optional<ResolvedServerAddress> resolve(ServerAddress asked) {
 		String host = asked.getHost();
 		int port = asked.getPort();
-		if (port == 25565) {
+		if (port == 25565 && forList()) {
+			waitForFirst(); // and the page looks for the record itself
+		} else if (port == 25565) {
 			waitForFirst();
 			JSObject a = srvStart(host);
 			String answer;
@@ -187,7 +203,8 @@ public final class WispTcp {
 
 	/** Opens a connection. Returns at once, the answer comes through the future. */
 	public static ChannelFuture connect(InetSocketAddress address, Consumer<ChannelPipeline> setup) {
-		JSObject tcp = open(address.getHostString() + ":" + address.getPort());
+		String to = address.getHostString() + ":" + address.getPort();
+		JSObject tcp = forList() && !to.endsWith(".eagler.invalid:443") ? openPing(to) : open(to);
 		WebLink link = WebLink.bytes(data -> send(tcp, Int8Array.fromJavaArray(data)), () -> close(tcp));
 		link.pipeline().addLast("timeout", new ReadTimeoutHandler(30));
 		setup.accept(link.pipeline());

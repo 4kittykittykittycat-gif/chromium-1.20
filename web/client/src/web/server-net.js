@@ -435,7 +435,8 @@
 		}
 		return best && best.name ? best.name + ":" + best.port : "";
 	};
-	var looked = {};
+	var looked = {}, LOOKED = "eaglercraftonline.srv";
+	try { looked = JSON.parse(localStorage.getItem(LOOKED)) || {}; Object.keys(looked).forEach(function (k) { if (looked[k].is) asked[looked[k].is.toLowerCase()] = k; }); } catch (e) { }
 	function firstOf(all) { // the first that works
 		return new Promise(function (ok, no) { var left = all.length; all.forEach(function (p) { p.then(ok, function (e) { if (!--left) no(e); }); }); });
 	}
@@ -490,16 +491,111 @@
 	};
 
 	/* answer: null while waiting, "" for no record, or "name:port" */
-	window.__eoSrvStart = function (host) {
+	window.__eoSrvStart = function (host, quick) { // quick: what it was during the last day is good enough, for the server list
 		var a = { answer: null };
 		host = String(host).replace(/\.$/, "");
 		if (/^[\d.]+$/.test(host) || host.indexOf(":") >= 0 || host.indexOf(".") < 0 || !/^[a-z0-9._-]+$/i.test(host)) { a.answer = ""; return a; }
 		var key = host.toLowerCase(), old = looked[key];
 		if (old && Date.now() - old.at < 300000) { a.answer = old.is; return a; }
-		Promise.race([firstOf([srv(host, "1.1.1.1:53"), srv(host, "8.8.8.8:53")]), late(3000, "no answer")]).then(function (x) { looked[key] = { at: Date.now(), is: x }; return x; }).then(function (x) { if (x) asked[x.toLowerCase()] = host; a.answer = x; }, function (e) {
+		if (quick && old && Date.now() - old.at < 86400000) a.answer = old.is;
+		Promise.race([firstOf([srv(host, "1.1.1.1:53"), srv(host, "8.8.8.8:53")]), late(3000, "no answer")]).then(function (x) { looked[key] = { at: Date.now(), is: x }; try { localStorage.setItem(LOOKED, JSON.stringify(looked)); } catch (e) { } return x; }).then(function (x) { if (x) asked[x.toLowerCase()] = host; if (a.answer === null) a.answer = x; }, function (e) {
 			console.warn("no SRV answer: " + message(e));
-			a.answer = "";
+			if (a.answer === null) a.answer = "";
 		});
 		return a;
+	};
+
+	/* The server list. What a server says about itself is asked here, for all servers at once, and remembered, so that the list is
+	   there at once the next time and nothing waits for a server that doesn't answer. The game still believes it asks each of them
+	   itself: it gets the same answer, and its "ping" as late as the server's really came. */
+	var PINGS = "eaglercraftonline.pings", known = {}, asking = {}, turn = [], busy = 0, proto = 0;
+	try { known = JSON.parse(localStorage.getItem(PINGS)) || {}; } catch (e) { }
+	function keep() {
+		var names = Object.keys(known).sort(function (a, b) { return known[b].at - known[a].at; }), small = {}, size = 0;
+		names.slice(0, 60).forEach(function (n) { size += known[n].says.length; if (size < 900000) small[n] = known[n]; });
+		try { localStorage.setItem(PINGS, JSON.stringify(small)); } catch (e) { }
+	}
+	function put64(b) { for (var s = "", i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }
+	function get64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+	function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+	async function whatItSays(address, n) { // {says: the packet, ms}
+		var at = address;
+		if (/:25565$/.test(at)) {
+			var s = window.__eoSrvStart(at.slice(0, -6), true);
+			while (s.answer === null) await pause(10);
+			if (s.answer) at = s.answer;
+		}
+		var host = address.replace(/:\d+$/, ""), port = +at.replace(/^.*:/, ""), c = window.__eoTcpOpen(at), got = new Packets(), end = Date.now() + 8000, sent = 0, says = null;
+		try {
+			while (Date.now() < end) {
+				if (c.state === 1 && !sent) {
+					sent = 1;
+					c.send(join(framed(join([0], varint(n), text(host), [port >> 8, port & 255], [1])), framed([0])).buffer);
+				}
+				var b = c.take(), all = b ? got.add(b) : [];
+				for (var i = 0; i < all.length; i++) {
+					if (all[i][0] === 0 && !says) { says = all[i]; sent = Date.now(); c.send(framed([1, 0, 0, 0, 0, 0, 0, 0, 1]).buffer); }
+					else if (all[i][0] === 1 && says) return { says: says, ms: Date.now() - sent };
+				}
+				if (c.state === 2 || says && Date.now() - sent > 2500) break; // some never answer the ping
+				await pause(c.state === 1 ? 10 : 20);
+			}
+			if (says) return { says: says, ms: Math.max(1, Date.now() - sent) };
+			throw new Error(c.error || "The server didn't answer.");
+		} finally { c.close(); }
+	}
+	function ask(address, n) { // one question to a server at a time, and not more than 12 servers
+		var key = address.toLowerCase() + "|" + n;
+		if (asking[key]) return asking[key];
+		var p = asking[key] = (async function () {
+			if (busy >= 12) await new Promise(function (ok) { turn.push(ok); }); else busy++;
+			try {
+				var a = await whatItSays(address, n);
+				known[key] = { at: Date.now(), ms: a.ms, says: put64(a.says) };
+			} catch (e) { delete known[key]; throw e; } finally {
+				if (turn.length) turn.shift()(); else busy--;
+				delete asking[key];
+				clearTimeout(keep.soon); keep.soon = setTimeout(keep, 500);
+			}
+			return known[key];
+		})();
+		p.catch(function () { });
+		return p;
+	}
+	/* while the main menu is there: the top servers and those this player has looked at before */
+	function askAll() {
+		var l = [];
+		try { (window.__eaglercraftOnlineTopList && window.__eaglercraftOnlineTopList() || "").split("\n").forEach(function (a, i) { if (i % 2) l.push(/:\d+$/.test(a) ? a : a + ":25565"); }); } catch (e) { }
+		Object.keys(known).sort(function (a, b) { return known[b].at - known[a].at; }).forEach(function (k) { if (k.slice(k.lastIndexOf("|") + 1) === String(proto)) l.push(k.slice(0, k.lastIndexOf("|"))); });
+		l.filter(function (a, i) { return a && !/^wss?:/i.test(a) && !/\.invalid:/.test(a) && l.indexOf(a) === i; }).slice(0, 40).forEach(function (a) {
+			var k = known[a.toLowerCase() + "|" + proto];
+			if (!k || Date.now() - k.at > 20000) ask(a, proto);
+		});
+	}
+	window.__eoPingOpen = function (address) {
+		address = String(address).replace(/[\s\u200b\ufeff]+/g, "");
+		var c = { state: 1, error: "", arrived: [], bytes: 0, close: function () { c.state = 2; } }, sent = new Packets(), ms = 0;
+		c.take = function () { var b = c.arrived.shift() || null; if (b) c.bytes -= b.length; return b; };
+		function give(p) { if (c.state === 1) { p = framed(p); c.arrived.push(p); c.bytes += p.length; } }
+		function answer(a) { ms = a.ms; give(get64(a.says)); }
+		c.send = function (data) {
+			if (c.state !== 1) return;
+			sent.add(new Uint8Array(data)).forEach(function (p) {
+				if (!c.proto) { var i = readIntent(p); c.proto = i ? i.proto : 1; return; }
+				if (p[0] === 1) { setTimeout(function () { give(p); }, ms); return; }
+				if (address === "warm-up.invalid:1") { // the game's own first try, see ServerPings.java
+					proto = c.proto;
+					give(join([0], text(JSON.stringify({ version: { name: "-", protocol: proto }, players: { max: 1, online: 1, sample: [{ name: "-", id: "00000000-0000-0000-0000-000000000001" }] }, description: { text: "-" } }))));
+					setTimeout(askAll, 50);
+					return;
+				}
+				var old = known[address.toLowerCase() + "|" + c.proto], age = old ? Date.now() - old.at : Infinity;
+				if (age < 15000) return answer(old);
+				var news = ask(address, c.proto), done = false;
+				news.then(function (a) { if (!done) { done = true; answer(a); } }, function (e) { if (!done) { done = true; c.error = message(e); c.state = 2; } });
+				if (age < 86400000) setTimeout(function () { if (!done) { done = true; answer(old); } }, 700); // rather what it said before than nothing
+			});
+		};
+		return c;
 	};
 })();

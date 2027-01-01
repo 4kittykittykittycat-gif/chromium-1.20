@@ -28,6 +28,7 @@ public final class MenuPlayer extends EaglerCapedSkinWidget {
 		this.bottom = bottom;
 		this.screen = screen;
 		shown = this;
+		ServerPings.warmUp();
 		this.place();
 	}
 
