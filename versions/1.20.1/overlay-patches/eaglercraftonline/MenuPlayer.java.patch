@@ -1,0 +1,15 @@
+--- a/eaglercraftonline/MenuPlayer.java
++++ b/eaglercraftonline/MenuPlayer.java
+@@ -33,2 +33,12 @@
+ 
++	/** Are the shapes of players loaded? */
++	public static boolean ready() {
++		try {
++			Minecraft.getInstance().getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER);
++			return true;
++		} catch (IllegalArgumentException e) {
++			return false;
++		}
++	}
++
+ 	private static Component name() {

@@ -18,9 +18,9 @@ MENU = "net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.menuReady();\n
 
 def pose(s):
     """Methods the game calls get a PoseStack, and make the GuiGraphics that the rest of the method uses."""
-    s = re.sub(r"(\n(\t+)(?:public|protected) void (?:render|renderWidget|renderBackground)\()GuiGraphics (\w+)([^)]*\) \{\n)",
+    s = re.sub(r"(\n(\t+)(?:public|protected)(?: final)? void (?:render|renderWidget|renderBackground|renderString)\()GuiGraphics (\w+)([^)]*\) \{\n)",
                r"\1com.mojang.blaze3d.vertex.PoseStack poses\4\2" + "\t" + r"GuiGraphics \3 = new GuiGraphics(poses);\n", s)
-    s = re.sub(r"\b((?:super|this|this\.text)\.(?:render|renderWidget|renderBackground|renderDirtBackground|renderCentered)\()(g|graphics)\b", r"\1\2.pose()", s)
+    s = re.sub(r"\b((?:super|this|this\.text|r)\.(?:render|renderWidget|renderBackground|renderDirtBackground|renderCentered)\()(g|graphics|Flat\.g)\b", r"\1\2.pose()", s)
     return s
 
 
@@ -40,8 +40,17 @@ other("com/mojang/blaze3d/platform/Window", "		RenderSystem.assertInInitPhase();
 other("net/minecraft/client/gui/screens/Screen", "	public void render(GuiGraphics v0", swap(("GuiGraphics", "PoseStack")))
 
 other("net/minecraft/client/renderer/entity/EntityRenderer", "v0.getNameTagOffsetY();", swap(("v0.getNameTagOffsetY()", "v0.getBbHeight() + 0.5F")))
+# --- client mods and emotes
+other("net/minecraft/client/gui/Gui", "					v0.blit(GUI_ICONS_LOCATION,", lambda o, n: ("					blit(v0, (this.screenWidth - 15) / 2, (this.screenHeight - 15) / 2, 0, 0, 15, 15);\n",
+    n.replace("v0.pose()", "v0").replace("v0.blit(GUI_ICONS_LOCATION, ", "blit(v0, ").replace("						RenderSystem.enableBlend();\n", "						RenderSystem.setShaderTexture(0, GUI_ICONS_LOCATION);\n						RenderSystem.enableBlend();\n")))
+other("net/minecraft/client/gui/screens/Screen", "		return v1.getTooltipLines(v0.player,", swap(("v1.getTooltipLines(v0.player, v0.options", "v0.getTooltipLines(this.minecraft.player, this.minecraft.options"), ("tooltip(v1,", "tooltip(v0,")) )
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v50 = v20.getBuffer(", swap(("v50 = v20.", "v51 = v21.")))
+other("net/minecraft/client/renderer/entity/ItemRenderer", "				if (hasAnimatedTexture(v0)", swap(("hasAnimatedTexture(v0)", "v0.is(ItemTags.COMPASSES)")))
 skip('edit("net/minecraft/world/level/lighting/LightEngine"')
 base("1.20")
+for name in ("net/minecraft/client/gui/Gui", "net/minecraft/client/renderer/GameRenderer"):
+    f = R / (name + ".java")
+    f.write_text(re.sub(r"(eaglercraftonline\.(?:mods\.Mods\.(?:\w+\.)?|emotes\.EmoteWheel\.|Room\.)(?:health|food|draw)\()(v\d+)", r"\1net.minecraft.client.gui.GuiGraphics.of(\2)", f.read_text()))
 edit("net/minecraft/world/level/lighting/LayerLightEngine",
      ("		return this.storage.getDataLayerData(v0.asLong());\n	}\n", "		return this.storage.getDataLayerData(v0.asLong());\n	}\n\n	/** What the game shows now, not what waits to be worked in. */\n	public DataLayer eoShown(long v0) {\n		return this.storage.getDataLayer(v0, false);\n	}\n"))
 ours("eaglercraftonline/TerrainTables", ("if (s.isSolid())", "if (s.getMaterial().isSolid())"), ("if (s.blocksMotion())", "if (s.getMaterial().blocksMotion())"))
@@ -85,6 +94,13 @@ for name in ("eaglercraftonline/RealmGuard", "eaglercraftonline/LandAhead"):
     f.write_text(re.sub(r"\b(p|host|who)\.level\(\)", r"\1.level", f.read_text()))
 f = OURS / "net/minecraft/client/gui/components/TestView.java"
 f.write_text(f.read_text().replace("mc.player.onGround()", "mc.player.isOnGround()").replace("v.onGround()", "v.isOnGround()"))
+f = R / "net/minecraft/client/gui/screens/TitleScreen.java"
+f.write_text(f.read_text().replace("public void eoBehind(GuiGraphics v0", "public void eoBehind(net.minecraft.client.gui.GuiGraphics v0"))
+ours("eaglercraftonline/voice/Flat",
+     ("		if (i == null) PlayerFaceRenderer.draw(g, DefaultPlayerSkin.getDefaultSkin(), x, y, 16);\n		else PlayerFaceRenderer.draw(g, i.getSkinLocation(), x, y, 16);\n",
+      "		ResourceLocation skin = i == null ? DefaultPlayerSkin.getDefaultSkin() : i.getSkinLocation();\n		g.blit(skin, x, y, 16, 16, 8.0F, 8.0F, 8, 8, 64, 64);\n		RenderSystem.enableBlend();\n		g.blit(skin, x, y, 16, 16, 40.0F, 8.0F, 8, 8, 64, 64);\n"),
+     ("import net.minecraft.client.gui.components.PlayerFaceRenderer;\n", ""))
+rename("eaglercraftonline/emotes/Shape", ("RenderType.gui()", "net.minecraft.client.renderer.GuiBoxes.TYPE"))
 ours("eaglercraftonline/RealmsScreen", ("ServerAddress.parseString(addr), data, false);", "ServerAddress.parseString(addr), data);"))
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldHost",
      ("saves.resolveSibling(\"backups\"),\n			LevelStorageSource.parseValidator(Path.of(\"allowed_symlinks.txt\")), DataFixers", "saves.resolveSibling(\"backups\"), DataFixers"))
@@ -112,24 +128,4 @@ edit("com/mojang/blaze3d/vertex/VertexFormat",
      ("				return (vw0 & 0xFF00) != 0 ? SHORT : BYTE;\n", "				return SHORT;\n"))
 edit("com/mojang/blaze3d/systems/RenderSystem",
      ("		private VertexFormat.IndexType type = VertexFormat.IndexType.BYTE;\n", "		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;\n"))
-
-# the main menu is there before the shapes of players are loaded, up to this version. When they are, the game lays it out once more (LoadingOverlay)
-f = R / "net/minecraft/client/gui/screens/TitleScreen.java"
-s = f.read_text()
-s, n = re.subn(r"\t\t(this\.add\w+\(new eaglercraftonline\.MenuPlayer\()", r"\t\tif (eaglercraftonline.MenuPlayer.ready()) \1", s)
-if n != 1:
-    FAILED.append("TitleScreen: no MenuPlayer")
-f.write_text(s)
-ours("eaglercraftonline/MenuPlayer", ("	private static Component name() {\n", """	/** Are the shapes of players loaded? */
-	public static boolean ready() {
-		try {
-			Minecraft.getInstance().getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER);
-			return true;
-		} catch (IllegalArgumentException e) {
-			return false;
-		}
-	}
-
-	private static Component name() {
-"""))
 finish()

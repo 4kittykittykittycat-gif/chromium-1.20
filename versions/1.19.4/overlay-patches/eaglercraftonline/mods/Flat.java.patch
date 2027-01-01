@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/mods/Flat.java
++++ b/eaglercraftonline/mods/Flat.java
+@@ -104,3 +104,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			boolean over = this.isOver();

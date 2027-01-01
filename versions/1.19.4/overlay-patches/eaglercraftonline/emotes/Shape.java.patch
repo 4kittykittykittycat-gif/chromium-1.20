@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Shape.java
++++ b/eaglercraftonline/emotes/Shape.java
+@@ -21,3 +21,3 @@
+ 		pixel = (float) (1.0 / Minecraft.getInstance().getWindow().getGuiScale());
+-		b = Flat.g.bufferSource().getBuffer(RenderType.gui());
++		b = Flat.g.bufferSource().getBuffer(net.minecraft.client.renderer.GuiBoxes.TYPE);
+ 		at = Flat.g.pose().last().pose();

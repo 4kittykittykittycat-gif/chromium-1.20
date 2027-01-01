@@ -1,19 +1,6 @@
 --- a/eaglercraftonline/MenuPlayer.java
 +++ b/eaglercraftonline/MenuPlayer.java
-@@ -33,2 +33,12 @@
- 
-+	/** Are the shapes of players loaded? */
-+	public static boolean ready() {
-+		try {
-+			Minecraft.getInstance().getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER);
-+			return true;
-+		} catch (IllegalArgumentException e) {
-+			return false;
-+		}
-+	}
-+
- 	private static Component name() {
-@@ -57,3 +67,4 @@
+@@ -72,3 +72,4 @@
  	@Override
 -	public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float a) {
 +	public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {

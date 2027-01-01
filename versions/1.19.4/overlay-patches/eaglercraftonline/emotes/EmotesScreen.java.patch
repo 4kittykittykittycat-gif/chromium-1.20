@@ -1,0 +1,11 @@
+--- a/eaglercraftonline/emotes/EmotesScreen.java
++++ b/eaglercraftonline/emotes/EmotesScreen.java
+@@ -51,5 +51,6 @@
+ 			@Override
+-			public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++			public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++				GuiGraphics g = new GuiGraphics(poses);
+ 				Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-				super.renderWidget(g, mouseX, mouseY, partialTicks);
++				super.renderWidget(g.pose(), mouseX, mouseY, partialTicks);
+ 			}

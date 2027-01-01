@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/voice/VoiceButton.java
++++ b/eaglercraftonline/voice/VoiceButton.java
+@@ -17,3 +17,4 @@
+ 	@Override
+-	public void renderString(GuiGraphics g, net.minecraft.client.gui.Font font, int color) {
++	public void renderString(com.mojang.blaze3d.vertex.PoseStack poses, net.minecraft.client.gui.Font font, int color) {
++		GuiGraphics g = new GuiGraphics(poses);
+ 		Flat.icon(g, Flat.MIC, this.getX() + 2, this.getY() + 2, 1.0F);

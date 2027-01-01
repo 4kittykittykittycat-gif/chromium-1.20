@@ -1,0 +1,14 @@
+--- a/eaglercraftonline/voice/VoiceVolumesScreen.java
++++ b/eaglercraftonline/voice/VoiceVolumesScreen.java
+@@ -100,3 +100,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			Room.Person p = this.mc == null ? null : Room.person(this.mc);
+@@ -136,3 +137,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			if (Flat.over(this.isHovered(), this.isFocused())) Flat.box(this.getX(), this.getY() + 2, 20, 20, Flat.LIGHT);

@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/player/AbstractClientPlayer.java
++++ b/net/minecraft/client/player/AbstractClientPlayer.java
+@@ -26,2 +26,4 @@
+ public abstract class AbstractClientPlayer extends Player {
++	/** The emote this player dances (Emotes puts it here), nearly always null. */
++	public eaglercraftonline.emotes.Dance eoDance;
+ 	private static final String SKIN_URL_TEMPLATE = "http://skins.minecraft.net/MinecraftSkins/%s.png";

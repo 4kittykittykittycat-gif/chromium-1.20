@@ -1,0 +1,48 @@
+--- a/eaglercraftonline/voice/VoiceUi.java
++++ b/eaglercraftonline/voice/VoiceUi.java
+@@ -155,3 +155,4 @@
+ 	@Override
+-	public void renderBackground(GuiGraphics g) {
++	public void renderBackground(com.mojang.blaze3d.vertex.PoseStack poses) {
++		GuiGraphics g = new GuiGraphics(poses);
+ 		Flat.g = g;
+@@ -163,4 +164,5 @@
+ 	@Override
+-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+-		super.render(g, mouseX, mouseY, partialTicks);
++	public void render(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++		GuiGraphics g = new GuiGraphics(poses);
++		super.render(g.pose(), mouseX, mouseY, partialTicks);
+ 		if (this.most() > 0) {
+@@ -198,5 +200,6 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			if (!this.strong && !this.chosen) Flat.box(this.getX(), this.getY(), this.width, this.height, Flat.LIGHT);
+-			super.renderWidget(g, mouseX, mouseY, partialTicks);
++			super.renderWidget(g.pose(), mouseX, mouseY, partialTicks);
+ 		}
+@@ -242,3 +245,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			String v = this.value();
+@@ -340,3 +344,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			String v = this.label();
+@@ -364,3 +369,4 @@
+ 		@Override
+-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++		public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float partialTicks) {
++			GuiGraphics g = new GuiGraphics(poses);
+ 			Flat.box(this.getX() - 6, this.getY() - 6, this.width + 12, 20, this.isFocused() ? 0x707ABEFF : 0x30FFFFFF);
+@@ -368,3 +374,3 @@
+ 			if (this.getValue().isEmpty() && !this.isFocused()) Flat.text(this.getMessage().getString(), this.getX(), this.getY(), Flat.FAINT);
+-			super.renderWidget(g, mouseX, mouseY, partialTicks);
++			super.renderWidget(g.pose(), mouseX, mouseY, partialTicks);
+ 		}
