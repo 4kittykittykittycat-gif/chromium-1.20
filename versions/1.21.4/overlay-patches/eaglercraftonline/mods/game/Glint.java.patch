@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/game/Glint.java
++++ b/eaglercraftonline/mods/game/Glint.java
+@@ -64,6 +64,6 @@
+ 		int most = 1;
+-		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixelRGBA(x, y)));
++		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) most = Math.max(most, bright(p.getPixel(x, y)));
+ 		for (int y = 0; y < p.getHeight(); ++y) for (int x = 0; x < p.getWidth(); ++x) {
+-			int b = bright(p.getPixelRGBA(x, y)) * 255 / most;
+-			p.setPixelRGBA(x, y, 0xFF000000 | b << 16 | b << 8 | b);
++			int b = bright(p.getPixel(x, y)) * 255 / most;
++			p.setPixel(x, y, 0xFF000000 | b << 16 | b << 8 | b);
+ 		}

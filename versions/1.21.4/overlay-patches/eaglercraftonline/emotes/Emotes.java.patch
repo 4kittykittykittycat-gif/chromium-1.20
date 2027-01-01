@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/emotes/Emotes.java
++++ b/eaglercraftonline/emotes/Emotes.java
+@@ -163,3 +163,3 @@
+ 	/** Has this body nothing else to do? */
+-	static boolean free(LivingEntity e) {
++	public static boolean free(LivingEntity e) {
+ 		return e.isAlive() && e.getPose() == net.minecraft.world.entity.Pose.STANDING && !e.isPassenger() && !e.isSpectator();

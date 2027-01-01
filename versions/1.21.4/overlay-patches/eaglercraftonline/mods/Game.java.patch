@@ -1,0 +1,41 @@
+--- a/eaglercraftonline/mods/Game.java
++++ b/eaglercraftonline/mods/Game.java
+@@ -2,4 +2,4 @@
+ 
+-import com.mojang.blaze3d.systems.RenderSystem;
+ import net.minecraft.client.Minecraft;
++import net.minecraft.client.renderer.RenderType;
+ import net.minecraft.client.resources.language.I18n;
+@@ -25,11 +25,9 @@
+ 	public static void see(float much) {
+-		Flat.g.flush();
+-		Flat.g.setColor(1.0F, 1.0F, 1.0F, much);
++		tint = Math.round(much * 255.0F) << 24 | 0xFFFFFF;
+ 	}
+ 
++	private static int tint = -1;
++
+ 	private static void picture(ResourceLocation p, int x, int y) {
+-		Flat.g.flush(); // pictures are drawn at once, and everything before has to be there first
+-		RenderSystem.enableBlend();
+-		RenderSystem.defaultBlendFunc();
+-		Flat.g.blitSprite(p, x, y, 9, 9);
++		Flat.g.blitSprite(RenderType::guiTextured, p, x, y, 9, 9, tint);
+ 	}
+@@ -46,6 +44,3 @@
+ 	public static void effect(MobEffectInstance e, int x, int y) {
+-		Flat.g.flush();
+-		RenderSystem.enableBlend();
+-		RenderSystem.defaultBlendFunc();
+-		Flat.g.blit(x, y, 0, 18, 18, Minecraft.getInstance().getMobEffectTextures().get(e.getEffect()));
++		Flat.g.blitSprite(RenderType::guiTextured, Minecraft.getInstance().getMobEffectTextures().get(e.getEffect()), x, y, 18, 18);
+ 	}
+@@ -104,4 +99,6 @@
+ 		float h = 0.0F;
+-		for (FoodProperties.PossibleEffect e : food(s).effects())
+-			if (e.effect().is(MobEffects.REGENERATION)) h += e.effect().getDuration() / Math.max(1, 50 >> e.effect().getAmplifier());
++		var c = s.get(net.minecraft.core.component.DataComponents.CONSUMABLE);
++		if (c != null) for (var all : c.onConsumeEffects())
++			if (all instanceof net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect a) for (MobEffectInstance e : a.effects())
++				if (e.is(MobEffects.REGENERATION)) h += e.getDuration() / Math.max(1, 50 >> e.getAmplifier());
+ 		return h;

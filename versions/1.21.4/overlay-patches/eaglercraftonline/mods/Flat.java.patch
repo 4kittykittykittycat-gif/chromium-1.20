@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/Flat.java
++++ b/eaglercraftonline/mods/Flat.java
+@@ -19,3 +19,3 @@
+ 		g = on;
+-		on.drawManaged(r);
++		r.run(); // that is how everything is drawn now
+ 	}

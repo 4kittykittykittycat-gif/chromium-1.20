@@ -67,7 +67,134 @@ other(MODEL + "WeightedBakedModel", "	private final List<", lambda o, n: ("	priv
 other(MODEL + "MultiPartBakedModel", "	private final List<", lambda o, n: ("	private final List<MultiPartBakedModel.Selector> selectors;\n", "	private final List<MultiPartBakedModel.Selector> selectors;\n\n	public List<MultiPartBakedModel.Selector> eoSelectors() {\n		return this.selectors;\n	}\n\n"))
 other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
 other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
+# --- client mods and emotes: the game draws from descriptions (render states) since 1.21.2, and everything on the screen waits for its turn by itself
+MODS, EMOTES = "eaglercraftonline.mods.Mods.", "eaglercraftonline.emotes."
+GUI, ENTITY = "net/minecraft/client/gui/Gui", "net/minecraft/client/renderer/entity/"
+VIEWER, LAYERS, FOIL = "net/minecraft/client/renderer/GameRenderer", ENTITY + "layers/", ENTITY + "ItemRenderer"
+other(GUI, "					v0.blitSprite(CROSSHAIR_SPRITE,", lambda o, n: (
+    "					v0.blitSprite(RenderType::crosshair, CROSSHAIR_SPRITE, (v0.guiWidth() - 15) / 2, (v0.guiHeight() - 15) / 2, 15, 15);\n", f"""					v0.pose().pushPose();
+					v0.pose().translate({MODS}CENTERED.x(), {MODS}CENTERED.y(), 0.0);
+					if ({MODS}CROSSHAIR.now()) {{
+						{MODS}CROSSHAIR.draw(v0, (v0.guiWidth() - 15) / 2 + 7, (v0.guiHeight() - 15) / 2 + 7);
+					}} else {{
+						v0.blitSprite(RenderType::crosshair, CROSSHAIR_SPRITE, (v0.guiWidth() - 15) / 2, (v0.guiHeight() - 15) / 2, 15, 15);
+					}}
+
+					v0.pose().popPose();
+"""))
+other(GUI, "				this.renderFood(v0, v1, v8, v7);\n", swap(("					RenderSystem.enableBlend();\n", "")))
+other(GUI, "		if (!v2.isEmpty() && !(this.minecraft.screen", lambda o, n: ("		if (!v2.isEmpty() && (this.minecraft.screen == null", f"		if (!{MODS}EFFECTS.isOn() && !v2.isEmpty() && (this.minecraft.screen == null"))
+other("net/minecraft/client/MouseHandler", "				this.activeButton = v5;\n", swap(("this.activeButton = v5;", "this.activeButton = v1;")))
+other(VIEWER, "this.minecraft.getToasts().render(", swap(("getToasts()", "getToastManager()")))
+other(VIEWER, "				this.minecraft.gui.render(v8, v0);\n", swap(("gui.render(v8, v0)", "gui.render(v10, v0)")))
+other(VIEWER, "				if (!this.minecraft.options.hideGui) {\n					this.renderItemActivation", swap(("draw(v8)", "draw(v10)")))
+other("net/minecraft/client/Camera", "		this.setRotation(v1.getViewYRot(v4),", lambda o, n: (
+    "		} else {\n			this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));\n",
+    f"		}} else {{\n			if (v1 == net.minecraft.client.Minecraft.getInstance().player && {MODS}FREELOOK.looking()) {{\n				this.setRotation({MODS}FREELOOK.yaw(), {MODS}FREELOOK.pitch());\n			}} else {{\n				this.setRotation(v1.getViewYRot(v4), v1.getViewXRot(v4));\n			}}\n\n"))
+other("net/minecraft/client/renderer/LightTexture", "float v29 = this.minecraft", swap(("float v29", "float v17")))
+other(VIEW, "				VertexConsumer v53 = v22.getBuffer(", lambda o, n: (
+    "					VertexConsumer v12 = v1.getBuffer(RenderType.lines());\n					int v13 = v10 ?", f"					VertexConsumer v12 = v1.getBuffer({MODS}OUTLINE.line());\n					int v13 = {MODS}OUTLINE.isOn() ? {MODS}OUTLINE.argb() : v10 ?"))
+other(VIEW, "v6.getZ() - v5, 0.0F, 0.0F, 0.0F, 0.4F);", None)
+other(ENTITY + "EntityRenderDispatcher", "			if (this.renderHitBoxes && !v0.isInvisible()", lambda o, n: tuple(
+    x.replace("!v0.isInvisible()", "!v9.isInvisible").replace("draw(v0, v6, v7, v5)", "draw(v0, v5, v6, v4)") for x in (o, n)))
+other(FOIL, "				if (hasAnimatedTexture(v0)", lambda o, n: ("		if (v8 == ItemStackRenderState.FoilType.SPECIAL) {\n", f"		if (v8 == ItemStackRenderState.FoilType.SPECIAL && !{MODS}GLINT.none(false)) {{\n"))
+other(FOIL, "		return v3 ? VertexMultiConsumer.create(v0.getBuffer(v2 ? RenderType.glint()", None)
+other(LAYERS + "HumanoidArmorLayer", "				if (v6.hasFoil()) {\n", None)  # through ItemRenderer.getArmorFoilBuffer
+PLAYER = ENTITY + "player/PlayerRenderer"
+other(PLAYER, "		ItemStack v2 = v0.getItemInHand(v1);\n", lambda o, n: (
+    "		ItemStack v2 = v0.getItemInHand(InteractionHand.MAIN_HAND);\n", f"		if ({MODS}OLD.blocks(v0)) {{\n			return v0.getMainArm() == v1 ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;\n		}}\n\n		ItemStack v2 = v0.getItemInHand(InteractionHand.MAIN_HAND);\n"))
+other(LAYERS + "ItemInHandLayer", "		if (!v1.isEmpty()) {\n", None)  # the item isn't put into the description, see below
+HAND = "net/minecraft/client/renderer/ItemInHandRenderer"
+other(HAND, "				boolean v23 = v11 == HumanoidArm.RIGHT;\n", swap(("boolean v23 = v11 == HumanoidArm.RIGHT;\n", "boolean v20 = v11 == HumanoidArm.RIGHT;\n				int v21 = v20 ? 1 : -1;\n")))
+other(HAND, "							this.applyItemArmTransform(v7, v11, v6);\n							v7.translate(v24 * -0.2785682F", swap(("v24 *", "v21 *")))
+PART = "net/minecraft/client/model/geom/ModelPart"
+for closed in ("		private final ModelPart.Polygon[] polygons;", "	static class Polygon {", "	static class Vertex {"):
+    other(PART, closed, None)  # open already
+HUMAN, SKIN = "net/minecraft/client/model/HumanoidModel", "net/minecraft/client/model/PlayerModel"
+other(HUMAN, "	public boolean crouching;\n", swap(("	public boolean crouching;\n", "	public final ModelPart leftLeg;\n")))
+other(HUMAN, "		v0.crouching = this.crouching;\n", swap(("		v0.crouching = this.crouching;\n", "		v0.head.copyFrom(this.head);\n")))
+other(HUMAN, "	@Override\n	protected Iterable<ModelPart> headParts() {\n", None)  # Model does it
+other(SKIN, "	public final eaglercraftonline.Hats.Hat eoHat;\n", None)
+other(SKIN, "		this.ear.x = 0.0F;\n", None)
+other(SKIN, "		super.setupAnim(v0, v1, v2, v3, v4, v5);\n", lambda o, n: ("		super.setupAnim(v0);\n", "		super.setupAnim(v0);\n		this.eoPose = v0.eoDance == null ? null : v0.eoDance.of(v0, this);\n"))
+other(SKIN, "		ModelPart v2 = this.getArm(v0);\n		if (this.slim) {\n", None)
+other(PLAYER, "		this.setModelProperties(v0);\n		super.render(", lambda o, n: (
+    "	public PlayerRenderState createRenderState() {\n", n[n.index("	/** A dancer's arms"):] + "\n	public PlayerRenderState createRenderState() {\n"))
+other(LAYERS + "CapeLayer", "v0.pushPose();\n", None)
+skip('edit(LAYERS + "ElytraLayer"')  # WingsLayer now
+other(LAYERS + "ParrotOnShoulderLayer", "			v0.pushPose();\n", lambda o, n: (o[1:], n.replace("\n	", "\n")[1:]))
+other(LAYERS + "CustomHeadLayer", "			this.getParentModel().getHead()", lambda o, n: ("			v6.root().translateAndRotate(v0);\n			v6.getHead().translateAndRotate(v0);\n",
+    f"			if (!{EMOTES}Dancer.head(v6, v0)) {{\n				v6.root().translateAndRotate(v0);\n				v6.getHead().translateAndRotate(v0);\n			}}\n\n"))
+other(LAYERS + "Deadmau5EarsLayer", "				v0.pushPose();\n", None)
+other(LAYERS + "StuckInBodyLayer", "				v13.translateAndRotate(v0);\n", swap(("v13.", "v9.")))
+other(LAYERS + "StuckInBodyLayer", "				v0.translate(v18, v19, v20);\n", lambda o, n: (
+    "				v0.translate(Mth.lerp(v11, v10.minX, v10.maxX)", f"				if (this.getParentModel().eoPose != null) {{\n					{EMOTES}Dancer.part(this.getParentModel(), v9, Mth.lerp(v12, v10.minY, v10.maxY), v0);\n				}} else {{\n					v9.translateAndRotate(v0);\n				}}\n\n				v0.translate(Mth.lerp(v11, v10.minX, v10.maxX)"))
 base("1.21")
+
+edit("net/minecraft/client/gui/GuiGraphics", ("	private final MultiBufferSource.BufferSource bufferSource;\n", "	public final MultiBufferSource.BufferSource bufferSource;\n"))
+edit("net/minecraft/client/model/Model", ("		this.root().render(v0, v1, v2, v3, v4);\n", f"		if (this instanceof HumanoidModel<?> eo && eo.eoPose != null) {{\n			{EMOTES}Dancer.draw(eo, v0, v1, v2, v3, v4);\n		}} else {{\n			this.root().render(v0, v1, v2, v3, v4);\n		}}\n"))
+edit(SKIN, ("		this.root().translateAndRotate(v1);\n		ModelPart v2 = this.getArm(v0);\n", f"		if (this.eoPose != null) {{\n			{EMOTES}Dancer.hand(this, v0, v1);\n			return;\n		}}\n\n		this.root().translateAndRotate(v1);\n		ModelPart v2 = this.getArm(v0);\n"))
+edit(ENTITY + "state/PlayerRenderState", ("	public float capeFlap;\n", f"	/** The emote this player dances, nearly always null, and if he has nothing else to do. */\n	public {EMOTES}Dance eoDance;\n	public boolean eoFree;\n	public float capeFlap;\n"))
+edit(PLAYER, ("		v1.skin = v0.getSkin();\n", f"""		v1.skin = v0.getSkin();
+		v1.eoDance = v0.eoDance;
+		v1.eoFree = v0.eoDance != null && {EMOTES}Emotes.free(v0);
+		if ({MODS}OLD.hides(v0, v0.getOffhandItem())) {{
+			(v0.getMainArm() == HumanoidArm.RIGHT ? v1.leftHandItem : v1.rightHandItem).clear();
+		}}
+
+"""))
+# the cape and the ears are models of their own on the body and on the head
+edit(LAYERS + "CapeLayer", ("					v0.pushPose();\n", f"					v0.pushPose();\n					{EMOTES}Dancer.body(this.getParentModel(), v0);\n"),
+     ("					this.model.setupAnim(v3);\n", "					this.model.setupAnim(v3);\n					if (this.getParentModel().eoPose != null) {\n						this.model.eoPose = null;\n						this.model.body.resetPose();\n					}\n\n"))
+edit(LAYERS + "Deadmau5EarsLayer", ("			this.model.renderToBuffer(v0, v6, v2, v7);\n", f"			v0.pushPose();\n			if ({EMOTES}Dancer.head(this.getParentModel(), v0)) {{\n				this.model.eoPose = null;\n				this.model.head.resetPose();\n			}}\n\n			this.model.renderToBuffer(v0, v6, v2, v7);\n			v0.popPose();\n"))
+edit(LAYERS + "WingsLayer", ("			v0.pushPose();\n", f"			v0.pushPose();\n			{EMOTES}Dancer.body(this.getParentModel(), v0);\n"))
+
+rename("eaglercraftonline/emotes/Dancer", ("vertices[0].pos.y", "vertices()[0].pos().y"), ("q.vertices;", "q.vertices();"), ("].pos.y", "].pos().y"), ("v.pos.", "v.pos()."), ("(v.u + other.u)", "(v.u() + other.u())"), ("(v.v + other.v)", "(v.v() + other.v())"))
+ours("eaglercraftonline/emotes/Emotes", ("	static boolean free(LivingEntity e) {", "	public static boolean free(LivingEntity e) {"))
+ours("eaglercraftonline/mods/Setting", ("			Mod.mc.options.setKey(this.key(), to);\n", "			this.key().setKey(to);\n			Mod.mc.options.save();\n"))
+ours("eaglercraftonline/mods/hud/ShieldStatus", ("getCooldownPercent(Items.SHIELD, 0.0F)", "getCooldownPercent(Items.SHIELD.getDefaultInstance(), 0.0F)"))
+ours("eaglercraftonline/mods/ModsScreen", ("!this.clicked(x, y)", "!this.isMouseOver(x, y)"))
+ours("eaglercraftonline/mods/zoom".replace("zoom", "game/Zoom"), ("	public double factor() {", "	public float factor() {\n		return (float) this.now();\n	}\n\n	private double now() {"))
+ours("eaglercraftonline/mods/Game",  # what food does besides feeding is a part of its own
+     ("		for (FoodProperties.PossibleEffect e : food(s).effects())\n			if (e.effect().is(MobEffects.REGENERATION)) h += e.effect().getDuration() / Math.max(1, 50 >> e.effect().getAmplifier());\n",
+      """		var c = s.get(net.minecraft.core.component.DataComponents.CONSUMABLE);
+		if (c != null) for (var all : c.onConsumeEffects())
+			if (all instanceof net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect a) for (MobEffectInstance e : a.effects())
+				if (e.is(MobEffects.REGENERATION)) h += e.getDuration() / Math.max(1, 50 >> e.getAmplifier());
+"""))
+ours("eaglercraftonline/mods/Flat", ("		on.drawManaged(r);\n", "		r.run(); // that is how everything is drawn now\n"))
+ours("eaglercraftonline/mods/Game",
+     ("		Flat.g.flush();\n		Flat.g.setColor(1.0F, 1.0F, 1.0F, much);\n", "		tint = Math.round(much * 255.0F) << 24 | 0xFFFFFF;\n"),
+     ("	private static void picture(", "	private static int tint = -1;\n\n	private static void picture("),
+     ("		Flat.g.flush(); // pictures are drawn at once, and everything before has to be there first\n		RenderSystem.enableBlend();\n		RenderSystem.defaultBlendFunc();\n		Flat.g.blitSprite(p, x, y, 9, 9);\n",
+      "		Flat.g.blitSprite(RenderType::guiTextured, p, x, y, 9, 9, tint);\n"),
+     ("		Flat.g.flush();\n		RenderSystem.enableBlend();\n		RenderSystem.defaultBlendFunc();\n		Flat.g.blit(x, y, 0, 18, 18, Minecraft.getInstance().getMobEffectTextures().get(e.getEffect()));\n",
+      "		Flat.g.blitSprite(RenderType::guiTextured, Minecraft.getInstance().getMobEffectTextures().get(e.getEffect()), x, y, 18, 18);\n"),
+     ("import com.mojang.blaze3d.systems.RenderSystem;\n", ""), ("import net.minecraft.client.Minecraft;\n", "import net.minecraft.client.Minecraft;\nimport net.minecraft.client.renderer.RenderType;\n"))
+ours("eaglercraftonline/mods/game/Outline", ("	/** One part of its color, 0 to 1. part: 16 red, 8 green, 0 blue. */\n	public float part(int part) {\n		return this.isOn() ? (this.color.rgb() >> part & 255) / 255.0F : 0.0F;\n	}\n\n	public float alpha() {\n		return this.isOn() ? 0.9F : 0.4F;\n	}\n",
+     "	public int argb() {\n		return 0xE6000000 | this.color.rgb();\n	}\n"))
+rename("eaglercraftonline/mods/game/Hitboxes", ("LevelRenderer", "ShapeRenderer"))
+rename("eaglercraftonline/mods/game/Glint", ("getPixelRGBA(", "getPixel("), ("setPixelRGBA(", "setPixel("))
+ours("eaglercraftonline/emotes/Shape", ("Flat.g.bufferSource()", "Flat.g.bufferSource"))
+ours("eaglercraftonline/emotes/Dance",
+     ("of(LivingEntity who, HumanoidModel<?> m, float walks) {\n		if (who.isInvisible()) {", "of(PlayerRenderState who, HumanoidModel<?> m) {\n		if (who.isInvisible) {"),
+     ("Emotes.free(who) && m.swimAmount <= 0.0F && !m.riding && !m.young;", "who.eoFree && who.swimAmount <= 0.0F && !who.isBaby;"),
+     ("		HumanoidArm main = who.getMainArm(), side = who.swingingArm == InteractionHand.OFF_HAND ? main.getOpposite() : main;\n", ""),
+     ("free, walks, m.attackTime > 0.0F, side == HumanoidArm.LEFT", "free, who.walkAnimationSpeed, who.attackTime > 0.0F, who.attackArm == HumanoidArm.LEFT"), ("who.isUsingItem()", "who.isUsingItem"),
+     (" walks: how much the legs are needed to walk, 0 to 1.", ""),
+     ("import net.minecraft.world.InteractionHand;\n", ""), ("import net.minecraft.world.entity.LivingEntity;\n", ""), ("import net.minecraft.client.model.HumanoidModel;\n", "import net.minecraft.client.model.HumanoidModel;\nimport net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"))
+ours("eaglercraftonline/emotes/Dancer",  # hat, sleeves and jacket are parts of head, arms and body now
+     ("PlayerModel<?> skin = m instanceof PlayerModel<?> s ? s : null;", "PlayerModel skin = m instanceof PlayerModel s ? s : null;"), ("		if (skin == null) box(m.hat);\n", ""),
+     ("			// the outer layer last: you can see through parts of it\n			at.headMatrix(M);\n			box(m.hat);\n", ""),
+     ("skin.leftPants);\n			at.bodyMatrix(M);\n			box(skin.jacket);\n", "skin.leftPants);\n"), ("part(PlayerModel<?> m,", "part(PlayerModel m,"))
+ours("eaglercraftonline/emotes/Picture",
+     ("	private static PlayerModel<AbstractClientPlayer> wide, slim, model;\n", "	private static PlayerModel wide, slim, model;\n	private static PlayerCapeModel<PlayerRenderState> cloak;\n"),
+     ("wide = new PlayerModel<>(", "wide = new PlayerModel("), ("slim = new PlayerModel<>(", "slim = new PlayerModel("),
+     ("			wide.young = slim.young = false;\n", "			cloak = new PlayerCapeModel<>(m.bakeLayer(ModelLayers.PLAYER_CAPE));\n			cloak.setupAnim(new PlayerRenderState()); // as on somebody who stands still\n"),
+     ("			p.translate(0.0F, 0.0F, 0.125F);\n			p.mulPose(Axis.XP.rotationDegrees(7.0F));\n			p.mulPose(Axis.YP.rotationDegrees(180.0F));\n			model.renderCloak(p, Flat.g.bufferSource()", "			cloak.renderToBuffer(p, Flat.g.bufferSource"),
+     ("model.renderToBuffer(p, Flat.g.bufferSource()", "model.renderToBuffer(p, Flat.g.bufferSource"),
+     ("import net.minecraft.client.player.AbstractClientPlayer;\n", ""), ("import net.minecraft.client.renderer.RenderType;\n", "import net.minecraft.client.renderer.RenderType;\nimport net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"),
+     ("import net.minecraft.client.model.PlayerModel;\n", "import net.minecraft.client.model.PlayerCapeModel;\nimport net.minecraft.client.model.PlayerModel;\n"))
 
 edit("net/minecraft/client/renderer/texture/SkinTextureDownloader",
      ("			HttpURLConnection v3 = null;\n", """			if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
@@ -127,12 +254,13 @@ ours(P + "profile/EaglerCapedSkinWidget",
      ("		ResourceLocation cape = this.capeTexture", "		ResourceLocation capeTex = this.capeTexture"), ("		if (cape != null) {\n", "		if (capeTex != null) {\n"),
      ("""			// same place as CapeLayer for a player who stands still
 			pose.pushPose();
+			Dancer.body(model, pose);
 			pose.translate(0.0F, 0.0F, 0.125F);
 			pose.mulPose(Axis.XP.rotationDegrees(7.0F + Mth.sin(t * 0.085F) * 1.5F));
 			pose.mulPose(Axis.YP.rotationDegrees(180.0F));
 			model.renderCloak(pose, g.bufferSource().getBuffer(RenderType.entitySolid(cape)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 			pose.popPose();
-""", "			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));\n"),
+""", "			pose.pushPose();\n			Dancer.body(model, pose);\n			g.drawSpecial(b -> this.cape.renderToBuffer(pose, b.getBuffer(RenderType.entitySolid(capeTex)), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));\n			pose.popPose();\n"),
      ("import net.minecraft.client.player.AbstractClientPlayer;\n", "import net.minecraft.client.renderer.entity.state.PlayerRenderState;\n"),
      ("		model.hat.copyFrom(model.head);\n		model.rightSleeve.copyFrom(model.rightArm);\n		model.leftSleeve.copyFrom(model.leftArm);\n", ""),
      ("float stand(PlayerModel<AbstractClientPlayer> model)", "float stand(PlayerModel model)"),
