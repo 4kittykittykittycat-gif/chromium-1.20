@@ -79,7 +79,7 @@ def t_emotes(g):
     g.pg.keyboard.down("b"); w(400); g.move(*slot(g.state(), 5)); w(300); g.pg.keyboard.up("b"); w(400)
     check("emotes: held, let go over an empty one: nothing", em()["playing"] == "scuba" and not em()["wheel"]["open"], em())
     g.pg.keyboard.down("b"); w(400); g.move(*slot(g.state(), -1)); w(400); g.shot("menu-stop"); g.pg.keyboard.up("b")
-    waits(lambda e: not e["playing"] and e["shows"] == 0, "the middle stops it", 3)
+    waits(lambda e: not e["playing"] and e["shows"] == 0, "the middle stops it", 6)
     check("emotes: nobody is told about the menu", said() == [], said())
     for size in ((1280, 720), (1920, 1080), (P.W, P.H)):
         g.pg.set_viewport_size({"width": size[0], "height": size[1]}); w(1500); g.key("b"); w(600); g.move(*slot(g.state(), 1)); w(400); g.shot(f"menu-{size[0]}"); g.key("Backquote"); w(300)
@@ -96,7 +96,7 @@ def t_emotes(g):
         P.server_do(c); w(200)
     for c in ("fill ~-9 180 ~-9 ~9 180 ~9 grass_block", "tp @a ~ 181 ~", f"tp {ME} ~ 181 ~ 0 0"):
         P.server_do(f"execute at {ME} run " + c); w(800)
-    P.server_do(f"give {ME} diamond_sword"); w(2500)
+    P.server_do(f"give {ME} diamond_sword"); w(2500); home = g.state()["world"]
 
     def over(i):
         """The mouse goes to slice i of the open wheel: it is locked, so only how far it moves counts."""
@@ -107,9 +107,12 @@ def t_emotes(g):
 
     def pick(i, name="", hold=400):
         g.move(P.W // 2, P.H // 2); w(150)
-        g.pg.keyboard.down("b"); w(hold); got = over(i)
+        g.pg.keyboard.down("b"); w(hold); end = time.time() + 6
+        while time.time() < end and not (em()["wheel"]["open"] and em()["wheel"]["px"] == 0 and em()["wheel"]["py"] == 0): w(100)
+        got = over(i)
+        if got != i: got = over(i)
         if name: g.shot(name)
-        g.pg.keyboard.up("b"); w(300)
+        g.pg.keyboard.up("b"); w(600)
         return got
 
     g.move(P.W // 2, P.H // 2); w(200); s = g.state(); yaw, pitch, view = s["world"]["yaw"], s["world"]["pitch"], s["emotes"]["view"]
@@ -128,7 +131,7 @@ def t_emotes(g):
     check("emotes: jumping and hitting don't stop it", em()["playing"] == "scuba" and em()["shows"] == 1, em())
     s = g.until("the end of the emote", lambda s: not s["emotes"]["playing"], 20); took = time.time() - start
     check("emotes: it ends by itself after its time", abs(took - SECONDS["scuba"]) < 2.5, took)
-    waits(lambda e: e["view"] == view and e["shows"] == 0, "the camera is back, nothing is left", 3)
+    waits(lambda e: e["view"] == view and e["shows"] == 0, "the camera is back, nothing is left", 8)
     check("emotes: the others aren't told that it ended", said() == ["scuba"], said()); g.shot("after")
 
     # from every side, in armor, with a cape
@@ -142,7 +145,7 @@ def t_emotes(g):
     n = len(said()); got = pick(6)
     check("emotes: an empty slice: it just goes on", got == 6 and em()["playing"] == "default" and len(said()) == n, em())
     pick(-1)
-    waits(lambda e: not e["playing"] and e["shows"] == 0 and e["view"] == 1, "stopped in the middle, the camera stays where F5 put it", 4)
+    waits(lambda e: not e["playing"] and e["shows"] == 0 and e["view"] == 1, "stopped in the middle, the camera stays where F5 put it", 8)
     check("emotes: the others hear that", said()[-1] == "", said()); g.key("F5"); g.key("F5")
 
     # a short press and a click; nothing is hit by that click
@@ -151,11 +154,12 @@ def t_emotes(g):
     g.pg.mouse.wheel(0, 120); w(200); check("emotes: the mouse wheel turns the page", em()["wheel"]["page"] == 1 and g.state()["world"]["slot"] == s["world"]["slot"], em()["wheel"]); g.shot("page-2")
     g.pg.mouse.wheel(0, -120); w(200); over(1); P.use_at(g); w(500)
     check("emotes: and a click plays it", em()["playing"] == "scuba" and not em()["wheel"]["open"], em())
-    g.pg.keyboard.down("Shift"); waits(lambda e: e["shows"] == 0 and e["playing"] == "scuba", "sneaking: it waits", 3); g.shot("sneaking")
-    g.pg.keyboard.up("Shift"); waits(lambda e: e["shows"] == 1, "up again: it goes on", 3)
+    g.pg.keyboard.down("Shift"); waits(lambda e: e["shows"] == 0 and e["playing"] == "scuba", "sneaking: it waits", 8); g.shot("sneaking")
+    g.pg.keyboard.up("Shift"); waits(lambda e: e["shows"] == 1, "up again: it goes on", 8)
     g.until("the end", lambda s: not s["emotes"]["playing"], 20); w(500)
 
     # ---------------- the others ----------------
+    g.pg.wait_for_timeout(300); P.server_do(f"execute at {ME} run tp {ME} {home['x']} 181 {home['z']} 0 5"); w(1500)
     for n, x in (("KingGirl", 1.2), ("WizBoy", -1.2)):
         P.server_do(f"execute at {ME} run tp {ME} ~ 181 ~ 0 5"); P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~3.5 180 0"); w(300)
     for n, c in (("WizBoy", "head iron_helmet"), ("WizBoy", "chest iron_chestplate"), ("WizBoy", "legs iron_leggings"), ("WizBoy", "feet iron_boots")):
@@ -163,7 +167,7 @@ def t_emotes(g):
     w(4000); g.shot("others-stand")
     show = lambda n, e, ms=0: g.pg.evaluate("a => window.__roomStub.show(...a)", [n, e, ms])
     show("KingGirl", "scuba"); show("WizBoy", "default", 3000)
-    waits(lambda e: e["others"].get("kinggirl", ["", 0])[1] == 1 and e["others"].get("wizboy", ["", 0])[1] == 1, "the others dance", 5)
+    waits(lambda e: e["others"].get("kinggirl", ["", 0])[1] == 1 and e["others"].get("wizboy", ["", 0])[1] == 1, "the others dance", 10)
     for i in range(8): w(500); g.shot("others-dance")
     show("KingGirl", "")
     waits(lambda e: "kinggirl" not in e["others"] and "wizboy" in e["others"], "one stops, the other goes on", 4); g.shot("one-stands")

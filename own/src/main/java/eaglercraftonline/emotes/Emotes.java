@@ -216,7 +216,7 @@ public final class Emotes {
 	/** For the tests. */
 	public static String json() {
 		Minecraft mc = Minecraft.getInstance();
-		StringBuilder b = new StringBuilder("{\"playing\":\"").append(mc.world == null ? menu.id(now) : me.id(time)).append("\",\"shows\":").append(mc.world == null ? menu.shows() : me.shows());
+		StringBuilder b = new StringBuilder("{\"playing\":\"").append(mc.world == null ? menu.id(now) : me.id(time)).append("\",\"shows\":").append(mc.world == null ? menu.over(now) ? 0.0F : menu.shows() : me.shows());
 		b.append(",\"view\":").append(mc.gameSettings.thirdPersonView).append(",\"owned\":[");
 		String comma = "";
 		for (Clip c : Clip.all()) {

@@ -1,11 +1,11 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..425151f 100644
+index d99e90e..87523dd 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+40
++41
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
 index 6bfe5e7..1c86483 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js

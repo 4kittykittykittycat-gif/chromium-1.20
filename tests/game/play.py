@@ -1764,6 +1764,8 @@ TESTS.update(garbage.TESTS)
 import v1144
 import emotes
 TESTS.update(emotes.TESTS)
+import voice
+TESTS.update(voice.TESTS)
 TESTS.update(v1144.TESTS)
 
 

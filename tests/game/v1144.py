@@ -70,7 +70,7 @@ def t_again(g):
 GROUPS = {"PvP": ["Hitboxes", "Elytra Hitbox", "Crosshair Indicator", "Centered Crosshair", "Shield Status", "Reach", "Totem Pop", "Old Animations", "Hurt Cam"],
     "HUD": ["AppleSkin", "Armor", "Effect Timers", "CPS", "Keystrokes", "Inventory", "Totem Counter", "Coordinates", "Direction", "Clock", "FPS", "Ping"],
     "Visuals": ["Block Outline", "Enchant Glint", "No Shading", "Low Fire", "Fullbright", "Time and Weather"],
-    "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook"]}
+    "Utility": ["Toggle Sprint", "Toggle Sneak", "Zoom", "Freelook", "Emotes", "Voice Chat"]}
 
 
 def saved(g):
