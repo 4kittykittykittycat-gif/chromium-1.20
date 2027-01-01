@@ -205,7 +205,7 @@
 			if (!a) throw new Error("The server didn't answer.");
 			var ms = Date.now() - began, j = JSON.parse(a), d = j.data || {};
 			if (typeof d !== "object" || !d.motd) throw new Error("The server didn't say anything about itself.");
-			var out = { version: { name: String(j.vers || j.brand || "Eaglercraft"), protocol: proto }, description: { text: [].concat(d.motd).join("\n") },
+			var out = { version: { name: String(j.vers || j.brand || "Eaglercraft"), protocol: c.proto }, description: { text: [].concat(d.motd).join("\n") },
 				players: { max: +d.max || 0, online: +d.online || 0, sample: [].concat(d.players || []).slice(0, 12).map(function (n) { return { name: String(n), id: "00000000-0000-0000-0000-000000000000" }; }) } };
 			if (d.icon) {
 				do a = await s.next(3000); while (typeof a === "string");
@@ -518,9 +518,9 @@
 	function put64(b) { for (var s = "", i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); }
 	function get64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
 	function pause(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
-	async function whatItSays(address, n) { // {says: the packet, ms}
+	async function whatItSays(address, n, found) { // {says: the packet, ms}
 		var at = address;
-		if (/:25565$/.test(at)) {
+		if (!found && /:25565$/.test(at)) {
 			var s = window.__eoSrvStart(at.slice(0, -6), true);
 			while (s.answer === null) await pause(10);
 			if (s.answer) at = s.answer;
@@ -544,13 +544,13 @@
 			throw new Error(c.error || "The server didn't answer.");
 		} finally { c.close(); }
 	}
-	function ask(address, n) { // one question to a server at a time, and not more than 12 servers
+	function ask(address, n, found) { // one question to a server at a time, and not more than 12 servers
 		var key = address.toLowerCase() + "|" + n;
 		if (asking[key]) return asking[key];
 		var p = asking[key] = (async function () {
 			if (busy >= 12) await new Promise(function (ok) { turn.push(ok); }); else busy++;
 			try {
-				var a = await whatItSays(address, n);
+				var a = await whatItSays(address, n, found);
 				known[key] = { at: Date.now(), ms: a.ms, says: put64(a.says) };
 			} catch (e) { delete known[key]; throw e; } finally {
 				if (turn.length) turn.shift()(); else busy--;
@@ -572,7 +572,17 @@
 			if (!k || Date.now() - k.at > 20000) ask(a, proto);
 		});
 	}
-	window.__eoPingOpen = function (address) {
+	/* which version this page is, for the next time: then they are asked while the game still loads */
+	var PROTO = "eaglercraftonline.proto." + String(location.pathname || "").replace(/^.*\//, "");
+	function version(n) {
+		if (n === proto || !(n > 1)) return;
+		proto = n;
+		try { localStorage.setItem(PROTO, String(n)); } catch (e) { }
+		setTimeout(askAll, 50);
+	}
+	try { proto = +localStorage.getItem(PROTO) || +window.__eoProto || 0; } catch (e) { }
+	if (proto) setTimeout(askAll, 2500);
+	window.__eoPingOpen = function (address, found) { // found: the game has looked for its DNS record already
 		address = String(address).replace(/[\s\u200b\ufeff]+/g, "");
 		var c = { state: 1, error: "", arrived: [], bytes: 0, close: function () { c.state = 2; } }, sent = new Packets(), ms = 0;
 		c.take = function () { var b = c.arrived.shift() || null; if (b) c.bytes -= b.length; return b; };
@@ -581,17 +591,16 @@
 		c.send = function (data) {
 			if (c.state !== 1) return;
 			sent.add(new Uint8Array(data)).forEach(function (p) {
-				if (!c.proto) { var i = readIntent(p); c.proto = i ? i.proto : 1; return; }
+				if (!c.proto) { var i = readIntent(p); c.proto = i ? i.proto : 1; version(c.proto); return; }
 				if (p[0] === 1) { setTimeout(function () { give(p); }, ms); return; }
 				if (address === "warm-up.invalid:1") { // the game's own first try, see ServerPings.java
-					proto = c.proto;
-					give(join([0], text(JSON.stringify({ version: { name: "-", protocol: proto }, players: { max: 1, online: 1, sample: [{ name: "-", id: "00000000-0000-0000-0000-000000000001" }] }, description: { text: "-" } }))));
+					give(join([0], text(JSON.stringify({ version: { name: "-", protocol: c.proto }, players: { max: 1, online: 1, sample: [{ name: "-", id: "00000000-0000-0000-0000-000000000001" }] }, description: { text: "-" } }))));
 					setTimeout(askAll, 50);
 					return;
 				}
 				var old = known[address.toLowerCase() + "|" + c.proto], age = old ? Date.now() - old.at : Infinity;
-				if (age < 15000) return answer(old);
-				var news = ask(address, c.proto), done = false;
+				if (age < 60000) { answer(old); if (age > 15000) ask(address, c.proto, found); return; }
+				var news = ask(address, c.proto, found), done = false;
 				news.then(function (a) { if (!done) { done = true; answer(a); } }, function (e) { if (!done) { done = true; c.error = message(e); c.state = 2; } });
 				if (age < 86400000) setTimeout(function () { if (!done) { done = true; answer(old); } }, 700); // rather what it said before than nothing
 			});

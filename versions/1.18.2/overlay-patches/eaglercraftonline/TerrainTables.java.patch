@@ -9,7 +9,7 @@
 -				if (s.eoMoves()) {
 +				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE) {
  					offset = 1;
-@@ -342,3 +341,3 @@
+@@ -343,3 +342,3 @@
  		u8(m.useAmbientOcclusion() ? 1 : 0);
 -		RandomSource r = RandomSource.create(42L);
 +		java.util.Random r = new java.util.Random(42L);

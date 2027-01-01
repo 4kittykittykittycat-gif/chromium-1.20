@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/MenuPlayer.java
 +++ b/eaglercraftonline/MenuPlayer.java
-@@ -72,3 +72,3 @@
+@@ -73,3 +73,3 @@
  	@Override
 -	public void renderWidget(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {
 +	public void renderButton(com.mojang.blaze3d.vertex.PoseStack poses, int mouseX, int mouseY, float a) {

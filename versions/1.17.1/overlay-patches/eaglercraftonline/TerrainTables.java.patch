@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/TerrainTables.java
 +++ b/eaglercraftonline/TerrainTables.java
-@@ -370,3 +370,4 @@
+@@ -371,3 +371,4 @@
  	static int blocks(LevelChunkSection s, short[] to) {
 -		s.getStates().eoStorage().unpack(raw);
 +		net.minecraft.util.BitStorage store = s.getStates().eoStorage();

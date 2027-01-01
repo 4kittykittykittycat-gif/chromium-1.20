@@ -23,7 +23,7 @@
 -				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.NONE) {
 +				if (s.getBlock().getOffsetType() != net.minecraft.world.level.block.Block.OffsetType.NONE) {
  					offset = 1;
-@@ -251,7 +250,2 @@
+@@ -252,7 +251,2 @@
  		@Override
 -		public float getShade(Direction d, boolean shade) {
 -			return 1.0F;
@@ -31,7 +31,7 @@
 -
 -		@Override
  		public LevelLightEngine getLightEngine() {
-@@ -339,3 +333,3 @@
+@@ -340,3 +334,3 @@
  				for (int c = 0; c < 4; ++c) for (int j = 0; j < 6; ++j) u32(v[c * 8 + j]); // position, color, place in the texture
 -				u8(q.getDirection().get3DDataValue() | (q.isShade() ? 8 : 0));
 +				u8(q.getDirection().get3DDataValue());

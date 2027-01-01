@@ -133,4 +133,8 @@ edit("com/mojang/blaze3d/systems/RenderSystem",
 # making the window another size turns the depth test on. The main menu paints itself white first, so the panorama was "behind" it for one picture
 edit("net/minecraft/client/renderer/CubeMap", ("		RenderSystem.depthMask(false);\n", "		RenderSystem.depthMask(false);\n		RenderSystem.disableDepthTest();\n"))
 
+# every section that gets light looked through the whole queue, also when nothing is in it
+edit("net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint",
+     ("	public void removeIf(LongPredicate v0) {\n", "	public void removeIf(LongPredicate v0) {\n		if (this.computedLevels.isEmpty()) return;\n"))
+
 finish()
