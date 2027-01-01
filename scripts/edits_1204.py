@@ -710,6 +710,10 @@ edit("net/minecraft/client/resources/model/WeightedBakedModel",
 edit("net/minecraft/client/resources/model/MultiPartBakedModel",
      ("	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n", "	private final List<Pair<Predicate<BlockState>, BakedModel>> selectors;\n\n	public List<Pair<Predicate<BlockState>, BakedModel>> eoSelectors() {\n		return this.selectors;\n	}\n\n"))
 
+# --- the look around for particles, 20 times a second
+edit("net/minecraft/client/multiplayer/ClientLevel",
+     ("		FluidState v11 = this.getFluidState(v6);\n		if (!v11.isEmpty()) {\n			v11.animateTick(", "		FluidState v11 = v10.getFluidState();\n		if (!v11.isEmpty()) {\n			v11.animateTick("),
+     ("		if (!v10.isCollisionShapeFullBlock(this, v6)) {\n", "		if (!v10.isCollisionShapeFullBlock(this, v6) && eaglercraftonline.AirParticles.maybe(this, v6)) {\n"))
 # --- biome colors: every place is asked once (TintMemo)
 edit("net/minecraft/client/multiplayer/ClientLevel",
      ("				int v9 = v1.getColor(", "				int v9 = eaglercraftonline.TintMemo.at(v1, v8) ? eaglercraftonline.TintMemo.color : v1.getColor("),
