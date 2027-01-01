@@ -17,3 +17,6 @@ hub.mjs
 .env
 /web/dist/
 __pycache__/
+
+terrain/target/
+.wrangler/
