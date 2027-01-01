@@ -4,6 +4,16 @@
  	public void unload(LevelChunk v0) {
 +		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);
  		v0.clearAllBlockEntities();
+@@ -373,3 +374,3 @@
+ 		v10.getBlock().animateTick(v10, this, v6, v4);
+-		FluidState v11 = this.getFluidState(v6);
++		FluidState v11 = v10.getFluidState();
+ 		if (!v11.isEmpty()) {
+@@ -388,3 +389,3 @@
+ 
+-		if (!v10.isCollisionShapeFullBlock(this, v6)) {
++		if (!v10.isCollisionShapeFullBlock(this, v6) && eaglercraftonline.AirParticles.maybe(this, v6)) {
+ 			this.getBiome(v6)
 @@ -721,5 +722,22 @@
  	@Override
 +	public float getTimeOfDay(float v0) {

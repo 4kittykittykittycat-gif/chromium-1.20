@@ -154,6 +154,7 @@ other(GUI, "		this.renderEffects(v0);\n", swap(("this.renderEffects(v0);", "this
 TIP = "v0.getTooltipLines(\n			this.minecraft.player, this.minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL\n		)"
 other(SCREENS + "Screen", "		return v0.getTooltipLines(", lambda o, n: (f"		List<Component> v1 = {TIP};\n", f"		List<Component> v1 = {MODS}tooltip(v0, {TIP});\n"))
 other("net/minecraft/client/multiplayer/MultiPlayerGameMode", "		this.ensureHasSentCarriedItem();\n", swap(("ServerboundInteractPacket(v1, v0.isShiftKeyDown())", "ServerboundInteractPacket(v1)")))
+other("net/minecraft/client/multiplayer/ClientLevel", "		if (!v10.isCollisionShapeFullBlock(this, v6)) {\n", None)  # no particles in the air yet
 other("net/minecraft/client/multiplayer/ClientLevel", "		boolean v2 = this.effects().constantAmbientLight();\n", None)  # the shades are baked into the models here: FaceBakery
 other("net/minecraft/client/multiplayer/ClientLevel", "	@Override\n	public float getShade(", swap(("	@Override\n	public float getShade(", "	public float getSkyDarken(float v0) {\n"), ("this.dimensionType().timeOfDay(v1)", "this.dimension.getTimeOfDay(v1, v0)")))
 other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v62 = v29.getBuffer(", swap(("v62 = v29.", "v60 = v29.")))
@@ -166,6 +167,7 @@ other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "		ItemStack
 other(SCREENS + "Screen", "	protected <T extends GuiEventListener> T addWidget(T v0) {\n", swap(("	protected <T extends GuiEventListener> T addWidget(T v0) {\n", "	protected <T extends AbstractWidget> T addButton(T v0) {\n")))
 base("1.16")
 edit("net/minecraft/client/renderer/block/model/FaceBakery", ("	private int getShadeValue(Direction v0) {\n", "	private int getShadeValue(Direction v0) {\n		if (eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.NO_SHADING)) {\n			return -1;\n		}\n\n"))
+ours("eaglercraftonline/AirParticles", ("return l.getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2).getAmbientParticle().isPresent();", "return false;"))
 ours("eaglercraftonline/mods/Mods", ("	/** One that Minecraft's own options switch too. */\n", "	/** Is it on? This one can be asked before anything else is there. */\n	public static boolean option(Mod m) {\n		load();\n		return m.isOn();\n	}\n\n	/** One that Minecraft's own options switch too. */\n"))
 ours("eaglercraftonline/mods/game/NoShading", ("if (mc.level != null && mc.levelRenderer != null) mc.levelRenderer.allChanged(); // the sides' brightness is part of the chunks", "if (mc.screen instanceof eaglercraftonline.mods.ModsScreen) mc.execute(() -> mc.reloadResourcePacks()); // the sides' brightness is part of the block models"))
 for name in ("net/minecraft/client/gui/Gui", "net/minecraft/client/renderer/GameRenderer"):
