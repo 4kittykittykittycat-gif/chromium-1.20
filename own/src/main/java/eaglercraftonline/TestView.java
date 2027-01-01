@@ -19,6 +19,7 @@ import net.minecraft.client.network.play.NetworkPlayerInfo;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraft.util.registry.Registry;
@@ -134,7 +135,18 @@ public final class TestView {
 				widget(b, "EaglerDropdownWidget", "", s.width / 2 - 20, s.height / 6 + 52, 140, 22, true);
 			}
 		}
-		b.append("],\"slots\":[");
+		b.append(']');
+		if (s instanceof net.minecraft.client.gui.screen.MainMenuScreen) {
+			ResourceLocation worn = ChromiumLook.preview(EaglerProfile.getActiveSkinResourceLocation()).skin, cape = ChromiumLook.myCape();
+			b.append(",\"me\":{\"x\":").append(MenuPlayer.x).append(",\"feet\":").append(MenuPlayer.feet).append(",\"tall\":").append(MenuPlayer.tall).append(",\"over\":").append(MenuPlayer.over).append(",\"yaw\":").append(MenuPlayer.yaw()).append(",\"hat\":");
+			text(b, ChromiumLook.hat(worn));
+			b.append(",\"skin\":");
+			text(b, String.valueOf(worn));
+			b.append(",\"cape\":");
+			text(b, String.valueOf(cape));
+			b.append('}');
+		}
+		b.append(",\"slots\":[");
 		ContainerScreen<?> c = s instanceof ContainerScreen ? (ContainerScreen<?>) s : null;
 		if (c != null) {
 			String comma = "";

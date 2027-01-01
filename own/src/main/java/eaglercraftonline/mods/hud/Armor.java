@@ -14,7 +14,7 @@ public final class Armor extends HudMod {
 	private final Setting.Toggle hand = this.add(new Setting.Toggle("hand", "Held Item", true));
 
 	public Armor() {
-		super("armor", "Armor", "Your armor and how much is left", false, 1.0, 0.6);
+		super("armor", "Armor", "Your armor and how much is left", false, 1.0, 0.65);
 	}
 
 	private List<ItemStack> items(boolean example) {

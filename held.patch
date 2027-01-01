@@ -8,10 +8,27 @@ index d99e90e..dc7b54a 100644
 +33
 \ No newline at end of file
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
-index 6bfe5e7..aa79b2a 100644
+index 6bfe5e7..85994e4 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
 +++ b/eaglercraftonline/eaglercraft-online-net.js
-@@ -483,6 +483,8 @@
+@@ -274,6 +274,7 @@
+ 		window.addEventListener("message", function (e) {
+ 			if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== "eo:account") return;
+ 			var d = e.data, a = d.account || null;
++			window.__eaglercraftOnlineSaid = { cape: d.cape, crown: d.crown, hat: d.hat, hats: d.hats, capes: d.capes, edit: d.edit }; // chromium-look.js comes later in this page, it may have missed it
+ 			launcher = a && a.kind ? { kind: String(a.kind), name: String(a.name || ""), uuid: String(a.uuid || "") } : { kind: "default", name: "", uuid: "" };
+ 			if (launcher.kind === "default" && launcher.name) launcher.kind = "profile"; // the launcher's own profile: its name and Wardrobe skin
+ 			if (launcher.kind === "java" && d.token) applyJava({ token: String(d.token), expires: +d.expires || Date.now() + 3600000, id: launcher.uuid, name: launcher.name });
+@@ -282,7 +283,7 @@
+ 			skinSlim = d.model === "slim"; skinFor = launcher.name;
+ 			rev++;
+ 		});
+-		askLauncher();
++		(function again(n) { if (launcher) return; askLauncher(); setTimeout(again, Math.min(5000, 400 * n), n + 1); })(1); // until there is an answer
+ 		setInterval(function () { if (launcher && launcher.kind === "java" && session.expires && session.expires - Date.now() < 3600000) askLauncher(); }, 600000);
+ 	}
+ 	window.__eaglercraftOnlineInLauncher = function () { return inLauncher ? "1" : ""; };
+@@ -483,6 +484,8 @@
  		if (/^[A-Za-z0-9_]{3,16}$/.test(name)) b.mcName = name;
  		return fetch(API + "/api/inbox", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
  	}
@@ -20,7 +37,7 @@ index 6bfe5e7..aa79b2a 100644
  	/* My own logo's color: the last one the account server gave, kept on this device. Gray until it answered once. */
  	var MINE = "eaglercraftOnline.tag.mine", own = "player";
  	try { var o0 = localStorage.getItem(MINE); if (o0 === "owner" || o0 === "media") own = o0; } catch (e) { }
-@@ -511,3 +513,21 @@
+@@ -511,3 +514,21 @@
  		return S.out;
  	}
  })();
@@ -72,7 +89,7 @@ index a4f688c..3ac70d2 100644
  		if (name == null || name.isEmpty()) return null;
  		if (name.equalsIgnoreCase(myName())) return mine;
 diff --git a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
-index 129ca3d..ce82065 100644
+index 129ca3d..ce51997 100644
 --- a/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
 +++ b/src/main/java/eaglercraftonline/EaglercraftOnlineAccounts.java
 @@ -105,11 +105,29 @@ public final class EaglercraftOnlineAccounts {
@@ -107,7 +124,14 @@ index 129ca3d..ce82065 100644
  	private static String lastRev = "";
  	private static String lastSkin = "";
  	private static boolean lockedSkin = false;
-@@ -178,6 +196,8 @@ public final class EaglercraftOnlineAccounts {
+@@ -173,11 +191,14 @@ public final class EaglercraftOnlineAccounts {
+ 				if (SKIN_NAME.equals(list.get(i).name)) list.remove(i);
+ 			}
+ 			int idx = net.lax1dude.eaglercraft.profile.GuiScreenEditProfile.addCustomSkin(SKIN_NAME, raw);
+-			list.get(idx).model = slim ? net.lax1dude.eaglercraft.profile.SkinModel.ALEX : net.lax1dude.eaglercraft.profile.SkinModel.STEVE;
++			if (slim) list.get(idx).model = net.lax1dude.eaglercraft.profile.SkinModel.ALEX;
++			list.get(idx).bigArms();
+ 			net.lax1dude.eaglercraft.profile.GuiScreenEditProfile.customSkinId = idx;
  			EaglerProfile.customSkinId = idx;
  			EaglerProfile.presetSkinId = -1;
  			net.lax1dude.eaglercraft.profile.ServerSkinCache.needReloadClientSkin = true;
@@ -165,11 +189,43 @@ index 09fdf6a..c792abc 100644
      private void ensureIndexBufferCapacity(int requiredVertices) {
          if (requiredVertices <= this.indexVertexCapacity) {
              return;
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/DefaultSkins.java b/src/main/java/net/lax1dude/eaglercraft/profile/DefaultSkins.java
+index 3600110..c02a748 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/DefaultSkins.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/DefaultSkins.java
+@@ -51,7 +51,7 @@ public enum DefaultSkins {
+         this.id = id;
+         this.name = name;
+         this.location = location;
+-        this.model = model;
++        this.model = model == SkinModel.ALEX ? SkinModel.STEVE : model; // everybody has the big arms, SimpleTexture makes the picture fit
+     }
+ 
+     public static DefaultSkins getSkinFromId(int id) {
+diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java b/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
+index 2ef2e6e..2f89b5d 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
++++ b/src/main/java/net/lax1dude/eaglercraft/profile/EaglerProfile.java
+@@ -415,6 +415,7 @@ public class EaglerProfile {
+             int skinModel = skin.getByte("model");
+             GuiScreenEditProfile.CustomSkin newSkin = new GuiScreenEditProfile.CustomSkin(skinName, skinData);
+             newSkin.model = SkinModel.getModelFromId(skinModel);
++            newSkin.bigArms();
+             GuiScreenEditProfile.customSkins.add(newSkin);
+         }
+ 
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
-index 2015ff4..0faec4b 100644
+index 2015ff4..34a8276 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditCape.java
-@@ -32,11 +32,24 @@ public class GuiScreenEditCape extends Screen {
+@@ -26,17 +26,31 @@ public class GuiScreenEditCape extends Screen {
+     private boolean dragging = false;
+     private int mousex = 0;
+     private int mousey = 0;
++    private final Spin spin = new Spin(205.0F);
+ 
+     public GuiScreenEditCape(GuiScreenEditProfile parent) {
+         super(new TranslationTextComponent("editCape.title"));
          this.parent = parent;
      }
  
@@ -195,7 +251,7 @@ index 2015ff4..0faec4b 100644
          addButton(new Button(width / 2 - 100, height / 6 + 168, 200, 20, I18n.format("gui.done"), (btn) -> {
              safeProfile();
              this.mc.displayGuiScreen(parent);
-@@ -55,10 +68,13 @@ public class GuiScreenEditCape extends Screen {
+@@ -55,10 +69,13 @@ public class GuiScreenEditCape extends Screen {
  
      private void updateOptions() {
          int numCustom = GuiScreenEditProfile.customCapes.size();
@@ -210,7 +266,18 @@ index 2015ff4..0faec4b 100644
          int numDefault = DefaultCapes.defaultCapesMap.length;
          for (int j = 0; j < numDefault; ++j) {
              n[numCustom + j] = DefaultCapes.defaultCapesMap[j].name;
-@@ -183,8 +199,10 @@ public class GuiScreenEditCape extends Screen {
+@@ -172,22 +189,16 @@ public class GuiScreenEditCape extends Screen {
+             GlStateManager.popMatrix();
+         }
+ 
+-        int xx = width / 2 - 80;
+-        int yy = height / 6 + 130;
+-
+-        skinX = this.width / 2 - 120;
+-        skinY = this.height / 6 + 8;
+-        skinWidth = 80;
+-        skinHeight = 130;
+-
          ResourceLocation capeTexture;
          if (selectedSlot < numberOfCustomCapes) {
              capeTexture = GuiScreenEditProfile.customCapes.get(selectedSlot).getResource();
@@ -221,8 +288,40 @@ index 2015ff4..0faec4b 100644
 +            capeTexture = DefaultCapes.getCapeFromId(selectedSlot - numberOfCustomCapes - wardrobe.size()).location;
          }
  
-         SkinPreviewRenderer.renderPreview(xx, yy, mx, my, true, model, skinTexture, capeTexture);
-@@ -327,9 +345,17 @@ public class GuiScreenEditCape extends Screen {
+-        SkinPreviewRenderer.renderPreview(xx, yy, mx, my, true, model, skinTexture, capeTexture);
++        SkinPreviewRenderer.inBox(width / 2 - 80, height / 6 + 8, 130, spin.yaw(), model, skinTexture, capeTexture);
+     }
+ 
+     @Override
+@@ -286,6 +297,11 @@ public class GuiScreenEditCape extends Screen {
+                 }
+             }
+ 
++            if (!dropDownOpen && mx >= width / 2 - 120 && my >= height / 6 + 8 && mx < width / 2 - 40 && my < height / 6 + 138) {
++                spin.press();
++                return true;
++            }
++
+             int skinX = width / 2 + 140 - 40;
+             int skinY = height / 6 + 52;
+ 
+@@ -321,15 +337,33 @@ public class GuiScreenEditCape extends Screen {
+         return super.mouseClicked(mx, my, button);
+     }
+ 
++    @Override
++    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
++        return spin.drag(dx, 100.0F) || super.mouseDragged(mx, my, button, dx, dy);
++    }
++
++    @Override
++    public boolean mouseReleased(double mx, double my, int button) {
++        return spin.release() || super.mouseReleased(mx, my, button);
++    }
++
+     protected void safeProfile() {
+         int customLen = GuiScreenEditProfile.customCapes.size();
+         if (selectedSlot < customLen) {
              EaglerProfile.presetCapeId = -1;
              GuiScreenEditProfile.customCapeId = selectedSlot;
          } else {
@@ -242,13 +341,24 @@ index 2015ff4..0faec4b 100644
  
  }
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
-index 1945e59..ee02960 100644
+index 1945e59..7cbba08 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/GuiScreenEditProfile.java
-@@ -38,10 +38,12 @@ public class GuiScreenEditProfile extends Screen {
+@@ -16,8 +16,6 @@ import net.minecraft.util.text.TranslationTextComponent;
+ 
+ import java.util.ArrayList;
+ 
+-import static net.lax1dude.eaglercraft.opengl.RealOpenGLEnums.*;
+-
+ public class GuiScreenEditProfile extends Screen {
+ 
+     private static final ResourceLocation eaglerGui = new ResourceLocation("eagler:gui/eagler_gui.png");
+@@ -37,11 +35,13 @@ public class GuiScreenEditProfile extends Screen {
+     private boolean dragging = false;
      private int mousex = 0;
      private int mousey = 0;
-     private boolean newSkinWaitSteveOrAlex = false;
+-    private boolean newSkinWaitSteveOrAlex = false;
++    private final Spin spin = new Spin(25.0F);
 +    private int skinSeen;
  
      public GuiScreenEditProfile(Screen parent) {
@@ -258,7 +368,7 @@ index 1945e59..ee02960 100644
      }
  
      public static int addCustomSkin(String name, byte[] rawSkin) {
-@@ -82,6 +84,7 @@ public class GuiScreenEditProfile extends Screen {
+@@ -82,6 +82,7 @@ public class GuiScreenEditProfile extends Screen {
          addButton(new Button(width / 2 - 100, Math.min(height / 6 + 168, height - 48), 200, 20, I18n.format("gui.done"), (btn) -> {
              safeProfile();
              this.mc.gameSettings.saveOptions();
@@ -266,7 +376,7 @@ index 1945e59..ee02960 100644
              eaglercraftonline.EaglercraftOnlineAccounts.applyName();
              NetworkHandler.sendSkinUpdate();
              if (!this.mc.gameSettings.hideDefaultUsernameWarning && EaglerProfile.isDefaultUsername(EaglerProfile.getName())) {
-@@ -112,8 +115,8 @@ public class GuiScreenEditProfile extends Screen {
+@@ -112,8 +113,8 @@ public class GuiScreenEditProfile extends Screen {
              eoAddSkin.active = false;
              eoClearSkin.active = false;
          }
@@ -277,34 +387,104 @@ index 1945e59..ee02960 100644
              usernameField.setText(EaglerProfile.username);
              usernameField.setEnabled(false);
          }
-@@ -297,7 +300,7 @@ public class GuiScreenEditProfile extends Screen {
-             }
+@@ -187,7 +188,7 @@ public class GuiScreenEditProfile extends Screen {
+         GlStateManager.popMatrix();
  
-             SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.STEVE, newSkin.getResource(),
--                    EaglerProfile.getActiveCapeResourceLocation());
-+                    eaglercraftonline.ChromiumLook.myCape());
- 
-             skinX = width / 2 + 20;
-             skinY = height / 4;
-@@ -322,7 +325,7 @@ public class GuiScreenEditProfile extends Screen {
-             }
- 
-             SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.ALEX, newSkin.getResource(),
--                    EaglerProfile.getActiveCapeResourceLocation());
-+                    eaglercraftonline.ChromiumLook.myCape());
+         usernameField.render(mx, my, partialTicks);
+-        if (!dropDownOpen && !newSkinWaitSteveOrAlex) {
++        if (!dropDownOpen) {
+             super.render(mx, my, partialTicks);
          } else {
-             skinX = this.width / 2 - 120;
-             skinY = this.height / 6 + 8;
-@@ -338,7 +341,7 @@ public class GuiScreenEditProfile extends Screen {
- 
-             SkinPreviewRenderer.renderPreview(xx, yy, newSkinWaitSteveOrAlex ? width / 2 : mx,
-                     newSkinWaitSteveOrAlex ? height / 2 : my, false, selectedSkinModel, texture,
--                    EaglerProfile.getActiveCapeResourceLocation());
-+                    eaglercraftonline.ChromiumLook.myCape());
+             super.render(0, 0, partialTicks);
+@@ -262,85 +263,8 @@ public class GuiScreenEditProfile extends Screen {
+             GlStateManager.popMatrix();
          }
  
+-        int xx = width / 2 - 80;
+-        int yy = height / 6 + 130;
+-
+-        if (newSkinWaitSteveOrAlex && selectedSlot < numberOfCustomSkins) {
+-            skinWidth = 70;
+-            skinHeight = 120;
+-
+-            CustomSkin newSkin = customSkins.get(selectedSlot);
+-
+-            GlStateManager.clear(GL_DEPTH_BUFFER_BIT);
+-
+-            skinX = width / 2 - 90;
+-            skinY = height / 4;
+-            xx = skinX + 35;
+-            yy = skinY + 117;
+-
+-            boolean mouseOver = mx >= skinX && my >= skinY && mx < skinX + skinWidth && my < skinY + skinHeight;
+-            int cc = mouseOver ? 0xFFDDDD99 : 0xFF555555;
+-
+-            GlStateManager.enableBlend();
+-            GlStateManager.blendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+-            fill(0, 0, width, height, 0xbb000000);
+-            fill(skinX, skinY, skinX + skinWidth, skinY + skinHeight, 0xbb000000);
+-            GlStateManager.disableBlend();
+-
+-            fill(skinX, skinY, skinX + 1, skinY + skinHeight, cc);
+-            fill(skinX, skinY, skinX + skinWidth, skinY + 1, cc);
+-            fill(skinX + skinWidth - 1, skinY, skinX + skinWidth, skinY + skinHeight, cc);
+-            fill(skinX, skinY + skinHeight - 1, skinX + skinWidth, skinY + skinHeight, cc);
+-
+-            if (mouseOver) {
+-                drawCenteredString(font, "Steve", skinX + skinWidth / 2, skinY + skinHeight + 6, cc);
+-            }
+-
+-            SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.STEVE, newSkin.getResource(),
+-                    EaglerProfile.getActiveCapeResourceLocation());
+-
+-            skinX = width / 2 + 20;
+-            skinY = height / 4;
+-            xx = skinX + 35;
+-            yy = skinY + 117;
+-
+-            mouseOver = mx >= skinX && my >= skinY && mx < skinX + skinWidth && my < skinY + skinHeight;
+-            cc = mouseOver ? 0xFFDDDD99 : 0xFF555555;
+-
+-            GlStateManager.enableBlend();
+-            GlStateManager.blendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+-            fill(skinX, skinY, skinX + skinWidth, skinY + skinHeight, 0xbb000000);
+-            GlStateManager.disableBlend();
+-
+-            fill(skinX, skinY, skinX + 1, skinY + skinHeight, cc);
+-            fill(skinX, skinY, skinX + skinWidth, skinY + 1, cc);
+-            fill(skinX + skinWidth - 1, skinY, skinX + skinWidth, skinY + skinHeight, cc);
+-            fill(skinX, skinY + skinHeight - 1, skinX + skinWidth, skinY + skinHeight, cc);
+-
+-            if (mouseOver) {
+-                drawCenteredString(font, "Alex", skinX + skinWidth / 2, skinY + skinHeight + 8, cc);
+-            }
+-
+-            SkinPreviewRenderer.renderPreview(xx, yy, mx, my, false, SkinModel.ALEX, newSkin.getResource(),
+-                    EaglerProfile.getActiveCapeResourceLocation());
+-        } else {
+-            skinX = this.width / 2 - 120;
+-            skinY = this.height / 6 + 8;
+-            skinWidth = 80;
+-            skinHeight = 130;
+-
+-            ResourceLocation texture;
+-            if (skid < 0) {
+-                texture = customSkins.get(selectedSlot).getResource();
+-            } else {
+-                texture = DefaultSkins.getSkinFromId(skid).location;
+-            }
+-
+-            SkinPreviewRenderer.renderPreview(xx, yy, newSkinWaitSteveOrAlex ? width / 2 : mx,
+-                    newSkinWaitSteveOrAlex ? height / 2 : my, false, selectedSkinModel, texture,
+-                    EaglerProfile.getActiveCapeResourceLocation());
+-        }
+-
++        ResourceLocation texture = skid < 0 ? customSkins.get(selectedSlot).getResource() : DefaultSkins.getSkinFromId(skid).location;
++        SkinPreviewRenderer.inBox(width / 2 - 80, height / 6 + 8, 130, spin.yaw(), selectedSkinModel, texture, eaglercraftonline.ChromiumLook.myCape());
      }
-@@ -365,6 +368,13 @@ public class GuiScreenEditProfile extends Screen {
+ 
+     @Override
+@@ -365,6 +289,12 @@ public class GuiScreenEditProfile extends Screen {
          if (usernameField != null) {
              usernameField.tick();
          }
@@ -312,13 +492,115 @@ index 1945e59..ee02960 100644
 +        if (skinSeen != eaglercraftonline.EaglercraftOnlineAccounts.skinChanges()) {
 +            skinSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
 +            selectedSlot = EaglerProfile.presetSkinId == -1 ? customSkinId : (EaglerProfile.presetSkinId + customSkins.size());
-+            newSkinWaitSteveOrAlex = false;
 +            updateOptions();
 +        }
          if (EagRuntime.fileChooserHasResult()) {
              FileChooserResult result = EagRuntime.getFileChooserResult();
              if (result != null) {
-@@ -626,7 +636,7 @@ public class GuiScreenEditProfile extends Screen {
+@@ -396,7 +326,7 @@ public class GuiScreenEditProfile extends Screen {
+                         int k;
+                         if ((k = addCustomSkin(result.fileName, rawSkin)) != -1) {
+                             selectedSlot = k;
+-                            newSkinWaitSteveOrAlex = true;
++                            customSkins.get(k).bigArms();
+                             updateOptions();
+                             safeProfile();
+                             this.mc.gameSettings.saveOptions();
+@@ -499,41 +429,9 @@ public class GuiScreenEditProfile extends Screen {
+                 }
+             }
+ 
+-            if (newSkinWaitSteveOrAlex) {
+-                skinX = width / 2 - 90;
+-                skinY = height / 4;
+-                int skinWidth = 70;
+-                int skinHeight = 120;
+-                if (mx >= skinX && my >= skinY && mx < skinX + skinWidth && my < skinY + skinHeight) {
+-                    if (selectedSlot < customSkins.size()) {
+-                        newSkinWaitSteveOrAlex = false;
+-                        customSkins.get(selectedSlot).model = SkinModel.STEVE;
+-                        safeProfile();
+-                    }
+-                    return true;
+-                }
+-                skinX = width / 2 + 20;
+-                skinY = height / 4;
+-                if (mx >= skinX && my >= skinY && mx < skinX + skinWidth && my < skinY + skinHeight) {
+-                    if (selectedSlot < customSkins.size()) {
+-                        customSkins.get(selectedSlot).model = SkinModel.ALEX;
+-                        newSkinWaitSteveOrAlex = false;
+-                        safeProfile();
+-                    }
+-                    return true;
+-                }
++            if (!dropDownOpen && mx >= width / 2 - 120 && my >= height / 6 + 8 && mx < width / 2 - 40 && my < height / 6 + 138) {
++                spin.press();
+                 return true;
+-            } else if (selectedSlot < customSkins.size()) {
+-                skinX = width / 2 - 120;
+-                skinY = height / 6 + 18;
+-                int skinWidth = 80;
+-                int skinHeight = 120;
+-                if (mx >= skinX && my >= skinY && mx < skinX + skinWidth && my < skinY + skinHeight) {
+-                    if (selectedSlot < customSkins.size()) {
+-                        newSkinWaitSteveOrAlex = true;
+-                        return true;
+-                    }
+-                }
+             }
+             skinX = width / 2 + 140 - 40;
+             skinY = height / 6 + 82;
+@@ -570,6 +468,26 @@ public class GuiScreenEditProfile extends Screen {
+         return super.mouseClicked(mx, my, button);
+     }
+ 
++    @Override
++    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
++        return spin.drag(dx, 100.0F) || super.mouseDragged(mx, my, button, dx, dy);
++    }
++
++    @Override
++    public boolean mouseReleased(double mx, double my, int button) {
++        return spin.release() || super.mouseReleased(mx, my, button);
++    }
++
++    @Override
++    public void resize(Minecraft mc, int width, int height) {
++        // what was typed and picked stays
++        String name = usernameField.getText();
++        int slot = selectedSlot;
++        super.resize(mc, width, height);
++        if (eaglercraftonline.EaglercraftOnlineAccounts.nameFree()) usernameField.setText(name);
++        selectedSlot = slot;
++    }
++
+     protected void safeProfile() {
+         int customLen = customSkins.size();
+         if (selectedSlot < customLen) {
+@@ -602,6 +520,22 @@ public class GuiScreenEditProfile extends Screen {
+             this.model = SkinModel.STEVE;
+         }
+ 
++        /** Everybody has the big arms: a skin for thin ones gets its arms made wider. */
++        public void bigArms() {
++            int[] px = new int[4096];
++            for (int i = 0; i < 4096; ++i) px[i] = (data[i << 2] & 0xFF) << 24 | (data[(i << 2) + 1] & 0xFF) << 16 | (data[(i << 2) + 2] & 0xFF) << 8 | data[(i << 2) + 3] & 0xFF;
++            if (SkinConverter.isSlim(px)) {
++                SkinConverter.bigArms(px);
++                for (int i = 0; i < 4096; ++i) {
++                    data[i << 2] = (byte) (px[i] >>> 24);
++                    data[(i << 2) + 1] = (byte) (px[i] >>> 16);
++                    data[(i << 2) + 2] = (byte) (px[i] >>> 8);
++                    data[(i << 2) + 3] = (byte) px[i];
++                }
++            }
++            if (model == SkinModel.ALEX) model = SkinModel.STEVE;
++        }
++
+         public ResourceLocation getResource() {
+             if (resource == null) {
+                 resource = new ResourceLocation("eagler:skins/custom/" + Integer.toHexString(System.identityHashCode(this)));
+@@ -626,7 +560,7 @@ public class GuiScreenEditProfile extends Screen {
                  resource = new ResourceLocation("eagler:capes/custom/" + Integer.toHexString(System.identityHashCode(this)));
                  byte[] dataRGBA = new byte[4096];
                  SkinConverter.convertCape23x17RGBto32x32RGBA(data, dataRGBA);
@@ -341,14 +623,44 @@ index f076164..3fca7fa 100644
              } catch (Throwable t) {
                  etr = new CapeCacheEntry(0);
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
-index c51b8f8..7992877 100644
+index c51b8f8..5c3d891 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/SkinConverter.java
-@@ -20,6 +20,13 @@ public class SkinConverter {
+@@ -20,6 +20,43 @@ public class SkinConverter {
          copyRawPixels(skinIn.pixels, skinOut.pixels, 48, 52, 44, 64, 52, 20, 56, 32, 64, 64);
      }
  
 +    /** A 32x32 cape as the 64x32 picture that this version's cape shape is drawn from. */
++    /** Is this 64x64 skin (alpha first) made for the thin arms? Then the back of the arm stops two pixels early. */
++    public static boolean isSlim(int[] skin) {
++        for (int y = 20; y < 32; ++y) {
++            if (skin[y * 64 + 54] >>> 24 != 0 || skin[y * 64 + 55] >>> 24 != 0 || skin[y * 64 + 45] >>> 24 == 0) return false;
++        }
++        return true;
++    }
++
++    /** A skin for thin arms becomes one for the big arms: every side of an arm that is 3 pixels wide gets its middle twice. */
++    public static void bigArms(int[] skin) {
++        int[] from = skin.clone();
++        int[][] arms = { { 40, 16 }, { 40, 32 }, { 32, 48 }, { 48, 48 } };
++        int[] wide = { 0, 1, 1, 2 };
++        for (int[] a : arms) {
++            for (int y = 0; y < 16; ++y) {
++                int row = (a[1] + y) * 64 + a[0];
++                for (int x = 0; x < 4; ++x) {
++                    if (y < 4) {
++                        skin[row + 4 + x] = from[row + 4 + wide[x]];
++                        skin[row + 8 + x] = from[row + 7 + wide[x]];
++                    } else {
++                        skin[row + 4 + x] = from[row + 4 + wide[x]];
++                        skin[row + 8 + x] = from[row + 7 + x];
++                        skin[row + 12 + x] = from[row + 11 + wide[x]];
++                    }
++                }
++            }
++        }
++    }
++
 +    public static byte[] cape64(byte[] cape32) {
 +        byte[] out = new byte[64 * 32 * 4];
 +        for (int y = 0; y < 32; ++y) System.arraycopy(cape32, y * 128, out, y * 256, 128);
@@ -359,39 +671,275 @@ index c51b8f8..7992877 100644
          int i, j;
          for (int y = 0; y < 17; ++y) {
 diff --git a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
-index 479fda4..96452b0 100644
+index 479fda4..4d8c494 100644
 --- a/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
 +++ b/src/main/java/net/lax1dude/eaglercraft/profile/SkinPreviewRenderer.java
-@@ -58,6 +58,18 @@ public class SkinPreviewRenderer {
-                 break;
-         }
+@@ -1,5 +1,6 @@
+ package net.lax1dude.eaglercraft.profile;
  
-+        float size = 50.0f;
-+        if (skinTexture != null && model instanceof PlayerModel) {
-+            ResourceLocation worn = eaglercraftonline.ChromiumLook.preview(skinTexture).skin;
-+            if (worn != null) {
-+                skinTexture = worn;
-+            }
-+            eaglercraftonline.SantaHat.show((PlayerModel<?>) model, skinTexture);
-+            if (eaglercraftonline.ChromiumLook.hasHat(skinTexture)) {
-+                size = 42.0f; // the hat fits in the picture too
-+            }
-+        }
-+
++import java.util.Set;
+ import net.lax1dude.eaglercraft.opengl.EaglerMeshLoader;
+ import net.lax1dude.eaglercraft.opengl.EaglercraftGPU;
+ import net.lax1dude.eaglercraft.opengl.GlStateManager;
+@@ -7,161 +8,132 @@ import net.minecraft.client.Minecraft;
+ import net.minecraft.client.renderer.RenderHelper;
+ import net.minecraft.client.renderer.entity.model.BipedModel;
+ import net.minecraft.client.renderer.entity.model.PlayerModel;
++import net.minecraft.client.renderer.entity.model.RendererModel;
+ import net.minecraft.client.renderer.entity.model.ZombieModel;
++import net.minecraft.entity.player.PlayerModelPart;
+ import net.minecraft.util.ResourceLocation;
++import net.minecraft.util.Util;
++import net.minecraft.util.math.MathHelper;
+ 
++/** A player standing in a menu the way they look in game: skin with its outer layer, cape and hat, breathing a little. */
+ public class SkinPreviewRenderer {
+ 
+-    private static PlayerModel playerModelSteve = null;
+-    private static PlayerModel playerModelAlex = null;
+-    private static ZombieModel playerModelZombie = null;
+-
+-    public static void initialize() {
+-        playerModelSteve = new PlayerModel(0.0f, false);
+-        playerModelSteve.isChild = false;
+-        playerModelAlex = new PlayerModel(0.0f, true);
+-        playerModelAlex.isChild = false;
+-        playerModelZombie = new ZombieModel(0.0f, false);
+-        playerModelZombie.isChild = false;
+-    }
++    private static PlayerModel<?> player = null;
++    private static ZombieModel<?> zombie = null;
+ 
+-    public static void renderPreview(int x, int y, int mx, int my, SkinModel skinModel) {
+-        renderPreview(x, y, mx, my, false, skinModel, null, null);
++    /** In a box that starts at top and is this high. The hat fits in it too. */
++    public static void inBox(int x, int top, int high, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape) {
++        ResourceLocation worn = skinModel.highPoly == null ? eaglercraftonline.ChromiumLook.preview(skin).skin : null;
++        float over = worn == null ? 0.0F : eaglercraftonline.Hats.over(worn);
++        float tall = Math.min(100.0F, (high - 16) / (1.0F + over / 2.0F));
++        render(x, top + high - (high - tall * (1.0F + over / 2.0F)) / 2.0F, tall, yaw, skinModel, skin, cape);
+     }
+ 
+-    public static void renderPreview(int x, int y, int mx, int my, boolean capeMode, SkinModel skinModel, ResourceLocation skinTexture, ResourceLocation capeTexture) {
+-        if (playerModelSteve == null) {
+-            initialize();
+-        }
+-        BipedModel model;
+-        switch (skinModel) {
+-            case STEVE:
+-            default:
+-                model = playerModelSteve;
+-                break;
+-            case ALEX:
+-                model = playerModelAlex;
+-                break;
+-            case ZOMBIE:
+-                model = playerModelZombie;
+-                break;
+-            case LONG_ARMS:
+-            case WEIRD_CLIMBER_DUDE:
+-            case LAXATIVE_DUDE:
+-            case BABY_CHARLES:
+-            case BABY_WINSTON:
+-                if (skinModel.highPoly != null && Minecraft.getInstance().gameSettings.enableFNAWSkins) {
+-                    renderHighPoly(x, y, mx, my, skinModel.highPoly);
+-                    return;
+-                }
+-                model = playerModelSteve;
+-                break;
+-        }
++    /** x: the middle, feet: where they stand, tall: how tall the player is without a hat, all in the screen's pixels. */
++    public static void render(float x, float feet, float tall, float yaw, SkinModel skinModel, ResourceLocation skin, ResourceLocation cape) {
++        float size = tall / 2.0F;
++        boolean mesh = skinModel.highPoly != null && Minecraft.getInstance().gameSettings.enableFNAWSkins;
+ 
          GlStateManager.enableDepth();
          GlStateManager.enableTexture2D();
          GlStateManager.disableBlend();
-@@ -65,8 +77,8 @@ public class SkinPreviewRenderer {
+         GlStateManager.disableCull();
++        GlStateManager.enableAlpha();
          GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
  
          GlStateManager.pushMatrix();
 -        GlStateManager.translate(x, y - 80.0f, 100.0f);
 -        GlStateManager.scale(50.0f, 50.0f, 50.0f);
-+        GlStateManager.translate(x, y - 80.0f * size / 50.0f, 100.0f);
++        GlStateManager.translate(x, feet - 1.5F * size, 150.0f);
 +        GlStateManager.scale(size, size, size);
          GlStateManager.rotate(180.0f, 1.0f, 0.0f, 0.0f);
          GlStateManager.scale(1.0f, -1.0f, 1.0f);
  
+         RenderHelper.enableStandardItemLighting();
++        GlStateManager.rotate(-yaw, 0.0f, 1.0f, 0.0f);
+ 
+-        GlStateManager.translate(0.0f, 1.0f, 0.0f);
+-        if (capeMode) {
+-            GlStateManager.rotate(180.0f, 0.0f, 1.0f, 0.0f);
+-            mx = mx - 20;
+-            GlStateManager.rotate(((y - my) * -0.02f), 1.0f, 0.0f, 0.0f);
++        if (mesh) {
++            highPoly(skinModel.highPoly);
+         } else {
+-            GlStateManager.rotate(((y - my) * -0.06f), 1.0f, 0.0f, 0.0f);
++            body(skinModel == SkinModel.ZOMBIE, skin, cape);
+         }
+-        GlStateManager.rotate(((x - mx) * 0.06f), 0.0f, 1.0f, 0.0f);
+-        GlStateManager.translate(0.0f, -1.0f, 0.0f);
+ 
+-        if (skinTexture != null) {
+-            Minecraft.getInstance().getTextureManager().bindTexture(skinTexture);
+-        }
++        GlStateManager.popMatrix();
++        GlStateManager.disableLighting();
++        GlStateManager.disableDepth();
++        GlStateManager.enableCull();
++        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
++    }
+ 
+-        model.bipedHead.rotateAngleX = ((y - my) * -0.1f) * ((float) Math.PI / 180F);
+-        model.bipedHead.rotateAngleY = 0.0f;
++    private static void body(boolean isZombie, ResourceLocation skin, ResourceLocation cape) {
++        if (player == null) {
++            player = new PlayerModel<>(0.0f, false);
++            player.isChild = false;
++            zombie = new ZombieModel<>(0.0f, false);
++            zombie.isChild = false;
++        }
++        BipedModel<?> model = isZombie ? zombie : player;
++        if (!isZombie) {
++            ResourceLocation worn = eaglercraftonline.ChromiumLook.preview(skin).skin;
++            if (worn != null) {
++                skin = worn;
++            }
++            eaglercraftonline.Hats.show(player, skin);
++        }
++        Minecraft.getInstance().getTextureManager().bindTexture(skin);
++
++        // standing around, like the game does it
++        float t = (Util.milliTime() % 3600000L) / 50.0F;
++        turn(model.bipedHead, MathHelper.sin(t * 0.045F) * 0.04F, MathHelper.sin(t * 0.035F) * 0.12F, 0.0F);
++        float swing = MathHelper.sin(t * 0.067F) * 0.05F, out = MathHelper.cos(t * 0.09F) * 0.05F + 0.05F;
++        turn(model.bipedRightArm, swing, 0.0F, out);
++        turn(model.bipedLeftArm, -swing, 0.0F, -out);
+         model.bipedHead.render(0.0625f);
+-        model.bipedHeadwear.rotateAngleX = model.bipedHead.rotateAngleX;
+-        model.bipedHeadwear.rotateAngleY = model.bipedHead.rotateAngleY;
+-        model.bipedHeadwear.render(0.0625f);
+         model.bipedBody.render(0.0625f);
+         model.bipedRightArm.render(0.0625f);
+         model.bipedLeftArm.render(0.0625f);
+         model.bipedRightLeg.render(0.0625f);
+         model.bipedLeftLeg.render(0.0625f);
+ 
+-        if (capeTexture != null && model instanceof PlayerModel) {
+-            Minecraft.getInstance().getTextureManager().bindTexture(capeTexture);
+-            GlStateManager.pushMatrix();
+-            GlStateManager.translate(0.0F, 0.0F, 0.25F);
+-            GlStateManager.scale(1.0F, 1.0F, -1.0F);
+-            GlStateManager.rotate(6.0F, 1.0F, 0.0F, 0.0F);
+-            ((PlayerModel) model).renderCape(0.0625f);
+-
+-            GlStateManager.popMatrix();
+-
+-            if (skinTexture != null) {
+-                Minecraft.getInstance().getTextureManager().bindTexture(skinTexture);
+-            }
++        if (isZombie) {
++            wear(model.bipedHeadwear, model.bipedHead, true);
++            return;
+         }
+ 
+-        if (model instanceof PlayerModel) {
+-            PlayerModel pm = (PlayerModel) model;
+-            pm.bipedLeftArmwear.rotateAngleX = pm.bipedLeftArm.rotateAngleX;
+-            pm.bipedLeftArmwear.rotateAngleY = pm.bipedLeftArm.rotateAngleY;
+-            pm.bipedLeftArmwear.rotateAngleZ = pm.bipedLeftArm.rotateAngleZ;
+-            pm.bipedRightArmwear.rotateAngleX = pm.bipedRightArm.rotateAngleX;
+-            pm.bipedRightArmwear.rotateAngleY = pm.bipedRightArm.rotateAngleY;
+-            pm.bipedRightArmwear.rotateAngleZ = pm.bipedRightArm.rotateAngleZ;
+-            pm.bipedLeftLegwear.rotateAngleX = pm.bipedLeftLeg.rotateAngleX;
+-            pm.bipedLeftLegwear.rotateAngleY = pm.bipedLeftLeg.rotateAngleY;
+-            pm.bipedLeftLegwear.rotateAngleZ = pm.bipedLeftLeg.rotateAngleZ;
+-            pm.bipedRightLegwear.rotateAngleX = pm.bipedRightLeg.rotateAngleX;
+-            pm.bipedRightLegwear.rotateAngleY = pm.bipedRightLeg.rotateAngleY;
+-            pm.bipedRightLegwear.rotateAngleZ = pm.bipedRightLeg.rotateAngleZ;
+-            pm.bipedBodyWear.rotateAngleX = pm.bipedBody.rotateAngleX;
+-            pm.bipedBodyWear.rotateAngleY = pm.bipedBody.rotateAngleY;
+-            pm.bipedBodyWear.rotateAngleZ = pm.bipedBody.rotateAngleZ;
+-            pm.bipedLeftArmwear.render(0.0625f);
+-            pm.bipedRightArmwear.render(0.0625f);
+-            pm.bipedLeftLegwear.render(0.0625f);
+-            pm.bipedRightLegwear.render(0.0625f);
+-            pm.bipedBodyWear.render(0.0625f);
++        if (cape != null) {
++            Minecraft.getInstance().getTextureManager().bindTexture(cape);
++            GlStateManager.pushMatrix();
++            GlStateManager.translate(0.0F, 0.0F, 0.125F);
++            GlStateManager.rotate(7.0F + MathHelper.sin(t * 0.085F) * 1.5F, 1.0F, 0.0F, 0.0F);
++            GlStateManager.rotate(180.0F, 0.0F, 1.0F, 0.0F);
++            player.renderCape(0.0625f);
++            GlStateManager.popMatrix();
++            Minecraft.getInstance().getTextureManager().bindTexture(skin);
+         }
+ 
+-        GlStateManager.popMatrix();
+-        GlStateManager.disableLighting();
+-        GlStateManager.disableDepth();
+-        GlStateManager.enableCull();
++        // the outer layer last: you can see through parts of it
++        Set<PlayerModelPart> on = Minecraft.getInstance().gameSettings.getModelParts();
++        wear(player.bipedHeadwear, player.bipedHead, on.contains(PlayerModelPart.HAT));
++        wear(player.bipedBodyWear, player.bipedBody, on.contains(PlayerModelPart.JACKET));
++        wear(player.bipedRightArmwear, player.bipedRightArm, on.contains(PlayerModelPart.RIGHT_SLEEVE));
++        wear(player.bipedLeftArmwear, player.bipedLeftArm, on.contains(PlayerModelPart.LEFT_SLEEVE));
++        wear(player.bipedRightLegwear, player.bipedRightLeg, on.contains(PlayerModelPart.RIGHT_PANTS_LEG));
++        wear(player.bipedLeftLegwear, player.bipedLeftLeg, on.contains(PlayerModelPart.LEFT_PANTS_LEG));
+     }
+ 
+-    private static void renderHighPoly(int x, int y, int mx, int my, HighPolySkin msh) {
+-        GlStateManager.enableDepth();
+-        GlStateManager.enableTexture2D();
+-        GlStateManager.disableBlend();
+-        GlStateManager.disableCull();
+-        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+-
+-        GlStateManager.pushMatrix();
+-        GlStateManager.translate(x, y - 80.0f, 100.0f);
+-        GlStateManager.scale(50.0f, 50.0f, 50.0f);
+-        GlStateManager.rotate(180.0f, 1.0f, 0.0f, 0.0f);
+-        GlStateManager.scale(1.0f, -1.0f, 1.0f);
++    private static void turn(RendererModel part, float x, float y, float z) {
++        part.rotateAngleX = x;
++        part.rotateAngleY = y;
++        part.rotateAngleZ = z;
++    }
+ 
+-        RenderHelper.enableStandardItemLighting();
++    /** A piece of the outer layer sits exactly where the part under it is. */
++    private static void wear(RendererModel piece, RendererModel part, boolean on) {
++        if (!on) return;
++        piece.copyModelAngles(part);
++        piece.render(0.0625f);
++    }
+ 
++    private static void highPoly(HighPolySkin msh) {
+         GlStateManager.translate(0.0f, 1.0f, 0.0f);
+-        GlStateManager.rotate(((y - my) * -0.06f), 1.0f, 0.0f, 0.0f);
+-        GlStateManager.rotate(((x - mx) * 0.06f), 0.0f, 1.0f, 0.0f);
+         GlStateManager.rotate(180.0f, 0.0f, 0.0f, 1.0f);
+         GlStateManager.translate(0.0f, -0.6f, 0.0f);
+ 
+@@ -203,11 +175,6 @@ public class SkinPreviewRenderer {
+                 }
+             }
+         }
+-
+-        GlStateManager.popMatrix();
+-        GlStateManager.disableLighting();
+-        GlStateManager.disableDepth();
+-        GlStateManager.enableCull();
+     }
+ 
+ }
 diff --git a/src/main/java/net/minecraft/block/BlockState.java b/src/main/java/net/minecraft/block/BlockState.java
 index cfba014..4c755ae 100644
 --- a/src/main/java/net/minecraft/block/BlockState.java
@@ -592,7 +1140,7 @@ index c62b82d..c93a977 100644
        }
  
 diff --git a/src/main/java/net/minecraft/client/gui/IngameGui.java b/src/main/java/net/minecraft/client/gui/IngameGui.java
-index c457c93..13f6ba1 100644
+index c457c93..1799882 100644
 --- a/src/main/java/net/minecraft/client/gui/IngameGui.java
 +++ b/src/main/java/net/minecraft/client/gui/IngameGui.java
 @@ -380,7 +380,7 @@ public class IngameGui extends AbstractGui {
@@ -645,6 +1193,15 @@ index c457c93..13f6ba1 100644
     private int drawSingleplayerStats() {
        if (mc.isDemo()) {
           return 13;
+@@ -706,7 +672,7 @@ public class IngameGui extends AbstractGui {
+ 
+    protected void renderPotionEffects() {
+       Collection<EffectInstance> collection = this.mc.player.getActivePotionEffects();
+-      if (!collection.isEmpty()) {
++      if (!collection.isEmpty() && !eaglercraftonline.mods.Mods.EFFECTS.isOn()) { // the mod shows them already
+          GlStateManager.enableBlend();
+          int i = 0;
+          int j = 0;
 diff --git a/src/main/java/net/minecraft/client/gui/NewChatGui.java b/src/main/java/net/minecraft/client/gui/NewChatGui.java
 index f99dc0f..31655f2 100644
 --- a/src/main/java/net/minecraft/client/gui/NewChatGui.java
@@ -679,6 +1236,58 @@ index f06bbd4..8aa3105 100644
          if (PauseMenuCustomizeState.serverInfoMode != PauseMenuCustomizeState.SERVER_INFO_MODE_NONE) {
              this.addButton(new ButtonWithStupidIcons(this.width / 2 - 102, this.height / 4 + 72 + -16, 204, 20, PauseMenuCustomizeState.serverInfoButtonText,
                      PauseMenuCustomizeState.icon_serverInfo_L, PauseMenuCustomizeState.icon_serverInfo_L_aspect,
+diff --git a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
+index ae0f979..367cc16 100644
+--- a/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
++++ b/src/main/java/net/minecraft/client/gui/screen/MainMenuScreen.java
+@@ -104,10 +104,9 @@ public class MainMenuScreen extends Screen {
+     }
+ 
+     protected void init() {
+-        this.splashText = "missingno";
+         IResource iresource = null;
+ 
+-        try {
++        if (this.splashText == null) try { // a window that changes its size keeps its splash
+             List<String> list = Lists.<String>newArrayList();
+             iresource = Minecraft.getInstance().getResourceManager().getResource(SPLASH_TEXTS);
+             BufferedReader bufferedreader = new BufferedReader(
+@@ -281,14 +280,35 @@ public class MainMenuScreen extends Screen {
+                 this.updateOverlay.render(p_render_1_, p_render_2_, p_render_3_);
+             }
+ 
++            eaglercraftonline.MenuPlayer.render(this.width / 2 - 124, this.height / 4 + 48, this.height / 4 + 152, this.height);
++            GlStateManager.enableTexture();
++            GlStateManager.enableBlend();
+             super.render(p_render_1_, p_render_2_, p_render_3_);
+ 
+         }
+     }
+ 
++    public boolean keyPressed(int key, int scanCode, int modifiers) {
++        if (this.mc.gameSettings.keyBindMods.matchesKey(key, scanCode)) {
++            this.mc.displayGuiScreen(new eaglercraftonline.mods.ModsScreen(this));
++            return true;
++        }
++        return super.keyPressed(key, scanCode, modifiers);
++    }
++
++    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
++        return eaglercraftonline.MenuPlayer.drag(dx) || super.mouseDragged(x, y, button, dx, dy);
++    }
++
++    public boolean mouseReleased(double x, double y, int button) {
++        return eaglercraftonline.MenuPlayer.release() || super.mouseReleased(x, y, button);
++    }
++
+     public boolean mouseClicked(double p_mouseClicked_1_, double p_mouseClicked_3_, int p_mouseClicked_5_) {
+         if (super.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_, p_mouseClicked_5_)) {
+             return true;
++        } else if (p_mouseClicked_5_ == 0 && eaglercraftonline.MenuPlayer.press(p_mouseClicked_1_, p_mouseClicked_3_)) {
++            return true;
+         } else if (this.openGLWarning1 != null && this.openGLWarning1.mouseClicked(p_mouseClicked_1_, p_mouseClicked_3_)) {
+             return true;
+         } else {
 diff --git a/src/main/java/net/minecraft/client/gui/screen/Screen.java b/src/main/java/net/minecraft/client/gui/screen/Screen.java
 index 4932762..1e12722 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/Screen.java
@@ -1118,45 +1727,45 @@ index 5deaef7..b5ba75b 100644
        if (visible) {
            this.bitSet = (1L << 36) - 1;
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
-index 99f2fbd..bea4640 100644
+index 99f2fbd..096f505 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/EntityRenderer.java
 @@ -301,6 +301,9 @@ public abstract class EntityRenderer<T extends Entity> {
           float f = this.renderManager.playerViewY;
           float f1 = this.renderManager.playerViewX;
           float f2 = entityIn.getHeight() + 0.5F - (flag ? 0.25F : 0.0F);
-+         if (entityIn instanceof net.minecraft.client.entity.player.AbstractClientPlayerEntity && eaglercraftonline.ChromiumLook.hasHat(((net.minecraft.client.entity.player.AbstractClientPlayerEntity) entityIn).getLocationSkin())) {
-+            f2 += 0.35F; // the name floats over the hat
++         if (entityIn instanceof net.minecraft.client.entity.player.AbstractClientPlayerEntity) {
++            f2 += eaglercraftonline.Hats.lift(((net.minecraft.client.entity.player.AbstractClientPlayerEntity) entityIn).getLocationSkin()); // the name floats over the hat
 +         }
           int i = "deadmau5".equals(str) ? -10 : 0;
           GameRenderer.drawNameplate(this.getFontRendererFromRenderManager(), str, (float)x, (float)y + f2, (float)z, i, f, f1, flag);
  
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
-index c2bf0fb..d18a954 100644
+index c2bf0fb..fd67680 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/PlayerRenderer.java
 @@ -57,6 +57,7 @@ public class PlayerRenderer extends LivingRenderer<AbstractClientPlayerEntity, P
  
      private void setModelVisibilities(AbstractClientPlayerEntity clientPlayer) {
          PlayerModel<AbstractClientPlayerEntity> playermodel = this.getEntityModel();
-+        eaglercraftonline.SantaHat.show(playermodel, clientPlayer.getLocationSkin());
++        eaglercraftonline.Hats.show(playermodel, clientPlayer.getLocationSkin(), clientPlayer);
          if (clientPlayer.isSpectator()) {
              playermodel.setVisible(false);
              playermodel.bipedHead.showModel = true;
 diff --git a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
-index cbf61ad..2c52fda 100644
+index cbf61ad..c613d1c 100644
 --- a/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
 +++ b/src/main/java/net/minecraft/client/renderer/entity/model/PlayerModel.java
 @@ -16,10 +16,12 @@ public class PlayerModel<T extends LivingEntity> extends BipedModel<T> {
     private final RendererModel bipedCape;
     private final RendererModel bipedDeadmau5Head;
     private final boolean smallArms;
-+   public final RendererModel eoSanta;
++   public final eaglercraftonline.Hats.Part eoHat;
  
     public PlayerModel(float modelSize, boolean smallArmsIn) {
        super(modelSize, 0.0F, 64, 64);
        this.smallArms = smallArmsIn;
-+      this.eoSanta = eaglercraftonline.SantaHat.on(this);
++      this.eoHat = eaglercraftonline.Hats.on(this);
        this.bipedDeadmau5Head = new RendererModel(this, 24, 0);
        this.bipedDeadmau5Head.addBox(-3.0F, -6.0F, -1.0F, 6, 6, 1, modelSize);
        this.bipedCape = new RendererModel(this, 0, 0);
@@ -1198,6 +1807,22 @@ index f0a2318..9071cc1 100644
     public boolean isAmbientOcclusion() {
        return this.baseModel.isAmbientOcclusion();
     }
+diff --git a/src/main/java/net/minecraft/client/renderer/texture/SimpleTexture.java b/src/main/java/net/minecraft/client/renderer/texture/SimpleTexture.java
+index 5ab4555..c7d952e 100644
+--- a/src/main/java/net/minecraft/client/renderer/texture/SimpleTexture.java
++++ b/src/main/java/net/minecraft/client/renderer/texture/SimpleTexture.java
+@@ -38,6 +38,11 @@ public class SimpleTexture extends Texture {
+                 throw new IOException("Failed to load texture: " + this.textureLocation);
+             }
+ 
++            if (this.textureLocation.getNamespace().equals("eagler") && this.textureLocation.getPath().startsWith("skins/") && nativeImage.getWidth() == 64 && nativeImage.getHeight() == 64
++                    && net.lax1dude.eaglercraft.profile.SkinConverter.isSlim(nativeImage.imageData.pixels)) {
++                net.lax1dude.eaglercraft.profile.SkinConverter.bigArms(nativeImage.imageData.pixels);
++            }
++
+             this.bindTexture();
+             TextureUtil.prepareImage(this.getGlTextureId(), 0, nativeImage.getWidth(), nativeImage.getHeight());
+             nativeImage.uploadTextureSub(0, 0, 0, 0, 0, nativeImage.getWidth(), nativeImage.getHeight(), flag, flag1, false);
 diff --git a/src/main/java/net/minecraft/client/settings/AbstractOption.java b/src/main/java/net/minecraft/client/settings/AbstractOption.java
 index 77c7749..03e23e1 100644
 --- a/src/main/java/net/minecraft/client/settings/AbstractOption.java
@@ -1465,7 +2090,7 @@ index f82ccbd..0a63f94 100644
  
     protected boolean hasSectionsToUpdate() {
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
-index 67aa76a..5ea996c 100644
+index 67aa76a..676edd4 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 +++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 @@ -68,6 +68,7 @@ public class PlatformInput {
@@ -1502,15 +2127,131 @@ index 67aa76a..5ea996c 100644
  						break;
  					} else {
  						c = '\0';
-@@ -623,6 +632,7 @@ public class PlatformInput {
+@@ -521,49 +530,65 @@ public class PlatformInput {
+ 			}
+ 			case EVENT_INPUT_WINDOW_RESIZE: {
+ 				JSWindowResizeEvent obj = evt.getEventObj();
+-				int mask = obj.getEventTypeMask();
+-				if ((mask & EVENT_RESIZE_DPI) != 0) {
+-					windowDPI = obj.getWindowDPI();
++				if (drawing) newSizes.add(obj);
++				else applySize(obj);
++				break;
++			}
++		}
++	}
++
++	/** A new window size waits for the next frame. In the middle of one, half of it would be drawn for the old size: that flashed. */
++	private static final java.util.ArrayList<JSWindowResizeEvent> newSizes = new java.util.ArrayList<>();
++	private static boolean drawing = false;
++
++	private static void applySizes() {
++		if (newSizes.isEmpty()) return;
++		for (int i = 0; i < newSizes.size(); ++i) applySize(newSizes.get(i));
++		newSizes.clear();
++		if (windowWidth > 0 && windowHeight > 0) WebGLBackBuffer.resize(windowWidth, windowHeight);
++	}
++
++	private static void applySize(JSWindowResizeEvent obj) {
++		int mask = obj.getEventTypeMask();
++		if ((mask & EVENT_RESIZE_DPI) != 0) {
++			windowDPI = obj.getWindowDPI();
++		}
++		if ((mask & EVENT_RESIZE_WINDOW) != 0) {
++			windowWidth = obj.getWindowWidth();
++			windowHeight = obj.getWindowHeight();
++			if (!useVisualViewport) {
++				visualViewportX = 0;
++				visualViewportY = 0;
++				visualViewportW = windowWidth;
++				visualViewportH = windowHeight;
++			}
++		}
++		if ((mask & EVENT_RESIZE_VISUAL_VIEWPORT) != 0) {
++			if (useVisualViewport) {
++				visualViewportX = obj.getVisualViewportX();
++				visualViewportY = obj.getVisualViewportY();
++				visualViewportW = obj.getVisualViewportW();
++				visualViewportH = obj.getVisualViewportH();
++				if (visualViewportW < 1) visualViewportW = 1;
++				if (visualViewportH < 1) visualViewportH = 1;
++				if (visualViewportX < 0) {
++					visualViewportW += visualViewportX;
++					visualViewportX = 0;
++				} else if (visualViewportX >= windowWidth) {
++					visualViewportX = windowWidth - 1;
+ 				}
+-				if ((mask & EVENT_RESIZE_WINDOW) != 0) {
+-					windowWidth = obj.getWindowWidth();
+-					windowHeight = obj.getWindowHeight();
+-					if (!useVisualViewport) {
+-						visualViewportX = 0;
+-						visualViewportY = 0;
+-						visualViewportW = windowWidth;
+-						visualViewportH = windowHeight;
+-					}
++				if (visualViewportY < 0) {
++					visualViewportH += visualViewportY;
++					visualViewportY = 0;
++				} else if (visualViewportY >= windowHeight) {
++					visualViewportY = windowHeight - 1;
+ 				}
+-				if ((mask & EVENT_RESIZE_VISUAL_VIEWPORT) != 0) {
+-					if (useVisualViewport) {
+-						visualViewportX = obj.getVisualViewportX();
+-						visualViewportY = obj.getVisualViewportY();
+-						visualViewportW = obj.getVisualViewportW();
+-						visualViewportH = obj.getVisualViewportH();
+-						if (visualViewportW < 1) visualViewportW = 1;
+-						if (visualViewportH < 1) visualViewportH = 1;
+-						if (visualViewportX < 0) {
+-							visualViewportW += visualViewportX;
+-							visualViewportX = 0;
+-						} else if (visualViewportX >= windowWidth) {
+-							visualViewportX = windowWidth - 1;
+-						}
+-						if (visualViewportY < 0) {
+-							visualViewportH += visualViewportY;
+-							visualViewportY = 0;
+-						} else if (visualViewportY >= windowHeight) {
+-							visualViewportY = windowHeight - 1;
+-						}
+-						if ((visualViewportX + visualViewportW) > windowWidth) {
+-							visualViewportW = windowWidth - visualViewportX;
+-						}
+-						if ((visualViewportY + visualViewportH) > windowHeight) {
+-							visualViewportH = windowHeight - visualViewportY;
+-						}
+-					}
++				if ((visualViewportX + visualViewportW) > windowWidth) {
++					visualViewportW = windowWidth - visualViewportX;
++				}
++				if ((visualViewportY + visualViewportH) > windowHeight) {
++					visualViewportH = windowHeight - visualViewportY;
+ 				}
+-				break;
+ 			}
+ 		}
+ 	}
+@@ -617,14 +642,17 @@ public class PlatformInput {
+ 	}
+ 
+ 	public static void update(int fpsLimit) {
++		drawing = true;
+ 		if (windowWidth > 0 && windowHeight > 0) {
+ 			updateCanvasSize(windowWidth, windowHeight);
+ 			WebGLBackBuffer.flipBuffer(windowWidth, windowHeight);
  			PlatformScreenRecord.captureFrameHook();
  		}
  
 +		reportHeld();
  		updatePlatformAndSleep(fpsLimit, vsync && vsyncSupport);// && vsync
  		PlatformRuntime.pollJSEventsAfterSleep();
++		applySizes();
  	}
-@@ -641,6 +651,33 @@ public class PlatformInput {
+ 
+ 	public static void pollEvents() {
+@@ -641,6 +669,33 @@ public class PlatformInput {
  		return vsyncSupport;
  	}
  
@@ -1544,7 +2285,7 @@ index 67aa76a..5ea996c 100644
  	@Import(module = "platformInput", name = "isVSyncSupported")
  	private static native boolean isVSyncSupported0();
  
-@@ -672,15 +709,18 @@ public class PlatformInput {
+@@ -672,15 +727,18 @@ public class PlatformInput {
  
  	public static boolean keyboardNext() {
  		if (unpressCTRL) { //un-press ctrl after copy/paste permission
@@ -1571,6 +2312,635 @@ index 67aa76a..5ea996c 100644
  		}
  		currentKeyEvent = null;
  		return !keyEvents.isEmpty() && (currentKeyEvent = keyEvents.remove(0)) != null;
+diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/wasm_gc_teavm/WebGLBackBuffer.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/wasm_gc_teavm/WebGLBackBuffer.java
+index 3743c83..55f3784 100755
+--- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/wasm_gc_teavm/WebGLBackBuffer.java
++++ b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/wasm_gc_teavm/WebGLBackBuffer.java
+@@ -1,302 +1,322 @@
+-/*
+- * Copyright (c) 2022-2024 lax1dude. All Rights Reserved.
+- * 
+- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+- * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+- * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+- * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+- * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+- * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+- * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+- * POSSIBILITY OF SUCH DAMAGE.
+- * 
+- */
+-
+-package net.lax1dude.eaglercraft.internal.wasm_gc_teavm;
+-
+-import static net.lax1dude.eaglercraft.internal.PlatformOpenGL.*;
+-import static net.lax1dude.eaglercraft.opengl.RealOpenGLEnums.*;
+-
+-import net.lax1dude.eaglercraft.internal.IBufferGL;
+-import net.lax1dude.eaglercraft.internal.IFramebufferGL;
+-import net.lax1dude.eaglercraft.internal.IProgramGL;
+-import net.lax1dude.eaglercraft.internal.IRenderbufferGL;
+-import net.lax1dude.eaglercraft.internal.IShaderGL;
+-import net.lax1dude.eaglercraft.internal.ITextureGL;
+-import net.lax1dude.eaglercraft.internal.IVertexArrayGL;
+-import net.lax1dude.eaglercraft.internal.buffer.ByteBuffer;
+-import net.lax1dude.eaglercraft.internal.buffer.MemoryStack;
+-import net.lax1dude.eaglercraft.opengl.EaglercraftGPU;
+-import net.lax1dude.eaglercraft.opengl.GlStateManager;
+-
+-public class WebGLBackBuffer {
+-
+-	private static int glesVers = -1;
+-
+-	private static IFramebufferGL eagFramebuffer;
+-	private static int width;
+-	private static int height;
+-
+-	// GLES 3.0+
+-	private static IRenderbufferGL gles3ColorRenderbuffer;
+-	private static IRenderbufferGL gles3DepthRenderbuffer;
+-
+-	// GLES 2.0
+-	private static ITextureGL gles2ColorTexture;
+-	private static IRenderbufferGL gles2DepthRenderbuffer;
+-	private static IProgramGL gles2BlitProgram;
+-	private static IVertexArrayGL gles2BlitVAO;
+-	private static IBufferGL gles2BlitVBO;
+-
+-	private static boolean isVAOCapable = false;
+-	private static boolean isEmulatedVAOPhase = false;
+-
+-	private static final int _GL_FRAMEBUFFER = 0x8D40;
+-	private static final int _GL_RENDERBUFFER = 0x8D41;
+-	private static final int _GL_COLOR_ATTACHMENT0 = 0x8CE0;
+-	private static final int _GL_DEPTH_ATTACHMENT = 0x8D00;
+-	private static final int _GL_DEPTH_STENCIL_ATTACHMENT = 0x821A;
+-	private static final int _GL_DEPTH_COMPONENT32F = 0x8CAC;
+-	private static final int _GL_DEPTH_STENCIL = 0x84F9;
+-	private static final int _GL_READ_FRAMEBUFFER = 0x8CA8;
+-	private static final int _GL_DRAW_FRAMEBUFFER = 0x8CA9;
+-
+-	public static void initBackBuffer(int sw, int sh) {
+-		glesVers = checkOpenGLESVersion();
+-		eagFramebuffer = _wglCreateFramebuffer();
+-		isVAOCapable = checkVAOCapable();
+-		isEmulatedVAOPhase = false;
+-		width = sw;
+-		height = sh;
+-		if(glesVers >= 300) {
+-			gles3ColorRenderbuffer = _wglCreateRenderbuffer();
+-			gles3DepthRenderbuffer = _wglCreateRenderbuffer();
+-			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
+-			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3ColorRenderbuffer);
+-			_wglRenderbufferStorage(_GL_RENDERBUFFER, GL_RGBA8, sw, sh);
+-			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_COLOR_ATTACHMENT0, _GL_RENDERBUFFER, gles3ColorRenderbuffer);
+-			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3DepthRenderbuffer);
+-			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_COMPONENT32F, sw, sh);
+-			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_DEPTH_ATTACHMENT, _GL_RENDERBUFFER, gles3DepthRenderbuffer);
+-			_wglDrawBuffers(_GL_COLOR_ATTACHMENT0);
+-		}else {
+-			gles2ColorTexture = _wglGenTextures();
+-			gles2DepthRenderbuffer = _wglCreateRenderbuffer();
+-			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
+-			_wglBindTexture(GL_TEXTURE_2D, gles2ColorTexture);
+-			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+-			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+-			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+-			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+-			_wglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sw, sh, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer)null);
+-			_wglFramebufferTexture2D(_GL_FRAMEBUFFER, _GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gles2ColorTexture, 0);
+-			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles2DepthRenderbuffer);
+-			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_STENCIL, sw, sh);
+-			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_DEPTH_STENCIL_ATTACHMENT, _GL_RENDERBUFFER, gles2DepthRenderbuffer);
+-
+-			MemoryStack.push();
+-			try {
+-				ByteBuffer upload = MemoryStack.mallocByteBuffer(48);
+-				upload.putFloat(0.0f); upload.putFloat(0.0f);
+-				upload.putFloat(1.0f); upload.putFloat(0.0f);
+-				upload.putFloat(0.0f); upload.putFloat(1.0f);
+-				upload.putFloat(1.0f); upload.putFloat(0.0f);
+-				upload.putFloat(1.0f); upload.putFloat(1.0f);
+-				upload.putFloat(0.0f); upload.putFloat(1.0f);
+-				upload.flip();
+-				
+-				gles2BlitVBO = _wglGenBuffers();
+-				EaglercraftGPU.bindVAOGLArrayBufferNow(gles2BlitVBO);
+-				_wglBufferData(GL_ARRAY_BUFFER, upload, GL_STATIC_DRAW);
+-			}finally {
+-				MemoryStack.pop();
+-			}
+-			
+-			if(isVAOCapable) {
+-				gles2BlitVAO = _wglGenVertexArrays();
+-				_wglBindVertexArray(gles2BlitVAO);
+-				_wglEnableVertexAttribArray(0);
+-				_wglVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
+-			}
+-
+-			IShaderGL vertShader = _wglCreateShader(GL_VERTEX_SHADER);
+-			_wglShaderSource(vertShader, "#version 100\nprecision mediump float; attribute vec2 a_pos2f; varying vec2 v_tex2f; void main() { v_tex2f = a_pos2f; gl_Position = vec4(a_pos2f * 2.0 - 1.0, 0.0, 1.0); }");
+-			_wglCompileShader(vertShader);
+-			
+-			IShaderGL fragShader = _wglCreateShader(GL_FRAGMENT_SHADER);
+-			_wglShaderSource(fragShader, checkTextureLODCapable()
+-					? "#version 100\n#extension GL_EXT_shader_texture_lod : enable\nprecision mediump float; precision mediump sampler2D; varying vec2 v_tex2f; uniform sampler2D u_samplerTex; void main() { gl_FragColor = vec4(texture2DLodEXT(u_samplerTex, v_tex2f, 0.0).rgb, 1.0); }"
+-					: "#version 100\nprecision mediump float; precision mediump sampler2D; varying vec2 v_tex2f; uniform sampler2D u_samplerTex; void main() { gl_FragColor = vec4(texture2D(u_samplerTex, v_tex2f).rgb, 1.0); }");
+-			_wglCompileShader(fragShader);
+-			
+-			gles2BlitProgram = _wglCreateProgram();
+-			
+-			_wglAttachShader(gles2BlitProgram, vertShader);
+-			_wglAttachShader(gles2BlitProgram, fragShader);
+-			
+-			_wglBindAttribLocation(gles2BlitProgram, 0, "a_pos2f");
+-			
+-			_wglLinkProgram(gles2BlitProgram);
+-			
+-			_wglDetachShader(gles2BlitProgram, vertShader);
+-			_wglDetachShader(gles2BlitProgram, fragShader);
+-
+-			_wglDeleteShader(vertShader);
+-			_wglDeleteShader(fragShader);
+-			
+-			_wglUseProgram(gles2BlitProgram);
+-			
+-			_wglUniform1i(_wglGetUniformLocation(gles2BlitProgram, "u_samplerTex"), 0);
+-		}
+-	}
+-
+-	public static IFramebufferGL getBackBuffer() {
+-		return eagFramebuffer;
+-	}
+-
+-	public static void enterVAOEmulationPhase() {
+-		if(glesVers < 300) {
+-			if(!isEmulatedVAOPhase) {
+-				if(isVAOCapable) {
+-					_wglDeleteVertexArrays(gles2BlitVAO);
+-				}
+-				gles2BlitVAO = EaglercraftGPU.createGLVertexArray();
+-				EaglercraftGPU.bindGLVertexArray(gles2BlitVAO);
+-				EaglercraftGPU.bindVAOGLArrayBuffer(gles2BlitVBO);
+-				EaglercraftGPU.enableVertexAttribArray(0);
+-				EaglercraftGPU.vertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
+-				isEmulatedVAOPhase = true;
+-			}
+-		}
+-	}
+-
+-	private static void drawBlitQuad() {
+-		if(isEmulatedVAOPhase) {
+-			EaglercraftGPU.bindGLVertexArray(gles2BlitVAO);
+-			EaglercraftGPU.drawArrays(GL_TRIANGLES, 0, 6);
+-		}else {
+-			if(isVAOCapable) {
+-				_wglBindVertexArray(gles2BlitVAO);
+-				_wglDrawArrays(GL_TRIANGLES, 0, 6);
+-			}else {
+-				EaglercraftGPU.bindGLArrayBuffer(gles2BlitVBO);
+-				_wglEnableVertexAttribArray(0);
+-				_wglVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
+-				_wglDrawArrays(GL_TRIANGLES, 0, 6);
+-			}
+-		}
+-	}
+-
+-	public static void flipBuffer(int windowWidth, int windowHeight) {
+-		if(glesVers >= 300) {
+-			_wglBindFramebufferLow(_GL_READ_FRAMEBUFFER, eagFramebuffer);
+-			_wglBindFramebufferLow(_GL_DRAW_FRAMEBUFFER, null);
+-			_wglBlitFramebuffer(0, 0, width, height, 0, 0, windowWidth, windowHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+-			
+-			_wglBindFramebufferLow(_GL_FRAMEBUFFER, eagFramebuffer);
+-			
+-			if(windowWidth != width || windowHeight != height) {
+-				width = windowWidth;
+-				height = windowHeight;
+-				
+-				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3ColorRenderbuffer);
+-				_wglRenderbufferStorage(_GL_RENDERBUFFER, GL_RGBA8, windowWidth, windowHeight);
+-				
+-				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3DepthRenderbuffer);
+-				_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_COMPONENT32F, windowWidth, windowHeight);
+-			}
+-		}else {
+-			_wglBindFramebufferLow(_GL_FRAMEBUFFER, null);
+-			_wglActiveTexture(GL_TEXTURE0);
+-			_wglBindTexture(GL_TEXTURE_2D, gles2ColorTexture);
+-			
+-			int[] viewportStash = null;
+-			if(isEmulatedVAOPhase) {
+-				viewportStash = new int[4];
+-				EaglercraftGPU.glGetInteger(GL_VIEWPORT, viewportStash);
+-				GlStateManager.viewport(0, 0, windowWidth, windowHeight);
+-				GlStateManager.eagPushStateForGLES2BlitHack();
+-				GlStateManager.disableDepth();
+-				GlStateManager.disableBlend();
+-			}else {
+-				_wglViewport(0, 0, windowWidth, windowHeight);
+-				_wglDisable(GL_DEPTH_TEST);
+-				_wglDisable(GL_BLEND);
+-			}
+-
+-			EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM | EaglercraftGPU.CLEAR_BINDING_ARRAY_BUFFER);
+-
+-			EaglercraftGPU.bindGLShaderProgram(gles2BlitProgram);
+-
+-			drawBlitQuad();
+-
+-			if(windowWidth != width || windowHeight != height) {
+-				width = windowWidth;
+-				height = windowHeight;
+-				
+-				_wglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, windowWidth, windowHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer)null);
+-				
+-				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles2DepthRenderbuffer);
+-				_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_STENCIL, windowWidth, windowHeight);
+-			}
+-
+-			if(isEmulatedVAOPhase) {
+-				EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_TEXTURE0 | EaglercraftGPU.CLEAR_BINDING_ACTIVE_TEXTURE | EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM);
+-				if(viewportStash[2] > 0) {
+-					GlStateManager.viewport(viewportStash[0], viewportStash[1], viewportStash[2], viewportStash[3]);
+-				}
+-				GlStateManager.eagPopStateForGLES2BlitHack();
+-			}else {
+-				EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_TEXTURE0 | EaglercraftGPU.CLEAR_BINDING_ACTIVE_TEXTURE | EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM | EaglercraftGPU.CLEAR_BINDING_VERTEX_ARRAY);
+-			}
+-
+-			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
+-		}
+-	}
+-
+-	public static void destroy() {
+-		if(eagFramebuffer != null) {
+-			_wglDeleteFramebuffer(eagFramebuffer);
+-			eagFramebuffer = null;
+-		}
+-		if(gles3ColorRenderbuffer != null) {
+-			_wglDeleteRenderbuffer(gles3ColorRenderbuffer);
+-			gles3ColorRenderbuffer = null;
+-		}
+-		if(gles3DepthRenderbuffer != null) {
+-			_wglDeleteRenderbuffer(gles3DepthRenderbuffer);
+-			gles3DepthRenderbuffer = null;
+-		}
+-		if(gles2ColorTexture != null) {
+-			_wglDeleteTextures(gles2ColorTexture);
+-			gles2ColorTexture = null;
+-		}
+-		if(gles2DepthRenderbuffer != null) {
+-			_wglDeleteRenderbuffer(gles2DepthRenderbuffer);
+-			gles2DepthRenderbuffer = null;
+-		}
+-		if(gles2BlitProgram != null) {
+-			_wglDeleteProgram(gles2BlitProgram);
+-			gles2BlitProgram = null;
+-		}
+-		if(gles2BlitVAO != null) {
+-			if(isEmulatedVAOPhase) {
+-				EaglercraftGPU.destroyGLVertexArray(gles2BlitVAO);
+-			}else if(isVAOCapable) {
+-				_wglDeleteVertexArrays(gles2BlitVAO);
+-			}
+-			gles2BlitVAO = null;
+-		}
+-		if(gles2BlitVBO != null) {
+-			_wglDeleteBuffers(gles2BlitVBO);
+-			gles2BlitVBO = null;
+-		}
+-		width = 0;
+-		height = 0;
+-		isVAOCapable = false;
+-		isEmulatedVAOPhase = false;
+-	}
+-
++/*
++ * Copyright (c) 2022-2024 lax1dude. All Rights Reserved.
++ * 
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
++ * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
++ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
++ * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
++ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
++ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
++ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
++ * POSSIBILITY OF SUCH DAMAGE.
++ * 
++ */
++
++package net.lax1dude.eaglercraft.internal.wasm_gc_teavm;
++
++import static net.lax1dude.eaglercraft.internal.PlatformOpenGL.*;
++import static net.lax1dude.eaglercraft.opengl.RealOpenGLEnums.*;
++
++import net.lax1dude.eaglercraft.internal.IBufferGL;
++import net.lax1dude.eaglercraft.internal.IFramebufferGL;
++import net.lax1dude.eaglercraft.internal.IProgramGL;
++import net.lax1dude.eaglercraft.internal.IRenderbufferGL;
++import net.lax1dude.eaglercraft.internal.IShaderGL;
++import net.lax1dude.eaglercraft.internal.ITextureGL;
++import net.lax1dude.eaglercraft.internal.IVertexArrayGL;
++import net.lax1dude.eaglercraft.internal.buffer.ByteBuffer;
++import net.lax1dude.eaglercraft.internal.buffer.MemoryStack;
++import net.lax1dude.eaglercraft.opengl.EaglercraftGPU;
++import net.lax1dude.eaglercraft.opengl.GlStateManager;
++
++public class WebGLBackBuffer {
++
++	private static int glesVers = -1;
++
++	private static IFramebufferGL eagFramebuffer;
++	private static int width;
++	private static int height;
++
++	// GLES 3.0+
++	private static IRenderbufferGL gles3ColorRenderbuffer;
++	private static IRenderbufferGL gles3DepthRenderbuffer;
++
++	// GLES 2.0
++	private static ITextureGL gles2ColorTexture;
++	private static IRenderbufferGL gles2DepthRenderbuffer;
++	private static IProgramGL gles2BlitProgram;
++	private static IVertexArrayGL gles2BlitVAO;
++	private static IBufferGL gles2BlitVBO;
++
++	private static boolean isVAOCapable = false;
++	private static boolean isEmulatedVAOPhase = false;
++
++	private static final int _GL_FRAMEBUFFER = 0x8D40;
++	private static final int _GL_RENDERBUFFER = 0x8D41;
++	private static final int _GL_COLOR_ATTACHMENT0 = 0x8CE0;
++	private static final int _GL_DEPTH_ATTACHMENT = 0x8D00;
++	private static final int _GL_DEPTH_STENCIL_ATTACHMENT = 0x821A;
++	private static final int _GL_DEPTH_COMPONENT32F = 0x8CAC;
++	private static final int _GL_DEPTH_STENCIL = 0x84F9;
++	private static final int _GL_READ_FRAMEBUFFER = 0x8CA8;
++	private static final int _GL_DRAW_FRAMEBUFFER = 0x8CA9;
++
++	public static void initBackBuffer(int sw, int sh) {
++		glesVers = checkOpenGLESVersion();
++		eagFramebuffer = _wglCreateFramebuffer();
++		isVAOCapable = checkVAOCapable();
++		isEmulatedVAOPhase = false;
++		width = sw;
++		height = sh;
++		if(glesVers >= 300) {
++			gles3ColorRenderbuffer = _wglCreateRenderbuffer();
++			gles3DepthRenderbuffer = _wglCreateRenderbuffer();
++			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3ColorRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, GL_RGBA8, sw, sh);
++			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_COLOR_ATTACHMENT0, _GL_RENDERBUFFER, gles3ColorRenderbuffer);
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3DepthRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_COMPONENT32F, sw, sh);
++			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_DEPTH_ATTACHMENT, _GL_RENDERBUFFER, gles3DepthRenderbuffer);
++			_wglDrawBuffers(_GL_COLOR_ATTACHMENT0);
++		}else {
++			gles2ColorTexture = _wglGenTextures();
++			gles2DepthRenderbuffer = _wglCreateRenderbuffer();
++			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
++			_wglBindTexture(GL_TEXTURE_2D, gles2ColorTexture);
++			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++			_wglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++			_wglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, sw, sh, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer)null);
++			_wglFramebufferTexture2D(_GL_FRAMEBUFFER, _GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gles2ColorTexture, 0);
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles2DepthRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_STENCIL, sw, sh);
++			_wglFramebufferRenderbuffer(_GL_FRAMEBUFFER, _GL_DEPTH_STENCIL_ATTACHMENT, _GL_RENDERBUFFER, gles2DepthRenderbuffer);
++
++			MemoryStack.push();
++			try {
++				ByteBuffer upload = MemoryStack.mallocByteBuffer(48);
++				upload.putFloat(0.0f); upload.putFloat(0.0f);
++				upload.putFloat(1.0f); upload.putFloat(0.0f);
++				upload.putFloat(0.0f); upload.putFloat(1.0f);
++				upload.putFloat(1.0f); upload.putFloat(0.0f);
++				upload.putFloat(1.0f); upload.putFloat(1.0f);
++				upload.putFloat(0.0f); upload.putFloat(1.0f);
++				upload.flip();
++				
++				gles2BlitVBO = _wglGenBuffers();
++				EaglercraftGPU.bindVAOGLArrayBufferNow(gles2BlitVBO);
++				_wglBufferData(GL_ARRAY_BUFFER, upload, GL_STATIC_DRAW);
++			}finally {
++				MemoryStack.pop();
++			}
++			
++			if(isVAOCapable) {
++				gles2BlitVAO = _wglGenVertexArrays();
++				_wglBindVertexArray(gles2BlitVAO);
++				_wglEnableVertexAttribArray(0);
++				_wglVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
++			}
++
++			IShaderGL vertShader = _wglCreateShader(GL_VERTEX_SHADER);
++			_wglShaderSource(vertShader, "#version 100\nprecision mediump float; attribute vec2 a_pos2f; varying vec2 v_tex2f; void main() { v_tex2f = a_pos2f; gl_Position = vec4(a_pos2f * 2.0 - 1.0, 0.0, 1.0); }");
++			_wglCompileShader(vertShader);
++			
++			IShaderGL fragShader = _wglCreateShader(GL_FRAGMENT_SHADER);
++			_wglShaderSource(fragShader, checkTextureLODCapable()
++					? "#version 100\n#extension GL_EXT_shader_texture_lod : enable\nprecision mediump float; precision mediump sampler2D; varying vec2 v_tex2f; uniform sampler2D u_samplerTex; void main() { gl_FragColor = vec4(texture2DLodEXT(u_samplerTex, v_tex2f, 0.0).rgb, 1.0); }"
++					: "#version 100\nprecision mediump float; precision mediump sampler2D; varying vec2 v_tex2f; uniform sampler2D u_samplerTex; void main() { gl_FragColor = vec4(texture2D(u_samplerTex, v_tex2f).rgb, 1.0); }");
++			_wglCompileShader(fragShader);
++			
++			gles2BlitProgram = _wglCreateProgram();
++			
++			_wglAttachShader(gles2BlitProgram, vertShader);
++			_wglAttachShader(gles2BlitProgram, fragShader);
++			
++			_wglBindAttribLocation(gles2BlitProgram, 0, "a_pos2f");
++			
++			_wglLinkProgram(gles2BlitProgram);
++			
++			_wglDetachShader(gles2BlitProgram, vertShader);
++			_wglDetachShader(gles2BlitProgram, fragShader);
++
++			_wglDeleteShader(vertShader);
++			_wglDeleteShader(fragShader);
++			
++			_wglUseProgram(gles2BlitProgram);
++			
++			_wglUniform1i(_wglGetUniformLocation(gles2BlitProgram, "u_samplerTex"), 0);
++		}
++	}
++
++	public static IFramebufferGL getBackBuffer() {
++		return eagFramebuffer;
++	}
++
++	public static void enterVAOEmulationPhase() {
++		if(glesVers < 300) {
++			if(!isEmulatedVAOPhase) {
++				if(isVAOCapable) {
++					_wglDeleteVertexArrays(gles2BlitVAO);
++				}
++				gles2BlitVAO = EaglercraftGPU.createGLVertexArray();
++				EaglercraftGPU.bindGLVertexArray(gles2BlitVAO);
++				EaglercraftGPU.bindVAOGLArrayBuffer(gles2BlitVBO);
++				EaglercraftGPU.enableVertexAttribArray(0);
++				EaglercraftGPU.vertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
++				isEmulatedVAOPhase = true;
++			}
++		}
++	}
++
++	private static void drawBlitQuad() {
++		if(isEmulatedVAOPhase) {
++			EaglercraftGPU.bindGLVertexArray(gles2BlitVAO);
++			EaglercraftGPU.drawArrays(GL_TRIANGLES, 0, 6);
++		}else {
++			if(isVAOCapable) {
++				_wglBindVertexArray(gles2BlitVAO);
++				_wglDrawArrays(GL_TRIANGLES, 0, 6);
++			}else {
++				EaglercraftGPU.bindGLArrayBuffer(gles2BlitVBO);
++				_wglEnableVertexAttribArray(0);
++				_wglVertexAttribPointer(0, 2, GL_FLOAT, false, 8, 0);
++				_wglDrawArrays(GL_TRIANGLES, 0, 6);
++			}
++		}
++	}
++
++	/** Before a frame is drawn at a new size: drawn into the old one it was cut off and stretched, a flash with every step. */
++	public static void resize(int w, int h) {
++		if(eagFramebuffer == null || (w == width && h == height)) return;
++		width = w;
++		height = h;
++		if(glesVers >= 300) {
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3ColorRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, GL_RGBA8, w, h);
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3DepthRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_COMPONENT32F, w, h);
++		}else {
++			_wglActiveTexture(GL_TEXTURE0);
++			_wglBindTexture(GL_TEXTURE_2D, gles2ColorTexture);
++			_wglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer)null);
++			_wglBindRenderbuffer(_GL_RENDERBUFFER, gles2DepthRenderbuffer);
++			_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_STENCIL, w, h);
++			EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_TEXTURE0 | EaglercraftGPU.CLEAR_BINDING_ACTIVE_TEXTURE);
++		}
++	}
++
++	public static void flipBuffer(int windowWidth, int windowHeight) {
++		if(glesVers >= 300) {
++			_wglBindFramebufferLow(_GL_READ_FRAMEBUFFER, eagFramebuffer);
++			_wglBindFramebufferLow(_GL_DRAW_FRAMEBUFFER, null);
++			_wglBlitFramebuffer(0, 0, width, height, 0, 0, windowWidth, windowHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
++			
++			_wglBindFramebufferLow(_GL_FRAMEBUFFER, eagFramebuffer);
++			
++			if(windowWidth != width || windowHeight != height) {
++				width = windowWidth;
++				height = windowHeight;
++				
++				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3ColorRenderbuffer);
++				_wglRenderbufferStorage(_GL_RENDERBUFFER, GL_RGBA8, windowWidth, windowHeight);
++				
++				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles3DepthRenderbuffer);
++				_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_COMPONENT32F, windowWidth, windowHeight);
++			}
++		}else {
++			_wglBindFramebufferLow(_GL_FRAMEBUFFER, null);
++			_wglActiveTexture(GL_TEXTURE0);
++			_wglBindTexture(GL_TEXTURE_2D, gles2ColorTexture);
++			
++			int[] viewportStash = null;
++			if(isEmulatedVAOPhase) {
++				viewportStash = new int[4];
++				EaglercraftGPU.glGetInteger(GL_VIEWPORT, viewportStash);
++				GlStateManager.viewport(0, 0, windowWidth, windowHeight);
++				GlStateManager.eagPushStateForGLES2BlitHack();
++				GlStateManager.disableDepth();
++				GlStateManager.disableBlend();
++			}else {
++				_wglViewport(0, 0, windowWidth, windowHeight);
++				_wglDisable(GL_DEPTH_TEST);
++				_wglDisable(GL_BLEND);
++			}
++
++			EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM | EaglercraftGPU.CLEAR_BINDING_ARRAY_BUFFER);
++
++			EaglercraftGPU.bindGLShaderProgram(gles2BlitProgram);
++
++			drawBlitQuad();
++
++			if(windowWidth != width || windowHeight != height) {
++				width = windowWidth;
++				height = windowHeight;
++				
++				_wglTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, windowWidth, windowHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer)null);
++				
++				_wglBindRenderbuffer(_GL_RENDERBUFFER, gles2DepthRenderbuffer);
++				_wglRenderbufferStorage(_GL_RENDERBUFFER, _GL_DEPTH_STENCIL, windowWidth, windowHeight);
++			}
++
++			if(isEmulatedVAOPhase) {
++				EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_TEXTURE0 | EaglercraftGPU.CLEAR_BINDING_ACTIVE_TEXTURE | EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM);
++				if(viewportStash[2] > 0) {
++					GlStateManager.viewport(viewportStash[0], viewportStash[1], viewportStash[2], viewportStash[3]);
++				}
++				GlStateManager.eagPopStateForGLES2BlitHack();
++			}else {
++				EaglercraftGPU.clearCurrentBinding(EaglercraftGPU.CLEAR_BINDING_TEXTURE0 | EaglercraftGPU.CLEAR_BINDING_ACTIVE_TEXTURE | EaglercraftGPU.CLEAR_BINDING_SHADER_PROGRAM | EaglercraftGPU.CLEAR_BINDING_VERTEX_ARRAY);
++			}
++
++			_wglBindFramebuffer(_GL_FRAMEBUFFER, eagFramebuffer);
++		}
++	}
++
++	public static void destroy() {
++		if(eagFramebuffer != null) {
++			_wglDeleteFramebuffer(eagFramebuffer);
++			eagFramebuffer = null;
++		}
++		if(gles3ColorRenderbuffer != null) {
++			_wglDeleteRenderbuffer(gles3ColorRenderbuffer);
++			gles3ColorRenderbuffer = null;
++		}
++		if(gles3DepthRenderbuffer != null) {
++			_wglDeleteRenderbuffer(gles3DepthRenderbuffer);
++			gles3DepthRenderbuffer = null;
++		}
++		if(gles2ColorTexture != null) {
++			_wglDeleteTextures(gles2ColorTexture);
++			gles2ColorTexture = null;
++		}
++		if(gles2DepthRenderbuffer != null) {
++			_wglDeleteRenderbuffer(gles2DepthRenderbuffer);
++			gles2DepthRenderbuffer = null;
++		}
++		if(gles2BlitProgram != null) {
++			_wglDeleteProgram(gles2BlitProgram);
++			gles2BlitProgram = null;
++		}
++		if(gles2BlitVAO != null) {
++			if(isEmulatedVAOPhase) {
++				EaglercraftGPU.destroyGLVertexArray(gles2BlitVAO);
++			}else if(isVAOCapable) {
++				_wglDeleteVertexArrays(gles2BlitVAO);
++			}
++			gles2BlitVAO = null;
++		}
++		if(gles2BlitVBO != null) {
++			_wglDeleteBuffers(gles2BlitVBO);
++			gles2BlitVBO = null;
++		}
++		width = 0;
++		height = 0;
++		isVAOCapable = false;
++		isEmulatedVAOPhase = false;
++	}
++
+ }
+\ No newline at end of file
 diff --git a/src/wasm-gc-teavm/js/platformInput.js b/src/wasm-gc-teavm/js/platformInput.js
 index 0448615..dc5a50b 100644
 --- a/src/wasm-gc-teavm/js/platformInput.js

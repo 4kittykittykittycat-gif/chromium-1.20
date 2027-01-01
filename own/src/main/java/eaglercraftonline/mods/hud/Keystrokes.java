@@ -13,7 +13,7 @@ public final class Keystrokes extends HudMod {
 	private final Setting.Toggle jump = this.add(new Setting.Toggle("jump", "Jump", true));
 
 	public Keystrokes() {
-		super("keystrokes", "Keystrokes", "The keys you press", false, 0.0, 0.45);
+		super("keystrokes", "Keystrokes", "The keys you press", false, 0.0, 0.3);
 	}
 
 	@Override

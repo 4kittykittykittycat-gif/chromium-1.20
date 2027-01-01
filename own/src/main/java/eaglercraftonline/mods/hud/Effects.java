@@ -15,7 +15,7 @@ public final class Effects extends HudMod {
 	private final Setting.Toggle names = this.add(new Setting.Toggle("names", "Names", true));
 
 	public Effects() {
-		super("effects", "Potion Effects", "What works on you, and how long", false, 0.0, 0.8);
+		super("effects", "Potion Effects", "What works on you, and how long", false, 1.0, 0.02);
 	}
 
 	private List<EffectInstance> list(boolean example) {

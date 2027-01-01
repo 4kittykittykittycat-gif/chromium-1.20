@@ -23,7 +23,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * What players picked in the launcher's Wardrobe: skin, cape with elytra, gold crown, Santa hat. On yourself, and on the players
+ * What players picked in the launcher's Wardrobe: skin, cape with elytra, hat. On yourself, and on the players
  * here who are on Chromium Client. chromium-look.js knows who wears what and draws the pictures, this puts them on.
  */
 public final class ChromiumLook {
@@ -80,7 +80,7 @@ public final class ChromiumLook {
 		return ChromiumTag.isHere(name) ? of(name, player.getId(), false, given) : NONE;
 	}
 
-	/** Edit Profile: this skin with your own crown or hat. */
+	/** Edit Profile: this skin with your own hat. */
 	public static Look preview(ResourceLocation skin) {
 		return of("\n" + skin, null, true, skin);
 	}
@@ -101,8 +101,8 @@ public final class ChromiumLook {
 					l.model = null;
 					String[] p = answer.split("\t", -1);
 					if (p.length == 4) {
-						l.skin = picture(p[0], "1".equals(p[2]));
-						l.cape = picture(p[3], false);
+						l.skin = picture(p[0], p[2]);
+						l.cape = picture(p[3], "");
 						if (l.skin != null && !p[1].isEmpty()) l.model = "slim".equals(p[1]) ? SkinModel.ALEX : SkinModel.STEVE;
 					}
 				}
@@ -135,7 +135,7 @@ public final class ChromiumLook {
 	}
 
 	/** One of the page's finished pictures as a texture. */
-	private static ResourceLocation picture(String key, boolean hat) {
+	private static ResourceLocation picture(String key, String hat) {
 		if (key.isEmpty()) return null;
 		ResourceLocation loc = pictures.get(key);
 		if (loc == null) {
@@ -146,16 +146,18 @@ public final class ChromiumLook {
 				LOGGER.warn("A look can't be read");
 				return null;
 			}
-			loc = new ResourceLocation("eagler", (hat ? HAT : "look/") + key);
+			loc = new ResourceLocation("eagler", (hat.isEmpty() ? "look/" : HAT + hat + "/") + key);
 			Minecraft.getInstance().getTextureManager().loadTexture(loc, new EaglerSkinTexture(img.pixels, img.width, img.height));
 			pictures.put(key, loc);
 		}
 		return loc;
 	}
 
-	/** Is this one of our skins with the hat's cloth in its corner? */
-	public static boolean hasHat(ResourceLocation skin) {
-		return skin != null && skin.getPath().startsWith(HAT);
+	/** The hat of one of our skins that have a hat's cloth in them, "" for every other skin. */
+	public static String hat(ResourceLocation skin) {
+		if (skin == null || !skin.getPath().startsWith(HAT)) return "";
+		String s = skin.getPath().substring(HAT.length());
+		return s.substring(0, s.indexOf('/'));
 	}
 
 	// ---- Edit Profile ----
@@ -178,7 +180,7 @@ public final class ChromiumLook {
 	}
 
 	public static ResourceLocation capePicture(String[] cape) {
-		return picture(cape[3], false);
+		return picture(cape[3], "");
 	}
 
 	public static void wearCape(String id) {
@@ -214,6 +216,6 @@ public final class ChromiumLook {
 		if (!canEdit("skin") || skinNow().equals(picked)) return;
 		skinKnown();
 		String px = pixels(EaglerProfile.getActiveSkinResourceLocation());
-		if (!px.isEmpty()) EaglercraftOnlineAccounts.skinSent(EaglercraftOnlineNet.call("__eaglercraftOnlineSetSkin", (EaglerProfile.getActiveSkinModel() == SkinModel.ALEX ? "slim" : "classic") + "\t" + px));
+		if (!px.isEmpty()) EaglercraftOnlineAccounts.skinSent(EaglercraftOnlineNet.call("__eaglercraftOnlineSetSkin", "classic\t" + px));
 	}
 }

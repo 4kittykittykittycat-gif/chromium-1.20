@@ -23,6 +23,7 @@ public final class ModsScreen extends Screen {
 	public ModsScreen(Screen back) {
 		super(new StringTextComponent("Client Mods"));
 		this.back = back;
+		Mods.load();
 	}
 
 	@Override
