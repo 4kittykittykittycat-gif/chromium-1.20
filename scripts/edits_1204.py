@@ -359,6 +359,21 @@ edit("net/minecraft/client/gui/components/PlayerTabOverlay",
 edit("net/minecraft/client/renderer/entity/EntityRenderer",
      ("			this.renderNameTag(v0, v0.getDisplayName(), v3, v4, v5);",
       "			Component name = v0.getDisplayName();\n			this.renderNameTag(v0, v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name, v3, v4, v5);"))
+# --- voice chat (Room, voice/, chromium-room.js): its keys, the button on the pause screen, the sign on the screen
+edit("net/minecraft/client/Options",
+     ("	public final KeyMapping[] keyMappings = ArrayUtils.addAll(\n", "	public final KeyMapping keyVoice = new KeyMapping(\"Voice Chat\", 86, \"key.categories.misc\");\n	public final KeyMapping keyTalk = new KeyMapping(\"Push to Talk\", 71, \"key.categories.misc\");\n	public final KeyMapping[] keyMappings = ArrayUtils.addAll(\n"),
+     ("			this.keyAdvancements\n", "			this.keyAdvancements,\n			this.keyVoice,\n			this.keyTalk\n"))
+# one key does one thing: where somebody uses one of our new keys for something else already, his own choice stays
+edit("net/minecraft/client/KeyMapping",
+     ("		for (KeyMapping v0 : ALL.values()) {\n			MAP.put(v0.key, v0);\n		}\n	}\n",
+      "		for (KeyMapping v0 : ALL.values()) {\n			if (eoOurs(v0)) MAP.put(v0.key, v0);\n		}\n\n		for (KeyMapping v0 : ALL.values()) {\n			if (!eoOurs(v0)) MAP.put(v0.key, v0);\n		}\n	}\n\n	private static boolean eoOurs(KeyMapping v0) {\n		return v0.name.equals(\"Voice Chat\") || v0.name.equals(\"Push to Talk\") || v0.name.equals(\"Emote Wheel\");\n	}\n"))
+edit("net/minecraft/client/Minecraft",
+     ("		this.keyboardHandler.tick();\n", "		this.keyboardHandler.tick();\n		eaglercraftonline.Room.keys();\n"))
+edit("net/minecraft/client/gui/Gui",
+     ("			this.chat.render(v0, this.tickCount, v28, v29);\n", "			eaglercraftonline.Room.draw(v0);\n			this.chat.render(v0, this.tickCount, v28, v29);\n"))
+edit("net/minecraft/client/gui/screens/PauseScreen",
+     ("		v0.visitWidgets(this::addRenderableWidget);\n",
+      "		v0.visitWidgets(this::addRenderableWidget);\n		this.addRenderableWidget(new eaglercraftonline.voice.VoiceButton(this, this.disconnectButton.getX() + this.disconnectButton.getWidth() + 4, this.disconnectButton.getY() - 24));\n"))
 # the tab list also when the player is alone in a world, their own logo is in it
 edit("net/minecraft/client/gui/Gui",
      ("			if (!this.minecraft.options.keyPlayerList.isDown()\n				|| this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && v27 == null) {\n",
