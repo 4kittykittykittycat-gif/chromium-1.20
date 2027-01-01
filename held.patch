@@ -1692,7 +1692,7 @@ index 4e7292d..d5da020 100644
                  for (int l1 = 0; l1 < this.countChunksY; ++l1) {
                      int i2 = l1 * 16;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..aa89ef0 100644
+index 165f57d..08b1bb2 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 @@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
@@ -1802,6 +1802,15 @@ index 165f57d..aa89ef0 100644
        this.scheduleRebuildForChunks(x - 1, 0, z - 1, x + 1, 15, z + 1);
        this.setDisplayListEntitiesDirty();
     }
+@@ -2302,7 +2323,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+    }
+ 
+    public boolean hasNoChunkUpdates() {
+-      return this.chunksToUpdate.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
++      return this.renderDispatcher != null && this.chunksToUpdate.isEmpty() && this.renderDispatcher.hasNoChunkUpdates();
+    }
+ 
+    public void setDisplayListEntitiesDirty() {
 diff --git a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java b/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java
 index 9da7215..19171cf 100644
 --- a/src/main/java/net/minecraft/client/renderer/chunk/ChunkRender.java

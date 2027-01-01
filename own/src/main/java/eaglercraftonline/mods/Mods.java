@@ -61,6 +61,7 @@ public final class Mods {
 			try {
 				String[] p = lines.get(m.id);
 				if (p != null) load(m, p);
+				else if (Minecraft.getInstance().gameSettings == null) continue; // they are being read right now, and tell us themselves
 				else if (m == FPS) m.set(Minecraft.getInstance().gameSettings.showFps); // as it was set before there were mods
 				else if (m == COORDINATES) m.set(Minecraft.getInstance().gameSettings.showXYZ);
 			} catch (Throwable t) {
