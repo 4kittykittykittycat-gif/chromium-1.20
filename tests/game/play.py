@@ -1765,6 +1765,10 @@ import v1144
 TESTS.update(v1144.TESTS)
 
 
+import wmove
+TESTS.update(wmove.TESTS)
+
+
 def watchdog():
     """Asking a frozen page anything waits forever, so end the test from outside."""
     time.sleep(LIMIT)
