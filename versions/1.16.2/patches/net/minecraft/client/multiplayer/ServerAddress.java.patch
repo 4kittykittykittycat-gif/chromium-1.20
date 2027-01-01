@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/multiplayer/ServerAddress.java
 +++ b/net/minecraft/client/multiplayer/ServerAddress.java
-@@ -56,3 +56,3 @@
+@@ -35,2 +35,3 @@
+ 		} else {
++			v0 = net.lax1dude.eaglercraft.v1_8.minecraft.WispTcp.address(v0);
+ 			String[] v1 = v0.split(":");
+@@ -56,3 +57,3 @@
  			int v6 = v1.length > 1 ? parseInt(v1[1], 25565) : 25565;
 -			if (v6 == 25565) {
 +			if (v6 == 25565 && !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) { // WispTcp.find does it later, this one may be the thread that draws

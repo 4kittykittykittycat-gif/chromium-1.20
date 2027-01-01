@@ -277,7 +277,7 @@ edit("net/minecraft/world/level/storage/LevelStorageSource",
 edit("net/minecraft/client/renderer/LevelRenderer",
      ("				this.chunkRenderDispatcher.dispose();\n			}\n\n			this.chunkRenderDispatcher = null;\n", "				this.chunkRenderDispatcher.blockUntilClear();\n				this.chunkRenderDispatcher.setLevel(null);\n			}\n\n"))
 
-# the main menu is there before the shapes of players are loaded, up to 1.20.1. When they are, the game lays it out once more (LoadingOverlay)
+# the main menu is there before the shapes of players are loaded, up to this version. When they are, the game lays it out once more (LoadingOverlay)
 f = R / "net/minecraft/client/gui/screens/TitleScreen.java"
 s = f.read_text()
 s, n = re.subn(r"\t\t(this\.add\w+\(new eaglercraftonline\.MenuPlayer\()", r"\t\tif (eaglercraftonline.MenuPlayer.ready()) \1", s)

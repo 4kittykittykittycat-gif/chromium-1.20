@@ -128,4 +128,5 @@ edit("com/mojang/blaze3d/vertex/VertexFormat",
      ("				return (vw0 & 0xFF00) != 0 ? SHORT : BYTE;\n", "				return SHORT;\n"))
 edit("com/mojang/blaze3d/systems/RenderSystem",
      ("		private VertexFormat.IndexType type = VertexFormat.IndexType.BYTE;\n", "		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;\n"))
+
 finish()
