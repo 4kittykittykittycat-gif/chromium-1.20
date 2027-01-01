@@ -66,6 +66,8 @@ like_1201('other("net/minecraft/world/level/storage/PrimaryLevelData"')
 other("net/minecraft/server/network/ServerLoginPacketListenerImpl", "		if (v1 != null && this.requestedUsername", swap(("UUIDUtil.createOfflineProfile", "createOfflineProfile")))
 skip('f = R / "net/minecraft/commands/ParserUtils.java"')
 
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v53 = v22.getBuffer(", swap(("v53 = v22.", "v50 = v20.")))  # the block outline
+other("net/minecraft/client/renderer/GameRenderer", "				if (!this.minecraft.options.hideGui || this.minecraft.screen != null) {\n					this.renderItem", swap(("EmoteWheel.draw(v10)", "EmoteWheel.draw(v9)")))
 base("1.20.4")
 
 like_1201("src = (ROOT", 'edit("net/minecraft/network/chat/Component"')  # JSON in commands
@@ -91,6 +93,7 @@ for f in OURS.rglob("*.java"):
     s = f.read_text()
     if "SystemToast.SystemToastId." in s:
         f.write_text(s.replace("SystemToast.SystemToastId.", "SystemToast.SystemToastIds."))
+like_1201('ours("eaglercraftonline/mods/Game", ("formatDuration')
 like_1201('ours("eaglercraftonline/RealmsScreen"')
 like_1201('ours("com/mojang/blaze3d/platform/MacosUtil"')
 ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient", ("getLevelSource().getLevelPath(level)", "getLevelSource().getBaseDir().resolve(level)"))

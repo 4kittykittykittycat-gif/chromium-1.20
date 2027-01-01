@@ -1,0 +1,9 @@
+--- a/eaglercraftonline/mods/game/Hitboxes.java
++++ b/eaglercraftonline/mods/game/Hitboxes.java
+@@ -46,4 +46,4 @@
+ 			float x = (float) l.x, y = (float) l.y, z = (float) l.z;
+-			v.vertex(p.last().pose(), 0.0F, ey, 0.0F).color(122, 190, 255, 255).normal(p.last().normal(), x, y, z).endVertex();
+-			v.vertex(p.last().pose(), x * 2.0F, ey + y * 2.0F, z * 2.0F).color(122, 190, 255, 255).normal(p.last().normal(), x, y, z).endVertex();
++			v.vertex(p.last().pose(), 0.0F, ey, 0.0F).color(122, 190, 255, 255).normal(p.last(), x, y, z).endVertex();
++			v.vertex(p.last().pose(), x * 2.0F, ey + y * 2.0F, z * 2.0F).color(122, 190, 255, 255).normal(p.last(), x, y, z).endVertex();
+ 		}

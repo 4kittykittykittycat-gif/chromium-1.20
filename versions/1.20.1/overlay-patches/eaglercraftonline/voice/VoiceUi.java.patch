@@ -1,0 +1,17 @@
+--- a/eaglercraftonline/voice/VoiceUi.java
++++ b/eaglercraftonline/voice/VoiceUi.java
+@@ -19,3 +19,3 @@
+ /** What the voice screens have in common: the dark panel, a list that scrolls, what is wrong below it, and that the voice key closes them. */
+-public abstract class VoiceUi extends Screen {
++public abstract class VoiceUi extends Screen implements eaglercraftonline.OwnScreen {
+ 	final Screen back;
+@@ -72,3 +72,3 @@
+ 	@Override
+-	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
++	public boolean mouseScrolled(double x, double y, double scrollY) {
+ 		this.scroll += scrollY > 0 ? -1 : 1;
+@@ -155,3 +155,3 @@
+ 	@Override
+-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
++	public void renderBackground(GuiGraphics g) {
+ 		Flat.g = g;

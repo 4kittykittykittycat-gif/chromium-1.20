@@ -502,7 +502,9 @@
 	/* arg: "<server address or empty>\t<name in game>". Returns "name:kind" lines (kind: owner, media, player). */
 	window.__eaglercraftOnlineTag = function (arg) {
 		var p = String(arg).split("\t"), key = serverKey(p[0]), name = p[1] || "", now = Date.now(), tok = token();
-		if (key !== S.key) { S.key = key; S.out = ""; S.at = 0; S.wait = 0; }
+		if (key !== S.key) { S.key = key; S.out = ""; S.at = 0; S.wait = 0; S.in = S.srv = ""; }
+		// the voice chat (chromium-room.js) may go in as soon as the account server knows that I am here
+		if (window.__chromiumRoom) window.__chromiumRoom.here(key, name, S.srv, tok ? !!key && S.in === key : null);
 		if (!tok) { S.out = ""; return ""; }
 		if (!key) {
 			// left the server: say so once, so the tag doesn't stay behind for others
@@ -511,7 +513,9 @@
 		}
 		if (S.busy || now - S.at < S.wait) return S.out;
 		S.busy = true; S.at = now; S.wait = EVERY;
-		publicName(key).then(function (srv) { return post(tok, srv, name); }).then(function (d) {
+		publicName(key).then(function (srv) {
+			return post(tok, srv, name).then(function (d) { if (d && d.ok && S.key === key) { S.in = key; S.srv = srv; } return d; });
+		}).then(function (d) {
 			S.busy = false; S.told = true;
 			if (S.key !== key) return;
 			if (!d || !d.ok) { S.out = ""; return; }
@@ -564,3 +568,13 @@
 		});
 	}
 })();
+
+/* Client mods: what is on, where it is and how it is set, one line per mod. The same place for every version on this site. */
+window.__eaglercraftOnlineMods = function (s) {
+	try { if (s) localStorage.setItem("eaglercraftOnline.mods.v1", s); else return localStorage.getItem("eaglercraftOnline.mods.v1") || ""; } catch (e) { }
+	return "";
+};
+window.__eaglercraftOnlineClock = function (form) {
+	var d = new Date(), h = d.getHours(), m = ("0" + d.getMinutes()).slice(-2);
+	return form === "24" ? ("0" + h).slice(-2) + ":" + m : (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM");
+};

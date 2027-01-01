@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/Room.java
++++ b/eaglercraftonline/Room.java
+@@ -259,3 +259,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		if (mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
++		if (mc.player == null || mc.options.hideGui || mc.options.renderDebug) return;
+ 		int x = g.guiWidth() / 2 - 141, y = g.guiHeight() - 19;

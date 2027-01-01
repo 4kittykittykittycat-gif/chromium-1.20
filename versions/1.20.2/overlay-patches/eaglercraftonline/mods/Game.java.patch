@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/mods/Game.java
++++ b/eaglercraftonline/mods/Game.java
+@@ -61,4 +61,3 @@
+ 	public static String time(MobEffectInstance e) {
+-		Minecraft mc = Minecraft.getInstance();
+-		return MobEffectUtil.formatDuration(e, 1.0F, mc.level == null ? 20.0F : mc.level.tickRateManager().tickrate()).getString();
++		return MobEffectUtil.formatDuration(e, 1.0F).getString();
+ 	}

@@ -1,0 +1,38 @@
+--- a/net/minecraft/client/renderer/ItemInHandRenderer.java
++++ b/net/minecraft/client/renderer/ItemInHandRenderer.java
+@@ -354,3 +354,3 @@
+ 	) {
+-		if (!v0.isScoping()) {
++		if (!v0.isScoping() && !(v3 == InteractionHand.OFF_HAND && eaglercraftonline.mods.Mods.OLD.hides(v0, v5))) {
+ 			boolean v10 = v3 == InteractionHand.MAIN_HAND;
+@@ -410,3 +410,10 @@
+ 				boolean v23 = v11 == HumanoidArm.RIGHT;
+-				if (v0.isUsingItem() && v0.getUseItemRemainingTicks() > 0 && v0.getUsedItemHand() == v3) {
++				if (v10 && eaglercraftonline.mods.Mods.OLD.blocks(v0)) {
++					this.applyItemArmTransform(v7, v11, v6);
++					if (v4 > 0.0F) {
++						this.applyItemArmAttackTransform(v7, v11, v4);
++					}
++
++					eaglercraftonline.mods.game.OldAnimations.pose(v7, v11);
++				} else if (v0.isUsingItem() && v0.getUseItemRemainingTicks() > 0 && v0.getUsedItemHand() == v3) {
+ 					int v24 = v23 ? 1 : -1;
+@@ -420,2 +427,6 @@
+ 							this.applyItemArmTransform(v7, v11, v6);
++							if (v4 > 0.0F && eaglercraftonline.mods.Mods.OLD.isOn()) {
++								this.applyItemArmAttackTransform(v7, v11, v4);
++							}
++
+ 							break;
+@@ -426,2 +437,6 @@
+ 							this.applyItemArmTransform(v7, v11, v6);
++							if (v4 > 0.0F && eaglercraftonline.mods.Mods.OLD.isOn()) {
++								this.applyItemArmAttackTransform(v7, v11, v4);
++							}
++
+ 							v7.translate(v24 * -0.2785682F, 0.18344387F, 0.15731531F);
+@@ -515,3 +530,3 @@
+ 		} else {
+-			float v3 = v0.getAttackStrengthScale(1.0F);
++			float v3 = eaglercraftonline.mods.Mods.OLD.still() ? 1.0F : v0.getAttackStrengthScale(1.0F);
+ 			this.mainHandHeight = this.mainHandHeight + Mth.clamp((this.mainHandItem == v1 ? v3 * v3 * v3 : 0.0F) - this.mainHandHeight, -0.4F, 0.4F);

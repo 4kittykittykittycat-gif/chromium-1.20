@@ -1,0 +1,12 @@
+--- a/eaglercraftonline/mods/FlatScreen.java
++++ b/eaglercraftonline/mods/FlatScreen.java
+@@ -9,3 +9,3 @@
+ /** A screen in the look of Flat. Everything on it goes to the graphics card together, not every box for itself. */
+-public abstract class FlatScreen extends Screen {
++public abstract class FlatScreen extends Screen implements eaglercraftonline.OwnScreen {
+ 	private int mouseX, mouseY;
+@@ -47,3 +47,3 @@
+ 	@Override
+-	public final boolean mouseScrolled(double x, double y, double dx, double by) {
++	public final boolean mouseScrolled(double x, double y, double by) {
+ 		if (by != 0.0) this.wheel(x, y, by > 0.0 ? 1 : -1);

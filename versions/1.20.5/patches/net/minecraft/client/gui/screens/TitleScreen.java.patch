@@ -1,28 +1,53 @@
 --- a/net/minecraft/client/gui/screens/TitleScreen.java
 +++ b/net/minecraft/client/gui/screens/TitleScreen.java
-@@ -133,3 +133,3 @@
+@@ -79,2 +79,23 @@
+ 
++	/** The picture behind the menu, for what opens over it. */
++	public void eoBehind(GuiGraphics v0, int v1, int v2) {
++		v0.flush();
++		this.renderPanorama(v0, 0.0F);
++	}
++
++	@Override
++	public boolean keyPressed(int key, int scan, int modifiers) {
++		if (this.minecraft.options.keyMods.matches(key, scan)) {
++			this.minecraft.setScreen(new eaglercraftonline.mods.ModsScreen(this));
++			return true;
++		}
++
++		if (this.minecraft.options.keyEmotes.matches(key, scan)) {
++			eaglercraftonline.emotes.EmoteWheel.openOver(this);
++			return true;
++		}
++
++		return super.keyPressed(key, scan, modifiers);
++	}
++
+ 	@Override
+@@ -133,3 +154,3 @@
  		this.addRenderableWidget(
 -			Button.builder(Component.translatable("menu.quit"), v0x -> this.minecraft.stop()).bounds(this.width / 2 + 2, v3 + 72 + 12, 98, 20).build()
 +			Button.builder(Component.literal("Edit Profile"), v0x -> eaglercraftonline.Screens.profile(this)).bounds(this.width / 2 + 2, v3 + 72 + 12, 98, 20).build()
  		);
-@@ -142,6 +142,2 @@
+@@ -142,6 +163,3 @@
  		);
 -		if (this.realmsNotificationsScreen == null) {
 -			this.realmsNotificationsScreen = new RealmsNotificationsScreen();
 -		}
 -
++		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v3 + 104, this.width));
  		if (this.realmsNotificationsEnabled()) {
-@@ -161,3 +157,3 @@
+@@ -161,3 +179,3 @@
  		this.addRenderableWidget(Button.builder(Component.translatable("menu.multiplayer"), v0x -> {
 -			Screen v1x = (Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
 +			Screen v1x = (Screen)(new JoinMultiplayerScreen(this));
  			this.minecraft.setScreen(v1x);
-@@ -165,3 +161,3 @@
+@@ -165,3 +183,3 @@
  		this.addRenderableWidget(
 -				Button.builder(Component.translatable("menu.online"), v0x -> this.minecraft.setScreen(new RealmsMainScreen(this)))
 +				Button.builder(Component.literal("Realms"), v0x -> eaglercraftonline.Screens.realms(this))
  					.bounds(this.width / 2 - 100, v0 + v1 * 2, 200, 20)
-@@ -296,6 +292,13 @@
+@@ -296,6 +314,13 @@
  
 -			if (Minecraft.checkModStatus().shouldReportAsModified()) {
 -				v7 = v7 + I18n.get("menu.modded");

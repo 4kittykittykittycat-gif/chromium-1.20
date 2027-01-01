@@ -1,0 +1,44 @@
+--- a/eaglercraftonline/mods/Game.java
++++ b/eaglercraftonline/mods/Game.java
+@@ -3,3 +3,2 @@
+ import com.mojang.blaze3d.systems.RenderSystem;
+-import com.mojang.datafixers.util.Pair;
+ import net.minecraft.client.Minecraft;
+@@ -57,3 +56,3 @@
+ 		int n = e.getAmplifier();
+-		return e.getEffect().getDisplayName().getString() + (n > 0 && n < 10 ? " " + I18n.get("enchantment.level." + (n + 1)) : "");
++		return e.getEffect().value().getDisplayName().getString() + (n > 0 && n < 10 ? " " + I18n.get("enchantment.level." + (n + 1)) : "");
+ 	}
+@@ -75,4 +74,8 @@
+ 
++	private static FoodProperties food(ItemStack s) {
++		return s.get(net.minecraft.core.component.DataComponents.FOOD);
++	}
++
+ 	public static boolean eatable(ItemStack s) {
+-		return s.isEdible() && s.getItem().getFoodProperties() != null;
++		return food(s) != null;
+ 	}
+@@ -80,3 +83,3 @@
+ 	public static boolean eatableWhenFull(ItemStack s) {
+-		return s.getItem().getFoodProperties().canAlwaysEat();
++		return food(s).canAlwaysEat();
+ 	}
+@@ -84,3 +87,3 @@
+ 	public static int nutrition(ItemStack s) {
+-		return s.getItem().getFoodProperties().getNutrition();
++		return food(s).nutrition();
+ 	}
+@@ -89,4 +92,3 @@
+ 	public static float saturation(ItemStack s) {
+-		FoodProperties f = s.getItem().getFoodProperties();
+-		return f.getNutrition() * f.getSaturationModifier() * 2.0F;
++		return food(s).saturation();
+ 	}
+@@ -96,4 +98,4 @@
+ 		float h = 0.0F;
+-		for (Pair<MobEffectInstance, Float> e : s.getItem().getFoodProperties().getEffects())
+-			if (e.getFirst().getEffect() == MobEffects.REGENERATION) h += e.getFirst().getDuration() / Math.max(1, 50 >> e.getFirst().getAmplifier());
++		for (FoodProperties.PossibleEffect e : food(s).effects())
++			if (e.effect().is(MobEffects.REGENERATION)) h += e.effect().getDuration() / Math.max(1, 50 >> e.effect().getAmplifier());
+ 		return h;

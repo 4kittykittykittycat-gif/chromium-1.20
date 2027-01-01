@@ -1,9 +1,54 @@
 --- a/net/minecraft/client/renderer/GameRenderer.java
 +++ b/net/minecraft/client/renderer/GameRenderer.java
-@@ -933,4 +933,4 @@
+@@ -583,3 +583,3 @@
+ 			if (this.itemActivationTicks > 0) {
+-				this.itemActivationTicks--;
++				this.itemActivationTicks = Math.max(0, this.itemActivationTicks - eaglercraftonline.mods.Mods.TOTEM_POP.step());
+ 				if (this.itemActivationTicks == 0) {
+@@ -690,3 +690,3 @@
+ 
+-			return v3;
++			return v3 * eaglercraftonline.mods.Mods.ZOOM.factor();
+ 		}
+@@ -695,3 +695,3 @@
+ 	private void bobHurt(PoseStack v0, float v1) {
+-		if (this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
++		if (!eaglercraftonline.mods.Mods.NO_SHAKE.isOn() && this.minecraft.getCameraEntity() instanceof LivingEntity v2) {
+ 			float v3 = v2.hurtTime - v1;
+@@ -855,3 +855,5 @@
+ 
+-				if (!this.minecraft.options.hideGui) {
++				if (eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++					eaglercraftonline.emotes.EmoteWheel.draw(v10);
++				} else if (!this.minecraft.options.hideGui) {
+ 					this.renderItemActivationAnimation(this.minecraft.getWindow().getGuiScaledWidth(), this.minecraft.getWindow().getGuiScaledHeight(), v3);
+@@ -859,3 +861,6 @@
+ 
+-				this.minecraft.gui.render(v10, v3);
++				if (!eaglercraftonline.emotes.EmoteWheel.isOpen()) {
++					this.minecraft.gui.render(v10, v3);
++				}
++
+ 				RenderSystem.clear(256, Minecraft.ON_OSX);
+@@ -917,3 +922,3 @@
+ 				this.minecraft.getProfiler().push("toasts");
+-				this.minecraft.getToasts().render(v10);
++				if (!(this.minecraft.screen instanceof eaglercraftonline.mods.FlatScreen)) this.minecraft.getToasts().render(v10);
+ 				this.minecraft.getProfiler().pop();
+@@ -933,4 +938,4 @@
  				IntegratedServer v1 = this.minecraft.getSingleplayerServer();
 -				if (v1 != null && !v1.isStopped()) {
 -					v1.getWorldScreenshotFile().ifPresent(v0x -> {
 +				if (net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.active()) {
 +					java.util.Optional.of(net.lax1dude.eaglercraft.v1_8.minecraft.WorldClient.icon()).ifPresent(v0x -> {
  						if (Files.isRegularFile(v0x)) {
+@@ -1078,3 +1083,3 @@
+ 			int v3 = 40 - this.itemActivationTicks;
+-			float v4 = (v3 + v2) / 40.0F;
++			float v4 = Math.min(1.0F, (v3 + v2 * eaglercraftonline.mods.Mods.TOTEM_POP.step()) / 40.0F);
+ 			float v5 = v4 * v4;
+@@ -1090,3 +1095,3 @@
+ 			v11.translate(v0 / 2 + v9 * Mth.abs(Mth.sin(v8 * 2.0F)), v1 / 2 + v10 * Mth.abs(Mth.sin(v8 * 2.0F)), -50.0F);
+-			float v12 = 50.0F + 175.0F * Mth.sin(v8);
++			float v12 = (50.0F + 175.0F * Mth.sin(v8)) * eaglercraftonline.mods.Mods.TOTEM_POP.size();
+ 			v11.scale(v12, -v12, v12);

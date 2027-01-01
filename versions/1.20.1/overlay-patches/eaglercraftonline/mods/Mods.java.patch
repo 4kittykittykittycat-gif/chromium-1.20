@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/mods/Mods.java
++++ b/eaglercraftonline/mods/Mods.java
+@@ -184,3 +184,3 @@
+ 		Minecraft mc = Minecraft.getInstance();
+-		if (mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof HudScreen) return;
++		if (mc.player == null || mc.options.hideGui || mc.options.renderDebug || mc.screen instanceof HudScreen) return;
+ 		load();

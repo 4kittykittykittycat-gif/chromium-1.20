@@ -6,3 +6,8 @@
 +			Component name = v0.getDisplayName();
 +			this.renderNameTag(v0, v0 instanceof net.minecraft.world.entity.player.Player p ? eaglercraftonline.ChromiumTag.name(p.getGameProfile().getName(), name) : name, v3, v4, v5, v2);
  		}
+@@ -81,3 +82,3 @@
+ 		if (!(v6 > 4096.0)) {
+-			Vec3 v7 = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5));
++			Vec3 v7 = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getViewYRot(v5)));
+ 			if (v7 != null) {

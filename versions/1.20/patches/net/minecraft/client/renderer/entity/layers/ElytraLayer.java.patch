@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/renderer/entity/layers/ElytraLayer.java
++++ b/net/minecraft/client/renderer/entity/layers/ElytraLayer.java
+@@ -47,2 +47,3 @@
+ 			v0.pushPose();
++			eaglercraftonline.emotes.Dancer.body(this.getParentModel(), v0);
+ 			v0.translate(0.0F, 0.0F, 0.125F);

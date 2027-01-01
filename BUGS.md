@@ -3,6 +3,13 @@
 B-605 (the hint on top of the crash report), B-606 (empty Language screen) and B-608 (worlds from older versions can't be converted) from Chat D are also in 1.20.2 and 1.20.
 Their fixes are taken over here (`git cherry-pick`), they are described on branch `port-1.20.6`. Seen working in 1.20.2: B-605 and B-606 in run 51408852872 (pictures), B-608 together with B-206 in run 51414260858.
 
+## B-1306 | fixed | online | all versions
+What happens: "invalid uri character" when joining; wss:// says that nothing answers though the server is there; "Invalid session" without any help.
+How to make it happen: a space or https:// in the address; wss:// for a server that only has the Java way in; a name that belongs to a Microsoft account on a server that checks such names.
+Found in build: by maz_35, 1.21.1 U4.
+Fix, and commit: WispTcp.address cleans the address; server-net.js takes the Java way when no websocket answers at a wss:// address, and says what to do when the server wants a Microsoft account. The first server in the list may take 6 seconds instead of 2.5 before the others start (B-1302 on slow computers).
+Tested again in build: the page's script against real servers. The builds: see PROGRESS.md.
+
 ## B-1303 | fixed | online | all versions
 What happens: no server answers any more until the page is loaded again.
 How to make it happen: the connection to the Wisp region is lost once (sleep, another Wi-Fi, a long time without use).
@@ -1023,3 +1030,6 @@ Found in build: run 52347081440 (1.16.1, FULL), pictures of screens.
 Real cause: two. The picture: the fix for B-1210 reads the packs again, that closes the old ones, and the list still showed the old ones. The red: Mojang's list of extra files is the same for all of 1.16 and names format 6, 1.16 and 1.16.1 expect 5 (so Java shows it red too).
 Fix, and commit: the list takes the new entries (edits_1161.py), and the format comes from the jar (make_assets.py).
 Tested again in build: pictures of 1.16.1 U2 run 52385997434 and 1.16 U1 run 52389511655 (both FULL).
+## B-1304: 26.3 WASM and Rust 26.3: servers that want a Java account
+- WASM U1: a plain address without a Java account ended in "needs a Java account". U2 (branch wasm-26.3) then joins the server's Eaglercraft entrance, and shows the first reason when there is none. Seen working in the finished file.
+- Rust U4: `wss://` was not an address, and plain addresses had no Eaglercraft login. U5 (branch rust-26.3) adds both. Tested: address unit test and the page's connection script against a real server. Not tested: joining in the whole game, which needs a player's prepared game files.

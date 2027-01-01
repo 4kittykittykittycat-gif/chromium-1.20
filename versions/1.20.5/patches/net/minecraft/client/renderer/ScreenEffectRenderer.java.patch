@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/ScreenEffectRenderer.java
++++ b/net/minecraft/client/renderer/ScreenEffectRenderer.java
+@@ -142,3 +142,3 @@
+ 			float v21 = -0.5F;
+-			v1.translate(-(v16 * 2 - 1) * 0.24F, -0.3F, 0.0F);
++			v1.translate(-(v16 * 2 - 1) * 0.24F, eaglercraftonline.mods.Mods.LOW_FIRE.isOn() ? -0.55F : -0.3F, 0.0F);
+ 			v1.mulPose(Axis.YP.rotationDegrees((v16 * 2 - 1) * 10.0F));

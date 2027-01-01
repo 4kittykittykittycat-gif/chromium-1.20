@@ -1,0 +1,251 @@
+package eaglercraftonline.emotes;
+
+import eaglercraftonline.mods.Flat;
+import eaglercraftonline.mods.FlatScreen;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+
+/**
+ * The emote wheel. Hold its key, go to an emote and let go, or press the key shortly and click. In the world it is no screen: you
+ * keep walking and looking the same way, only the mouse moves on the wheel. Over the main menu it is one.
+ */
+public final class EmoteWheel {
+	private static final Wheel WHEEL = new Wheel();
+	/** Shorter than this is a press, longer is holding it, in seconds. */
+	private static final float PRESS = 0.35F;
+	private static final float REACH = 120.0F;
+	private static boolean open, stays, moved;
+	private static float shown, held, px, py;
+
+	private EmoteWheel() {
+	}
+
+	/** In the world. */
+	public static boolean isOpen() {
+		return open;
+	}
+
+	private static void start() {
+		stays = moved = false;
+		shown = held = px = py = 0.0F;
+		WHEEL.page = 0;
+		WHEEL.over = Wheel.MIDDLE;
+		Emotes.ask(true);
+	}
+
+	/** Every frame. */
+	static void frame(Minecraft mc, float d) {
+		KeyMapping key = mc.options.keyEmotes;
+		if (open || mc.screen instanceof Over) {
+			shown = Math.min(1.0F, shown + d / 0.12F);
+			if ((int) (held * 3.0F) != (int) ((held += d) * 3.0F)) Emotes.ask(true);
+		}
+		if (mc.screen != null || mc.level == null || mc.player == null || mc.getOverlay() != null) {
+			open = false;
+			return;
+		}
+		boolean pressed = false;
+		while (key.consumeClick()) pressed = true;
+		if (!open) {
+			if (!pressed || mc.player.isSpectator()) return;
+			open = true;
+			start();
+		} else if (stays ? pressed : !key.isDown()) {
+			if (stays) pick(true);
+			else released();
+		}
+	}
+
+	/** The key went up: after a short press the wheel stays, for clicking. */
+	private static void released() {
+		if (held < PRESS && !moved) stays = true;
+		else pick(true);
+	}
+
+	/** Does what is under the mouse. last: the key went up, so the wheel goes away whatever that is, only on an arrow it turns the page and stays. */
+	private static void pick(boolean last) {
+		int at = WHEEL.over, slice = WHEEL.slice();
+		if (at == Wheel.BACK || at == Wheel.NEXT) {
+			WHEEL.turn(at == Wheel.NEXT ? 1 : -1);
+			stays = true;
+			return;
+		}
+		String id = slice < 0 ? "" : Slices.in(slice);
+		if (slice >= 0 && id.isEmpty() && !last) return;
+		boolean stop = at == Wheel.MIDDLE && Emotes.plays();
+		close();
+		if (!id.isEmpty()) Emotes.play(id);
+		else if (stop) Emotes.stop();
+	}
+
+	private static void close() {
+		open = false;
+		Screen s = Minecraft.getInstance().screen;
+		if (s instanceof Over) s.onClose();
+	}
+
+	// ---- the mouse in the world ----
+
+	/** The mouse moved this far, in the window's pixels. true: it is on the wheel, you don't turn. */
+	public static boolean move(double dx, double dy) {
+		if (!open) return false;
+		double scale = Minecraft.getInstance().getWindow().getGuiScale() * WHEEL.size;
+		px += (float) (dx / scale);
+		py += (float) (dy / scale);
+		float r = (float) Math.sqrt(px * px + py * py);
+		if (r > REACH) {
+			px *= REACH / r;
+			py *= REACH / r;
+		}
+		moved |= r > 12.0F;
+		WHEEL.over = WHEEL.at(WHEEL.x + px * WHEEL.size, WHEEL.y + py * WHEEL.size, true);
+		return true;
+	}
+
+	/** A mouse button goes down. true: it was for the wheel. Going up is always the game's, so nothing stays pressed. */
+	public static boolean click(int button) {
+		if (!open || Minecraft.getInstance().options.keyEmotes.matchesMouse(button)) return false;
+		if (button == 0) pick(false);
+		else if (button == 1) close();
+		return true;
+	}
+
+	public static boolean scroll(double by) {
+		if (!open) return false;
+		if (by != 0.0) WHEEL.turn(by > 0.0 ? -1 : 1);
+		return true;
+	}
+
+	// ---- the picture ----
+
+	/** Over the world, instead of everything else that is on the screen there. */
+	public static void draw(GuiGraphics g) {
+		Flat.g = g;
+		g.drawManaged(ALL);
+	}
+
+	private static final Runnable ALL = EmoteWheel::all;
+
+	private static void all() {
+		draw(Flat.g.guiWidth(), Flat.g.guiHeight());
+		if (WHEEL.over == Wheel.MIDDLE && Emotes.plays()) return; // there is a word in the middle
+		Flat.push();
+		Flat.g.pose().translate(0.0F, 0.0F, 300.0F); // in front of the little players
+		Shape.begin();
+		Shape.dot(WHEEL.x + px * WHEEL.size, WHEEL.y + py * WHEEL.size, 2.9F, Shape.fade(0xB0000000, shown));
+		Shape.dot(WHEEL.x + px * WHEEL.size, WHEEL.y + py * WHEEL.size, 2.1F, Shape.fade(0xFFFFFFFF, shown));
+		Flat.pop();
+	}
+
+	private static void draw(int w, int h) {
+		Minecraft mc = Minecraft.getInstance();
+		Flat.fill(0, 0, w, h, Shape.fade(0x6E000000, shown));
+		WHEEL.x = w / 2.0F;
+		WHEEL.y = h / 2.0F - (h > 300 ? 4.0F : 7.0F);
+		WHEEL.size = Math.min(1.0F, Math.min((h - 46) / 282.0F, (w - 12) / 290.0F));
+		int slice = WHEEL.slice();
+		String id = slice < 0 ? "" : Slices.in(slice), word = "", below = "";
+		int color = 0xFFFFFF;
+		if (!id.isEmpty()) {
+			word = Clip.of(id).name;
+			below = (stays ? "Click to play" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage().getString() + " to play");
+		} else if (slice >= 0) {
+			word = "Empty";
+			color = 0xA0A5B0;
+			below = "Put an emote here: Mods, then Emotes";
+		} else if (WHEEL.over == Wheel.MIDDLE && Emotes.plays()) {
+			word = "Stop";
+			color = 0xFF8C8C;
+			below = stays ? "Click to stop" : "Release " + mc.options.keyEmotes.getTranslatedKeyMessage().getString() + " to stop";
+		}
+		WHEEL.draw(shown, word, color);
+		int a = Math.max(8, Math.round(210.0F * shown));
+		if (!below.isEmpty()) Flat.clear(below, w / 2 - Flat.wide(below) / 2, h - (h > 300 ? 22 : 13), a << 24 | 0xFFFFFF);
+	}
+
+	// ---- over the main menu ----
+
+	/** The wheel with the panorama behind it. The you in the menu does what you pick. */
+	public static void openOver(TitleScreen menu) {
+		start();
+		Minecraft.getInstance().setScreen(new Over(menu));
+	}
+
+	private static final class Over extends FlatScreen {
+		private final TitleScreen menu;
+		private boolean down = true, seen;
+		private int mx, my;
+
+		private Over(TitleScreen menu) {
+			super("Emotes");
+			this.menu = menu;
+		}
+
+		@Override
+		protected void paint(int mouseX, int mouseY) {
+			if (this.seen && (Math.abs(mouseX - this.mx) > 3 || Math.abs(mouseY - this.my) > 3)) moved = true;
+			if (!this.seen) {
+				this.mx = mouseX;
+				this.my = mouseY;
+				this.seen = true;
+			}
+			this.menu.eoBehind(Flat.g, this.width, this.height);
+			WHEEL.over = WHEEL.at(mouseX, mouseY, true);
+			EmoteWheel.draw(this.width, this.height);
+		}
+
+		@Override
+		public boolean keyPressed(int key, int scan, int mods) {
+			if (this.minecraft.options.keyEmotes.matches(key, scan)) {
+				if (!this.down) { // pressed again
+					this.down = true;
+					pick(true);
+				}
+				return true;
+			}
+			if (key == 262 || key == 263) { // right, left
+				WHEEL.turn(key == 262 ? 1 : -1);
+				return true;
+			}
+			return super.keyPressed(key, scan, mods);
+		}
+
+		@Override
+		public boolean keyReleased(int key, int scan, int mods) {
+			if (!this.minecraft.options.keyEmotes.matches(key, scan)) return super.keyReleased(key, scan, mods);
+			this.down = false;
+			if (!stays) released();
+			return true;
+		}
+
+		@Override
+		public boolean mouseClicked(double x, double y, int button) {
+			if (button == 0) pick(false);
+			else if (button == 1) this.onClose();
+			return true;
+		}
+
+		@Override
+		protected void wheel(double x, double y, int by) {
+			WHEEL.turn(-by);
+		}
+
+		@Override
+		public boolean isPauseScreen() {
+			return false;
+		}
+
+		@Override
+		public void onClose() {
+			this.minecraft.setScreen(this.menu);
+		}
+	}
+
+	static String json() {
+		boolean over = Minecraft.getInstance().screen instanceof Over;
+		return "{\"open\":" + (open || over) + ",\"stays\":" + stays + ",\"page\":" + WHEEL.page + ",\"over\":" + WHEEL.over + ",\"x\":" + WHEEL.x + ",\"y\":" + WHEEL.y + ",\"size\":" + WHEEL.size + ",\"px\":" + px + ",\"py\":" + py + "}";
+	}
+}
