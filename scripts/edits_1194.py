@@ -135,6 +135,8 @@ edit("net/minecraft/client/renderer/CubeMap", ("		RenderSystem.depthMask(false);
 
 # every section that gets light looked through the whole queue, also when nothing is in it
 edit("net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint",
-     ("	public void removeIf(LongPredicate v0) {\n", "	public void removeIf(LongPredicate v0) {\n		if (this.computedLevels.isEmpty()) return;\n"))
+     ("	public void removeIf(LongPredicate v0) {\n", "	public void removeIf(LongPredicate v0) {\n		if (this.computedLevels.isEmpty()) return;\n"),
+     ("		this.computedLevels.keySet().forEach(v2 -> {\n", "		this.computedLevels.keySet().forEach((java.util.function.LongConsumer) v2 -> {\n"),
+     ("		v1.forEach(this::removeFromQueue);\n", "		v1.forEach((java.util.function.LongConsumer) this::removeFromQueue);\n"))
 
 finish()
