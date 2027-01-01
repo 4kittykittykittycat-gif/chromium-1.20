@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/model/Model.java
++++ b/net/minecraft/client/model/Model.java
+@@ -32,3 +32,7 @@
+ 	public final void renderToBuffer(PoseStack v0, VertexConsumer v1, int v2, int v3, int v4) {
+-		this.root().render(v0, v1, v2, v3, v4);
++		if (this instanceof HumanoidModel<?> eo && eo.eoPose != null) {
++			eaglercraftonline.emotes.Dancer.draw(eo, v0, v1, v2, v3, v4);
++		} else {
++			this.root().render(v0, v1, v2, v3, v4);
++		}
+ 	}

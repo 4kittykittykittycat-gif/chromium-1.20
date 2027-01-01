@@ -8,3 +8,8 @@
 +		}
 +
  		this.dropSpamThrottler.tick();
+@@ -688,3 +693,3 @@
+ 
+-		if ((!this.isInWater() || this.isUnderWater()) && v6 && this.minecraft.options.keySprint.isDown()) {
++		if ((!this.isInWater() || this.isUnderWater()) && v6 && (this.minecraft.options.keySprint.isDown() || eaglercraftonline.mods.Mods.SPRINT.isOn())) {
+ 			this.setSprinting(true);
