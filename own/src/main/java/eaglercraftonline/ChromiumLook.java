@@ -95,7 +95,10 @@ public final class ChromiumLook {
 				l.asked = ticks;
 				l.given = given;
 				String answer = ask(key, id, me, given);
-				if (other || !answer.equals(l.answer)) {
+				if (answer.equals("~")) { // its picture is still being put together: nothing changes until it's there
+					l.asked = ticks - 18;
+					if (other) l.skin = l.cape = null;
+				} else if (other || !answer.equals(l.answer)) {
 					l.answer = answer;
 					l.skin = l.cape = null;
 					l.model = null;

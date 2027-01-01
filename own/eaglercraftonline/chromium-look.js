@@ -253,7 +253,8 @@
 	}
 	function png(s) { return typeof s === "string" && s ? (/^data:/.test(s) ? s : "data:image/png;base64," + s) : ""; }
 
-	/* arg: "<name>\t<me|java|other>\t<which skin the game has for them>". Returns "" when there is nothing to change, "?" when
+	/* arg: "<name>\t<me|java|other>\t<which skin the game has for them>". Returns "" when there is nothing to change, "~" when
+	   the picture is ready in a moment (until then everything stays), "?" when
 	   the game has to say what that skin looks like (__eaglercraftOnlineLookBase), or
 	   "<number of the skin's picture>\t<slim|classic>\t<the hat's blocks: its id>\t<number of the cape's picture>". Empty: keep the game's own. */
 	window.__eaglercraftOnlineLook = function (arg) {
@@ -277,7 +278,7 @@
 			} else if (bases.has(base)) { src = bases.get(base); }
 			else return "?";
 		}
-		if (src) { s = skin(src, wear, thin); if (s === "-") s = ""; }
+		if (src) { s = skin(src, wear, thin); if (s === "") return "~"; if (s === "-") s = ""; }
 		var c = cape(l.cape);
 		return s || c ? s + "\t" + (s ? (thin ? "slim" : "classic") : "") + "\t" + (s && wear && HATS[wear].blocks.length ? wear : "") + "\t" + c : "";
 	};

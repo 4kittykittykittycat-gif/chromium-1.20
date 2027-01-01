@@ -34,6 +34,17 @@ def skin(shirt, face, slim=False):
     return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 
 
+def sleeves(url):
+    """the same skin with an outer layer: blue sleeves, green trousers, a pink jacket hem"""
+    im = Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).convert("RGBA"); slim = im.getpixel((54, 24))[3] == 0; aw = 3 if slim else 4
+    def band(x, y, w, d, top, h, c):
+        for a in range(x, x + 2 * (w + d)):
+            for b in range(y + d + top, y + d + top + h): im.putpixel((a, b), c)
+    band(40, 32, aw, 4, 0, 7, (60, 90, 220, 255)); band(48, 48, aw, 4, 0, 7, (60, 90, 220, 255))
+    band(0, 32, 4, 4, 3, 9, (40, 150, 70, 255)); band(0, 48, 4, 4, 3, 9, (40, 150, 70, 255)); band(16, 32, 8, 4, 9, 3, (230, 90, 170, 255))
+    b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+
+
 def t_look(g):
     check = P.check
     cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}

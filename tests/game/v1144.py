@@ -1,5 +1,5 @@
 """What is different in 1.14.4: making a world goes through the screens of its own world storage."""
-import sys
+import json, sys, time
 
 P = sys.modules["__main__"]
 
@@ -120,7 +120,95 @@ def t_mods(g):
     g.shot("clicked")
     P.leave(g)
     g.reload(); g.menu()
-    check("mods: everything is still set in a new page", saved()["keystrokes"][0] == "1" and "x=1.0" in saved()["keystrokes"] and saved()["sky"][0] == "1", saved())
+    check("mods: everything is still set in a new page", saved()["keystrokes"][0] == "1" and "x=1.0" in saved()["keystrokes"] and saved()["sky"][0] == "1", {k: v[0] for k, v in saved().items()})
 
 
-TESTS = {"again": t_again, "mods": t_mods}
+def t_menu(g):
+    """You in the main menu with everything you wear, at every window size, drag to turn, no flash while resizing, and the same after every reload."""
+    import look
+    check = P.check
+    O, F = (230, 130, 30, 255), (222, 170, 135, 255)
+    HATS = ["crown", "santa", "beanie", "party", "cat", "headphones", "flowers", "halo", "tophat", "wizard", "bunny"]
+    s64 = look.sleeves(look.skin(O, F, True))  # made for thin arms, with sleeves in another color
+    mine = {"type": "eo:account", "account": {"kind": "default", "name": "LookTester", "uuid": ""}, "skin": s64, "model": "slim", "cape": "vip_gold", "hat": "crown", "crown": True,
+            "capes": [{"id": "ember", "name": "Ember"}, {"id": "vip_gold", "name": "Gold"}], "edit": "name skin cape"}
+    g.ctx.add_init_script(look.LAUNCHER.replace("WEAR", json.dumps(mine)))
+    g.ctx.route("https://eaglercraft.online/**", lambda r: r.fulfill(json={"ok": True, "players": {}, "here": [], "realms": [], "servers": []}, headers={"Access-Control-Allow-Origin": "*"}))
+    g.ctx.add_init_script("""(() => { const p = WebGL2RenderingContext.prototype, blit = p.blitFramebuffer; p.blitFramebuffer = function (...a) { blit.apply(this, a); if (window.__watch && !this.getParameter(this.DRAW_FRAMEBUFFER_BINDING)) window.__see(); }; })()""")
+    g.reload(); g.menu(); g.pg.wait_for_timeout(2500)
+    me = lambda: g.state()["me"]
+    m = me(); check("menu: you stand there with skin, hat and cape", m["tall"] > 50 and "look/" in m["skin"] and "look/" in m["cape"], m)
+    g.shot("720")
+    for w, h in ((1920, 1080), (1366, 768), (854, 480), (640, 480), (500, 700), (360, 640), (2560, 1080), (1000, 300)):
+        g.pg.set_viewport_size({"width": w, "height": h}); g.pg.wait_for_timeout(900)
+        s = g.state(); m = s["me"]; sw, sh = w / s["scale"], h / s["scale"]
+        b = [x for x in s["widgets"]]; left = min(x["x"] for x in b)
+        fits = m["tall"] == 0 or (m["x"] - m["tall"] * .3 >= 0 and m["x"] + m["tall"] * .3 <= left and m["feet"] <= sh - 12 and m["feet"] - m["tall"] * (1 + m["over"]) >= 4)
+        check(f"menu: {w}x{h} nothing overlaps", fits, [m, sw, sh, left]); g.shot(f"{w}x{h}")
+    g.pg.set_viewport_size({"width": 1280, "height": 720}); g.pg.wait_for_timeout(900)
+    # only dragging turns
+    s = g.state(); k = s["scale"]; m = s["me"]; x, y = m["x"] * k, (m["feet"] - m["tall"] / 2) * k; was = m["yaw"]
+    for i in range(12): g.pg.mouse.move(x - 60 + i * 30, y); g.pg.wait_for_timeout(30)
+    g.pg.wait_for_timeout(400); check("menu: moving the mouse doesn't turn you", abs(me()["yaw"] - was) < .01, [was, me()["yaw"]])
+    g.pg.mouse.move(x, y); g.pg.mouse.down(); g.pg.mouse.up(); g.pg.wait_for_timeout(400)
+    check("menu: a click doesn't either", abs(me()["yaw"] - was) < .01 and g.state()["screen"] == "TitleScreen", me())
+    g.pg.mouse.down()
+    for i in range(1, 21): g.pg.mouse.move(x + i * 10, y); g.pg.wait_for_timeout(30)
+    g.pg.mouse.up(); g.pg.wait_for_timeout(700); t = me()["yaw"] - was
+    check("menu: dragging 200 pixels turns you, and not too much", 40 < abs(t) < 200, t); g.shot("turned")
+    def turn(to):
+        d = (to - me()["yaw"]) * 200 / t; g.pg.mouse.move(x, y); g.pg.mouse.down()
+        for i in range(1, 21): g.pg.mouse.move(x + d * i / 20, y); g.pg.wait_for_timeout(20)
+        g.pg.mouse.up(); g.pg.wait_for_timeout(800)
+    turn(180); g.shot("from-behind"); turn(-20)
+    # every hat
+    for n in HATS:
+        g.pg.evaluate("n => { window.__wear.hat = n; window.__wear.crown = n === 'crown'; window.__tell(); }", n); g.pg.wait_for_timeout(1700)
+        m = me(); check(f"menu: {n}", m["hat"] == ("" if n == "crown" else n) and "look/" in m["skin"], m); g.shot("hat-" + n)
+    g.pg.evaluate("() => { window.__wear.hat = ''; window.__wear.crown = false; window.__tell(); }"); g.pg.wait_for_timeout(1700); g.shot("hat-none"); check("menu: no hat", me()["hat"] == "", me())
+    g.pg.evaluate("() => { window.__wear.hat = 'santa'; window.__tell(); }"); g.pg.wait_for_timeout(1500)
+    # Edit Profile: the same character, big arms, a click asks nothing, dragging turns
+    g.click("Edit Profile"); g.until("Edit Profile", lambda s: s["screen"] == "EaglerProfileScreen", 30); g.pg.wait_for_timeout(1500); g.shot("profile")
+    s = g.state(); x, y = g.point(s, 1280 / s["scale"] / 2 - 80, 720 / s["scale"] / 6 + 70)
+    g.aim(x, y); g.pg.mouse.down(); g.pg.mouse.up(); g.pg.wait_for_timeout(500); g.shot("profile-clicked")
+    g.pg.mouse.down()
+    for i in range(1, 16): g.pg.mouse.move(x - i * 10, y); g.pg.wait_for_timeout(30)
+    g.pg.mouse.up(); g.pg.wait_for_timeout(600); g.shot("profile-turned")
+    for w, h in ((900, 500), (1500, 900)):
+        g.pg.set_viewport_size({"width": w, "height": h}); g.pg.wait_for_timeout(700); g.shot(f"profile-{w}")
+    g.pg.set_viewport_size({"width": 1280, "height": 720}); g.pg.wait_for_timeout(600)
+    g.click("Capes"); g.until("Capes", lambda s: s["screen"] == "EaglerCapeScreen", 30); g.pg.wait_for_timeout(1200); g.shot("capes")
+    g.click("Done"); g.pg.wait_for_timeout(500); g.click("Done"); g.pg.wait_for_timeout(800)
+    g.pg.keyboard.press("ShiftRight"); g.screen("ModsScreen", 10); g.pg.wait_for_timeout(500); g.shot("mods"); g.click("Done"); g.pg.wait_for_timeout(500)
+    # every frame while the window changes its size, as it was shown: read back right after the game drew it
+    def grab(): return g.pg.evaluate("""async () => { const c = document.querySelector('canvas'), b = c.parentElement, out = []; let last = '';
+        const see = () => { const k = c.width + 'x' + c.height; const t = document.createElement('canvas'); t.width = 96; t.height = 54; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 96, 54); const d = x.getImageData(0, 0, 96, 54).data;
+            let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 24) dark++; out.push([k, +(dark / 5184).toFixed(3), t.toDataURL('image/png')]); };
+        const p = HTMLCanvasElement.prototype, W = Object.getOwnPropertyDescriptor(p, 'width'); window.__see = see;
+        window.__watch = true; b.style.position = 'absolute';
+        for (let i = 0; i < 24; i++) { b.style.width = (1280 - (i < 12 ? i : 24 - i) * 40) + 'px'; b.style.height = (720 - (i < 12 ? i : 24 - i) * 22) + 'px'; await new Promise(r => setTimeout(r, 120)); }
+        window.__watch = false; b.style.width = b.style.height = '100%'; return out; }""")
+    frames = grab()
+    import base64, io
+    from PIL import Image
+    im = [Image.open(io.BytesIO(base64.b64decode(f[2].split(",")[1]))).convert("RGB") for f in frames]
+    sheet = Image.new("RGB", (12 * 98, (len(im) + 11) // 12 * 56))
+    for i, a in enumerate(im[:240]): sheet.paste(a, (i % 12 * 98, i // 12 * 56))
+    sheet.save(P.OUT / "resize-frames.png")
+    sizes = []; bad = []
+    for i, f in enumerate(frames):
+        if f[0] not in sizes: sizes.append(f[0])
+    dark = [f[1] for f in frames]; usual = sorted(dark)[len(dark) // 2]
+    check("menu: no dark frame while the window changes", len(sizes) > 8 and max(dark) < usual + .06, [len(frames), len(sizes), usual, sorted(dark)[-5:]])
+    g.ctx.add_init_script("""(() => { let [lose, late] = JSON.parse(sessionStorage.late || '[0,0]'); const t = window.__tell; window.__tell = () => { if (lose-- > 0) return; setTimeout(t, late); }; window.__wear.hat = 'santa'; window.__wear.crown = false; })()""")
+    # many starts: always the same look. The answer comes early, late, or the first ones get lost
+    for i, late in enumerate((0, 0, 5, 30, 100, 400, 1500, 0, 50, 0, 3000, 0)):
+        lose = 2 if i in (4, 7) else 0
+        g.pg.evaluate("""([lose, late, forget]) => { sessionStorage.late = JSON.stringify([lose, late]); if (forget) localStorage.removeItem('chromium.look.mine.v1'); }""", [lose, late, i % 2])
+        g.reload(); g.menu(); end = time.time() + 12
+        while time.time() < end and not (me()["hat"] == "santa" and "look/" in me()["cape"]): g.pg.wait_for_timeout(250)
+        m = me(); check(f"menu: start {i + 1}, answer after {late} ms{', two lost' if lose else ''}", m["hat"] == "santa" and "look/" in m["cape"] and "look/" in m["skin"], m)
+    g.shot("after-12-starts")
+
+
+TESTS = {"again": t_again, "mods": t_mods, "menu": t_menu}
