@@ -92,6 +92,17 @@ def ours(name, *pairs):
     change(OURS / (name + ".java"), "ours " + name, pairs)
 
 
+def rename(name, *changes):
+    """Every place in one of our own files."""
+    f = OURS / (name + ".java")
+    s = f.read_text()
+    for a, b in changes:
+        if a not in s:
+            FAILED.append(f"rename {name}: not there: {a[:120]!r}")
+        s = s.replace(a, b)
+    f.write_text(s)
+
+
 def base(version):
     """Runs the edits of another version with the differences said so far, then takes its own files."""
     text = script(version).read_text()
@@ -120,6 +131,24 @@ def base(version):
     missing = set(layer.other) - layer.used
     if missing:
         FAILED.append(f"not in {script(version).name} any more: {missing}")
+
+
+def pairs(version, start, *names):
+    """The changes of a statement in another version's script (edit(..)) with other names: for a file that is called something else here."""
+    text, got = script(version).read_text(), []
+    lines = text.split("\n")
+    for node in ast.parse(text).body:
+        t = "\n".join(lines[node.lineno - 1:node.end_lineno])
+        if t.startswith(start):
+            got += eval(compile(ast.Expression(ast.List(node.value.args[1:], ast.Load(), lineno=1, col_offset=0)), "pairs", "eval"), {})
+    if not got:
+        FAILED.append(f"{version}: nothing starts with {start}")
+    out = []
+    for pair in got:
+        for a, b in names:
+            pair = tuple(x.replace(a, b) for x in pair)
+        out.append(pair)
+    return out
 
 
 def finish():

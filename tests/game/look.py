@@ -34,6 +34,17 @@ def skin(shirt, face, slim=False):
     return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 
 
+def sleeves(url):
+    """the same skin with an outer layer: blue sleeves, green trousers, a pink jacket hem"""
+    im = Image.open(io.BytesIO(base64.b64decode(url.split(",")[1]))).convert("RGBA"); slim = im.getpixel((54, 24))[3] == 0; aw = 3 if slim else 4
+    def band(x, y, w, d, top, h, c):
+        for a in range(x, x + 2 * (w + d)):
+            for b in range(y + d + top, y + d + top + h): im.putpixel((a, b), c)
+    band(40, 32, aw, 4, 0, 7, (60, 90, 220, 255)); band(48, 48, aw, 4, 0, 7, (60, 90, 220, 255))
+    band(0, 32, 4, 4, 3, 9, (40, 150, 70, 255)); band(0, 48, 4, 4, 3, 9, (40, 150, 70, 255)); band(16, 32, 8, 4, 9, 3, (230, 90, 170, 255))
+    b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+
+
 def t_look(g):
     check = P.check
     cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
@@ -42,6 +53,7 @@ def t_look(g):
     players = {
         "santaguy": {"skin": skin(GREEN, FACE), "model": "classic", "cape": "s_santa", "crown": False},
         "kinggirl": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ember", "crown": True},
+        "wizboy": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ocean", "crown": False, "hat": "wizard"},
         "plainsanta": {"skin": None, "model": "classic", "cape": "s_santa", "crown": False}}
     asked, wear = [], {}
 
@@ -105,7 +117,7 @@ def t_look(g):
     g.pg.wait_for_timeout(3000)
     g.click("Look server"); g.click("Join Server")
     P.enter(g, 180)
-    bots = {n: P.bot.Bot("127.0.0.1", 25565, n) for n in ("SantaGuy", "KingGirl", "PlainSanta", "Nobody")}
+    bots = {n: P.bot.Bot("127.0.0.1", 25565, n) for n in ("SantaGuy", "KingGirl", "PlainSanta", "Nobody", "WizBoy")}
     check("look: the others joined", all(b.in_world() for b in bots.values()), [b.gone for b in bots.values()])
     ME = "NewName"
     for c in (f"op {ME}", "gamerule doMobSpawning false", "gamerule spawn_mobs false", "difficulty peaceful", "time set noon", "weather clear", f"gamemode creative {ME}"):
@@ -117,10 +129,13 @@ def t_look(g):
         g.pg.wait_for_timeout(1000)
     check("look: asked for the players here", asked and "nobody" not in asked[-1].lower(), asked[-1:])
     for turn, name in ((180, "front"), (20, "back")):
-        for n, x in (("SantaGuy", 3), ("KingGirl", 1), ("PlainSanta", -1), ("Nobody", -3)):
+        for n, x in (("SantaGuy", 3.4), ("KingGirl", 1.7), ("WizBoy", 0), ("PlainSanta", -1.7), ("Nobody", -3.4)):
             P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 {turn} 0")
         g.pg.wait_for_timeout(5000)
         g.shot("others-" + name)
+    for n, h in (("SantaGuy", "diamond_helmet"), ("WizBoy", "iron_helmet"), ("PlainSanta", "carved_pumpkin")):
+        P.server_do(f"replaceitem entity {n} armor.head {h}" if P.bot.PROTOCOL == 498 else f"item replace entity {n} armor.head with {h}"); P.server_do(f"execute at {ME} as {n} run tp {n} ~{dict(SantaGuy=3.4, WizBoy=0, PlainSanta=-1.7)[n]} ~ ~4 200 0")
+    g.pg.wait_for_timeout(2500); g.shot("helmets")
     g.pg.keyboard.down("Tab"); g.pg.wait_for_timeout(1000); g.shot("tab"); g.pg.keyboard.up("Tab")
     for side in ("behind", "front"):
         g.key("F5"); g.pg.wait_for_timeout(1500); g.shot("me-" + side)
@@ -128,7 +143,7 @@ def t_look(g):
     g.pg.evaluate("window.__wear.cape = 'vip_gold'; window.__wear.crown = true; window.__tell()")
     g.pg.wait_for_timeout(3500)
     g.shot("me-crown")
-    P.server_do(f"give {ME} elytra"); P.server_do(f"item replace entity {ME} armor.chest with elytra"); g.pg.wait_for_timeout(1500)
+    P.server_do(f"give {ME} elytra"); P.server_do(f"replaceitem entity {ME} armor.chest elytra" if P.bot.PROTOCOL == 498 else f"item replace entity {ME} armor.chest with elytra"); g.pg.wait_for_timeout(1500)
     g.key("F5"); g.key("F5"); g.pg.wait_for_timeout(1500)
     g.shot("me-elytra")
     g.key("F5"); g.pg.wait_for_timeout(300)

@@ -10,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.FocusableTextWidget;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,9 +37,6 @@ public class EaglerProfileScreen extends Screen {
 	private static final Component SKIN_LABEL = Component.translatableWithFallback("editProfile.playerSkin", "Player Skin");
 	private static final Component ADD_SKIN = Component.translatableWithFallback("editProfile.addSkin", "Add Skin");
 	private static final Component CLEAR_SKINS = Component.translatableWithFallback("editProfile.clearSkin", "Clear List");
-	private static final Component MODEL_QUESTION = Component.translatableWithFallback("editProfile.steveOrAlex", "What type of model is your skin for?");
-	private static final Component MODEL_STEVE = Component.translatableWithFallback("editProfile.modelSteve", "Steve (Classic)");
-	private static final Component MODEL_ALEX = Component.translatableWithFallback("editProfile.modelAlex", "Alex (Slim)");
 
 	private final Screen parent;
 
@@ -51,12 +47,8 @@ public class EaglerProfileScreen extends Screen {
 	private int skinSeen = eaglercraftonline.EaglercraftOnlineAccounts.skinChanges();
 	private EaglerDropdownWidget skinDropdown;
 	private PlainTextButton capesButton;
-	private Button modelButton;
-	private Button steveChoiceButton;
-	private Button alexChoiceButton;
 
 	protected int selectedSlot;
-	private boolean newSkinWaitSteveOrAlex = false;
 
 	public EaglerProfileScreen(Screen parent) {
 		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
@@ -70,7 +62,7 @@ public class EaglerProfileScreen extends Screen {
 	/** The skin that is worn now. An account brings its own, and that can happen while this screen is open or behind another one. */
 	private void readSlot() {
 		this.selectedSlot = EaglerProfile.presetSkinId == -1 ? EaglerProfile.customSkinId
-				: (EaglerProfile.presetSkinId + EaglerProfile.customSkins.size());
+				: (DefaultSkins.getSkinFromId(EaglerProfile.presetSkinId).ordinal() + EaglerProfile.customSkins.size());
 		if(this.selectedSlot < 0 || this.selectedSlot >= totalSlots()) {
 			this.selectedSlot = EaglerProfile.customSkins.size();
 		}
@@ -89,7 +81,6 @@ public class EaglerProfileScreen extends Screen {
 		this.skinSeen = skin;
 		if(changed || locked) {
 			readSlot();
-			this.newSkinWaitSteveOrAlex = false;
 		}
 		if(!java.util.Objects.equals(this.nameSeen, EaglerProfile.getName())) {
 			readName();
@@ -106,14 +97,13 @@ public class EaglerProfileScreen extends Screen {
 		eaglercraftonline.EaglercraftOnlineAccounts.profileReplaced();
 		readName();
 		readSlot();
-		this.newSkinWaitSteveOrAlex = false;
 		if(this.minecraft != null) {
 			this.rebuildWidgets();
 		}
 	}
 
 	private int totalSlots() {
-		return EaglerProfile.customSkins.size() + DefaultSkins.defaultSkinsMap.length;
+		return EaglerProfile.customSkins.size() + DefaultSkins.shown.length;
 	}
 
 	private ResourceLocation selectedTexture() {
@@ -121,7 +111,7 @@ public class EaglerProfileScreen extends Screen {
 		if(selectedSlot >= 0 && selectedSlot < numCustom) {
 			return EaglerProfile.customSkins.get(selectedSlot).getResource();
 		}else {
-			return DefaultSkins.getSkinFromId(selectedSlot - numCustom).location;
+			return DefaultSkins.shown[selectedSlot - numCustom].location;
 		}
 	}
 
@@ -130,7 +120,7 @@ public class EaglerProfileScreen extends Screen {
 		if(selectedSlot >= 0 && selectedSlot < numCustom) {
 			return EaglerProfile.customSkins.get(selectedSlot).model;
 		}else {
-			return DefaultSkins.getSkinFromId(selectedSlot - numCustom).model;
+			return DefaultSkins.shown[selectedSlot - numCustom].model;
 		}
 	}
 
@@ -139,8 +129,8 @@ public class EaglerProfileScreen extends Screen {
 		for(int i = 0, l = EaglerProfile.customSkins.size(); i < l; ++i) {
 			names.add(EaglerProfile.customSkins.get(i).name);
 		}
-		for(int i = 0, l = DefaultSkins.defaultSkinsMap.length; i < l; ++i) {
-			DefaultSkins skin = DefaultSkins.defaultSkinsMap[i];
+		for(int i = 0, l = DefaultSkins.shown.length; i < l; ++i) {
+			DefaultSkins skin = DefaultSkins.shown[i];
 			names.add(Component.translatableWithFallback("eagler.skin." + skin.id, skin.name).getString());
 		}
 		return names;
@@ -168,17 +158,6 @@ public class EaglerProfileScreen extends Screen {
 	@Override
 	protected void init() {
 		readAccount();
-		if(newSkinWaitSteveOrAlex && selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size()) {
-			initModelChooser();
-		}else {
-			newSkinWaitSteveOrAlex = false;
-			initMain();
-		}
-	}
-
-	private void initMain() {
-		this.steveChoiceButton = null;
-		this.alexChoiceButton = null;
 		this.addRenderableWidget(new StringWidget(this.width / 2 - this.font.width(this.title) / 2, 15,
 				this.font.width(this.title), 9, this.title, this.font));
 
@@ -228,16 +207,6 @@ public class EaglerProfileScreen extends Screen {
 			}
 		});
 
-		// The 1.8 editor could reopen model selection for an existing custom skin.
-		// Keep that choice explicit while the main preview remains drag-rotatable.
-		this.modelButton = this.addRenderableWidget(Button.builder(Component.empty(), btn -> {
-			if(selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size()) {
-				newSkinWaitSteveOrAlex = true;
-				this.rebuildWidgets();
-			}
-		}).bounds(x, y + 46, 140, 18).build());
-		updateModelButton();
-
 		this.addRenderableWidget(new StringWidget(x, y + 66, 140, 9,
 				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font).alignLeft());
 
@@ -272,7 +241,6 @@ public class EaglerProfileScreen extends Screen {
 
 		if(eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
 			// the account in use brings its own skin
-			this.modelButton.visible = false;
 			this.skinDropdown = null;
 			this.addRenderableWidget(new StringWidget(x, y + 88, 140, 9, Component.literal("Uses your account's skin"), this.font));
 			return;
@@ -282,7 +250,6 @@ public class EaglerProfileScreen extends Screen {
 				buildOptions(), selectedSlot, this.height - 10, idx -> {
 					selectedSlot = idx;
 					updateCapesButtonVisibility();
-					updateModelButton();
 				}));
 	}
 
@@ -291,65 +258,6 @@ public class EaglerProfileScreen extends Screen {
 			SkinModel model = selectedModel();
 			capesButton.visible = model == SkinModel.STEVE || model == SkinModel.ALEX;
 		}
-	}
-
-	private void updateModelButton() {
-		if(modelButton != null) {
-			modelButton.visible = selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size();
-			modelButton.setMessage(Component.translatableWithFallback("editProfile.model", "Model: %s",
-					selectedModel() == SkinModel.ALEX ? MODEL_ALEX : MODEL_STEVE));
-		}
-	}
-
-	static int modelPreviewHeight(int screenHeight) {
-		return Math.max(24, Math.min(120, screenHeight - 76));
-	}
-
-	static int modelChooserY(int screenHeight) {
-		return Math.max(28, Math.min(screenHeight / 4, screenHeight - modelPreviewHeight(screenHeight) - 28));
-	}
-
-	private SkinModel modelChooserPreview() {
-		if(steveChoiceButton != null && steveChoiceButton.isHovered()) return SkinModel.STEVE;
-		if(alexChoiceButton != null && alexChoiceButton.isHovered()) return SkinModel.ALEX;
-		if(steveChoiceButton != null && steveChoiceButton.isFocused()) return SkinModel.STEVE;
-		if(alexChoiceButton != null && alexChoiceButton.isFocused()) return SkinModel.ALEX;
-		return selectedModel();
-	}
-
-	private void initModelChooser() {
-		this.skinDropdown = null;
-		this.capesButton = null;
-		this.usernameField = null;
-		this.modelButton = null;
-		CustomSkin newSkin = EaglerProfile.customSkins.get(selectedSlot);
-		ResourceLocation texture = newSkin.getResource();
-
-		FocusableTextWidget question = this.addRenderableWidget(new FocusableTextWidget(
-				Math.min(this.font.width(MODEL_QUESTION) + 24, this.width - 20), MODEL_QUESTION, this.font));
-		question.setPosition(this.width / 2 - question.getWidth() / 2, Math.max(4, modelChooserY(this.height) - question.getHeight() - 8));
-
-		int y = modelChooserY(this.height);
-		int previewHeight = modelPreviewHeight(this.height);
-		this.addRenderableWidget(new EaglerCapedSkinWidget(70, previewHeight, this.minecraft.getEntityModels(),
-				() -> makePreviewSkin(texture, modelChooserPreview().getPlayerModelType()),
-				eaglercraftonline.ChromiumLook::myCape)).setPosition(this.width / 2 - 35, y);
-
-		this.steveChoiceButton = this.addRenderableWidget(Button.builder(MODEL_STEVE, btn -> selectNewSkinModel(SkinModel.STEVE))
-				.bounds(this.width / 2 - 100, y + previewHeight + 4, 90, 20).build());
-		this.alexChoiceButton = this.addRenderableWidget(Button.builder(MODEL_ALEX, btn -> selectNewSkinModel(SkinModel.ALEX))
-				.bounds(this.width / 2 + 10, y + previewHeight + 4, 90, 20).build());
-	}
-
-	private void selectNewSkinModel(SkinModel model) {
-		if(selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size()) {
-			EaglerProfile.customSkins.get(selectedSlot).model = model;
-			safeProfile();
-			EaglerProfile.save();
-			eaglercraftonline.ChromiumLook.profilePicked();
-		}
-		newSkinWaitSteveOrAlex = false;
-		this.rebuildWidgets();
 	}
 
 	@Override
@@ -391,7 +299,7 @@ public class EaglerProfileScreen extends Screen {
 		}
 		if(EagRuntime.fileChooserHasResult()) {
 			FileChooserResult result = EagRuntime.getFileChooserResult();
-			if(result != null && !newSkinWaitSteveOrAlex && !eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
+			if(result != null && !eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
 				handleNewSkin(result);
 			}
 		}
@@ -435,7 +343,6 @@ public class EaglerProfileScreen extends Screen {
 		int k = EaglerProfile.addCustomSkin(result.fileName, rawSkin);
 		if(k != -1) {
 			selectedSlot = k;
-			newSkinWaitSteveOrAlex = true;
 			safeProfile();
 			EaglerProfile.save();
 			this.rebuildWidgets();
@@ -450,7 +357,7 @@ public class EaglerProfileScreen extends Screen {
 			EaglerProfile.presetSkinId = -1;
 			EaglerProfile.customSkinId = selectedSlot;
 		}else {
-			EaglerProfile.presetSkinId = selectedSlot - customLen;
+			EaglerProfile.presetSkinId = DefaultSkins.shown[selectedSlot - customLen].id;
 			EaglerProfile.customSkinId = -1;
 		}
 		if(!java.util.Objects.equals(nameSeen, EaglerProfile.getName())) {
@@ -493,10 +400,6 @@ public class EaglerProfileScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		if(newSkinWaitSteveOrAlex) {
-			selectNewSkinModel(selectedModel());
-			return;
-		}
 		onDone();
 	}
 

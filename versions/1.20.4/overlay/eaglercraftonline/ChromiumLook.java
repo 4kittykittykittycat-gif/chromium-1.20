@@ -24,7 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * What players picked in the launcher's Wardrobe: skin, cape with elytra, gold crown, Santa hat. On yourself, and on the players
+ * What players picked in the launcher's Wardrobe: skin, cape with elytra, hat. On yourself, and on the players
  * here who are on Chromium Client. chromium-look.js knows who wears what and draws the pictures, this puts them on.
  */
 public final class ChromiumLook {
@@ -84,7 +84,7 @@ public final class ChromiumLook {
 		}
 	}
 
-	/** Edit Profile: this skin with your own cape, crown or hat. */
+	/** Edit Profile: this skin with your own cape and hat. */
 	public static PlayerSkin preview(PlayerSkin given) {
 		try {
 			return look("\n" + texture(given), null, true, given);
@@ -104,14 +104,20 @@ public final class ChromiumLook {
 			l.given = skin;
 			l.givenCape = cape;
 			String answer = ask(key, id, me, skin);
-			if (other || !answer.equals(l.answer)) {
+			if (answer.equals("~")) { // its picture is still being put together: nothing changes until it's there
+				l.asked = ticks - 18;
+				if (other) {
+					l.worn = null;
+					l.skin = l.cape = null;
+				}
+			} else if (other || !answer.equals(l.answer)) {
 				l.answer = answer;
 				l.worn = null;
 				l.skin = l.cape = null;
 				String[] p = answer.split("\t", -1);
 				if (p.length == 4) {
-					l.skin = picture(p[0], "1".equals(p[2]));
-					l.cape = picture(p[3], false);
+					l.skin = picture(p[0], p[2]);
+					l.cape = picture(p[3], "");
 					if (l.skin != null || l.cape != null) l.worn = dress(given, l.skin, p[1], l.cape);
 				}
 			}
@@ -140,14 +146,14 @@ public final class ChromiumLook {
 	}
 
 	/** One of the page's finished pictures as a texture. */
-	private static ResourceLocation picture(String key, boolean hat) {
+	private static ResourceLocation picture(String key, String hat) {
 		if (key.isEmpty()) return null;
 		ResourceLocation loc = pictures.get(key);
 		if (loc == null) {
 			String b = EaglercraftOnlineNet.call("__eaglercraftOnlineLookPicture", key);
 			if (b == null || b.isEmpty()) return null;
 			try {
-				loc = CustomSkin.register("eagler:" + (hat ? HAT : "look/") + key, NativeImage.read(new ByteArrayInputStream(Base64.getDecoder().decode(b))));
+				loc = CustomSkin.register("eagler:" + (hat.isEmpty() ? "look/" : HAT + hat + "/") + key, NativeImage.read(new ByteArrayInputStream(Base64.getDecoder().decode(b))));
 			} catch (java.io.IOException | RuntimeException e) {
 				LOGGER.warn("A look can't be read", e);
 				return null;
@@ -157,7 +163,7 @@ public final class ChromiumLook {
 		return loc;
 	}
 
-	private static ResourceLocation texture(PlayerSkin s) {
+	public static ResourceLocation texture(PlayerSkin s) {
 		return s.texture();
 	}
 
@@ -170,18 +176,16 @@ public final class ChromiumLook {
 				model.isEmpty() ? given.model() : ("slim".equals(model) ? SkinModel.ALEX : SkinModel.STEVE).getPlayerModelType(), false);
 	}
 
-	/** Is this one of our skins with the hat's cloth in its corner? */
-	public static boolean hasHat(ResourceLocation skin) {
-		return skin != null && skin.getPath().startsWith(HAT);
+	/** The hat of one of our skins that have a hat's cloth in them, "" for every other skin. */
+	public static String hat(ResourceLocation skin) {
+		if (skin == null || !skin.getPath().startsWith(HAT)) return "";
+		String s = skin.getPath().substring(HAT.length());
+		return s.substring(0, s.indexOf('/'));
 	}
 
-	public static boolean hasHat(PlayerSkin skin) {
-		return hasHat(texture(skin));
-	}
-
-	/** How much higher a name floats over somebody who wears the hat. */
+	/** How much higher a name floats over somebody who wears a hat. */
 	public static float lift(Entity e) {
-		return e instanceof AbstractClientPlayer p && hasHat(p.getSkin()) ? 0.35F : 0.0F;
+		return e instanceof AbstractClientPlayer p ? Hats.lift(texture(p.getSkin())) : 0.0F;
 	}
 
 	public static Vec3 lift(Entity e, Vec3 name) {
@@ -208,7 +212,7 @@ public final class ChromiumLook {
 	}
 
 	public static ResourceLocation capePicture(String[] cape) {
-		return picture(cape[3], false);
+		return picture(cape[3], "");
 	}
 
 	public static void wearCape(String id) {
@@ -247,6 +251,6 @@ public final class ChromiumLook {
 		if (!canEdit("skin") || skinNow().equals(picked)) return;
 		skinKnown();
 		String px = pixels(EaglerProfile.getActiveSkinResourceLocation());
-		if (!px.isEmpty()) EaglercraftOnlineAccounts.skinSent(EaglercraftOnlineNet.call("__eaglercraftOnlineSetSkin", (EaglerProfile.getActiveSkinModel() == SkinModel.ALEX ? "slim" : "classic") + "\t" + px));
+		if (!px.isEmpty()) EaglercraftOnlineAccounts.skinSent(EaglercraftOnlineNet.call("__eaglercraftOnlineSetSkin", "classic\t" + px));
 	}
 }

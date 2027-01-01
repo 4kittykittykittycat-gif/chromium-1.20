@@ -1,6 +1,6 @@
 --- a/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
 +++ b/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget.java
-@@ -69,3 +69,3 @@
+@@ -78,3 +78,3 @@
  		Lighting.setupForEntityInInventory();
 -		pose.mulPoseMatrix(new Matrix4f().scaling(1.0F, 1.0F, -1.0F));
 +		pose.mulPose(new Matrix4f().scaling(1.0F, 1.0F, -1.0F));

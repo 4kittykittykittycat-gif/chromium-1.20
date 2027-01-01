@@ -94,6 +94,8 @@ other("net/minecraft/client/multiplayer/PlayerInfo", "		return this.skinLookup.g
 # --- statements of edits_1204.py that change a file as text
 skip('f = R / "net/minecraft/commands/ParserUtils.java"', 'edit("net/minecraft/server/network/ServerCommonPacketListenerImpl"')
 
+skip("edit(DISPATCH,")  # chunks: older names
+other("net/minecraft/client/renderer/LevelRenderer", '		this.minecraft.getProfiler().push("populate_sections_to_compile");\n', swap(("populate_sections_to_compile", "populate_chunks_to_compile"), ("this.visibleSections", "this.renderChunksInFrustum")))
 base("1.20.4")
 
 # --- only for graphics drivers that mix up commas and points
@@ -212,7 +214,13 @@ ours("net/lax1dude/eaglercraft/v1_8/minecraft/WorldClient",
      ("PacketFlow.CLIENTBOUND, null)", "PacketFlow.CLIENTBOUND)"),
      ("		c.configurePacketHandler(pipeline);\n", "		pipeline.addLast(\"packet_handler\", c);\n"),
      ("mc.disconnect(screen);", "mc.clearLevel(screen);"))
-ours("eaglercraftonline/ChromiumLook", ("hasHat(p.getSkin())", "hasHat(p.getSkinTextureLocation())"))
+ours("eaglercraftonline/ChromiumLook", ("texture(p.getSkin())", "p.getSkinTextureLocation()"))
+OLD = (("SectionRenderDispatcher", "ChunkRenderDispatcher"), ("SectionBufferBuilderPack", "ChunkBufferBuilderPack"), ("CompiledSection", "CompiledChunk"), ("RenderSection", "RenderChunk"))
+edit("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", *pairs("1.20.4", "edit(DISPATCH,", *OLD))
+edit("net/minecraft/client/renderer/LevelRenderer", ("	static class RenderChunkInfo {\n		final ChunkRenderDispatcher.RenderChunk chunk;\n", "	public static class RenderChunkInfo {\n		public final ChunkRenderDispatcher.RenderChunk chunk;\n"))
+rename("eaglercraftonline/Terrain",
+     ("import net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection;\n", "import net.minecraft.client.renderer.LevelRenderer.RenderChunkInfo;\nimport net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.RenderChunk;\n"),
+     ("List<RenderSection> visible", "List<RenderChunkInfo> visible"), ("RenderSection s = visible.get(i);", "RenderChunk s = visible.get(i).chunk;"), ("visible.get(i).eoSlot", "visible.get(i).chunk.eoSlot"), ("RenderSection", "RenderChunk"))
 ours("net/lax1dude/eaglercraft/v1_8/profile/EaglerProfile", ("readCompressed(new EaglerInputStream(profileStorage), NbtAccounter.UNLIMITED)", "readCompressed(new EaglerInputStream(profileStorage))"))
 T = '		COUNTS.put("net.minecraft.world.entity.'
 ours("net/minecraft/network/syncher/EntityDataLayout",  # scripts/dev/entity_layout.py 1.20.1

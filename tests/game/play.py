@@ -48,7 +48,7 @@ def check(name, ok, detail=""):
 
 
 # What the mouse and the keyboard did last, for a check that fails. Movement while the mouse is locked is added up.
-INPUTS = """(() => { const l = window.__inputs = []; const t = () => Math.round(performance.now());
+INPUTS = """window.__eoTesting = 1; (() => { const l = window.__inputs = []; const t = () => Math.round(performance.now());
     try { window.__inputsBefore = JSON.parse(sessionStorage.getItem('__inputs') || '[]'); addEventListener('pagehide', () => sessionStorage.setItem('__inputs', JSON.stringify(l))); } catch (e) {}
     const put = (...a) => { l.push([t(), ...a]); if (l.length > 250) l.splice(0, 50); };
     addEventListener('mousemove', e => { const k = document.pointerLockElement ? 'locked' : 'free', m = l[l.length - 1];
@@ -209,6 +209,8 @@ class Game:
         self.pg.wait_for_timeout(250)
 
     def key(self, k, ms=60):
+        if k == "Escape" and bot.PROTOCOL == 498 and self.state()["screen"]:
+            k = "Backquote"  # the page's own key to close a menu there: a browser keeps Escape for itself
         self.pg.keyboard.down(k)
         self.pg.wait_for_timeout(ms)
         self.pg.keyboard.up(k)
@@ -246,6 +248,12 @@ class Game:
             self.command(text, True)
 
     def menu(self):
+        if bot.PROTOCOL == 498:  # the first time it asks about swear words and says who made it
+            for _ in range(4):
+                s = self.until("the menu", lambda s: s["screen"] in ("TitleScreen", "GuiScreenContentWarning", "NoticeScreen") and not s["overlay"], 400)
+                if s["screen"] == "TitleScreen":
+                    break
+                self.click("Done" if s["screen"] == "GuiScreenContentWarning" else "Understood")
         s = self.screen("TitleScreen", 400)
         return s
 
@@ -256,6 +264,14 @@ class Game:
 
     def memory(self):
         return self.pg.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1")
+
+
+NAMES = json.loads(Path(os.environ["NAMES"]).read_text()) if os.environ.get("NAMES") else {}
+
+
+def named(f):
+    """1.14.4's functions have only numbers; a list made from the build's names file tells which is which."""
+    return NAMES.get(f[14:-1], f) if NAMES and f.startswith("wasm-function[") else f
 
 
 class Profile:
@@ -278,11 +294,11 @@ class Profile:
         parent = {c: n["id"] for n in p["nodes"] for c in n.get("children", ())}
         self_time, total = {}, {}
         for node, us in zip(p["samples"], p["timeDeltas"]):
-            name = nodes[node]["callFrame"]["functionName"] or "(js)"
+            name = named(nodes[node]["callFrame"]["functionName"]) or "(js)"
             self_time[name] = self_time.get(name, 0) + us
             seen = set()
             while node is not None:
-                n = nodes[node]["callFrame"]["functionName"]
+                n = named(nodes[node]["callFrame"]["functionName"])
                 if n and n not in seen:
                     seen.add(n)
                     total[n] = total.get(n, 0) + us
@@ -444,7 +460,10 @@ class Heap(WorldProfile):
                         f.write(f"{b / 1048576:8.1f} MB  {n[:170]}\n")
 
 
-def new_world(g, name, creative=True):
+def new_world(g, name, creative=True, seed=""):
+    if bot.PROTOCOL == 498:
+        import v1144
+        return v1144.new_world(g, name, creative, seed)
     g.click("Singleplayer")
     s = g.until("world list", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
     if s["screen"] == "SelectWorldScreen":
@@ -1740,6 +1759,10 @@ import look
 TESTS.update(look.TESTS)
 import perf
 TESTS.update(perf.TESTS)
+import garbage
+TESTS.update(garbage.TESTS)
+import v1144
+TESTS.update(v1144.TESTS)
 
 
 def watchdog():
@@ -1784,7 +1807,7 @@ def main():
             print("---- " + name, flush=True)
             LOG.write(f"==== test {name}\n")
             b = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
-                                  args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
+                                  args=["--disable-stack-profiler", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-precise-memory-info"])
             ctx = b.new_context(viewport={"width": W, "height": H})
             # tests never touch the live hub, the account server or anything else outside
             outside = set()
@@ -1815,7 +1838,7 @@ def main():
                 except Exception as e2:
                     print("no picture:", e2)
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
-            strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
+            strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io", *(("play.example.com", "abacus.jasoncameron.dev") if bot.PROTOCOL == 498 else ())))]  # 1.14.4 first asks an address if it speaks Eaglercraft; abacus counts players per region
             check(name + ": only our own servers are contacted", not strange, strange)
             LOG.flush()
             refused = sorted({re.sub(r"^\[[^]]*\] ?", "", l)[:160] for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if "GL_INVALID" in l})
