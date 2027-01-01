@@ -28,6 +28,7 @@ skip('f = R / "net/minecraft/world/level/chunk/ChunkGenerator.java"')
 
 other("net/minecraft/client/gui/screens/TitleScreen", "		if (!this.minecraft.is64Bit()) {\n", lambda o, n: ("		this.minecraft.setConnectedToRealms(false);\n", (n[:n.index("		if (!this")] + "		this.minecraft.setConnectedToRealms(false);\n").replace("v3 + 104", "v1 + 104")))
 other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(("			this.initialCompilationCancelCount.set(0);\n", "")))
+other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v55 = v21.getBuffer(", swap(("v55 = v21.", "v54 = v21.")))
 base("1.18.2")
 
 # --- strongholds: the same as in 1.19.2, see there. Only what they are made from has other names.

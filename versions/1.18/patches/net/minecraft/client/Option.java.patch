@@ -1,0 +1,17 @@
+--- a/net/minecraft/client/Option.java
++++ b/net/minecraft/client/Option.java
+@@ -406,6 +406,12 @@
+ 	public static final CycleOption<Boolean> TOGGLE_CROUCH = CycleOption.createBinaryOption(
+-		"key.sneak", MOVEMENT_TOGGLE, MOVEMENT_HOLD, v0 -> v0.toggleCrouch, (v0, v1, v2) -> v0.toggleCrouch = v2
++		"key.sneak", MOVEMENT_TOGGLE, MOVEMENT_HOLD, v0 -> v0.toggleCrouch, (v0, v1, v2) -> {
++			v0.toggleCrouch = v2;
++			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v2);
++		}
+ 	);
+ 	public static final CycleOption<Boolean> TOGGLE_SPRINT = CycleOption.createBinaryOption(
+-		"key.sprint", MOVEMENT_TOGGLE, MOVEMENT_HOLD, v0 -> v0.toggleSprint, (v0, v1, v2) -> v0.toggleSprint = v2
++		"key.sprint", MOVEMENT_TOGGLE, MOVEMENT_HOLD, v0 -> v0.toggleSprint, (v0, v1, v2) -> {
++			v0.toggleSprint = v2;
++			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SPRINT, v2);
++		}
+ 	);
