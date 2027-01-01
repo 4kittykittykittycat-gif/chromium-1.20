@@ -1763,6 +1763,9 @@ import garbage
 TESTS.update(garbage.TESTS)
 import v1144
 TESTS.update(v1144.TESTS)
+import mods, emotes
+TESTS.update(mods.TESTS)
+TESTS.update(emotes.TESTS)
 
 
 def watchdog():
