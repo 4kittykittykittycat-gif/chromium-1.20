@@ -1,14 +1,13 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..dc7b54a 100644
+index d99e90e..a787364 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+33
-\ No newline at end of file
++34
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
-index 6bfe5e7..85994e4 100644
+index 6bfe5e7..c06f88c 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
 +++ b/eaglercraftonline/eaglercraft-online-net.js
 @@ -274,6 +274,7 @@
@@ -55,7 +54,7 @@ index 6bfe5e7..85994e4 100644
 +/* Our own browser tests (window.__eoTesting, set by the test before the page loads) ask the game what it shows. */
 +window.__eaglercraftOnlineTesting = function () { return window.__eoTesting ? "1" : ""; };
 +if (window.__eoTesting) window.__eaglercraftOnlineTest = function (s) {
-+	if (!s) return window.__eoTest ? "1" : "";
++	if (!s) return window.__eoTest ? window.__eoTest === "light" ? "light" : "1" : "";
 +	window.__eoTest = 0; window.__eoState = s;
 +	return "";
 +};
@@ -140,6 +139,62 @@ index 129ca3d..ce51997 100644
  			try {
  				EaglerProfile.save();
  			} catch (Throwable t) {
+diff --git a/src/main/java/it/unimi/dsi/fastutil/HashCommon.java b/src/main/java/it/unimi/dsi/fastutil/HashCommon.java
+index dc09f80..a13e452 100644
+--- a/src/main/java/it/unimi/dsi/fastutil/HashCommon.java
++++ b/src/main/java/it/unimi/dsi/fastutil/HashCommon.java
+@@ -81,44 +81,14 @@ public class HashCommon {
+      * @return a hash value with good avalanching properties.
+      */
+     /**
+-     * Eaglercraft Online: {@code (int) murmurHash3(x)} computed on 32-bit halves. Bit-for-bit the same
+-     * low word as the long version, without TeaVM's allocating 64-bit emulation (hot in light engine maps).
++     * Eaglercraft Online: {@code (int) murmurHash3(x)}. WebAssembly has real 64-bit numbers, so this is two multiplications.
+      */
+-    public static int murmurHash3Low(final long x) {
+-        int hi = (int) (x >>> 32), lo = (int) x;
+-        lo ^= hi >>> 1;
+-        // (hi:lo) *= 0xff51afd7ed558ccdL
+-        {
+-            final int bHi = 0xff51afd7, bLo = 0xed558ccd;
+-            int a48 = hi >>> 16, a32 = hi & 0xFFFF, a16 = lo >>> 16, a00 = lo & 0xFFFF;
+-            int b48 = bHi >>> 16, b32 = bHi & 0xFFFF, b16 = bLo >>> 16, b00 = bLo & 0xFFFF;
+-            int c48, c32, c16, c00;
+-            c00 = a00 * b00; c16 = c00 >>> 16; c00 &= 0xFFFF;
+-            c16 += a16 * b00; c32 = c16 >>> 16; c16 &= 0xFFFF;
+-            c16 += a00 * b16; c32 += c16 >>> 16; c16 &= 0xFFFF;
+-            c32 += a32 * b00; c48 = c32 >>> 16; c32 &= 0xFFFF;
+-            c32 += a16 * b16; c48 += c32 >>> 16; c32 &= 0xFFFF;
+-            c32 += a00 * b32; c48 += c32 >>> 16; c32 &= 0xFFFF;
+-            c48 += a48 * b00 + a32 * b16 + a16 * b32 + a00 * b48; c48 &= 0xFFFF;
+-            hi = (c48 << 16) | c32; lo = (c16 << 16) | c00;
+-        }
+-        lo ^= hi >>> 1;
+-        // (hi:lo) *= 0xc4ceb9fe1a85ec53L
+-        {
+-            final int bHi = 0xc4ceb9fe, bLo = 0x1a85ec53;
+-            int a48 = hi >>> 16, a32 = hi & 0xFFFF, a16 = lo >>> 16, a00 = lo & 0xFFFF;
+-            int b48 = bHi >>> 16, b32 = bHi & 0xFFFF, b16 = bLo >>> 16, b00 = bLo & 0xFFFF;
+-            int c48, c32, c16, c00;
+-            c00 = a00 * b00; c16 = c00 >>> 16; c00 &= 0xFFFF;
+-            c16 += a16 * b00; c32 = c16 >>> 16; c16 &= 0xFFFF;
+-            c16 += a00 * b16; c32 += c16 >>> 16; c16 &= 0xFFFF;
+-            c32 += a32 * b00; c48 = c32 >>> 16; c32 &= 0xFFFF;
+-            c32 += a16 * b16; c48 += c32 >>> 16; c32 &= 0xFFFF;
+-            c32 += a00 * b32; c48 += c32 >>> 16; c32 &= 0xFFFF;
+-            c48 += a48 * b00 + a32 * b16 + a16 * b32 + a00 * b48; c48 &= 0xFFFF;
+-            hi = (c48 << 16) | c32; lo = (c16 << 16) | c00;
+-        }
+-        return lo ^ (hi >>> 1);
++    public static int murmurHash3Low(long x) {
++        x ^= x >>> 33;
++        x *= 0xff51afd7ed558ccdL;
++        x ^= x >>> 33;
++        x *= 0xc4ceb9fe1a85ec53L;
++        return (int) (x ^ x >>> 33);
+     }
+ 
+     public final static long murmurHash3(long x) {
 diff --git a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java b/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
 index 103ff1b..f2d5806 100644
 --- a/src/main/java/me/jellysquid/mods/sodium/client/render/chunk/ChunkRenderContainer.java
@@ -940,6 +995,57 @@ index 479fda4..4d8c494 100644
      }
  
  }
+diff --git a/src/main/java/net/lax1dude/eaglercraft/socket/WebSocketNetworkManager.java b/src/main/java/net/lax1dude/eaglercraft/socket/WebSocketNetworkManager.java
+index 79d06a0..c745f4a 100644
+--- a/src/main/java/net/lax1dude/eaglercraft/socket/WebSocketNetworkManager.java
++++ b/src/main/java/net/lax1dude/eaglercraft/socket/WebSocketNetworkManager.java
+@@ -16,6 +16,8 @@ public class WebSocketNetworkManager extends NetworkManager {
+ 
+     protected final IWebSocketClient webSocketClient;
+     private int compressionThreshold = -1;
++    private final java.util.ArrayDeque<IWebSocketFrame> waiting = new java.util.ArrayDeque<>();
++    private boolean over = false;
+ 
+     public WebSocketNetworkManager(IWebSocketClient webSocketClient) {
+         super(PacketDirection.CLIENTBOUND);
+@@ -31,6 +33,8 @@ public class WebSocketNetworkManager extends NetworkManager {
+ 
+     @Override
+     public void closeChannel(ITextComponent reason) {
++        over = true;
++        waiting.clear();
+         webSocketClient.close();
+         if (getNetHandler() != null) {
+             getNetHandler().onDisconnect(reason);
+@@ -51,12 +55,13 @@ public class WebSocketNetworkManager extends NetworkManager {
+         }
+         List<IWebSocketFrame> pkts = webSocketClient.getNextBinaryFrames();
+ 
+-        if (pkts == null) {
+-            return;
++        if (pkts != null) {
++            waiting.addAll(pkts);
+         }
+ 
+-        for (int i = 0, l = pkts.size(); i < l; ++i) {
+-            IWebSocketFrame next = pkts.get(i);
++        while (!waiting.isEmpty()) {
++            if (eaglercraftonline.PacketTime.over(waiting.size())) return;
++            IWebSocketFrame next = waiting.poll();
+             ++debugPacketCounter;
+             try {
+                 byte[] asByteArray = next.getByteArray();
+@@ -176,6 +181,10 @@ public class WebSocketNetworkManager extends NetworkManager {
+     @Override
+     public boolean checkDisconnected() {
+         if (webSocketClient.isClosed()) {
++            // what came before the end still counts: the last thing a server sends is why it kicked you
++            eaglercraftonline.PacketTime.rest();
++            processReceivedPackets();
++            if (over) return true;
+             closeChannel(new TranslationTextComponent("disconnect.endOfStream"));
+             return true;
+         } else {
 diff --git a/src/main/java/net/minecraft/block/BlockState.java b/src/main/java/net/minecraft/block/BlockState.java
 index cfba014..4c755ae 100644
 --- a/src/main/java/net/minecraft/block/BlockState.java
@@ -1030,10 +1136,18 @@ index 25a2e85..793fb37 100644
          }
  
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..5702ce6 100644
+index 3b1ef6a..9b19647 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
-@@ -817,6 +817,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -813,10 +813,15 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+         }
+ 
+         long j = Util.nanoTime();
++        eaglercraftonline.PacketTime.frame();
++        if (this.getConnection() != null) { // a server's packets every frame too, not only with the ticks
++            this.getConnection().getNetworkManager().processReceivedPackets();
++        }
+         if (net.lax1dude.eaglercraft.Display.wasResized()) {
              this.updateWindowSize();
          }
          this.profiler.startSection("tick");
@@ -1041,7 +1155,7 @@ index 3b1ef6a..5702ce6 100644
          this.mouseHelper.tick();
          if (renderWorldIn) {
              for (int k = 0; k < Math.min(10, this.timer.elapsedTicks); ++k) {
-@@ -828,6 +829,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -828,6 +833,10 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              }
          }
          eaglercraftonline.RealmHost.frame(); // realm players' packets every frame
@@ -1052,7 +1166,7 @@ index 3b1ef6a..5702ce6 100644
  
          this.mouseHelper.updatePlayerLook();
          this.mainWindow.setRenderPhase("Render");
-@@ -870,7 +875,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -870,7 +879,9 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              this.touchOverlayRenderer.render(this.mainWindow.getFramebufferWidth(), this.mainWindow.getFramebufferHeight(), this.mainWindow);
          }
          this.profiler.startTick();
@@ -1062,7 +1176,7 @@ index 3b1ef6a..5702ce6 100644
          this.mainWindow.setRenderPhase("Post render");
          ++this.fpsCounter;
          boolean flag = this.isSingleplayer() && (this.currentScreen != null && this.currentScreen.isPauseScreen() || this.loadingGui != null && this.loadingGui.isPauseScreen()) && !(this.integratedServer != null && this.integratedServer.getPublic()) && !eaglercraftonline.RealmHost.isHosting(); // a realm keeps running for its players
-@@ -1275,6 +1282,8 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -1275,6 +1286,8 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
              eaglercraftonline.RealmHost.tick(); // players in this world's realm
              eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
@@ -1379,22 +1493,40 @@ index c910661..3bdb597 100644
          return 220;
      }
 diff --git a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
-index df8c8cc..999c534 100644
+index df8c8cc..9a7da09 100644
 --- a/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
 +++ b/src/main/java/net/minecraft/client/multiplayer/ClientChunkProvider.java
-@@ -129,9 +129,17 @@ public class ClientChunkProvider extends AbstractChunkProvider implements ChunkS
+@@ -43,6 +43,7 @@ public class ClientChunkProvider extends AbstractChunkProvider implements ChunkS
+         this.world = p_i51057_1_;
+         this.empty = new EmptyChunk(p_i51057_1_, new ChunkPos(0, 0));
+         this.lightManager = new WorldLightManager(this, true, p_i51057_1_.getDimension().hasSkyLight());
++        this.lightManager.eoSpread();
+         this.array = new ClientChunkProvider.ChunkArray(adjustViewDistance(viewDistance));
+     }
+ 
+@@ -129,9 +130,27 @@ public class ClientChunkProvider extends AbstractChunkProvider implements ChunkS
          }
      }
  
 -    public void tick(BooleanSupplier hasTimeLeft) {
 -        this.lightManager.tick(100, true, true);
-+    /** Every frame: light spreads as far as it gets in 2.5 ms (it was 100 steps per tick, so new places stayed black for seconds). */
++    private long eoShown;
++    private boolean eoWorked;
++
++    /** Every frame: light spreads as far as it gets in 2 ms, in small steps. What is new shows when it's finished, or 20 times a second: every time costs a copy of the whole list of sections. */
 +    public void eoLight() {
-+        if (!this.lightManager.func_215570_a()) {
-+            return;
++        long now = net.minecraft.util.Util.nanoTime();
++        boolean more = this.lightManager.func_215570_a();
++        if (more) {
++            this.eoWorked = true;
++            long end = now + 2000000L;
++            while (this.lightManager.tick(500, true, true) == 0 && net.minecraft.util.Util.nanoTime() < end) {
++            }
 +        }
-+        long end = net.minecraft.util.Util.nanoTime() + 2500000L;
-+        while (this.lightManager.tick(2000, true, true) == 0 && net.minecraft.util.Util.nanoTime() < end) {
++        if (this.eoWorked && (!more || now - this.eoShown > 50000000L)) {
++            this.eoShown = now;
++            this.eoWorked = more;
++            this.lightManager.eoShow();
 +        }
 +    }
  
@@ -1915,6 +2047,72 @@ index 99b1c98..79914d5 100644
        }
  
     }
+diff --git a/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java b/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java
+index 2516aa1..a081537 100644
+--- a/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java
++++ b/src/main/java/net/minecraft/network/SingleplayerNetworkManager.java
+@@ -16,6 +16,7 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 	private int debugPacketCounter = 0;
+ 	private byte[][] recievedPacketBuffer = new byte[16384][];
+ 	private int recievedPacketBufferCounter = 0;
++	private int handled = 0; // in the buffer: up to here
+ 	public boolean isPlayerChannelOpen = false;
+ 
+ 	private INetHandler nethandler = null;
+@@ -61,9 +62,12 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 
+ 	public void addRecievedPacket(byte[] next) {
+ 		if (recievedPacketBufferCounter >= recievedPacketBuffer.length - 1) {
+-			byte[][] newArray = new byte[recievedPacketBuffer.length * 2][];
+-			System.arraycopy(recievedPacketBuffer, 0, newArray, 0, recievedPacketBuffer.length);
++			byte[][] newArray = handled > recievedPacketBuffer.length / 2 ? recievedPacketBuffer : new byte[recievedPacketBuffer.length * 2][];
++			recievedPacketBufferCounter -= handled;
++			System.arraycopy(recievedPacketBuffer, handled, newArray, 0, recievedPacketBufferCounter);
+ 			recievedPacketBuffer = newArray;
++			java.util.Arrays.fill(newArray, recievedPacketBufferCounter, newArray.length, null);
++			handled = 0;
+ 		}
+ 		recievedPacketBuffer[recievedPacketBufferCounter++] = next;
+ 	}
+@@ -72,9 +76,10 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 		if (nethandler == null)
+ 			return;
+ 
+-		for (int i = 0; i < recievedPacketBufferCounter; ++i) {
+-			byte[] next = recievedPacketBuffer[i];
+-			recievedPacketBuffer[i] = null;
++		while (handled < recievedPacketBufferCounter) {
++			if (eaglercraftonline.PacketTime.over(recievedPacketBufferCounter - handled)) return;
++			byte[] next = recievedPacketBuffer[handled];
++			recievedPacketBuffer[handled++] = null;
+ 			++debugPacketCounter;
+ 			try {
+ 				ByteBuf nettyBuffer = Unpooled.buffer(next, next.length);
+@@ -105,7 +110,7 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 			} catch (Throwable t) {
+ 			}
+ 		}
+-		recievedPacketBufferCounter = 0;
++		recievedPacketBufferCounter = handled = 0;
+ 	}
+ 
+ 	@Override
+@@ -143,6 +148,7 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 
+ 	public boolean checkDisconnected() {
+ 		if (!isPlayerChannelOpen) {
++            eaglercraftonline.PacketTime.rest();
+             processReceivedPackets();
+             clearRecieveQueue();
+ 			doClientDisconnect(new TranslationTextComponent("disconnect.endOfStream"));
+@@ -170,6 +176,6 @@ public class SingleplayerNetworkManager extends NetworkManager {
+ 		for (int i = 0; i < recievedPacketBufferCounter; ++i) {
+ 			recievedPacketBuffer[i] = null;
+ 		}
+-		recievedPacketBufferCounter = 0;
++		recievedPacketBufferCounter = handled = 0;
+ 	}
+ }
 diff --git a/src/main/java/net/minecraft/util/WeightedRandom.java b/src/main/java/net/minecraft/util/WeightedRandom.java
 index 0deb1b1..8cfb14e 100644
 --- a/src/main/java/net/minecraft/util/WeightedRandom.java
@@ -1929,6 +2127,86 @@ index 0deb1b1..8cfb14e 100644
 +        }
      }
  }
+diff --git a/src/main/java/net/minecraft/util/math/BlockPos.java b/src/main/java/net/minecraft/util/math/BlockPos.java
+index b2c204a..8b43e56 100644
+--- a/src/main/java/net/minecraft/util/math/BlockPos.java
++++ b/src/main/java/net/minecraft/util/math/BlockPos.java
+@@ -64,21 +64,17 @@ public class BlockPos extends Vec3i {
+         return pack(unpackX(pos) + dx, unpackY(pos) + dy, unpackZ(pos) + dz);
+     }
+ 
+-    // Eaglercraft Online: same 26/12/26-bit layout as vanilla (X at bit 38, Z at bit 12, Y at bit 0), but
+-    // computed on the two 32-bit halves. Bit-for-bit identical results with far fewer 64-bit operations,
+-    // which TeaVM's JavaScript backend emulates with allocations (this was hot in the light engine).
++    // X at bit 38, Z at bit 12, Y at bit 0, 26, 26 and 12 bits
+     public static int unpackX(long p_218290_0_) {
+-        return ((int) (p_218290_0_ >>> 32)) >> 6;
++        return (int) (p_218290_0_ >> 38);
+     }
+ 
+     public static int unpackY(long p_218274_0_) {
+-        return ((int) p_218274_0_) << 20 >> 20;
++        return (int) (p_218274_0_ << 52 >> 52);
+     }
+ 
+     public static int unpackZ(long p_218282_0_) {
+-        int lo = (int) p_218282_0_;
+-        int hi = (int) (p_218282_0_ >>> 32);
+-        return ((lo >>> 12) | (hi << 20)) << 6 >> 6;
++        return (int) (p_218282_0_ << 26 >> 38);
+     }
+ 
+     public static BlockPos fromLong(long p_218283_0_) {
+@@ -90,9 +86,7 @@ public class BlockPos extends Vec3i {
+     }
+ 
+     public static long pack(int p_218276_0_, int p_218276_1_, int p_218276_2_) {
+-        int hi = (p_218276_0_ << 6) | ((p_218276_2_ >> 20) & 0x3F);
+-        int lo = (p_218276_2_ << 12) | (p_218276_1_ & 0xFFF);
+-        return ((long) hi << 32) | (lo & 0xFFFFFFFFL);
++        return (long) p_218276_0_ << 38 | ((long) p_218276_2_ & 67108863L) << 12 | (long) p_218276_1_ & 4095L;
+     }
+ 
+     public static long func_218288_f(long p_218288_0_) {
+diff --git a/src/main/java/net/minecraft/util/math/SectionPos.java b/src/main/java/net/minecraft/util/math/SectionPos.java
+index acbe001..7258529 100644
+--- a/src/main/java/net/minecraft/util/math/SectionPos.java
++++ b/src/main/java/net/minecraft/util/math/SectionPos.java
+@@ -57,20 +57,16 @@ public class SectionPos extends Vec3i {
+         return chunkCoord << 4;
+     }
+ 
+-    // Eaglercraft Online: vanilla 22/20/22-bit layout computed on 32-bit halves (bit-for-bit identical,
+-    // far fewer emulated 64-bit operations under TeaVM)
+     public static int extractX(long packed) {
+-        return ((int) (packed >>> 32)) >> 10;
++        return (int) (packed >> 42);
+     }
+ 
+     public static int extractY(long packed) {
+-        return ((int) packed) << 12 >> 12;
++        return (int) (packed << 44 >> 44);
+     }
+ 
+     public static int extractZ(long packed) {
+-        int lo = (int) packed;
+-        int hi = (int) (packed >>> 32);
+-        return ((lo >>> 20) | (hi << 12)) << 10 >> 10;
++        return (int) (packed << 22 >> 42);
+     }
+ 
+     public int getSectionX() {
+@@ -131,9 +127,7 @@ public class SectionPos extends Vec3i {
+     }
+ 
+     public static long asLong(int p_218166_0_, int p_218166_1_, int p_218166_2_) {
+-        int hi = (p_218166_0_ << 10) | ((p_218166_2_ >> 12) & 0x3FF);
+-        int lo = (p_218166_2_ << 20) | (p_218166_1_ & 0xFFFFF);
+-        return ((long) hi << 32) | (lo & 0xFFFFFFFFL);
++        return (long) p_218166_0_ << 42 | ((long) p_218166_2_ & 4194303L) << 20 | (long) p_218166_1_ & 1048575L;
+     }
+ 
+     public long asLong() {
 diff --git a/src/main/java/net/minecraft/world/biome/BiomeColors.java b/src/main/java/net/minecraft/world/biome/BiomeColors.java
 index 370c47a..d823364 100644
 --- a/src/main/java/net/minecraft/world/biome/BiomeColors.java
@@ -1995,6 +2273,131 @@ index 7ba8e6c..b4021ac 100644
        this.blockRefCount = p_222634_1_.readShort();
        this.data.read(p_222634_1_);
     }
+diff --git a/src/main/java/net/minecraft/world/gen/LazyAreaLayerContext.java b/src/main/java/net/minecraft/world/gen/LazyAreaLayerContext.java
+index 14a645c..cc8dc61 100644
+--- a/src/main/java/net/minecraft/world/gen/LazyAreaLayerContext.java
++++ b/src/main/java/net/minecraft/world/gen/LazyAreaLayerContext.java
+@@ -5,16 +5,8 @@ import net.minecraft.world.gen.area.IntPairCache;
+ import net.minecraft.world.gen.area.LazyArea;
+ import net.minecraft.world.gen.layer.traits.IPixelTransformer;
+ 
+-/**
+- * Eaglercraft Online: the per-pixel position random (an LCG mix on a 64-bit state) is computed with two
+- * 32-bit halves instead of Java longs. Results are bit-for-bit identical to vanilla, so world seeds
+- * produce exactly the same biomes, but it avoids TeaVM's allocating long emulation, which was the
+- * largest cost of world generation in the browser.
+- */
+ public class LazyAreaLayerContext implements IExtendedNoiseRandom<LazyArea> {
+-    // 6364136223846793005L and 1442695040888963407L split into hi/lo words
+-    private static final int MUL_HI = 0x5851F42D, MUL_LO = 0x4C957F2D;
+-    private static final int ADD_HI = 0x14057B7E, ADD_LO = 0xF767814F;
++    private static final long MUL = 6364136223846793005L, ADD = 1442695040888963407L;
+ 
+     private final IntPairCache cache;
+     private final int maxCacheSize;
+@@ -22,12 +14,7 @@ public class LazyAreaLayerContext implements IExtendedNoiseRandom<LazyArea> {
+     protected ImprovedNoiseGenerator field_215718_b;
+     private long field_215719_e;
+ 
+-    // field_215719_e (world/layer seed) and field_215720_f (position state) as hi/lo words
+-    private int seedHi, seedLo;
+-    private int posHi, posLo;
+-
+-    // result registers for the 64-bit helpers (no allocation)
+-    private int rHi, rLo;
++    private long pos;
+ 
+     public LazyAreaLayerContext(int maxCacheSizeIn, long seedIn, long seedModifierIn) {
+         this.field_215717_a = seedModifierIn;
+@@ -62,79 +49,22 @@ public class LazyAreaLayerContext implements IExtendedNoiseRandom<LazyArea> {
+         this.field_215719_e += this.field_215717_a;
+         this.field_215719_e *= this.field_215719_e * 6364136223846793005L + 1442695040888963407L;
+         this.field_215719_e += this.field_215717_a;
+-        this.seedHi = (int) (this.field_215719_e >>> 32);
+-        this.seedLo = (int) this.field_215719_e;
+         this.field_215718_b = new ImprovedNoiseGenerator(new Random(p_215716_1_));
+     }
+ 
+-    /** r = a * b (low 64 bits), 16-bit limbs so every partial product fits an unsigned int. */
+-    private void mul(int aHi, int aLo, int bHi, int bLo) {
+-        int a48 = aHi >>> 16, a32 = aHi & 0xFFFF, a16 = aLo >>> 16, a00 = aLo & 0xFFFF;
+-        int b48 = bHi >>> 16, b32 = bHi & 0xFFFF, b16 = bLo >>> 16, b00 = bLo & 0xFFFF;
+-        int c48, c32, c16, c00;
+-        c00 = a00 * b00;
+-        c16 = c00 >>> 16;
+-        c00 &= 0xFFFF;
+-        c16 += a16 * b00;
+-        c32 = c16 >>> 16;
+-        c16 &= 0xFFFF;
+-        c16 += a00 * b16;
+-        c32 += c16 >>> 16;
+-        c16 &= 0xFFFF;
+-        c32 += a32 * b00;
+-        c48 = c32 >>> 16;
+-        c32 &= 0xFFFF;
+-        c32 += a16 * b16;
+-        c48 += c32 >>> 16;
+-        c32 &= 0xFFFF;
+-        c32 += a00 * b32;
+-        c48 += c32 >>> 16;
+-        c32 &= 0xFFFF;
+-        c48 += a48 * b00 + a32 * b16 + a16 * b32 + a00 * b48;
+-        c48 &= 0xFFFF;
+-        this.rHi = (c48 << 16) | c32;
+-        this.rLo = (c16 << 16) | c00;
+-    }
+-
+-    /** r = r + (bHi:bLo) */
+-    private void add(int bHi, int bLo) {
+-        int lo = this.rLo + bLo;
+-        int carry = (lo ^ 0x80000000) < (this.rLo ^ 0x80000000) ? 1 : 0;
+-        this.rHi = this.rHi + bHi + carry;
+-        this.rLo = lo;
+-    }
+-
+-    /** pos = pos * (pos * MUL + ADD) + (addHi:addLo) */
+-    private void step(int addHi, int addLo) {
+-        int sHi = this.posHi, sLo = this.posLo;
+-        mul(sHi, sLo, MUL_HI, MUL_LO);
+-        add(ADD_HI, ADD_LO);
+-        mul(sHi, sLo, this.rHi, this.rLo);
+-        add(addHi, addLo);
+-        this.posHi = this.rHi;
+-        this.posLo = this.rLo;
+-    }
+-
+     public void setPosition(long x, long z) {
+-        int xLo = (int) x, xHi = (int) (x >> 32);
+-        int zLo = (int) z, zHi = (int) (z >> 32);
+-        this.posHi = this.seedHi;
+-        this.posLo = this.seedLo;
+-        step(xHi, xLo);
+-        step(zHi, zLo);
+-        step(xHi, xLo);
+-        step(zHi, zLo);
++        long p = this.field_215719_e;
++        p = p * (p * MUL + ADD) + x;
++        p = p * (p * MUL + ADD) + z;
++        p = p * (p * MUL + ADD) + x;
++        this.pos = p * (p * MUL + ADD) + z;
+     }
+ 
+     public int random(int bound) {
+-        // (pos >> 24) is a signed 40-bit value: exact as a double, and double % matches long %
+-        double v = (double) this.posHi * 256.0 + (double) (this.posLo >>> 24);
+-        int i = (int) (v % (double) bound);
+-        if (i < 0) {
+-            i += bound;
+-        }
+-        step(this.seedHi, this.seedLo);
+-        return i;
++        long p = this.pos;
++        int i = (int) ((p >> 24) % bound);
++        this.pos = p * (p * MUL + ADD) + this.field_215719_e;
++        return i < 0 ? i + bound : i;
+     }
+ 
+     public ImprovedNoiseGenerator getNoiseGenerator() {
 diff --git a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java b/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
 index c8d8bf9..43cc7c8 100644
 --- a/src/main/java/net/minecraft/world/lighting/LevelBasedGraph.java
@@ -2057,13 +2460,57 @@ index c8d8bf9..43cc7c8 100644
          int i = this.propagationLevels.get(positionIn) & 255;
          if (i != 255) {
 diff --git a/src/main/java/net/minecraft/world/lighting/LightEngine.java b/src/main/java/net/minecraft/world/lighting/LightEngine.java
-index 3a6f12c..ab4843e 100644
+index 3a6f12c..d497569 100644
 --- a/src/main/java/net/minecraft/world/lighting/LightEngine.java
 +++ b/src/main/java/net/minecraft/world/lighting/LightEngine.java
-@@ -167,6 +167,11 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+@@ -23,6 +23,8 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+     protected final LightType type;
+     protected final S storage;
+     private boolean field_215629_e;
++    /** The page's own light: the work is spread over frames, see ClientChunkProvider.eoLight. The world's thread does it like the game always did. */
++    boolean eoSpread;
+     protected final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
+     private final long[] recentPositions = new long[2];
+     private final IBlockReader[] recentChunks = new IBlockReader[2];
+@@ -132,7 +134,7 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+     }
+ 
+     public boolean func_215619_a() {
+-        return this.needsUpdate() || this.storage.needsUpdate() || this.storage.hasSectionsToUpdate();
++        return this.needsUpdate() || this.storage.needsUpdate() || this.storage.hasSectionsToUpdate() || this.storage.eoWaiting();
+     }
+ 
+     public int tick(int toUpdateCount, boolean updateSkyLight, boolean updateBlockLight) {
+@@ -140,10 +142,11 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+             if (this.storage.needsUpdate()) {
+                 toUpdateCount = this.storage.processUpdates(toUpdateCount);
+                 if (toUpdateCount == 0) {
+-                    this.storage.updateAndNotify();
++                    if (!this.eoSpread) this.storage.updateAndNotify();
+                     return toUpdateCount;
+                 }
+             }
++            this.storage.eoTurnOn();
+ 
+             this.storage.updateSections(this, updateSkyLight, updateBlockLight);
+         }
+@@ -155,7 +158,7 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+         }
+ 
+         this.field_215629_e = false;
+-        this.storage.updateAndNotify();
++        if (!this.eoSpread) this.storage.updateAndNotify();
+         return toUpdateCount;
+     }
+ 
+@@ -167,6 +170,15 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
          return this.storage.getArray(p_215612_1_.asLong());
      }
  
++    void eoShow() {
++        this.storage.updateAndNotify();
++    }
++
 +    /** The light of a section as it is shown now, null: none of its own. */
 +    public NibbleArray eoShown(long section) {
 +        return this.storage.getArray(section, false);
@@ -2072,8 +2519,19 @@ index 3a6f12c..ab4843e 100644
      public int getLightFor(BlockPos worldPos) {
          return this.storage.getLightOrDefault(worldPos.toLong());
      }
+@@ -195,6 +207,10 @@ public abstract class LightEngine<M extends LightDataMap<M>, S extends SectionLi
+ 
+     public void func_215620_a(ChunkPos p_215620_1_, boolean p_215620_2_) {
+         long i = SectionPos.toSectionColumnPos(SectionPos.asLong(p_215620_1_.x, 0, p_215620_1_.z));
++        if (this.eoSpread) { // going through everything that waits for each chunk of a whole row blocked a frame for 70 ms
++            this.storage.eoTurn(i, p_215620_2_);
++            return;
++        }
+         this.storage.processAllLevelUpdates();
+         this.storage.func_215526_b(i, p_215620_2_);
+     }
 diff --git a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
-index f82ccbd..0a63f94 100644
+index f82ccbd..97d3d40 100644
 --- a/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
 +++ b/src/main/java/net/minecraft/world/lighting/SectionLightStorage.java
 @@ -146,19 +146,7 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
@@ -2097,6 +2555,74 @@ index f82ccbd..0a63f94 100644
     }
  
     protected boolean hasSectionsToUpdate() {
+@@ -300,8 +288,45 @@ public abstract class SectionLightStorage<M extends LightDataMap<M>> extends Sec
+ 
+    }
+ 
++   private final LongSet eoOn = new LongOpenHashSet();
++
++   /** A chunk came or went. What came gets its light as soon as all levels are up to date (eoTurnOn), what went just isn't lit anymore. */
++   void eoTurn(long column, boolean on) {
++      if (on) {
++         this.eoOn.add(column);
++      } else {
++         this.eoOn.remove(column);
++         this.func_215526_b(column, false);
++      }
++   }
++
++   boolean eoWaiting() {
++      return !this.eoOn.isEmpty();
++   }
++
++   void eoTurnOn() {
++      if (!this.eoOn.isEmpty()) {
++         for(long column : this.eoOn) {
++            this.func_215526_b(column, true);
++         }
++
++         this.eoOn.clear();
++      }
++   }
++
+    protected void updateSectionStatus(long sectionPosIn, boolean isEmpty) {
+       boolean flag = this.activeLightSections.contains(sectionPosIn);
++      // it changed back before the last change was worked through
++      if (!flag && isEmpty && this.addedActiveLightSections.remove(sectionPosIn)) {
++         this.scheduleUpdate(Long.MAX_VALUE, sectionPosIn, 2, false);
++         return;
++      }
++
++      if (flag && !isEmpty && this.addedEmptySections.remove(sectionPosIn)) {
++         this.scheduleUpdate(Long.MAX_VALUE, sectionPosIn, 0, true);
++         return;
++      }
++
+       if (!flag && !isEmpty) {
+          this.addedActiveLightSections.add(sectionPosIn);
+          this.scheduleUpdate(Long.MAX_VALUE, sectionPosIn, 0, true);
+diff --git a/src/main/java/net/minecraft/world/lighting/WorldLightManager.java b/src/main/java/net/minecraft/world/lighting/WorldLightManager.java
+index 986a776..dda103d 100644
+--- a/src/main/java/net/minecraft/world/lighting/WorldLightManager.java
++++ b/src/main/java/net/minecraft/world/lighting/WorldLightManager.java
+@@ -71,6 +71,17 @@ public class WorldLightManager implements ILightListener {
+ 
+     }
+ 
++    /** From now on the light is spread over frames: tick() only does as much as it's told, and eoShow() shows it. */
++    public void eoSpread() {
++        if (this.blockLight != null) this.blockLight.eoSpread = true;
++        if (this.skyLight != null) this.skyLight.eoSpread = true;
++    }
++
++    public void eoShow() {
++        if (this.blockLight != null) this.blockLight.eoShow();
++        if (this.skyLight != null) this.skyLight.eoShow();
++    }
++
+     public void func_215571_a(ChunkPos p_215571_1_, boolean p_215571_2_) {
+         if (this.blockLight != null) {
+             this.blockLight.func_215620_a(p_215571_1_, p_215571_2_);
 diff --git a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java b/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java
 index 67aa76a..676edd4 100644
 --- a/src/wasm-gc-teavm/java/net/lax1dude/eaglercraft/internal/PlatformInput.java

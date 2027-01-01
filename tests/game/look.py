@@ -53,6 +53,7 @@ def t_look(g):
     players = {
         "santaguy": {"skin": skin(GREEN, FACE), "model": "classic", "cape": "s_santa", "crown": False},
         "kinggirl": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ember", "crown": True},
+        "wizboy": {"skin": skin(BLUE, FACE, True), "model": "slim", "cape": "ocean", "crown": False, "hat": "wizard"},
         "plainsanta": {"skin": None, "model": "classic", "cape": "s_santa", "crown": False}}
     asked, wear = [], {}
 
@@ -116,7 +117,7 @@ def t_look(g):
     g.pg.wait_for_timeout(3000)
     g.click("Look server"); g.click("Join Server")
     P.enter(g, 180)
-    bots = {n: P.bot.Bot("127.0.0.1", 25565, n) for n in ("SantaGuy", "KingGirl", "PlainSanta", "Nobody")}
+    bots = {n: P.bot.Bot("127.0.0.1", 25565, n) for n in ("SantaGuy", "KingGirl", "PlainSanta", "Nobody", "WizBoy")}
     check("look: the others joined", all(b.in_world() for b in bots.values()), [b.gone for b in bots.values()])
     ME = "NewName"
     for c in (f"op {ME}", "gamerule doMobSpawning false", "gamerule spawn_mobs false", "difficulty peaceful", "time set noon", "weather clear", f"gamemode creative {ME}"):
@@ -128,10 +129,13 @@ def t_look(g):
         g.pg.wait_for_timeout(1000)
     check("look: asked for the players here", asked and "nobody" not in asked[-1].lower(), asked[-1:])
     for turn, name in ((180, "front"), (20, "back")):
-        for n, x in (("SantaGuy", 3), ("KingGirl", 1), ("PlainSanta", -1), ("Nobody", -3)):
+        for n, x in (("SantaGuy", 3.4), ("KingGirl", 1.7), ("WizBoy", 0), ("PlainSanta", -1.7), ("Nobody", -3.4)):
             P.server_do(f"execute at {ME} run tp {n} ~{x} ~ ~4 {turn} 0")
         g.pg.wait_for_timeout(5000)
         g.shot("others-" + name)
+    for n, h in (("SantaGuy", "diamond_helmet"), ("WizBoy", "iron_helmet"), ("PlainSanta", "carved_pumpkin")):
+        P.server_do(f"replaceitem entity {n} armor.head {h}" if P.bot.PROTOCOL == 498 else f"item replace entity {n} armor.head with {h}"); P.server_do(f"execute at {ME} as {n} run tp {n} ~{dict(SantaGuy=3.4, WizBoy=0, PlainSanta=-1.7)[n]} ~ ~4 200 0")
+    g.pg.wait_for_timeout(2500); g.shot("helmets")
     g.pg.keyboard.down("Tab"); g.pg.wait_for_timeout(1000); g.shot("tab"); g.pg.keyboard.up("Tab")
     for side in ("behind", "front"):
         g.key("F5"); g.pg.wait_for_timeout(1500); g.shot("me-" + side)

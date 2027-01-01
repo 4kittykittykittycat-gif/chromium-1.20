@@ -87,6 +87,77 @@ def t_perf(g):
     P.leave(g)
 
 
+def spikes(g, title, seconds, over=25):
+    """What blocks the frames that take long: for each of them the time in every function, and the memory cleaning."""
+    g.pg.evaluate("""() => { const f = window.__spike = []; let begun = 0; const o = window.__eaglercraftOnlineFrame;
+        window.__eaglercraftOnlineFrame = a => { const t = performance.now(); if (a) { if (begun) f.push([begun, window.__spikeWork || t, t]); begun = t; } else window.__spikeWork = t; return o ? o(a) : ''; };
+        window.__eoSync = function __eoSync() { const e = performance.now() + 30; const a = performance.now(); while (performance.now() < e); return [a, performance.now()]; }; }""")
+    cdp = g.ctx.new_cdp_session(g.pg); cdp.send("Profiler.enable"); cdp.send("Profiler.setSamplingInterval", {"interval": 300}); cdp.send("Profiler.start")
+    sync = g.pg.evaluate("window.__eoSync()"); g.pg.wait_for_timeout(seconds * 1000)
+    frames = g.pg.evaluate("window.__spike"); p = cdp.send("Profiler.stop")["profile"]
+    nodes = {n["id"]: n for n in p["nodes"]}; parent = {c: n["id"] for n in p["nodes"] for c in n.get("children", ())}
+    name = {i: P.named(n["callFrame"]["functionName"]) or "(js)" for i, n in nodes.items()}
+    t, at, when = p["startTime"], [], None
+    for node, us in zip(p["samples"], p["timeDeltas"]):
+        t += us; at.append((t / 1000, node))
+        if when is None and name[node] == "__eoSync": when = t / 1000
+    shift = sync[0] - when  # from the profile's clock to the page's
+    at = [(x + shift, n) for x, n in at]; frames = [f for f in frames if f[0] > sync[1]]
+    slow = [f for f in frames if f[2] - f[0] > over]; l = sorted(f[2] - f[0] for f in frames)
+    print(f"SPIKES {title}: {len(frames)} frames in {seconds} s, half under {l[len(l) // 2]:.1f} ms, 99% under {l[int(len(l) * .99)]:.1f}, worst {l[-1]:.0f}; {len(slow)} over {over} ms", flush=True)
+    selfs, alls, gc = {}, {}, []
+    import bisect
+    ts = [x for x, _ in at]
+    for f in slow:
+        a, b = bisect.bisect(ts, f[0]), bisect.bisect(ts, f[2]); mine = {}
+        for i in range(a, b):
+            d = at[i][0] - at[i - 1][0]; n = at[i][1]; mine[name[n]] = mine.get(name[n], 0) + d; selfs[name[n]] = selfs.get(name[n], 0) + d; seen = set()
+            while n is not None:
+                if name[n] not in seen: seen.add(name[n]); alls[name[n]] = alls.get(name[n], 0) + d
+                n = parent.get(n)
+        gc.append(mine.get("(garbage collector)", 0))
+    for f, c in sorted(zip(slow, gc), key=lambda x: x[0][0] - x[0][2])[:12]:
+        a, b = bisect.bisect(ts, f[0]), bisect.bisect(ts, f[2]); inc = {}
+        for i in range(a, b):
+            d = at[i][0] - at[i - 1][0]; n = at[i][1]; seen = set()
+            while n is not None:
+                if name[n] not in seen: seen.add(name[n]); inc[name[n]] = inc.get(name[n], 0) + d
+                n = parent.get(n)
+        print(f"  {f[2] - f[0]:.0f} ms at {(f[0] - frames[0][0]) / 1000:.1f} s, work {f[1] - f[0]:.0f}, memory {c:.0f}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {d:.0f}" for n, d in sorted(inc.items(), key=lambda x: -x[1]) if d > 6)[:900], flush=True)
+    for w, t in (("itself", selfs), ("with what it calls", alls)):
+        print(f"  all slow frames, {w}: " + ", ".join(f"{n.split('.')[-2] + '.' + n.split('.')[-1] if '.' in n else n} {d:.0f}" for n, d in sorted(t.items(), key=lambda x: -x[1])[:45]), flush=True)
+    return slow
+
+
+def far(g, chunks):
+    """Render distance, the way a player sets it."""
+    g.key("Escape"); g.screen("PauseScreen", 20); g.pg.wait_for_timeout(300); g.click("Options..."); g.pg.wait_for_timeout(500); g.click("Video Settings..."); g.pg.wait_for_timeout(800)
+    for f in [x / 100 for x in range(100, -1, -4)]:
+        s = g.state(); w = next(w for w in s["widgets"] if w["text"].startswith("Render Distance")); n = int("".join(c for c in w["text"] if c.isdigit()) or 0)
+        if n == chunks: break
+        g.aim(*g.point(s, w["x"] + 4 + f * (w["w"] - 9), w["y"] + 10)); g.pg.mouse.down(); g.pg.wait_for_timeout(50); g.pg.mouse.up(); g.pg.wait_for_timeout(150)
+    print("RENDER DISTANCE", w["text"], flush=True)
+    for _ in range(4):
+        b = [w["text"] for w in g.state()["widgets"]]
+        if not g.state()["screen"]: break
+        g.click("Done" if "Done" in b else "Back to Game" if "Back to Game" in b else "Continue Anyway"); g.pg.wait_for_timeout(500)
+
+
+def t_spikes(g):
+    from long import ask
+    g.menu(); P.new_world(g, "Spikes", seed="eaglercraft")
+    ask(g, "/gamerule doDaylightCycle false", "/time set noon", "/weather clear", "/gamemode spectator", "/tp @s 0 140 0 0 25")
+    far(g, int(__import__("os").environ.get("FAR", "16")))
+    g.pg.wait_for_timeout(int(__import__("os").environ.get("SETTLE", "60")) * 1000); g.shot("stand"); print("state", {k: g.state()["world"][k] for k in ("x", "y", "z", "chunks", "sections")}, flush=True)
+    go = lambda s: (g.pg.keyboard.down("Control"), g.pg.keyboard.down("w"), g.pg.wait_for_timeout(s * 1000))
+    stop = lambda: (g.pg.keyboard.up("w"), g.pg.keyboard.up("Control"))
+    where = lambda: {k: round(g.state()["world"][k]) for k in ("x", "y", "z", "chunks", "sections")}
+    # the land gets made on the way out. On the way back it only has to be loaded, as fast as on a good computer
+    for _ in range(2): go(10); stop(); g.pg.wait_for_timeout(25000); print("out", where(), flush=True)
+    g.shot("out"); ask(g, "/tp @s ~ ~ ~ 180 25"); g.pg.wait_for_timeout(1000)
+    go(3); spikes(g, "flying back", 25, 20); stop(); g.shot("flown"); print("state", where(), flush=True)
+
+
 def t_same(g):
     """Is every quad that the chunk thread builds the same as the game's own? In different land, by day and night.
     The world settles first, then everything is built again (F3+A) by both."""
@@ -119,3 +190,4 @@ def t_same(g):
 
 TESTS["perf"] = t_perf
 TESTS["same"] = t_same
+TESTS["spikes"] = t_spikes

@@ -51,7 +51,30 @@ public final class TestView {
 	/** Every frame. */
 	public static void frame() {
 		if (testing == null) testing = "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTesting", ""));
-		if (testing && "1".equals(EaglercraftOnlineNet.call("__eaglercraftOnlineTest", ""))) EaglercraftOnlineNet.call("__eaglercraftOnlineTest", json());
+		if (!testing) return;
+		String want = EaglercraftOnlineNet.call("__eaglercraftOnlineTest", "");
+		if ("1".equals(want)) EaglercraftOnlineNet.call("__eaglercraftOnlineTest", json());
+		if ("light".equals(want)) EaglercraftOnlineNet.call("__eaglercraftOnlineTest", light());
+	}
+
+	/** One number per section around the player that depends on every light value in it, to compare. "still": nothing waits. */
+	private static String light() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.world == null || mc.player == null) return "{}";
+		StringBuilder b = new StringBuilder("{\"still\":").append(!mc.world.getChunkProvider().getLightManager().func_215570_a()).append(",\"light\":{");
+		net.minecraft.util.math.BlockPos.MutableBlockPos p = new net.minecraft.util.math.BlockPos.MutableBlockPos();
+		int cx = (int) Math.floor(mc.player.posX) >> 4, cz = (int) Math.floor(mc.player.posZ) >> 4;
+		String comma = "";
+		for (int x = cx - 4; x <= cx + 4; ++x) for (int z = cz - 4; z <= cz + 4; ++z) for (int y = 0; y < 16; ++y) {
+			int h = 0;
+			for (int i = 0; i < 4096; i += 3) {
+				p.setPos((x << 4) + (i & 15), (y << 4) + (i >> 8), (z << 4) + (i >> 4 & 15));
+				h = h * 31 + mc.world.getLightFor(net.minecraft.world.LightType.SKY, p) * 16 + mc.world.getLightFor(net.minecraft.world.LightType.BLOCK, p);
+			}
+			b.append(comma).append('"').append(x).append(' ').append(y).append(' ').append(z).append("\":").append(h);
+			comma = ",";
+		}
+		return b.append("}}").toString();
 	}
 
 	private static void text(StringBuilder b, String s) {
