@@ -9,7 +9,7 @@
 -	private static final String MADE_HERE = "made_in_1.18.2";
 +	private static final String MADE_HERE = "made_in_1.18.1";
  	private static boolean madeHere;
-@@ -288,5 +287,16 @@
+@@ -291,5 +290,16 @@
  			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
 -		WorldStem stem = onThisThread(here -> WorldStem.load(new WorldStem.InitConfig(packs, Commands.CommandSelection.INTEGRATED, 2, safeMode), WorldStem.DataPackConfigSupplier.loadFromWorld(access),
 -			WorldStem.WorldDataSupplier.loadFromWorld(access), Util.backgroundExecutor(), here)).get();
@@ -29,7 +29,7 @@
 +
 +		resources.updateGlobals();
  		YggdrasilAuthenticationService auth = new YggdrasilAuthenticationService(Proxy.NO_PROXY);
-@@ -297,3 +307,3 @@
+@@ -300,3 +310,3 @@
  		server = MinecraftServer.spin(thread -> {
 -			IntegratedServer s = new IntegratedServer(thread, null, access, packs, stem, sessions, names, cache, Progress::new);
 +			IntegratedServer s = new IntegratedServer(thread, null, registries, access, packs, resources, data, sessions, names, cache, Progress::new);

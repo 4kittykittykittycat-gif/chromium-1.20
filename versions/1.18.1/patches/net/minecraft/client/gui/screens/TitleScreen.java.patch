@@ -7,7 +7,7 @@
  		this.addRenderableWidget(
 @@ -158,7 +158,4 @@
  		);
-+		this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v1 + 104, this.width));
++		if (eaglercraftonline.MenuPlayer.ready()) this.addRenderableWidget(new eaglercraftonline.MenuPlayer(this.width / 2 + 124, v1 + 104, this.width));
  		this.minecraft.setConnectedToRealms(false);
 -		if (this.minecraft.options.realmsNotifications && this.realmsNotificationsScreen == null) {
 -			this.realmsNotificationsScreen = new RealmsNotificationsScreen();

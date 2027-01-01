@@ -1,5 +1,10 @@
 --- a/eaglercraftonline/Terrain.java
 +++ b/eaglercraftonline/Terrain.java
+@@ -36,3 +36,3 @@
+ 
+-	@JSBody(params = {}, script = "var l = document.getElementsByTagName('canvas'), g = null; for (var i = 0; i < l.length && !g; i++) { try { g = l[i].getContext('webgl2'); } catch (e) { } } return !!(window.__eoTerrain && g && __eoTerrain.start(g));")
++	@JSBody(params = {}, script = "var l = document.getElementsByTagName('canvas'), g = null; for (var i = 0; i < l.length && !g; i++) { try { g = l[i].getContext('webgl2'); } catch (e) { } } return !!(window.__eoTerrain && g && (__eoTerrain.fixed = true) && __eoTerrain.start(g));")
+ 	private static native boolean start();
 @@ -78,4 +78,13 @@
  
 -	@JSBody(params = { "layer", "x", "y", "z" }, script = "__eoTerrain.draw(layer, x, y, z);")

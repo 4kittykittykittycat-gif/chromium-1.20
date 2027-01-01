@@ -10,7 +10,7 @@
 -	private static final String MADE_HERE = "made_in_1.19";
 +	private static final String MADE_HERE = "made_in_1.18.2";
  	private static boolean madeHere;
-@@ -272,2 +270,14 @@
+@@ -275,2 +273,14 @@
  
 +	private static <T> java.util.concurrent.CompletableFuture<T> onThisThread(java.util.function.Function<java.util.concurrent.Executor, java.util.concurrent.CompletableFuture<T>> work) throws InterruptedException {
 +		java.util.concurrent.LinkedBlockingQueue<Runnable> tasks = new java.util.concurrent.LinkedBlockingQueue<>();
@@ -25,7 +25,7 @@
 +	}
 +
  	private static void start(Path saves, String level, boolean safeMode) throws Exception {
-@@ -278,18 +288,14 @@
+@@ -281,18 +291,14 @@
  			new net.minecraft.server.packs.repository.FolderRepositorySource(access.getLevelPath(net.minecraft.world.level.storage.LevelResource.DATAPACK_DIR).toFile(), net.minecraft.server.packs.repository.PackSource.WORLD));
 -		WorldLoader.InitConfig config = new WorldLoader.InitConfig(new WorldLoader.PackConfig(packs, access.getDataPacks(), safeMode), Commands.CommandSelection.INTEGRATED, 2);
 -		WorldStem stem = Util.<WorldStem>blockUntilDone(main -> WorldStem.load(config, (files, dataPacks) -> {

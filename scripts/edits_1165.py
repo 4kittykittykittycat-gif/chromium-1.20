@@ -128,6 +128,7 @@ other("net/minecraft/client/resources/model/WeightedBakedModel", "	private final
 other("net/minecraft/client/renderer/texture/SimpleTexture", "					NativeImage vw3 = NativeImage.read(", lambda o, n: (o[1:], n.replace("\n	", "\n")[1:]))
 other("net/minecraft/client/renderer/chunk/ChunkRenderDispatcher", "		public boolean resortTransparency(", swap(("b.getFirst().vertexBufferSize()", "b.getFirst().vertexCount() * b.getFirst().format().getVertexSize()")))
 other("net/minecraft/client/model/geom/ModelPart", "	public void setPos(float v0, float v1, float v2) {", None)
+other("ours eaglercraftonline/MenuPlayer", "	private static Component name() {", lambda o, n: (o, "	/** The shapes of players are made by hand here, they are always there. */\n	public static boolean ready() {\n		return true;\n	}\n\n" + o))
 base("1.17")
 edit("net/minecraft/util/WeighedRandom", ("		protected final int weight;\n", "		protected final int weight;\n\n		public int eoWeight() {\n			return this.weight;\n		}\n\n"))
 ours("eaglercraftonline/TerrainTables", ("		@Override\n		public int getHeight() {\n			return 384;\n		}\n\n		@Override\n		public int getMinBuildHeight() {\n			return -64;\n		}\n", ""))
