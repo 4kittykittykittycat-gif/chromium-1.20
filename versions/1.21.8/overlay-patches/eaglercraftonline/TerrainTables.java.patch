@@ -1,0 +1,125 @@
+--- a/eaglercraftonline/TerrainTables.java
++++ b/eaglercraftonline/TerrainTables.java
+@@ -18,7 +18,8 @@
+ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+-import net.minecraft.client.resources.model.BakedModel;
+ import net.minecraft.client.resources.model.ModelBakery;
+-import net.minecraft.client.resources.model.MultiPartBakedModel;
+-import net.minecraft.client.resources.model.SimpleBakedModel;
+-import net.minecraft.client.resources.model.WeightedBakedModel;
++import net.minecraft.client.renderer.block.model.BlockModelPart;
++import net.minecraft.client.renderer.block.model.BlockStateModel;
++import net.minecraft.client.renderer.block.model.SingleVariant;
++import net.minecraft.client.renderer.block.model.multipart.MultiPartModel;
++import net.minecraft.client.resources.model.WeightedVariants;
+ import net.minecraft.core.BlockPos;
+@@ -58,3 +59,3 @@
+ 	private final Map<String, Integer> masks = new HashMap<>();
+-	private final Reference2IntOpenHashMap<BakedModel> shapes = new Reference2IntOpenHashMap<>(), models = new Reference2IntOpenHashMap<>();
++	private final Reference2IntOpenHashMap<Object> shapes = new Reference2IntOpenHashMap<>(), models = new Reference2IntOpenHashMap<>();
+ 	private int shapeCount, modelCount;
+@@ -98,3 +99,3 @@
+ 		u8(1);
+-		u8((Minecraft.useAmbientOcclusion() ? 1 : 0) | (level.dimensionType().hasSkyLight() ? 4 : 0));
++		u8((Minecraft.useAmbientOcclusion() ? 1 : 0) | (level.dimensionType().hasSkyLight() ? 4 : 0) | 8);
+ 		for (Direction d : SIDES) f32(level.getShade(d, true));
+@@ -102,6 +103,6 @@
+ 		var blocks = Minecraft.getInstance().getModelManager().getBlockModelShaper();
+-		sprite(blocks.getBlockModel(Blocks.WATER.defaultBlockState()).getParticleIcon());
++		sprite(blocks.getBlockModel(Blocks.WATER.defaultBlockState()).particleIcon());
+ 		sprite(ModelBakery.WATER_FLOW.sprite());
+ 		sprite(ModelBakery.WATER_OVERLAY.sprite());
+-		sprite(blocks.getBlockModel(Blocks.LAVA.defaultBlockState()).getParticleIcon());
++		sprite(blocks.getBlockModel(Blocks.LAVA.defaultBlockState()).particleIcon());
+ 		sprite(ModelBakery.LAVA_FLOW.sprite());
+@@ -155,5 +156,5 @@
+ 			EmptyBlockGetter none = EmptyBlockGetter.INSTANCE;
+-			if (s.isSolidRender(none, SPOT)) flags |= SOLID_RENDER;
++			if (s.isSolidRender()) flags |= SOLID_RENDER;
+ 			if (s.emissiveRendering(none, SPOT)) flags |= EMISSIVE;
+-			if (s.isViewBlocking(none, SPOT) && s.getLightBlock(none, SPOT) != 0) flags |= BLOCKS_LIGHT;
++			if (s.isViewBlocking(none, SPOT) && s.getLightBlock() != 0) flags |= BLOCKS_LIGHT;
+ 			if (s.isCollisionShapeFullBlock(none, SPOT)) flags |= FULL_COLLISION;
+@@ -166,3 +167,3 @@
+ 			if (s.canOcclude()) flags |= OCCLUDES;
+-			for (Direction d : SIDES) faces[d.get3DDataValue()] = mask(side(s.getFaceOcclusionShape(none, SPOT, d), d));
++			for (Direction d : SIDES) faces[d.get3DDataValue()] = mask(side(s.getFaceOcclusionShape(d), d));
+ 			FluidState f = s.getFluidState();
+@@ -187,3 +188,3 @@
+ 						BlockPos p = new BlockPos(i * 7, 0, i * 13);
+-						Vec3 v = s.getOffset(none, p);
++						Vec3 v = s.getOffset(p);
+ 						most = Math.max(most, (float) Math.max(Math.abs(v.x), Math.abs(v.z)));
+@@ -289,3 +290,3 @@
+ 		@Override
+-		public int getMinBuildHeight() {
++		public int getMinY() {
+ 			return -64;
+@@ -295,3 +296,3 @@
+ 	/** The number of a model, -1: one that isn't made of fixed pieces. */
+-	private int model(BakedModel m, BlockState s) {
++	private int model(BlockStateModel m, BlockState s) {
+ 		int known = this.models.getInt(m);
+@@ -299,8 +300,6 @@
+ 		List<List<int[]>> parts = new ArrayList<>();
+-		boolean multi = m instanceof MultiPartBakedModel;
++		boolean multi = m instanceof MultiPartModel;
+ 		if (multi) {
+-			for (Pair<Predicate<BlockState>, BakedModel> p : ((MultiPartBakedModel) m).eoSelectors()) {
+-				if (p.getLeft().test(s) && !variants(p.getRight(), s, parts)) return -1;
+-			}
+-		} else if (!variants(m, s, parts)) {
++			for (BlockStateModel p : ((MultiPartModel) m).eoParts()) if (!variants(p, parts)) return -1;
++		} else if (!variants(m, parts)) {
+ 			return -1;
+@@ -317,3 +316,3 @@
+ 		}
+-		if (!multi) this.models.put(m, this.modelCount);
++		this.models.put(m, this.modelCount);
+ 		return this.modelCount++;
+@@ -321,11 +320,11 @@
+ 
+-	private boolean variants(BakedModel m, BlockState s, List<List<int[]>> parts) {
++	private boolean variants(BlockStateModel m, List<List<int[]>> parts) {
+ 		List<int[]> out = new ArrayList<>();
+-		if (m instanceof WeightedBakedModel w) {
+-			for (var v : w.eoVariants()) {
+-				if (!(v.data() instanceof SimpleBakedModel)) return false;
+-				out.add(new int[] { v.getWeight().asInt(), shape(v.data(), s) });
++		if (m instanceof WeightedVariants w) {
++			for (var v : w.eoList().unwrap()) {
++				if (!(v.value() instanceof SingleVariant one)) return false;
++				out.add(new int[] { v.weight(), shape(one.eoPart()) });
+ 			}
+-		} else if (m instanceof SimpleBakedModel) {
+-			out.add(new int[] { 1, shape(m, s) });
++		} else if (m instanceof SingleVariant one) {
++			out.add(new int[] { 1, shape(one.eoPart()) });
+ 		} else {
+@@ -337,3 +336,3 @@
+ 
+-	private int shape(BakedModel m, BlockState s) {
++	private int shape(BlockModelPart m) {
+ 		int known = this.shapes.getInt(m);
+@@ -342,11 +341,10 @@
+ 		u8(m.useAmbientOcclusion() ? 1 : 0);
+-		RandomSource r = RandomSource.create(42L);
+ 		for (int i = 0; i < 7; ++i) {
+-			List<BakedQuad> quads = m.getQuads(s, i < 6 ? Direction.from3DDataValue(i) : null, r);
++			List<BakedQuad> quads = m.getQuads(i < 6 ? Direction.from3DDataValue(i) : null);
+ 			u16(quads.size());
+ 			for (BakedQuad q : quads) {
+-				int[] v = q.getVertices();
++				int[] v = q.vertices();
+ 				for (int c = 0; c < 4; ++c) for (int j = 0; j < 6; ++j) u32(v[c * 8 + j]); // position, color, place in the texture
+-				u8(q.getDirection().get3DDataValue() | (q.isShade() ? 8 : 0));
+-				u8(q.getTintIndex());
++				u8(q.direction().get3DDataValue() | (q.shade() ? 8 : 0));
++				u8(q.tintIndex());
+ 			}
+@@ -395,4 +393,3 @@
+ 		if (r == null) return;
+-		all.add(e);
+-		if (r.shouldRenderOffScreen(e)) far.add(e);
++		if (!r.shouldRenderOffScreen()) all.add(e); // the world keeps a list of the others
+ 	}

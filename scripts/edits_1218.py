@@ -125,15 +125,73 @@ skip('edit("com/mojang/blaze3d/vertex/VertexBuffer"')  # land and its sorted wat
 
 other("net/minecraft/client/renderer/entity/player/PlayerRenderer", "	private void setModelProperties(AbstractClientPlayer v0) {", None)
 other("net/minecraft/client/renderer/entity/EntityRenderer", "Vec3 v7 = v0.getAttachments()", lambda o, n: ("v1.nameTagAttachment = v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2));", "v1.nameTagAttachment = eaglercraftonline.ChromiumLook.lift(v0, v0.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, v0.getYRot(v2)));"))
-# --- chunks in Rust draw with WebGL themselves, next to the game. Here the game draws through its new renderer, so it goes on building chunks itself
-# ("without" in version.json: Terrain and TerrainTables)
+# --- chunks in Rust (Terrain, TerrainTables): a section has a SectionMesh now, TerrainMesh says what the thread found out about it
 DISPATCH = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
-for start in ("		private final Map<RenderType, VertexBuffer> buffers", "			this.origin.set(vw0, vw1, vw2);\n", "			this.buffers.values().forEach(VertexBuffer::close);\n", "		public boolean resortTransparency(",
-              "		return this.toBatchCount == 0 &&", "		return String.format(Locale.ROOT, \"pC:"):
-    other(DISPATCH, start, None)
-for start in ("		this.level = v0;\n		if (v0 != null) {\n			this.allChanged();", "			this.graphicsChanged();\n			this.level.clearTintCaches();\n", "		this.minecraft.getProfiler().push(\"populate_sections", "		while (v15 ? v16.hasNext()"):
-    other("net/minecraft/client/renderer/LevelRenderer", start, None)
-other("net/minecraft/client/multiplayer/ClientLevel", "	public void unload(LevelChunk v0) {\n", None)
+other(DISPATCH, "		private final Map<RenderType, VertexBuffer> buffers", lambda o, n: ("		public final int index;\n", "		public final int index;\n		/** Its number for the chunk thread, -1: the game builds chunks itself. */\n		public final int eoSlot = eaglercraftonline.Terrain.slot(this);\n"))
+other(DISPATCH, "			this.origin.set(vw0, vw1, vw2);\n", lambda o, n: ("			this.renderOrigin.set(vw1, vw2, vw3);\n", "			this.renderOrigin.set(vw1, vw2, vw3);\n			eaglercraftonline.Terrain.moved(this.eoSlot, vw1, vw2, vw3);\n"))
+other(DISPATCH, "			this.buffers.values().forEach(VertexBuffer::close);\n", None)  # ViewArea, below
+other(DISPATCH, "		public boolean resortTransparency(", lambda o, n: ("		public void resortTransparency(SectionRenderDispatcher vw0) {\n", """		/** The thread has built this section: what can be seen through it, and which layers have something in them. */
+		public void eoDone(long sides, int layers, java.util.List<net.minecraft.world.level.block.entity.BlockEntity> all) {
+			this.setSectionMesh(new eaglercraftonline.TerrainMesh(sides, layers, all, SectionRenderDispatcher.this.cameraPosition, this.sectionNode));
+		}
+
+		/** A section with models that only the game can build (from mods). */
+		public void eoBuildHere() {
+			this.cancelTasks();
+			SectionPos at = SectionPos.of(this.sectionNode);
+			SectionCompiler.Results r = SectionRenderDispatcher.this.sectionCompiler.compile(at, new RenderRegionCache().createRegion(SectionRenderDispatcher.this.level, this.sectionNode), this.createVertexSorting(at), SectionRenderDispatcher.this.fixedBuffers);
+			int[] size = new int[6];
+			byte[] data = new byte[0];
+			int layers = 0;
+			for (int i = 0; i < 5; i++) {
+				MeshData b = r.renderedLayers.get(eaglercraftonline.Terrain.layer(i));
+				if (b != null) {
+					java.nio.ByteBuffer v = b.vertexBuffer();
+					size[i] = v.remaining();
+					int to = data.length;
+					data = java.util.Arrays.copyOf(data, to + size[i]);
+					v.get(data, to, size[i]);
+					layers |= 1 << i;
+				}
+			}
+
+			r.release();
+			long sides = 0L;
+			for (int i = 0; i < 36; i++) {
+				if (r.visibilitySet.visibilityBetween(Direction.from3DDataValue(i / 6), Direction.from3DDataValue(i % 6))) {
+					sides |= 1L << i;
+				}
+			}
+
+			eaglercraftonline.Terrain.own(this.eoSlot, size, data);
+			this.eoDone(sides, layers, r.blockEntities);
+		}
+
+		public void resortTransparency(SectionRenderDispatcher vw0) {
+			if (this.getSectionMesh() instanceof eaglercraftonline.TerrainMesh eo) {
+				if (eaglercraftonline.Terrain.resort(this.eoSlot)) {
+					eo.sortedFrom(SectionRenderDispatcher.this.cameraPosition, this.sectionNode);
+				}
+
+				return;
+			}
+
+"""))
+other(DISPATCH, "		return this.toBatchCount == 0 &&", lambda o, n: ("		return this.compileQueue.size() == 0 && this.toUpload.isEmpty();\n", "		return this.compileQueue.size() == 0 && this.toUpload.isEmpty() && eaglercraftonline.Terrain.idle();\n"))
+VIEW = "net/minecraft/client/renderer/LevelRenderer"
+other(VIEW, "			this.graphicsChanged();\n			this.level.clearTintCaches();\n", swap(("			this.graphicsChanged();\n", "")))
+other(VIEW, "		this.minecraft.getProfiler().push(\"populate_sections", lambda o, n: ("		v1.push(\"populate_sections_to_compile\");\n", """		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
+			this.sectionRenderDispatcher.uploadAllPendingUploads();
+			this.scheduleTranslucentSectionResort(v0.getPosition());
+			return;
+		}
+
+		v1.push("populate_sections_to_compile");
+"""))
+# all places of the regions go to the card at once, before drawing begins
+other(VIEW, "		while (v15 ? v16.hasNext()", lambda o, n: ("	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {\n",
+      "	private ChunkSectionsToRender prepareChunkRenders(Matrix4fc v0, double v1, double v2, double v3) {\n		if (eaglercraftonline.Terrain.ready()) {\n			return new ChunkSectionsToRender(new EnumMap<>(ChunkSectionLayer.class), 0, eaglercraftonline.Terrain.places(v0, v1, v2, v3));\n		}\n\n"))
+# the thread builds another way there too: models are made of parts now
 skip('edit("net/minecraft/client/resources/model/WeightedBakedModel"', 'edit("net/minecraft/client/resources/model/MultiPartBakedModel"')
 
 # --- voice chat. G is the game's own key for quick actions since 1.21.6, so push to talk begins without one
@@ -141,8 +199,137 @@ other("net/minecraft/client/Options", "			this.keyAdvancements\n", swap(("this.k
 other("net/minecraft/client/Options", "	public final KeyMapping[] keyMappings =", swap(("\"Push to Talk\", 71,", "\"Push to Talk\", InputConstants.UNKNOWN.getValue(),")))
 other("net/minecraft/client/gui/Gui", "			.add(this::renderChat)\n", lambda o, n: ("				this.renderChat(v0, v1);\n", "				eaglercraftonline.Room.draw(v0);\n				this.renderChat(v0, v1);\n"))
 base("1.21.1")
-for gone in ("Terrain", "TerrainTables"):
-    (OURS / "eaglercraftonline" / (gone + ".java")).unlink()
+edit("net/minecraft/client/renderer/ViewArea", ("			v0.reset();\n", "			v0.reset();\n			eaglercraftonline.Terrain.release(v0);\n"))
+edit("net/minecraft/client/renderer/chunk/ChunkSectionsToRender", ("""			for (ChunkSectionLayer v9 : v4) {
+""", """			for (ChunkSectionLayer v9 : v4) {
+				if (eaglercraftonline.Terrain.ready()) {
+					v8.setPipeline(v6 ? RenderPipelines.WIREFRAME : v9.pipeline());
+					v8.bindSampler("Sampler0", v9.textureView());
+					eaglercraftonline.Terrain.draw(v8, v9, this.dynamicTransforms);
+					continue;
+				}
+
+"""))
+edit("net/minecraft/client/resources/model/WeightedVariants", ("	private final WeightedList<BlockStateModel> list;\n", "	private final WeightedList<BlockStateModel> list;\n\n	public WeightedList<BlockStateModel> eoList() {\n		return this.list;\n	}\n\n"))
+edit("net/minecraft/client/renderer/block/model/SingleVariant", ("	private final BlockModelPart model;\n", "	private final BlockModelPart model;\n\n	public BlockModelPart eoPart() {\n		return this.model;\n	}\n\n"))
+edit("net/minecraft/client/renderer/block/model/multipart/MultiPartModel", ("	@Override\n	public void collectParts(", "	public List<BlockStateModel> eoParts() {\n		return this.shared.selectModels(this.blockState);\n	}\n\n	@Override\n	public void collectParts("))
+def body(name, start, text):
+    """One of our own functions, from its first line to its end, is written anew."""
+    f = OURS / (name + ".java")
+    s = f.read_text()
+    a = s.index(start)
+    f.write_text(s[:a] + text + s[s.index("\n	}\n", a) + 4:])
+
+
+T = "eaglercraftonline/TerrainTables"
+body(T, "	private int model(BakedModel m, BlockState s) {", """	private int model(BlockStateModel m, BlockState s) {
+		int known = this.models.getInt(m);
+		if (known >= 0) return known;
+		List<List<int[]>> parts = new ArrayList<>();
+		boolean multi = m instanceof MultiPartModel;
+		if (multi) {
+			for (BlockStateModel p : ((MultiPartModel) m).eoParts()) if (!variants(p, parts)) return -1;
+		} else if (!variants(m, parts)) {
+			return -1;
+		}
+		u8(4);
+		u8(multi ? 1 : 0);
+		u8(parts.size());
+		for (List<int[]> p : parts) {
+			u16(p.size());
+			for (int[] v : p) {
+				u32(v[0]);
+				u32(v[1]);
+			}
+		}
+		this.models.put(m, this.modelCount);
+		return this.modelCount++;
+	}
+""")
+body(T, "	private boolean variants(BakedModel m,", """	private boolean variants(BlockStateModel m, List<List<int[]>> parts) {
+		List<int[]> out = new ArrayList<>();
+		if (m instanceof WeightedVariants w) {
+			for (var v : w.eoList().unwrap()) {
+				if (!(v.value() instanceof SingleVariant one)) return false;
+				out.add(new int[] { v.weight(), shape(one.eoPart()) });
+			}
+		} else if (m instanceof SingleVariant one) {
+			out.add(new int[] { 1, shape(one.eoPart()) });
+		} else {
+			return false;
+		}
+		parts.add(out);
+		return true;
+	}
+""")
+ours(T, ("	private int shape(BakedModel m, BlockState s) {", "	private int shape(BlockModelPart m) {"), ("		RandomSource r = RandomSource.create(42L);\n", ""), ("m.getQuads(s, i < 6 ? Direction.from3DDataValue(i) : null, r)", "m.getQuads(i < 6 ? Direction.from3DDataValue(i) : null)"),
+     ("q.getVertices()", "q.vertices()"), ("q.getDirection()", "q.direction()"), ("q.isShade()", "q.shade()"), ("q.getTintIndex()", "q.tintIndex()"),
+     ("(level.dimensionType().hasSkyLight() ? 4 : 0)", "(level.dimensionType().hasSkyLight() ? 4 : 0) | 8"),
+     ("import net.minecraft.client.resources.model.MultiPartBakedModel;\nimport net.minecraft.client.resources.model.SimpleBakedModel;\nimport net.minecraft.client.resources.model.WeightedBakedModel;\n",
+      "import net.minecraft.client.renderer.block.model.BlockModelPart;\nimport net.minecraft.client.renderer.block.model.BlockStateModel;\nimport net.minecraft.client.renderer.block.model.SingleVariant;\nimport net.minecraft.client.renderer.block.model.multipart.MultiPartModel;\nimport net.minecraft.client.resources.model.WeightedVariants;\n"),
+     ("import net.minecraft.client.resources.model.BakedModel;\n", ""))
+rename(T, ("getParticleIcon()", "particleIcon()"), ("Reference2IntOpenHashMap<BakedModel>", "Reference2IntOpenHashMap<Object>"), ("s.isSolidRender(none, SPOT)", "s.isSolidRender()"), ("s.getLightBlock(none, SPOT)", "s.getLightBlock()"), ("s.getFaceOcclusionShape(none, SPOT, d)", "s.getFaceOcclusionShape(d)"),
+       ("s.getOffset(none, p)", "s.getOffset(p)"), ("getMinBuildHeight()", "getMinY()"))
+ours(T, ("		all.add(e);\n		if (r.shouldRenderOffScreen(e)) far.add(e);\n", "		if (!r.shouldRenderOffScreen()) all.add(e); // the world keeps a list of the others\n"))
+T = "eaglercraftonline/Terrain"
+body(T, "	/** Draws one layer. The game has set up its shader", """	@JSBody(params = { "layer" }, script = "__eoTerrain.from(layer);")
+	private static native void from(int layer);
+
+	@JSBody(params = { "x", "y", "z" }, script = "return __eoTerrain.step(x, y, z);")
+	private static native boolean step(double x, double y, double z);
+
+	@JSBody(params = { "i" }, script = "return i === 0 ? __eoTerrain.dx : i === 1 ? __eoTerrain.dy : __eoTerrain.dz;")
+	private static native double where(int i);
+
+	@JSBody(params = {}, script = "__eoTerrain.stroke();")
+	private static native void stroke();
+
+	/** The thread builds chunks, and frame() has told the page what is in view. */
+	public static boolean ready() {
+		return state > 0;
+	}
+
+	private static final int[] first = new int[6];
+
+	/** Where the regions are, for all layers: all of it goes to the graphics card at once, before drawing begins. */
+	public static com.mojang.blaze3d.buffers.GpuBufferSlice[] places(org.joml.Matrix4fc view, double x, double y, double z) {
+		List<net.minecraft.client.renderer.DynamicUniforms.Transform> all = new ArrayList<>();
+		org.joml.Vector4f color = new org.joml.Vector4f(1.0F, 1.0F, 1.0F, 1.0F);
+		org.joml.Matrix4f texture = new org.joml.Matrix4f();
+		for (int i = 0; i < 5; ++i) {
+			first[i] = all.size();
+			from(i);
+			while (step(x, y, z)) {
+				all.add(new net.minecraft.client.renderer.DynamicUniforms.Transform(view, color, new org.joml.Vector3f((float) where(0), (float) where(1), (float) where(2)), texture, 1.0F));
+			}
+		}
+		first[5] = all.size();
+		return com.mojang.blaze3d.systems.RenderSystem.getDynamicUniforms().writeTransforms(all.toArray(new net.minecraft.client.renderer.DynamicUniforms.Transform[0]));
+	}
+
+	/** Draws one layer. The game has set up its shader, textures and blending. */
+	public static void draw(com.mojang.blaze3d.systems.RenderPass pass, ChunkSectionLayer t, com.mojang.blaze3d.buffers.GpuBufferSlice[] places) {
+		int layer = layer(t), at = first[layer];
+		if (at == first[layer + 1]) return;
+		from(layer);
+		((net.lax1dude.eaglercraft.v1_8.gpu.WebPass) pass).lend("DynamicTransforms", places, at, first[layer + 1], () -> {
+			if (step(0.0, 0.0, 0.0)) stroke();
+		});
+	}
+""")
+body(T, "	public static int layer(RenderType t) {", """	public static int layer(ChunkSectionLayer t) {
+		return t == ChunkSectionLayer.SOLID ? 0 : t == ChunkSectionLayer.CUTOUT_MIPPED ? 1 : t == ChunkSectionLayer.CUTOUT ? 2 : t == ChunkSectionLayer.TRANSLUCENT ? 3 : 4;
+	}
+""")
+body(T, "	public static RenderType layer(int i) {", """	public static ChunkSectionLayer layer(int i) {
+		return i == 0 ? ChunkSectionLayer.SOLID : i == 1 ? ChunkSectionLayer.CUTOUT_MIPPED : i == 2 ? ChunkSectionLayer.CUTOUT : i == 3 ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.TRIPWIRE;
+	}
+""")
+ours(T, ("import net.minecraft.client.renderer.RenderType;\n", "import net.minecraft.client.renderer.chunk.ChunkSectionLayer;\n"), ("	public static boolean resort(int slot) {", "	/** False: nothing is there to be put in order, or its place is not known yet. */\n	public static boolean resort(int slot) {"),
+     ("s.eoDone(ALL, 0, List.of(), List.of());", "s.eoDone(ALL, 0, List.of());"), ("result.get(4), all, far);", "result.get(4), all);"),
+     ("	@JSBody(params = { \"layer\", \"x\", \"y\", \"z\" }, script = \"__eoTerrain.draw(layer, x, y, z);\")\n	private static native void draw(int layer, double x, double y, double z);\n\n", ""))
+rename(T, ("getMinSection()", "getMinSectionY()"), ("level.getMaxSection()", "(level.getMaxSectionY() + 1)"), ("s.getOrigin()", "s.getRenderOrigin()"),
+       ("if (!s.hasAllNeighbors() || !level.getLightEngine().lightOnInSection(SectionPos.of(s.getRenderOrigin()))) continue;", "if (s.getSectionMesh() == net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED && !s.hasAllNeighbors()) continue;"))
 
 edit("net/minecraft/server/level/ServerLevel", WAIT)
 # Mojang counts jobs that were called off as if they still had to be done, so "everything is drawn" is never true again

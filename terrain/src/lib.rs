@@ -88,6 +88,7 @@ pub struct World {
     pub new_random: bool,
     pub small_random: bool, // 1.14.4's own quick random numbers
     pub small: bool,        // corners of 20 bytes: what 1.14.4 draws with
+    pub baked: bool,        // the pieces of a model have their shade in their color (1.15)
     pub bare_hides: bool,   // a side without a shape hides behind anything that isn't see-through (1.14)
     pub sprites: [[f32; 5]; 5], // water still, flowing, overlay, lava still, flowing: u0 u1 v0 v1 and how much they shrink
     pub picky: HashMap<(u16, u16, u8), bool>,
@@ -161,6 +162,7 @@ pub fn learn(w: &mut World, bytes: &[u8]) {
                 w.new_random = f & 8 != 0;
                 w.small = f & 16 != 0;
                 w.bare_hides = f & 32 != 0;
+                w.baked = f & 128 != 0;
                 w.small_random = f & 64 != 0;
                 for s in w.shades.iter_mut() {
                     *s = r.f32();

@@ -1,0 +1,9 @@
+--- a/com/mojang/blaze3d/opengl/GlRenderPass.java
++++ b/com/mojang/blaze3d/opengl/GlRenderPass.java
+@@ -116,2 +116,6 @@
+ 
++	public void eoLend(Runnable stroke) {
++		this.encoder.eoLend(this, stroke);
++	}
++
+ 	@Override

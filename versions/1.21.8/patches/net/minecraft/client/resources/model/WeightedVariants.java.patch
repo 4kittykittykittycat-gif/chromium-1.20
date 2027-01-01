@@ -1,0 +1,10 @@
+--- a/net/minecraft/client/resources/model/WeightedVariants.java
++++ b/net/minecraft/client/resources/model/WeightedVariants.java
+@@ -11,2 +11,7 @@
+ 	private final WeightedList<BlockStateModel> list;
++
++	public WeightedList<BlockStateModel> eoList() {
++		return this.list;
++	}
++
+ 	private final TextureAtlasSprite particleIcon;

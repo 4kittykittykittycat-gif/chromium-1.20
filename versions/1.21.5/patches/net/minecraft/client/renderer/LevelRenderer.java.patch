@@ -1,0 +1,33 @@
+--- a/net/minecraft/client/renderer/LevelRenderer.java
++++ b/net/minecraft/client/renderer/LevelRenderer.java
+@@ -213,2 +213,3 @@
+ 		this.level = v0;
++		eaglercraftonline.Terrain.world(v0);
+ 		if (v0 != null) {
+@@ -240,2 +241,3 @@
+ 			this.level.clearTintCaches();
++			eaglercraftonline.Terrain.everything();
+ 			if (this.sectionRenderDispatcher == null) {
+@@ -895,3 +897,3 @@
+ 
+-		while (v7 ? v8.hasNext() : v8.hasPrevious()) {
++		while (!eaglercraftonline.Terrain.ready() && (v7 ? v8.hasNext() : v8.hasPrevious())) {
+ 			SectionRenderDispatcher.RenderSection v13 = v7 ? v8.next() : v8.previous();
+@@ -943,3 +945,7 @@
+ 
+-			v22.drawMultipleIndexed(v10, v20, v21);
++			if (eaglercraftonline.Terrain.ready()) {
++				eaglercraftonline.Terrain.draw(v22, v0, v1, v2, v3);
++			} else {
++				v22.drawMultipleIndexed(v10, v20, v21);
++			}
+ 		}
+@@ -1037,2 +1043,8 @@
+ 		ProfilerFiller v1 = Profiler.get();
++		if (eaglercraftonline.Terrain.frame(this.visibleSections, v0.getPosition())) {
++			this.sectionRenderDispatcher.uploadAllPendingUploads();
++			this.scheduleTranslucentSectionResort(v0.getPosition());
++			return;
++		}
++
+ 		v1.push("populate_sections_to_compile");

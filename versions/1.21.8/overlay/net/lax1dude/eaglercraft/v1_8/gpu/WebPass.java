@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /** Remembers what is set, the drawing itself is in WebEncoder. */
-final class WebPass implements RenderPass {
+public final class WebPass implements RenderPass {
 
 	private final WebEncoder encoder;
 	private boolean closed;
@@ -145,6 +145,27 @@ final class WebPass implements RenderPass {
 
 			this.encoder.draw(this, 0, d.firstIndex(), d.indexCount(), t, 1);
 		}
+	}
+
+	/** Everything is set up as for a draw call, but the vertices and the call are somebody else's (eaglercraftonline.Terrain). Each call gets the next place. */
+	public void lend(String block, GpuBufferSlice[] places, int from, int to, Runnable stroke) {
+		this.open();
+		if (!this.encoder.prepare(this)) {
+			return;
+		}
+
+		WebProgram.Block b = this.program.block(block);
+		this.encoder.device.vertexArrays.unbind();
+		for (int i = from; i < to; i++) {
+			if (b != null) {
+				this.encoder.bindBlock(b, places[i]);
+			}
+
+			stroke.run();
+		}
+
+		this.encoder.device.vertexArrays.leave();
+		this.dirty.add(block);
 	}
 
 	@Override

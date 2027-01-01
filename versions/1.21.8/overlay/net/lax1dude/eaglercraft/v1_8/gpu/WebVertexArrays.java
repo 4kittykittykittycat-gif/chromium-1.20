@@ -42,6 +42,12 @@ final class WebVertexArrays {
 		}
 	}
 
+	/** Somebody else has bound one of theirs. */
+	void leave() {
+		this.gl.bindVertexArray(null);
+		this.bound = null;
+	}
+
 	void unbind() {
 		this.bind(null);
 	}

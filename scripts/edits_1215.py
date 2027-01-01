@@ -63,7 +63,100 @@ other(SCREENS + "TitleScreen", "		if (Minecraft.checkModStatus()", lambda o, n: 
 skip('edit(SCREENS + "inventory/InventoryScreen"')  # drawn at once, as before: the edit of 1.20.4 is enough
 skip('ours("eaglercraftonline/AccountsScreen", *FLAT', 'ours("eaglercraftonline/RealmHostScreen", *FLAT', 'ours(P + "EaglerDropdownWidget", ("			graphics.pose().pushPose();')
 
+# --- chunks in Rust: sections still are what they were in 1.21.4, and a uniform says where a region is
+DISPATCH = "net/minecraft/client/renderer/chunk/SectionRenderDispatcher"
+other(DISPATCH, "		public void resortTransparency(SectionRenderDispatcher vw0) {", lambda o, n: (o, """		/** The thread has built this section: what can be seen through it, and which layers have something in them. */
+		public void eoDone(long sides, int layers, List<BlockEntity> all, List<BlockEntity> far) {
+			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
+			if (sides == (1L << 36) - 1) {
+				c.visibilitySet.setAll(true);
+			} else {
+				for (int i = 0; i < 36; i++) {
+					if ((sides >> i & 1L) != 0L) {
+						c.visibilitySet.set(Direction.from3DDataValue(i / 6), Direction.from3DDataValue(i % 6), true);
+					}
+				}
+			}
+
+			for (int i = 0; i < 5; i++) {
+				if ((layers >> i & 1) != 0) {
+					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
+				}
+			}
+
+			this.eoDone(c, all, far);
+		}
+
+		private void eoDone(SectionRenderDispatcher.CompiledSection c, List<BlockEntity> all, List<BlockEntity> far) {
+			c.renderableBlockEntities.addAll(all);
+			if (!far.isEmpty() || !this.globalBlockEntities.isEmpty()) {
+				this.updateGlobalBlockEntities(far);
+			}
+
+			this.pointOfView.set(SectionRenderDispatcher.TranslucencyPointOfView.of(SectionRenderDispatcher.this.camera, this.sectionNode));
+			this.setCompiled(c);
+		}
+
+		/** A section with models that only the game can build (from mods). */
+		public void eoBuildHere() {
+			this.cancelTasks();
+			SectionPos at = SectionPos.of(this.sectionNode);
+			RenderChunkRegion region = new RenderRegionCache().createRegion(SectionRenderDispatcher.this.level, at);
+			if (region == null) {
+				this.eoDone((1L << 36) - 1, 0, List.of(), List.of());
+				return;
+			}
+
+			SectionCompiler.Results r = SectionRenderDispatcher.this.sectionCompiler.compile(at, region, this.createVertexSorting(at), SectionRenderDispatcher.this.fixedBuffers);
+			SectionRenderDispatcher.CompiledSection c = new SectionRenderDispatcher.CompiledSection();
+			c.visibilitySet = r.visibilitySet;
+			int[] size = new int[6];
+			byte[] data = new byte[0];
+			for (int i = 0; i < 5; i++) {
+				MeshData b = r.renderedLayers.get(eaglercraftonline.Terrain.layer(i));
+				if (b != null) {
+					java.nio.ByteBuffer v = b.vertexBuffer();
+					size[i] = v.remaining();
+					int to = data.length;
+					data = java.util.Arrays.copyOf(data, to + size[i]);
+					v.get(data, to, size[i]);
+					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));
+				}
+			}
+
+			r.release();
+			eaglercraftonline.Terrain.own(this.eoSlot, size, data);
+			this.eoDone(c, r.blockEntities, r.globalBlockEntities);
+		}
+
+		public void resortTransparency(SectionRenderDispatcher vw0) {
+			if (this.eoSlot >= 0 && eaglercraftonline.Terrain.ready()) {
+				if (eaglercraftonline.Terrain.resort(this.eoSlot)) {
+					this.pointOfView.set(SectionRenderDispatcher.TranslucencyPointOfView.of(SectionRenderDispatcher.this.camera, this.sectionNode));
+				}
+
+				return;
+			}
+
+"""))
+other(DISPATCH, "		return this.compileQueue.size() == 0 &&", swap(("this.compileQueue.size() == 0", "this.toBatchCount == 0")))
+other("net/minecraft/client/renderer/LevelRenderer", "	private ChunkSectionsToRender prepareChunkRenders(", lambda o, n: ("		while (v7 ? v8.hasNext() : v8.hasPrevious()) {\n", "		while (!eaglercraftonline.Terrain.ready() && (v7 ? v8.hasNext() : v8.hasPrevious())) {\n"))
+skip('edit("net/minecraft/client/renderer/chunk/ChunkSectionsToRender"', 'ours(T, ("		all.add(e);', 'body(T, "	/** Draws one layer.', 'body(T, "	public static int layer(', 'body(T, "	public static RenderType layer(', 'ours(T, ("import net.minecraft.client.renderer.RenderType;')
+
 base("1.21.6")
+
+edit("net/minecraft/client/renderer/LevelRenderer", ("			v22.drawMultipleIndexed(v10, v20, v21);\n", "			if (eaglercraftonline.Terrain.ready()) {\n				eaglercraftonline.Terrain.draw(v22, v0, v1, v2, v3);\n			} else {\n				v22.drawMultipleIndexed(v10, v20, v21);\n			}\n"))
+ours("eaglercraftonline/Terrain", ("net.minecraft.client.renderer.chunk.CompiledSectionMesh.UNCOMPILED", "net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED"), ("s.getSectionMesh() ==", "s.getCompiled() =="),
+     ("	public static boolean draw(RenderType t, double x, double y, double z) {\n		if (state <= 0) return false;\n		draw(layer(t), x, y, z);\n		return true;\n	}\n",
+      """	public static void draw(com.mojang.blaze3d.systems.RenderPass pass, RenderType t, double x, double y, double z) {
+		((com.mojang.blaze3d.opengl.GlRenderPass) pass).eoLend(() -> draw(layer(t), x, y, z));
+	}
+
+	/** The thread builds chunks, and frame() has told the page what is in view. */
+	public static boolean ready() {
+		return state > 0;
+	}
+"""))
 
 # water that was sorted for land that is rebuilt already (B-806). Too long a list would even stop the game here
 edit("net/minecraft/client/renderer/chunk/SectionRenderDispatcher", ("							if (vw3 != null && !SectionRenderDispatcher.this.closed) {\n								if (vw3.indexBuffer == null) {\n",
@@ -71,6 +164,9 @@ edit("net/minecraft/client/renderer/chunk/SectionRenderDispatcher", ("							if 
 
 # only what WebGL has: no other ways to do the same thing, no names for a debugger
 GL = "com/mojang/blaze3d/opengl/"
+# somebody else draws in a pass (eaglercraftonline.Terrain): all is set up as for a draw call, with the format of what the pipeline wants
+edit(GL + "GlRenderPass", ("	@Override\n	public void drawMultipleIndexed(", "	public void eoLend(Runnable stroke) {\n		this.encoder.eoLend(this, stroke);\n	}\n\n	@Override\n	public void drawMultipleIndexed("))
+edit(GL + "GlCommandEncoder", ("	private boolean trySetup(GlRenderPass v0) {\n", "	void eoLend(GlRenderPass v0, Runnable v1) {\n		if (this.trySetup(v0)) {\n			v1.run();\n			org.lwjgl.opengl.GL30.glBindVertexArray(0);\n		}\n	}\n\n	private boolean trySetup(GlRenderPass v0) {\n"))
 edit(GL + "GlDebugLabel", ("return new GlDebugLabel.Core();", "return new GlDebugLabel.Empty();"), ("return new GlDebugLabel.Ext();", "return new GlDebugLabel.Empty();"))
 edit(GL + "VertexArrayCache", ("return new VertexArrayCache.Separate(v1);", "return new VertexArrayCache.Emulated(v1);"))
 edit(GL + "DirectStateAccess", ("return new DirectStateAccess.Core();", "return new DirectStateAccess.Emulated();"))
