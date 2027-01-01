@@ -44,6 +44,12 @@ jobs:
           for f in *.html; do gzip -9 -c "$f" | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "../locked/$f.gz.locked" ../.github/keys/builds.pem; done
       - uses: actions/upload-artifact@v4
         with: { name: locked, path: locked, retention-days: 2 }
+      - name: Starts again and again
+        timeout-minutes: 20
+        run: |
+          N=$(cat tests/starts.txt 2>/dev/null || echo 0); [ "$N" -gt 0 ] || exit 0
+          pip install -q playwright; google-chrome --version
+          python3 tests/game/starts.py out/*.html test-out $N || true
       - name: Test
         timeout-minutes: 60
         env: { GAME_VERSION: 1.14.4, SERVER_DIR: /tmp/server, TEST_SECONDS: 3300 }

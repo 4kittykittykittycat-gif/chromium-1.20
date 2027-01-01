@@ -22,7 +22,7 @@ COUNT = """(() => {
   window.__eaglercraftOnlineFrame = a => { const t = performance.now(); if (a) { begun = t; if (s.on && before) s.frames.push(t - before); before = t; } else if (begun && s.on) s.work.push(t - begun); return ''; };
   window.__perfStart = () => { Object.assign(s, { on: true, frames: [], work: [], draws: 0, verts: 0, upload: 0, uploads: 0, uniforms: 0, binds: 0, t: performance.now() }); last = 0; };
   window.__perfStop = () => { s.on = false; const q = (l, k) => { l = l.slice().sort((a, b) => a - b); return +(l[Math.min(l.length - 1, Math.floor(l.length * k))] || 0).toFixed(1); }, n = s.frames.length || 1;
-    return { frames: n, fps: +(1000 * n / (performance.now() - s.t)).toFixed(1), frame50: q(s.frames, .5), frame95: q(s.frames, .95), frame99: q(s.frames, .99), worst: q(s.frames, 1), work50: q(s.work, .5), work95: q(s.work, .95), work99: q(s.work, .99),
+    return { frames: n, fps: +(1000 * n / (performance.now() - s.t)).toFixed(1), frame50: q(s.frames, .5), frame95: q(s.frames, .95), frame99: q(s.frames, .99), worst: q(s.frames, 1), work50: q(s.work, .5), work95: q(s.work, .95), work99: q(s.work, .99), workMost: q(s.work, 1), workAll: Math.round(s.work.reduce((a, b) => a + b, 0) / (performance.now() - s.t) * 1000), over16ms: s.work.filter(x => x > 16).length,
       over50ms: s.frames.filter(x => x > 50).length, draws: Math.round(s.draws / n), kverts: Math.round(s.verts / n / 1000), uniforms: Math.round(s.uniforms / n), binds: Math.round(s.binds / n), uploads: +(s.uploads / n).toFixed(1), uploadKB: Math.round(s.upload / n / 1024) }; };
 })()"""
 
@@ -47,9 +47,8 @@ def t_perf(g):
     g.pg.evaluate("localStorage.setItem('eaglercraftonline.wisp.url', 'ws://127.0.0.1:8124/'); localStorage.setItem('wispcraft_wispurl', 'ws://127.0.0.1:8124/');")
     g.reload()
     g.menu()
-    P.new_world(g, "Perf")
-    ask(g, "/gamerule doDaylightCycle false", "/gamerule doMobSpawning false", "/time set noon", "/weather clear", "/gamemode creative", "/tp @s ~ 120 ~ 0 25")
-    g.pg.keyboard.press("Space"); g.pg.wait_for_timeout(120); g.pg.keyboard.press("Space")
+    P.new_world(g, "Perf", seed="eaglercraft")
+    ask(g, "/gamerule doDaylightCycle false", "/gamerule doMobSpawning false", "/time set noon", "/weather clear", "/kill @e[type=!player]", "/gamemode spectator", "/tp @s 0 120 0 0 25")
     g.pg.wait_for_timeout(45000)
     g.shot("own-stand")
     measure(g, "own world, standing", 15)
@@ -58,9 +57,9 @@ def t_perf(g):
         w = P.WorldProfile(g, "WORLD THREAD, flying")
     except Exception as e:
         print("not measured:", e)
-    g.pg.keyboard.down("w")
+    g.pg.keyboard.down("Control"); g.pg.keyboard.down("w")
     measure(g, "own world, flying", 40)
-    g.pg.keyboard.up("w")
+    g.pg.keyboard.up("w"); g.pg.keyboard.up("Control")
     if w:
         w.stop()
     g.shot("own-fly")
@@ -73,15 +72,15 @@ def t_perf(g):
     P.enter(g, 180)
     me = g.state()["name"]
     bots = [P.bot.Bot("127.0.0.1", 25565, f"Bot{n}") for n in range(12)]
-    for c in ("op " + me, "gamerule doMobSpawning false", "gamerule spawn_mobs false", "difficulty peaceful", "time set noon", "weather clear", f"gamemode creative {me}", f"execute at {me} run tp {me} ~ 120 ~ 0 25", "gamerule doDaylightCycle false"):
+    for c in ("op " + me, "gamerule doMobSpawning false", "gamerule spawn_mobs false", "difficulty peaceful", "time set noon", "weather clear", f"gamemode spectator {me}", "kill @e[type=!player]", f"tp {me} 0 120 0 0 25", "gamerule doDaylightCycle false"):
         P.server_do(c)
-    g.pg.keyboard.press("Space"); g.pg.wait_for_timeout(120); g.pg.keyboard.press("Space")
+    g.pg.wait_for_timeout(1500)
     g.pg.wait_for_timeout(30000)
     g.shot("server-stand")
     measure(g, "server, standing", 15)
-    g.pg.keyboard.down("w")
+    g.pg.keyboard.down("Control"); g.pg.keyboard.down("w")
     measure(g, "server, flying", 40)
-    g.pg.keyboard.up("w")
+    g.pg.keyboard.up("w"); g.pg.keyboard.up("Control")
     g.shot("server-fly")
     for b in bots:
         b.close()

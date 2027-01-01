@@ -4,7 +4,7 @@ import sys
 P = sys.modules["__main__"]
 
 
-def new_world(g, name, creative=True):
+def new_world(g, name, creative=True, seed=""):
     g.click("Singleplayer")
     for step in range(12):
         g.pg.wait_for_timeout(2500)
@@ -24,5 +24,13 @@ def new_world(g, name, creative=True):
     if creative:
         g.click("Game Mode")
         g.click("Game Mode")
+    if seed:
+        g.click("More World Options")
+        g.pg.wait_for_timeout(500)
+        g.click("", "EditBox")
+        g.pg.keyboard.type(seed, delay=20)
+        g.shot("seed")
+        g.click("Done")
+        g.pg.wait_for_timeout(300)
     g.click("Create New World", "Button")
     P.enter(g)

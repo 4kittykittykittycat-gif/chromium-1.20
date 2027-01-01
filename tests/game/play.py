@@ -264,6 +264,14 @@ class Game:
         return self.pg.evaluate("performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1")
 
 
+NAMES = json.loads(Path(os.environ["NAMES"]).read_text()) if os.environ.get("NAMES") else {}
+
+
+def named(f):
+    """1.14.4's functions have only numbers; a list made from the build's names file tells which is which."""
+    return NAMES.get(f[14:-1], f) if NAMES and f.startswith("wasm-function[") else f
+
+
 class Profile:
     """Where the page's main thread spends its time. Needs a build with names."""
 
@@ -284,11 +292,11 @@ class Profile:
         parent = {c: n["id"] for n in p["nodes"] for c in n.get("children", ())}
         self_time, total = {}, {}
         for node, us in zip(p["samples"], p["timeDeltas"]):
-            name = nodes[node]["callFrame"]["functionName"] or "(js)"
+            name = named(nodes[node]["callFrame"]["functionName"]) or "(js)"
             self_time[name] = self_time.get(name, 0) + us
             seen = set()
             while node is not None:
-                n = nodes[node]["callFrame"]["functionName"]
+                n = named(nodes[node]["callFrame"]["functionName"])
                 if n and n not in seen:
                     seen.add(n)
                     total[n] = total.get(n, 0) + us
@@ -450,10 +458,10 @@ class Heap(WorldProfile):
                         f.write(f"{b / 1048576:8.1f} MB  {n[:170]}\n")
 
 
-def new_world(g, name, creative=True):
+def new_world(g, name, creative=True, seed=""):
     if bot.PROTOCOL == 498:
         import v1144
-        return v1144.new_world(g, name, creative)
+        return v1144.new_world(g, name, creative, seed)
     g.click("Singleplayer")
     s = g.until("world list", lambda s: s["screen"] in ("SelectWorldScreen", "CreateWorldScreen"), 180)
     if s["screen"] == "SelectWorldScreen":
