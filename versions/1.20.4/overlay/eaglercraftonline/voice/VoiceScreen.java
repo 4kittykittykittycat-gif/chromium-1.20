@@ -28,7 +28,7 @@ public final class VoiceScreen extends VoiceUi {
 	}
 
 	@Override
-	void paint(int mouseX, int mouseY) {
+	void paint() {
 		this.head("Voice Chat", here());
 		if (Room.group != 0) Flat.box(this.groups.getX(), this.groups.getY(), this.groups.getWidth(), 20, 0x2E7ABEFF);
 	}

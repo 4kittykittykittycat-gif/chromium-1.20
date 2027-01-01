@@ -1,0 +1,16 @@
+--- a/net/minecraft/client/KeyMapping.java
++++ b/net/minecraft/client/KeyMapping.java
+@@ -79,4 +79,12 @@
+ 		for (KeyMapping v0 : ALL.values()) {
+-			MAP.put(v0.key, v0);
++			if (eoOurs(v0)) MAP.put(v0.key, v0);
+ 		}
++
++		for (KeyMapping v0 : ALL.values()) {
++			if (!eoOurs(v0)) MAP.put(v0.key, v0);
++		}
++	}
++
++	private static boolean eoOurs(KeyMapping v0) {
++		return v0.name.equals("Voice Chat") || v0.name.equals("Push to Talk") || v0.name.equals("Emote Wheel");
+ 	}

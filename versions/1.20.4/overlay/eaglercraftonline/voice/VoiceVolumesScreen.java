@@ -44,7 +44,7 @@ public final class VoiceVolumesScreen extends VoiceUi {
 	}
 
 	@Override
-	void paint(int mouseX, int mouseY) {
+	void paint() {
 		this.head("Volumes", here());
 		if (Room.people.isEmpty()) Flat.text(Flat.fit("Nobody else is here on Chromium.", this.wide - 90), this.left + 12, this.top + this.tall - 20, Flat.FAINT);
 	}

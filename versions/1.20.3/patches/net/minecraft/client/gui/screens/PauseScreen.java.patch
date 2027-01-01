@@ -16,3 +16,7 @@
 +		if (this.minecraft.hasSingleplayerServer()) {
 +			v1.addChild(this.openScreenButton(Component.literal("Realms"), () -> new eaglercraftonline.RealmHostScreen(this)));
  		} else {
+@@ -94,2 +86,3 @@
+ 		v0.visitWidgets(this::addRenderableWidget);
++		this.addRenderableWidget(new eaglercraftonline.voice.VoiceButton(this, this.disconnectButton.getX() + this.disconnectButton.getWidth() + 4, this.disconnectButton.getY() - 24));
+ 	}
