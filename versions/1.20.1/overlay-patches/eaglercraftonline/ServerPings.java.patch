@@ -1,0 +1,7 @@
+--- a/eaglercraftonline/ServerPings.java
++++ b/eaglercraftonline/ServerPings.java
+@@ -22,3 +22,3 @@
+ 				WispTcp.first();
+-				ping(new ServerStatusPinger(), new ServerData("", "warm-up.invalid:1", ServerData.Type.OTHER));
++				ping(new ServerStatusPinger(), new ServerData("", "warm-up.invalid:1", false));
+ 			} catch (Throwable e) {

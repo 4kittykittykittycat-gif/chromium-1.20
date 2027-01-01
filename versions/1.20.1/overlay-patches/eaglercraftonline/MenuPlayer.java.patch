@@ -1,6 +1,6 @@
 --- a/eaglercraftonline/MenuPlayer.java
 +++ b/eaglercraftonline/MenuPlayer.java
-@@ -33,2 +33,12 @@
+@@ -34,2 +34,12 @@
  
 +	/** Are the shapes of players loaded? */
 +	public static boolean ready() {

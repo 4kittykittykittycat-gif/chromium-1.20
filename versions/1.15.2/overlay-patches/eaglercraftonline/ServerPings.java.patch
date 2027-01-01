@@ -1,0 +1,8 @@
+--- a/eaglercraftonline/ServerPings.java
++++ b/eaglercraftonline/ServerPings.java
+@@ -32,4 +32,3 @@
+ 	private static void ping(ServerStatusPinger p, ServerData d) throws Exception {
+-		p.pingServer(d, () -> {
+-		});
++		p.pingServer(d);
+ 	}
