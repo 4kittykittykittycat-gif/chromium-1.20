@@ -1,14 +1,14 @@
 diff --git a/eaglercraftonline/VERSION b/eaglercraftonline/VERSION
-index d99e90e..1758ddd 100644
+index d99e90e..dc7b54a 100644
 --- a/eaglercraftonline/VERSION
 +++ b/eaglercraftonline/VERSION
 @@ -1 +1 @@
 -29
 \ No newline at end of file
-+32
++33
 \ No newline at end of file
 diff --git a/eaglercraftonline/eaglercraft-online-net.js b/eaglercraftonline/eaglercraft-online-net.js
-index 6bfe5e7..360e915 100644
+index 6bfe5e7..aa79b2a 100644
 --- a/eaglercraftonline/eaglercraft-online-net.js
 +++ b/eaglercraftonline/eaglercraft-online-net.js
 @@ -483,6 +483,8 @@
@@ -20,10 +20,20 @@ index 6bfe5e7..360e915 100644
  	/* My own logo's color: the last one the account server gave, kept on this device. Gray until it answered once. */
  	var MINE = "eaglercraftOnline.tag.mine", own = "player";
  	try { var o0 = localStorage.getItem(MINE); if (o0 === "owner" || o0 === "media") own = o0; } catch (e) { }
-@@ -511,3 +513,11 @@
+@@ -511,3 +513,21 @@
  		return S.out;
  	}
  })();
++
++/* Client mods: what is on, where it is and how it is set, one line per mod. The same place for every version on this site. */
++window.__eaglercraftOnlineMods = function (s) {
++	try { if (s) localStorage.setItem("eaglercraftOnline.mods.v1", s); else return localStorage.getItem("eaglercraftOnline.mods.v1") || ""; } catch (e) { }
++	return "";
++};
++window.__eaglercraftOnlineClock = function (form) {
++	var d = new Date(), h = d.getHours(), m = ("0" + d.getMinutes()).slice(-2);
++	return form === "24" ? ("0" + h).slice(-2) + ":" + m : (h % 12 || 12) + ":" + m + (h < 12 ? " AM" : " PM");
++};
 +
 +/* Our own browser tests (window.__eoTesting, set by the test before the page loads) ask the game what it shows. */
 +window.__eaglercraftOnlineTesting = function () { return window.__eoTesting ? "1" : ""; };
@@ -395,6 +405,21 @@ index cfba014..4c755ae 100644
  
     private BlockState.Cache cache;
     private final int lightLevel;
+diff --git a/src/main/java/net/minecraft/client/GameSettings.java b/src/main/java/net/minecraft/client/GameSettings.java
+index 22fa9a9..36075ad 100644
+--- a/src/main/java/net/minecraft/client/GameSettings.java
++++ b/src/main/java/net/minecraft/client/GameSettings.java
+@@ -143,8 +143,9 @@ public class GameSettings {
+    public final KeyBinding keyBindSaveToolbar = new KeyBinding("key.saveToolbarActivator", 67, "key.categories.creative");
+    public final KeyBinding keyBindLoadToolbar = new KeyBinding("key.loadToolbarActivator", 88, "key.categories.creative");
+     public final KeyBinding keyBindZoom = new KeyBinding("Zoom", KeyboardConstants.KEY_C, "key.categories.misc");
++    public final KeyBinding keyBindMods = new KeyBinding("Client Mods", 344, "key.categories.misc");
+     public final KeyBinding keyBindClose = new KeyBinding("key.close", 96, "key.categories.misc");
+-    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindClose}, this.keyBindsHotbar);
++    public final KeyBinding[] keyBindings = ArrayUtils.addAll(new KeyBinding[]{this.keyBindAttack, this.keyBindUseItem, this.keyBindForward, this.keyBindLeft, this.keyBindBack, this.keyBindRight, this.keyBindJump, this.keyBindSneak, this.keyBindSprint, this.keyBindDrop, this.keyBindInventory, this.keyBindChat, this.keyBindPlayerList, this.keyBindPickBlock, this.keyBindCommand, this.keyBindScreenshot, this.keyBindTogglePerspective, this.keyBindSmoothCamera, this.keyBindFullscreen, this.keyBindSpectatorOutlines, this.keyBindSwapHands, this.keyBindSaveToolbar, this.keyBindLoadToolbar, this.keyBindAdvancements, this.keyBindZoom, this.keyBindMods, this.keyBindClose}, this.keyBindsHotbar);
+    protected Minecraft mc;
+    public final VFile2 optionsFile;
+    public Difficulty difficulty = Difficulty.NORMAL;
 diff --git a/src/main/java/net/minecraft/client/KeyboardListener.java b/src/main/java/net/minecraft/client/KeyboardListener.java
 index 25a2e85..793fb37 100644
 --- a/src/main/java/net/minecraft/client/KeyboardListener.java
@@ -449,7 +474,7 @@ index 25a2e85..793fb37 100644
          }
  
 diff --git a/src/main/java/net/minecraft/client/Minecraft.java b/src/main/java/net/minecraft/client/Minecraft.java
-index 3b1ef6a..a50887d 100644
+index 3b1ef6a..5702ce6 100644
 --- a/src/main/java/net/minecraft/client/Minecraft.java
 +++ b/src/main/java/net/minecraft/client/Minecraft.java
 @@ -817,6 +817,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
@@ -481,14 +506,36 @@ index 3b1ef6a..a50887d 100644
          this.mainWindow.setRenderPhase("Post render");
          ++this.fpsCounter;
          boolean flag = this.isSingleplayer() && (this.currentScreen != null && this.currentScreen.isPauseScreen() || this.loadingGui != null && this.loadingGui.isPauseScreen()) && !(this.integratedServer != null && this.integratedServer.getPublic()) && !eaglercraftonline.RealmHost.isHosting(); // a realm keeps running for its players
-@@ -1275,6 +1282,7 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
+@@ -1275,6 +1282,8 @@ public class Minecraft extends RecursiveEventLoop<Runnable> implements ISnooperI
              eaglercraftonline.EaglercraftOnlineAccounts.tick(); // account and skin from the launcher or the account screens
              eaglercraftonline.RealmHost.tick(); // players in this world's realm
              eaglercraftonline.ChromiumTag.tick(); // logo next to Chromium players' names
 +            eaglercraftonline.ChromiumLook.tick(); // the launcher's Wardrobe in the game
++            eaglercraftonline.mods.Mods.tick(); // client mods
          } catch (Throwable t) {
          }
          if (this.rightClickDelayTimer > 0) {
+diff --git a/src/main/java/net/minecraft/client/MouseHelper.java b/src/main/java/net/minecraft/client/MouseHelper.java
+index 75442d2..2a84a68 100644
+--- a/src/main/java/net/minecraft/client/MouseHelper.java
++++ b/src/main/java/net/minecraft/client/MouseHelper.java
+@@ -85,6 +85,7 @@ public class MouseHelper {
+       }
+ 
+       if (flag) {
++         eaglercraftonline.mods.Mods.click(button);
+          if (this.minecraft.gameSettings.touchscreen && this.touchScreenCounter++ > 0) {
+             return;
+          }
+@@ -143,7 +144,7 @@ public class MouseHelper {
+ 
+    private void scrollCallback(long handle, double xoffset, double yoffset) {
+       double d0 = (this.minecraft.gameSettings.discreteMouseScroll ? Math.signum(yoffset) : yoffset) * this.minecraft.gameSettings.mouseWheelSensitivity;
+-      if (this.minecraft.gameSettings.keyBindZoom.isKeyDown()) {
++      if (this.minecraft.gameSettings.keyBindZoom.isKeyDown() && eaglercraftonline.mods.Mods.ZOOM.isOn()) {
+          if (yoffset > 0.0D) {
+             this.minecraft.gameRenderer.zoomTarget = Math.max(0.01D, this.minecraft.gameRenderer.zoomTarget - 0.05D);
+          } else if (yoffset < 0.0D) {
 diff --git a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
 index 569b0a6..268f2c1 100644
 --- a/src/main/java/net/minecraft/client/entity/player/AbstractClientPlayerEntity.java
@@ -531,6 +578,73 @@ index 569b0a6..268f2c1 100644
        }
        NetworkPlayerInfo networkplayerinfo = this.getPlayerInfo();
        return networkplayerinfo == null ? SkinModel.STEVE : networkplayerinfo.getEaglerSkinModel();
+diff --git a/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java b/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
+index c62b82d..c93a977 100644
+--- a/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
++++ b/src/main/java/net/minecraft/client/entity/player/ClientPlayerEntity.java
+@@ -626,7 +626,7 @@ public class ClientPlayerEntity extends AbstractClientPlayerEntity {
+          }
+       }
+ 
+-      if (!this.isSprinting() && (!this.isInWater() || this.canSwim()) && this.func_223110_ee() && flag7 && !this.isHandActive() && !this.isPotionActive(Effects.BLINDNESS) && this.mc.gameSettings.keyBindSprint.isKeyDown()) {
++      if (!this.isSprinting() && (!this.isInWater() || this.canSwim()) && this.func_223110_ee() && flag7 && !this.isHandActive() && !this.isPotionActive(Effects.BLINDNESS) && (this.mc.gameSettings.keyBindSprint.isKeyDown() || eaglercraftonline.mods.Mods.SPRINT.isOn())) {
+          this.setSprinting(true);
+       }
+ 
+diff --git a/src/main/java/net/minecraft/client/gui/IngameGui.java b/src/main/java/net/minecraft/client/gui/IngameGui.java
+index c457c93..13f6ba1 100644
+--- a/src/main/java/net/minecraft/client/gui/IngameGui.java
++++ b/src/main/java/net/minecraft/client/gui/IngameGui.java
+@@ -380,7 +380,7 @@ public class IngameGui extends AbstractGui {
+             this.overlayPlayerList.render(this.scaledWidth, scoreboard, scoreobjective1);
+          }
+       }
+-      drawFps();
++      eaglercraftonline.mods.Mods.draw(this.scaledWidth, this.scaledHeight);
+ 
+       drawSingleplayerStats();
+ 
+@@ -479,40 +479,6 @@ public class IngameGui extends AbstractGui {
+       }
+    }
+ 
+-   private void drawFps() {
+-      if (!this.mc.gameSettings.hideGUI && this.mc.player != null && !this.mc.gameSettings.showDebugInfo) {
+-         GlStateManager.pushMatrix();
+-         GlStateManager.disableDepthTest();
+-
+-         String fpsText = "FPS: " + Minecraft.getDebugFPS();
+-
+-         double pX = this.mc.player.posX;
+-         double pY = this.mc.player.posY;
+-         double pZ = this.mc.player.posZ;
+-         String xyzText = HString.format("X: %.2f Y: %.2f Z: %.2f", pX, pY, pZ);
+-         float currentY = 5.0F;
+-         if (mc.gameSettings.showFps) {
+-            getFontRenderer().beginBatch();
+-            try {
+-               getFontRenderer().drawStringWithShadow(fpsText, 5.0F, currentY, 0xFFFFFF);
+-               currentY += 10.0F;
+-
+-               if (mc.gameSettings.showXYZ) {
+-                  getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
+-                  currentY += 10.0F;
+-               }
+-            } finally {
+-               getFontRenderer().endBatch();
+-            }
+-         } else if (mc.gameSettings.showXYZ) {
+-            getFontRenderer().drawStringWithShadow(xyzText, 5.0F, currentY, 0xFFFFFF);
+-         }
+-
+-         GlStateManager.enableDepthTest();
+-         GlStateManager.popMatrix();
+-      }
+-   }
+-
+    private int drawSingleplayerStats() {
+       if (mc.isDemo()) {
+          return 13;
 diff --git a/src/main/java/net/minecraft/client/gui/NewChatGui.java b/src/main/java/net/minecraft/client/gui/NewChatGui.java
 index f99dc0f..31655f2 100644
 --- a/src/main/java/net/minecraft/client/gui/NewChatGui.java
@@ -549,6 +663,22 @@ index f99dc0f..31655f2 100644
      public NewChatGui(Minecraft mcIn) {
          this.mc = mcIn;
      }
+diff --git a/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java b/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java
+index f06bbd4..8aa3105 100644
+--- a/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java
++++ b/src/main/java/net/minecraft/client/gui/screen/IngameMenuScreen.java
+@@ -112,6 +112,11 @@ public class IngameMenuScreen extends Screen {
+                     this.mc.displayGuiScreen(new StatsScreen(this, this.mc.player.getStats()));
+                 }));
+ 
++        // in the free row, or under everything when a server has its own button there
++        boolean free = PauseMenuCustomizeState.serverInfoMode == PauseMenuCustomizeState.SERVER_INFO_MODE_NONE;
++        this.addButton(new Button(this.width / 2 - 102, this.height / 4 + (free ? 72 : 144) + -16, 204, 20, "Client Mods",
++                (p) -> this.mc.displayGuiScreen(new eaglercraftonline.mods.ModsScreen(this))));
++
+         if (PauseMenuCustomizeState.serverInfoMode != PauseMenuCustomizeState.SERVER_INFO_MODE_NONE) {
+             this.addButton(new ButtonWithStupidIcons(this.width / 2 - 102, this.height / 4 + 72 + -16, 204, 20, PauseMenuCustomizeState.serverInfoButtonText,
+                     PauseMenuCustomizeState.icon_serverInfo_L, PauseMenuCustomizeState.icon_serverInfo_L_aspect,
 diff --git a/src/main/java/net/minecraft/client/gui/screen/Screen.java b/src/main/java/net/minecraft/client/gui/screen/Screen.java
 index 4932762..1e12722 100644
 --- a/src/main/java/net/minecraft/client/gui/screen/Screen.java
@@ -699,8 +829,71 @@ index e20ee8d..8a66b7e 100644
              }
          }
          return null;
+diff --git a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java b/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
+index 9a1a81f..1cb7362 100644
+--- a/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/FirstPersonRenderer.java
+@@ -552,6 +552,7 @@ public class FirstPersonRenderer {
+     }
+ 
+     private void renderFireInFirstPerson() {
++        boolean low = eaglercraftonline.mods.Mods.LOW_FIRE.isOn();
+         Tessellator tessellator = Tessellator.getInstance();
+         BufferBuilder bufferbuilder = tessellator.getBuffer();
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 0.9F);
+@@ -574,7 +575,7 @@ public class FirstPersonRenderer {
+             float f7 = -0.5F;
+             float f8 = 0.5F;
+             float f9 = -0.5F;
+-            GlStateManager.translatef((float) (-(i * 2 - 1)) * 0.24F, -0.3F, 0.0F);
++            GlStateManager.translatef((float) (-(i * 2 - 1)) * 0.24F, low ? -0.55F : -0.3F, 0.0F);
+             GlStateManager.rotatef((float) (i * 2 - 1) * 10.0F, 0.0F, 1.0F, 0.0F);
+             bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX);
+             bufferbuilder.pos(-0.5D, -0.5D, -0.5D).tex((double) f2, (double) f4).endVertex();
+diff --git a/src/main/java/net/minecraft/client/renderer/GameRenderer.java b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
+index 12dd0c9..91dda02 100644
+--- a/src/main/java/net/minecraft/client/renderer/GameRenderer.java
++++ b/src/main/java/net/minecraft/client/renderer/GameRenderer.java
+@@ -383,12 +383,12 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+          if (!ifluidstate.isEmpty()) {
+             d0 = d0 * 60.0D / 70.0D;
+          }
+-         if (this.mc.gameSettings.keyBindZoom.isKeyDown()) {
++         if (this.mc.gameSettings.keyBindZoom.isKeyDown() && eaglercraftonline.mods.Mods.ZOOM.isOn()) {
+             this.zoomProgress += (this.zoomTarget - this.zoomProgress) * 0.1D * (double)p_215311_2_;
+          } else {
+             this.zoomProgress += (1.0D - this.zoomProgress) * 0.1D * (double)p_215311_2_;
+ 
+-            this.zoomTarget = 0.25D;
++            this.zoomTarget = eaglercraftonline.mods.Mods.ZOOM.target();
+          }
+ 
+          d0 *= this.zoomProgress;
+@@ -397,6 +397,9 @@ public class GameRenderer implements AutoCloseable, IResourceManagerReloadListen
+    }
+ 
+    private void hurtCameraEffect(float partialTicks) {
++      if (eaglercraftonline.mods.Mods.NO_SHAKE.isOn()) {
++         return;
++      }
+       if (this.mc.getRenderViewEntity() instanceof LivingEntity) {
+          LivingEntity livingentity = (LivingEntity)this.mc.getRenderViewEntity();
+          float f = (float)livingentity.hurtTime - partialTicks;
+diff --git a/src/main/java/net/minecraft/client/renderer/LightTexture.java b/src/main/java/net/minecraft/client/renderer/LightTexture.java
+index bd2644c..471184c 100644
+--- a/src/main/java/net/minecraft/client/renderer/LightTexture.java
++++ b/src/main/java/net/minecraft/client/renderer/LightTexture.java
+@@ -147,7 +147,7 @@ public class LightTexture implements AutoCloseable {
+                             f12 = 1.0F;
+                         }
+ 
+-                        float f18 = (float) this.client.gameSettings.gamma;
++                        float f18 = eaglercraftonline.mods.Mods.FULLBRIGHT.isOn() ? 15.0F : (float) this.client.gameSettings.gamma;
+                         float f14 = 1.0F - f10;
+                         float f15 = 1.0F - f11;
+                         float f16 = 1.0F - f12;
 diff --git a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
-index 165f57d..3260de6 100644
+index 165f57d..e34a938 100644
 --- a/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 +++ b/src/main/java/net/minecraft/client/renderer/WorldRenderer.java
 @@ -465,6 +465,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
@@ -754,7 +947,27 @@ index 165f57d..3260de6 100644
           Iterator<ChunkRender> iterator = this.chunksToUpdate.iterator();
  
           while(iterator.hasNext()) {
-@@ -1859,6 +1871,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+@@ -1684,7 +1696,9 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+          if (!blockstate.isAir() && this.world.getWorldBorder().contains(blockpos)) {
+             GlStateManager.enableBlend();
+             GlStateManager.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+-            GlStateManager.lineWidth(Math.max(2.5F, (float)this.mc.mainWindow.getFramebufferWidth() / 1920.0F * 2.5F));
++            eaglercraftonline.mods.game.Outline own = eaglercraftonline.mods.Mods.OUTLINE;
++            int rgb = own.color.rgb();
++            GlStateManager.lineWidth(own.isOn() ? (float)own.wide.value * Math.max(1.0F, (float)this.mc.mainWindow.getFramebufferWidth() / 1920.0F) : Math.max(2.5F, (float)this.mc.mainWindow.getFramebufferWidth() / 1920.0F * 2.5F));
+             GlStateManager.disableTexture();
+             GlStateManager.depthMask(false);
+             GlStateManager.matrixMode(5889);
+@@ -1693,7 +1707,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
+             double d0 = p_215325_1_.getProjectedView().x;
+             double d1 = p_215325_1_.getProjectedView().y;
+             double d2 = p_215325_1_.getProjectedView().z;
+-            drawShape(blockstate.getShape(this.world, blockpos, ISelectionContext.forEntity(p_215325_1_.getRenderViewEntity())), (double)blockpos.getX() - d0, (double)blockpos.getY() - d1, (double)blockpos.getZ() - d2, 0.0F, 0.0F, 0.0F, 0.4F);
++            drawShape(blockstate.getShape(this.world, blockpos, ISelectionContext.forEntity(p_215325_1_.getRenderViewEntity())), (double)blockpos.getX() - d0, (double)blockpos.getY() - d1, (double)blockpos.getZ() - d2, own.isOn() ? (rgb >> 16) / 255.0F : 0.0F, own.isOn() ? (rgb >> 8 & 255) / 255.0F : 0.0F, own.isOn() ? (rgb & 255) / 255.0F : 0.0F, own.isOn() ? 0.9F : 0.4F);
+             GlStateManager.popMatrix();
+             GlStateManager.matrixMode(5888);
+             GlStateManager.depthMask(true);
+@@ -1859,6 +1873,7 @@ public class WorldRenderer implements AutoCloseable, IResourceManagerReloadListe
  
     @Override
     public void onChunkRemoved(int x, int z) {
@@ -985,11 +1198,53 @@ index f0a2318..9071cc1 100644
     public boolean isAmbientOcclusion() {
        return this.baseModel.isAmbientOcclusion();
     }
+diff --git a/src/main/java/net/minecraft/client/settings/AbstractOption.java b/src/main/java/net/minecraft/client/settings/AbstractOption.java
+index 77c7749..03e23e1 100644
+--- a/src/main/java/net/minecraft/client/settings/AbstractOption.java
++++ b/src/main/java/net/minecraft/client/settings/AbstractOption.java
+@@ -240,11 +240,13 @@ public abstract class AbstractOption {
+         return p_216619_0_.showFps;
+     }, (p_216621_0_, p_216621_1_) -> {
+         p_216621_0_.showFps = p_216621_1_;
++        eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.FPS, p_216621_1_);
+     });
+     public static final BooleanOption SHOW_XYZ = new BooleanOption("Show XYZ", (p_216619_0_) -> {
+         return p_216619_0_.showXYZ;
+     }, (p_216621_0_, p_216621_1_) -> {
+         p_216621_0_.showXYZ = p_216621_1_;
++        eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.COORDINATES, p_216621_1_);
+     });
+     public static final BooleanOption SHOW_WORLD_HUD = new BooleanOption("Show World HUD", (p_216619_0_) -> {
+         return p_216619_0_.hudWorld;
 diff --git a/src/main/java/net/minecraft/client/world/ClientWorld.java b/src/main/java/net/minecraft/client/world/ClientWorld.java
-index 99b1c98..dd43661 100644
+index 99b1c98..79914d5 100644
 --- a/src/main/java/net/minecraft/client/world/ClientWorld.java
 +++ b/src/main/java/net/minecraft/client/world/ClientWorld.java
-@@ -316,9 +316,34 @@ public class ClientWorld extends World {
+@@ -93,6 +93,23 @@ public class ClientWorld extends World {
+       this.calculateInitialWeather();
+    }
+ 
++   // the client mod "Time and Weather" changes only what you see, the real time and rain stay for everything else
++   @Override
++   public float getCelestialAngle(float partialTicks) {
++      long time = eaglercraftonline.mods.Mods.SKY.time();
++      return time < 0L || !this.dimension.hasSkyLight() ? super.getCelestialAngle(partialTicks) : this.dimension.calculateCelestialAngle(time, 0.0F);
++   }
++
++   @Override
++   public float getRainStrength(float delta) {
++      return eaglercraftonline.mods.Mods.SKY.dry() ? 0.0F : super.getRainStrength(delta);
++   }
++
++   @Override
++   public boolean isRaining() {
++      return super.getRainStrength(1.0F) > 0.2F;
++   }
++
+    public void tick(BooleanSupplier hasTimeLeft) {
+       this.getWorldBorder().tick();
+       this.advanceTime();
+@@ -316,9 +333,34 @@ public class ClientWorld extends World {
        ItemStack itemstack = this.mc.player.getHeldItemMainhand();
        boolean flag = this.mc.playerController.getCurrentGameType() == GameType.CREATIVE && !itemstack.isEmpty() && itemstack.getItem() == Blocks.BARRIER.asItem();
  

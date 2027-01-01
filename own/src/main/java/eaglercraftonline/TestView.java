@@ -93,6 +93,7 @@ public final class TestView {
 					Object e = l.children().get(i);
 					String label = "";
 					if (e instanceof net.minecraft.client.gui.screen.ServerSelectionList.NormalEntry) label = ((net.minecraft.client.gui.screen.ServerSelectionList.NormalEntry) e).getServerData().serverName;
+					if (e instanceof net.minecraft.client.gui.screen.WorldSelectionList.Entry) label = ((net.minecraft.client.gui.screen.WorldSelectionList.Entry) e).getDisplayName();
 					widget(b, name(e), label, at[0], at[1], l.getRowWidth(), box[4], true);
 					if (e instanceof INestedGuiEventHandler) children(b, ((INestedGuiEventHandler) e).children(), depth + 1);
 				}

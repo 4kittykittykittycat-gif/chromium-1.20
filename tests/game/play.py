@@ -209,6 +209,8 @@ class Game:
         self.pg.wait_for_timeout(250)
 
     def key(self, k, ms=60):
+        if k == "Escape" and bot.PROTOCOL == 498 and self.state()["screen"]:
+            k = "Backquote"  # the page's own key to close a menu there: a browser keeps Escape for itself
         self.pg.keyboard.down(k)
         self.pg.wait_for_timeout(ms)
         self.pg.keyboard.up(k)
@@ -1757,6 +1759,8 @@ import look
 TESTS.update(look.TESTS)
 import perf
 TESTS.update(perf.TESTS)
+import v1144
+TESTS.update(v1144.TESTS)
 
 
 def watchdog():
@@ -1832,7 +1836,7 @@ def main():
                 except Exception as e2:
                     print("no picture:", e2)
             print("addresses the page asked for (all refused in tests):", sorted(outside), flush=True)
-            strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io"))]
+            strange = [h for h in outside if not h.replace("ws ", "").endswith(("eaglercraft.online", "eaglerhost.xyz", ".sslip.io", *(("play.example.com", "abacus.jasoncameron.dev") if bot.PROTOCOL == 498 else ())))]  # 1.14.4 first asks an address if it speaks Eaglercraft; abacus counts players per region
             check(name + ": only our own servers are contacted", not strange, strange)
             LOG.flush()
             refused = sorted({re.sub(r"^\[[^]]*\] ?", "", l)[:160] for l in (OUT / "console.txt").read_text(errors="replace").split("\n") if "GL_INVALID" in l})
