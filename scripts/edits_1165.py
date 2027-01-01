@@ -51,7 +51,7 @@ other("net/minecraft/client/player/LocalPlayer", "		if (this.level.hasChunkAt(",
 other("net/minecraft/server/network/ServerGamePacketListenerImpl", "	private void handleChat(TextFilter", swap(("handleChat(TextFilter.FilteredText v0)", "handleChat(String v0)"), ("v0.getRaw()", "v0")))
 other("net/minecraft/client/server/IntegratedServer", "	public boolean publishServer(", swap(("@Nullable GameType", "GameType")))
 other("net/minecraft/client/gui/Gui", "			if (!this.minecraft.options.keyPlayerList.isDown()", swap(("v25", "v24")))
-gone("net/minecraft/client/multiplayer/resolver/ServerNameResolver", "net/minecraft/util/ThreadingDetector")
+gone("net/minecraft/client/multiplayer/resolver/ServerNameResolver", "net/minecraft/client/multiplayer/resolver/ServerAddress", "net/minecraft/util/ThreadingDetector")
 other("net/minecraft/network/Connection", "		final Connection v2 = new Connection(PacketFlow.CLIENTBOUND);\n", lambda o, n: (
     "	public static Connection connectToServer(InetAddress v0, int v1, boolean v2) {\n", """	/** 1.17 has this. Through the player's Wisp region. */
 	public static Connection connectToServer(java.net.InetSocketAddress v0, boolean v1) {
@@ -349,7 +349,7 @@ edit("net/minecraft/world/level/chunk/ChunkGenerator",
 edit("net/minecraft/world/level/chunk/PalettedContainer", ("			String v0 = Thread.getAllStackTraces()\n				.keySet()\n				.stream()\n", "			String v0 = java.util.stream.Stream.of(Thread.currentThread()) // a browser can't list the others\n"))
 
 # --- servers
-edit("net/minecraft/client/multiplayer/ServerAddress",
+edit("net/minecraft/client/multiplayer/ServerAddress", ("			String[] v1 = v0.split(\":\");\n", "			v0 = " + HOSTED + "WispTcp.address(v0);\n			String[] v1 = v0.split(\":\");\n"),
      ("			if (v6 == 25565) {\n", "			if (v6 == 25565 && !" + HOSTED + "EaglerHosted.isActive()) { // WispTcp.find does it later, this one may be the thread that draws\n"))
 edit(SCREENS + "ConnectScreen",
      ("					vw0 = InetAddress.getByName(v0);\n					ConnectScreen.this.connection = Connection.connectToServer(vw0, v1, ConnectScreen.this.minecraft.options.useNativeTransport());\n",

@@ -1,0 +1,6 @@
+--- a/net/minecraft/client/multiplayer/ClientLevel.java
++++ b/net/minecraft/client/multiplayer/ClientLevel.java
+@@ -287,2 +287,3 @@
+ 	public void unload(LevelChunk v0) {
++		eaglercraftonline.Terrain.unload(v0.getPos().x, v0.getPos().z);
+ 		v0.clearAllBlockEntities();

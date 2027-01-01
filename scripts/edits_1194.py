@@ -113,23 +113,4 @@ edit("com/mojang/blaze3d/vertex/VertexFormat",
 edit("com/mojang/blaze3d/systems/RenderSystem",
      ("		private VertexFormat.IndexType type = VertexFormat.IndexType.BYTE;\n", "		private VertexFormat.IndexType type = VertexFormat.IndexType.SHORT;\n"))
 
-# the main menu is there before the shapes of players are loaded, up to this version. When they are, the game lays it out once more (LoadingOverlay)
-f = R / "net/minecraft/client/gui/screens/TitleScreen.java"
-s = f.read_text()
-s, n = re.subn(r"\t\t(this\.add\w+\(new eaglercraftonline\.MenuPlayer\()", r"\t\tif (eaglercraftonline.MenuPlayer.ready()) \1", s)
-if n != 1:
-    FAILED.append("TitleScreen: no MenuPlayer")
-f.write_text(s)
-ours("eaglercraftonline/MenuPlayer", ("	private static Component name() {\n", """	/** Are the shapes of players loaded? */
-	public static boolean ready() {
-		try {
-			Minecraft.getInstance().getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER);
-			return true;
-		} catch (IllegalArgumentException e) {
-			return false;
-		}
-	}
-
-	private static Component name() {
-"""))
 finish()
