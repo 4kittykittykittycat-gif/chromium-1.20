@@ -12,8 +12,8 @@
 			var f = new Uint8Array(5 + data.length); f[0] = kind; f.set(id, 1); f.set(data, 5);
 			ws.dispatchEvent(new MessageEvent("message", { data: ws.binaryType === "blob" ? new Blob([f]) : f.buffer }));
 		}
-		function open(id, key, address, early) {
-			var c = window.__eoTcpOpen(address), o = ours[key] = { c: c, early: early || [], n: 0, over: false };
+		function open(id, key, address, early, list) {
+			var c = (list ? window.__eoPingOpen : window.__eoTcpOpen)(address, list), o = ours[key] = { c: c, early: early || [], n: 0, over: false };
 			var t = setInterval(function () {
 				if (c.state === 1 && o.early.length) o.early.splice(0).forEach(function (b) { c.send(b); });
 				var b = c.arrived.length ? c.take() : null;
@@ -30,8 +30,8 @@
 					if (b[0] === 1 && b[5] === 1 && b.length > 8) {
 						var port = b[6] | b[7] << 8, host = new TextDecoder().decode(b.subarray(8)), named = /^(?=.*[a-z])[a-z0-9._-]+$/i.test(host) && host.indexOf(".") > 0;
 						if (named && (port === 80 || port === 443)) return open(id, key, window.__eoEaglerAddress("wss://" + host));
-						if (named && port === 25565 && !ready()) { // wait for what the game wants there
-							held[key] = { all: [b.slice()], data: [], packets: new parts.Packets(), said: [], host: host };
+						if (named && port !== 53) { // wait for what the game wants there
+							held[key] = { all: [b.slice()], data: [], packets: new parts.Packets(), said: [], host: host, port: port, direct: port !== 25565 || ready() };
 							return;
 						}
 					} else if (held[key]) {
@@ -43,7 +43,11 @@
 						h.said = h.said.concat(h.packets.add(b.slice(5)));
 						if (h.asked || !h.said.length) return;
 						var i = parts.readIntent(h.said[0]);
-						if (i && i.wants !== 1 && h.said.length < 2) return;
+						if (i && i.wants === 1 && window.__eoPingOpen) { // the server list: server-net.js knows the answer already, or asks for it
+							delete held[key];
+							return open(id, key, h.host + ":" + h.port, h.data, true);
+						}
+						if (i && i.wants !== 1 && !h.direct && h.said.length < 2) return;
 						h.asked = true;
 						var go = function (yes) {
 							if (held[key] !== h) return;
@@ -51,7 +55,7 @@
 							if (yes) { console.log("[Eaglercraft Online] using the Eaglercraft login of " + h.host); open(id, key, window.__eoEaglerAddress("wss://" + h.host), h.data); }
 							else h.all.forEach(function (x) { send.call(ws, x); });
 						};
-						if (!i || i.wants === 1) go(false);
+						if (!i || i.wants === 1 || h.direct) go(false);
 						else Promise.race([parts.opens("wss://" + h.host + "/", i.proto, parts.readHello(h.said[1])), new Promise(function (ok) { setTimeout(ok, 6000); })]).then(go);
 						return;
 					} else if (ours[key]) {

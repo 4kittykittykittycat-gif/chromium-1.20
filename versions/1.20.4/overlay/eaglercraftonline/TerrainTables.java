@@ -207,6 +207,7 @@ final class TerrainTables {
 		} catch (RuntimeException e) {
 			flags |= FOREIGN;
 		}
+		if ((flags & FOREIGN) != 0) System.out.println("the game builds sections with this block itself: " + s);
 		if (needs.length <= id) needs = Arrays.copyOf(needs, id * 2);
 		needs[id] = need;
 		u8(5);

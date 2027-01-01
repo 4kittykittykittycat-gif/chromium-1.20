@@ -5,7 +5,7 @@
 -		f32(0.0F); // water's picture isn't drawn smaller any more
 +		f32(s.uvShrinkRatio());
  	}
-@@ -345,11 +345,4 @@
+@@ -346,11 +346,4 @@
  			for (BakedQuad q : quads) {
 -				for (int c = 0; c < 4; ++c) { // position, color, place in the texture
 -					org.joml.Vector3fc p = q.position(c);
