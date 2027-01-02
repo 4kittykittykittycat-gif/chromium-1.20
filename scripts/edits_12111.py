@@ -454,6 +454,7 @@ other(HUMAN, "		v0.crouching = this.crouching;\n", None)  # every model puts its
 other(HUMAN, "		this.getArm(v0).translateAndRotate(v1);\n", lambda o, n: ("		this.getArm(v1).translateAndRotate(v2);\n", n.replace("v1", "v2").replace("v0", "v1")))
 other(LAYERS + "CustomHeadLayer", "			this.getParentModel().getHead()", lambda o, n: ("			v6.root().translateAndRotate(v0);\n			v6.translateToHead(v0);\n",
     f"			if (!{EMOTES}Dancer.head(v6, v0)) {{\n				v6.root().translateAndRotate(v0);\n				v6.translateToHead(v0);\n			}}\n\n"))
+skip('edit("net/minecraft/world/level/levelgen/Beardifier"')  # Mojang does it here
 base("1.21.1")
 like_1214('edit("net/minecraft/client/model/Model"', 'ours("eaglercraftonline/emotes/Dancer",', "edit(SKIN,", "edit(PLAYER,", "edit(LAYERS", 'ours("eaglercraftonline/mods/Flat"', 'ours("eaglercraftonline/emotes/Shape"')
 # a model is put up twice: for what is on the body when the game says what to draw, and again when it is drawn
