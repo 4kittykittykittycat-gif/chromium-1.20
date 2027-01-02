@@ -87,7 +87,7 @@
 				if (this.readyState === 1) a.says.forEach(s => this.tell(new MessageEvent("message", { data: get(s) })));
 				setTimeout(() => this.gone(false), 1500);
 			};
-			if (age < 15000) return answer(old);
+			if (age < 60000) { answer(old); if (age > 15000) ask(this.url); return; }
 			ask(this.url).then(answer, () => { if (!done) { done = true; setTimeout(() => this.gone(true), Math.max(0, 2200 - (Date.now() - this.born))); } }); // the game overlooks an answer that is quicker
 			if (age < 86400000) setTimeout(function () { answer(old); }, 700); // rather what it said before than nothing
 		}
