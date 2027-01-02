@@ -326,6 +326,7 @@ class WorldProfile:
     def attached(self, e):
         if e["targetInfo"]["type"] == "worker":
             self.to = e["sessionId"]
+            self.all = getattr(self, "all", []) + [self.to]  # the chunks of the picture have a thread of their own too
             for m, p in (("Profiler.enable", {}), ("Profiler.setSamplingInterval", {"interval": 2000}), ("Profiler.start", {})):
                 self.ask(m, p)
 
@@ -343,11 +344,15 @@ class WorldProfile:
         if not self.to:
             print("the world's thread was not measured")
             return
-        n = self.ask("Profiler.stop", {})
-        end = time.time() + 60
-        while n not in self.answers and time.time() < end:
-            self.g.pg.wait_for_timeout(200)
-        m = self.answers.get(n, {})
+        m = {}
+        for self.to in getattr(self, "all", [self.to]):
+            n = self.ask("Profiler.stop", {})
+            end = time.time() + 60
+            while n not in self.answers and time.time() < end:
+                self.g.pg.wait_for_timeout(200)
+            m = self.answers.get(n, {})
+            if "result" in m and any("MinecraftServer::" in x["callFrame"]["functionName"] for x in m["result"]["profile"]["nodes"]):
+                break
         if "result" in m:
             Profile.write(m["result"]["profile"], self.name, self.at)
         else:

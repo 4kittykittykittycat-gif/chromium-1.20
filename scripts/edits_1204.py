@@ -1307,3 +1307,9 @@ edit(LAYERS + "Deadmau5EarsLayer",
 edit(LAYERS + "StuckInBodyLayer",
      ("				v13.translateAndRotate(v0);\n", ""),
      ("				v0.translate(v18, v19, v20);\n", f"				if (this.getParentModel().eoPose != null) {{\n					{EMOTES}Dancer.part(this.getParentModel(), v13, v19 * 16.0F, v0);\n				}} else {{\n					v13.translateAndRotate(v0);\n				}}\n\n				v0.translate(v18, v19, v20);\n"))
+
+# every block that is read or written went through two checks that can't fail here (the arrays check themselves)
+edit("net/minecraft/util/SimpleBitStorage",
+     *[(a + "		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);\n" + b, a) for a, b in (
+         ("	public int getAndSet(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"), ("	public void set(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"),
+         ("	public int get(int v0) {\n", ""))])
