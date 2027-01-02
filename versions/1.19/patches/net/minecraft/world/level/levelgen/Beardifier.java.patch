@@ -1,0 +1,33 @@
+--- a/net/minecraft/world/level/levelgen/Beardifier.java
++++ b/net/minecraft/world/level/levelgen/Beardifier.java
+@@ -68,2 +68,26 @@
+ 		this.junctionIterator = v1;
++		while (v0.hasNext()) {
++			Beardifier.Rigid r = v0.next();
++			BoundingBox b = r.box();
++			int ground = b.minY() + r.groundLevelDelta();
++			this.eoAround(b.minX(), Math.min(ground, b.minY()), b.minZ(), b.maxX(), Math.max(ground, b.maxY()), b.maxZ());
++		}
++		v0.back(Integer.MAX_VALUE);
++		while (v1.hasNext()) {
++			JigsawJunction j = v1.next();
++			this.eoAround(j.getSourceX(), j.getSourceGroundY(), j.getSourceZ(), j.getSourceX(), j.getSourceGroundY(), j.getSourceZ());
++		}
++		v1.back(Integer.MAX_VALUE);
++	}
++
++	private int eoX0 = Integer.MAX_VALUE, eoY0 = Integer.MAX_VALUE, eoZ0 = Integer.MAX_VALUE, eoX1 = Integer.MIN_VALUE, eoY1 = Integer.MIN_VALUE, eoZ1 = Integer.MIN_VALUE;
++
++	/** Nothing further than 12 blocks away from a piece feels it. */
++	private void eoAround(int x0, int y0, int z0, int x1, int y1, int z1) {
++		this.eoX0 = Math.min(this.eoX0, x0 - 13);
++		this.eoY0 = Math.min(this.eoY0, y0 - 13);
++		this.eoZ0 = Math.min(this.eoZ0, z0 - 13);
++		this.eoX1 = Math.max(this.eoX1, x1 + 13);
++		this.eoY1 = Math.max(this.eoY1, y1 + 13);
++		this.eoZ1 = Math.max(this.eoZ1, z1 + 13);
+ 	}
+@@ -75,2 +99,3 @@
+ 		int v3 = v0.blockZ();
++		if (v2 < this.eoY0 || v2 > this.eoY1 || v1 < this.eoX0 || v1 > this.eoX1 || v3 < this.eoZ0 || v3 > this.eoZ1) return 0.0;
+ 		double v4 = 0.0;

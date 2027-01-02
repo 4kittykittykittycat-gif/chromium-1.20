@@ -134,6 +134,7 @@ other(CHUNKS, "		public boolean resortTransparency(", swap(
     ("					c.hasBlocks.add(eaglercraftonline.Terrain.layer(i));\n					b.release();\n", ""),
     ("			this.eoDone(c, r.blockEntities, r.globalBlockEntities);\n", "			this.eoDone(c, List.of(), new java.util.ArrayList<>(eoFar));\n")))
 other("net/minecraft/client/renderer/texture/SimpleTexture", "					vw4 = NativeImage.read(vw3);", lambda o, n: ("					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n", "					NativeImage vw3 = NativeImage.read(vw2.getInputStream());\n					if (vw1.getPath().equals(\"textures/entity/alex.png\")) {\n						net.lax1dude.eaglercraft.v1_8.profile.CustomSkin.wide(vw3);\n					}\n"))
+skip('edit("net/minecraft/world/level/levelgen/Beardifier"')  # the structure pieces are kept in another way here
 base("1.19")
 edit("net/minecraft/client/Option",  # Minecraft's two options and the mods are one switch
      ("(v0, v1, v2) -> v0.toggleCrouch = v2\n", "(v0, v1, v2) -> {\n			v0.toggleCrouch = v2;\n			eaglercraftonline.mods.Mods.option(eaglercraftonline.mods.Mods.SNEAK, v2);\n		}\n"),
