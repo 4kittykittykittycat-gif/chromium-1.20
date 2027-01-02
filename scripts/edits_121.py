@@ -27,6 +27,7 @@ def prepare(name, old, new):
 
 
 # --- Minecraft: other numbers of the locals, reports have a kind now
+other("net/minecraft/client/renderer/CubeMap", "		for (int v9 = 0; v9 < 4", swap(("v9", "v8")))
 other(MC, "		if (v10 < 260) {\n", swap(("v10", "v9")))
 other(MC, "			&& !this.singleplayerServer.isPublished();\n", swap(("		if (this.pause != v11) {", "		this.timer.updatePauseState(this.pause);")))
 other(MC, "	public static void crash(@Nullable Minecraft v0, File v1, CrashReport v2) {\n", swap(("getFriendlyReport()", "getFriendlyReport(net.minecraft.ReportType.CRASH)")))

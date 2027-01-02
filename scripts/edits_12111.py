@@ -75,6 +75,7 @@ skip('f = R / "net/minecraft/commands/ParserUtils.java"')  # JSON in commands is
 gone("net/minecraft/commands/ParserUtils", "		JsonReader v3", "getPos(v3)")
 
 # --- the main menu
+other("net/minecraft/client/renderer/CubeMap", "		for (int v8 = 0; v8 < 4", None)
 other(SCREENS + "TitleScreen", "			if (Minecraft.checkModStatus().shouldReportAsModified()) {\n", lambda o, n: (
     o.replace("\t\t\t", "\t\t").replace("v7", "v6"),
     n.replace("\t\t\t", "\t\t").replace("| v6)", "| Mth.ceil(v4 * 255.0F) << 24)").replace("v7", "v6")))
