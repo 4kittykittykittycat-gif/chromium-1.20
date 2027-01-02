@@ -1,0 +1,16 @@
+--- a/net/minecraft/util/SimpleBitStorage.java
++++ b/net/minecraft/util/SimpleBitStorage.java
+@@ -273,4 +273,2 @@
+ 	public int getAndSet(int v0, int v1) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+-		Validate.inclusiveBetween(0L, this.mask, (long)v1);
+ 		int v2 = this.cellIndex(v0);
+@@ -285,4 +283,2 @@
+ 	public void set(int v0, int v1) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+-		Validate.inclusiveBetween(0L, this.mask, (long)v1);
+ 		int v2 = this.cellIndex(v0);
+@@ -295,3 +291,2 @@
+ 	public int get(int v0) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+ 		int v1 = this.cellIndex(v0);
