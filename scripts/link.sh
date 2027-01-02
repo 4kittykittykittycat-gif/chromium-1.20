@@ -22,7 +22,7 @@ if [ "$opt" = FULL ] || [ "$opt" = ADVANCED ]; then
   echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  $b/b.tgz" | sha256sum -c -
   tar -C "$b" -xzf "$b/b.tgz" --strip-components=1; f="$out/$name.wasm"; [ -f "$f" ] || f="$out/$name"; ls -la "$out"; date
   /usr/bin/time -v "$b/bin/wasm-opt" "$f" -g --enable-gc --enable-reference-types --enable-exception-handling --enable-bulk-memory --enable-bulk-memory-opt --enable-sign-ext \
-    --enable-nontrapping-float-to-int --enable-mutable-globals --enable-multivalue --enable-extended-const --enable-tail-call --enable-simd --closed-world -O2 -o "$f.small"
+    --enable-nontrapping-float-to-int --enable-mutable-globals --enable-multivalue --enable-extended-const --enable-tail-call --enable-simd -O3 -o "$f.small"
   mv "$f.small" "$f"; date
 fi
 # The small JavaScript loader TeaVM ships for this kind of output
