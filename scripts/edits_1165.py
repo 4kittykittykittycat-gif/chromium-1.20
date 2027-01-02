@@ -38,6 +38,7 @@ before(SCREENS + "worldselection/EditWorldScreen", ADD)
 before(SCREENS + "PauseScreen", ADD)
 before(SCREENS + "multiplayer/ServerSelectionList", ("this.onlineServers.forEach(this::addEntry);", "this.onlineServers.forEach(v1 -> this.addEntry(v1));"))
 
+other("net/minecraft/client/renderer/CubeMap", "		for (int v9 = 0; v9 < 4", swap(("v9", "v7")))
 other("net/minecraft/Util", ".orElseThrow(", None)
 other(MC, "		if (v7 < Option.FRAMERATE_LIMIT.getMaxValue()) {\n", swap(("v7", "v6")))
 MENU = "						this.selfTest();\n					}\n				}),\n"

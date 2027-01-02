@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/CubeMap.java
++++ b/net/minecraft/client/renderer/CubeMap.java
+@@ -44,3 +44,3 @@
+ 
+-		for (int v9 = 0; v9 < 4; v9++) {
++		for (int v9 = 0; v9 < 1; v9++) {
+ 			v7.pushPose();
