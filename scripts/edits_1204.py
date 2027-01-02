@@ -1313,3 +1313,6 @@ edit("net/minecraft/util/SimpleBitStorage",
      *[(a + "		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);\n" + b, a) for a, b in (
          ("	public int getAndSet(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"), ("	public void set(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"),
          ("	public int get(int v0) {\n", ""))])
+
+# the picture behind the menu was drawn four times over the whole screen, each time a 500th of a block further. Nobody sees that; weak graphics cards feel it
+edit("net/minecraft/client/renderer/CubeMap", ("		for (int v9 = 0; v9 < 4; v9++) {\n", "		for (int v9 = 0; v9 < 1; v9++) {\n"))
