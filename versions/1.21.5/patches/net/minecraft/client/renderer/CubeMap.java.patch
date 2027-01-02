@@ -1,0 +1,7 @@
+--- a/net/minecraft/client/renderer/CubeMap.java
++++ b/net/minecraft/client/renderer/CubeMap.java
+@@ -62,3 +62,3 @@
+ 
+-			for (int v14 = 0; v14 < 4; v14++) {
++			for (int v14 = 0; v14 < 1; v14++) {
+ 				v5.pushMatrix();

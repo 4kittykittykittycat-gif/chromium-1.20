@@ -155,6 +155,7 @@ other(VIEWER, "				this.minecraft.gui.render(v8, v0);\n", swap(("gui.render(v8, 
 skip('edit("net/minecraft/client/gui/GuiGraphics", ("	private final GuiRenderState', 'edit(VIEWER, ("				new GuiSkinRenderer', 'edit(TOTEM,', 'edit("net/minecraft/client/renderer/RenderType", ("					new Vector4f',
      'ours("eaglercraftonline/mods/Flat", ("		on.drawManaged(r);', 'ours("eaglercraftonline/mods/ModsScreen", ("Flat.g.drawString', 'ours("eaglercraftonline/mods/FlatScreen", ("			Flat.g.flush', 'rename("eaglercraftonline/mods/Game", ("RenderType::guiTextured"', 'ours("eaglercraftonline/mods/game/Glint"')
 base("1.21.6")
+edit("net/minecraft/client/renderer/CubeMap", ("			for (int v14 = 0; v14 < 4; v14++) {\n", "			for (int v14 = 0; v14 < 1; v14++) {\n"))  # as in 1.21.4: once is enough
 edit("net/minecraft/client/gui/GuiGraphics", ("	private final MultiBufferSource.BufferSource bufferSource;\n", "	public final MultiBufferSource.BufferSource bufferSource;\n"))
 edit(VIEWER, ("				this.itemActivationTicks--;\n", f"				this.itemActivationTicks = Math.max(0, this.itemActivationTicks - {MODS}TOTEM_POP.step());\n"),
      ("			float v3 = (v2 + v1) / 40.0F;\n", f"			float v3 = Math.min(1.0F, (v2 + v1 * {MODS}TOTEM_POP.step()) / 40.0F);\n"),

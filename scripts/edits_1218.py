@@ -26,6 +26,7 @@ def prepare(name, old, new):
     f.write_text(s.replace(old, new))
 
 
+other("net/minecraft/client/renderer/CubeMap", "		for (int v8 = 0; v8 < 4", None)
 other("net/minecraft/util/thread/BlockableEventLoop", "	protected void doRunTask(R v0) {\n", swap(("		try {\n", '		try (Zone v1 = TracyClient.beginZone("Task", SharedConstants.IS_RUNNING_IN_IDE)) {\n')))
 
 # --- threads: an executor has a wrapper for Mojang's profiler now
