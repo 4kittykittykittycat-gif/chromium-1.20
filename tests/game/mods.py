@@ -43,7 +43,7 @@ def t_mods(g):
     g.menu()
     size(g)
     P.new_world(g, "Mods")  # a creative one: only there the commands below are allowed
-    ask(g, "/gamerule doMobSpawning false", "/gamerule fallDamage false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill -6 98 -6 22 98 22 stone", "/fill -6 99 -6 22 103 22 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
+    ask(g, "/gamerule doMobSpawning false", "/gamerule fallDamage false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill -7 98 -7 23 104 23 barrier outline", "/fill -6 98 -6 22 98 22 stone", "/fill -6 99 -6 22 103 22 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
         "/item replace entity @s armor.feet with iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/item replace entity @s weapon.offhand with shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
         "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}", "/gamemode survival")  # survival last: there you fall and starve
     g.pg.wait_for_timeout(8500)
