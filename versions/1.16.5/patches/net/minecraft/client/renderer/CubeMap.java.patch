@@ -4,3 +4,8 @@
  		RenderSystem.depthMask(false);
 +		RenderSystem.disableDepthTest();
  		RenderSystem.defaultBlendFunc();
+@@ -41,3 +42,3 @@
+ 
+-		for (int v7 = 0; v7 < 4; v7++) {
++		for (int v7 = 0; v7 < 1; v7++) {
+ 			RenderSystem.pushMatrix();

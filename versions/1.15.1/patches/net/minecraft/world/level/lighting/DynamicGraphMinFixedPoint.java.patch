@@ -1,14 +1,33 @@
 --- a/net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint.java
 +++ b/net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint.java
-@@ -84,4 +84,5 @@
- 	public void removeIf(LongPredicate v0) {
-+		if (this.computedLevels.isEmpty()) return;
+@@ -85,8 +85,11 @@
  		LongList v1 = new LongArrayList(0);
 -		this.computedLevels.keySet().forEach(v2 -> {
-+		this.computedLevels.keySet().forEach((java.util.function.LongConsumer) v2 -> {
- 			if (v0.test(v2)) {
-@@ -90,3 +91,3 @@
- 		});
+-			if (v0.test(v2)) {
+-				v1.add(v2);
++		// the queues hold the same places, and going through them takes as long as there are places. The table is always 16384 long
++		for (LongLinkedOpenHashSet queue : this.queues) {
++			if (queue.isEmpty()) continue;
++			for (it.unimi.dsi.fastutil.longs.LongIterator i = queue.iterator(); i.hasNext();) {
++				long place = i.nextLong();
++				if (v0.test(place)) v1.add(place);
+ 			}
+-		});
 -		v1.forEach(this::removeFromQueue);
-+		v1.forEach((java.util.function.LongConsumer) this::removeFromQueue);
++		}
++		for (int i = 0; i < v1.size(); ++i) this.removeFromQueue(v1.getLong(i));
  	}
+@@ -154,4 +157,13 @@
+ 
++	/** The lowest level the second place can get from the first one, or -1: not known. */
++	protected int eoLeast(long v0, long v1, int v2) {
++		return -1;
++	}
++
+ 	protected final void checkNeighbor(long v0, long v1, int v2, boolean v3) {
+ 		int v4 = this.computedLevels.get(v1) & 255;
++		if (v3) {
++			int least = this.eoLeast(v0, v1, v2), now = Mth.clamp(this.getLevel(v1), 0, this.levelCount - 1);
++			if ((v4 == 255 ? now : v4) <= least && now != v4) return;
++		}
+ 		int v5 = Mth.clamp(this.computeLevelFromNeighbor(v0, v1, v2), 0, this.levelCount - 1);

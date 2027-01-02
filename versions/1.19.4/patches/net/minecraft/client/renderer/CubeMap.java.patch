@@ -1,6 +1,10 @@
 --- a/net/minecraft/client/renderer/CubeMap.java
 +++ b/net/minecraft/client/renderer/CubeMap.java
-@@ -41,2 +41,3 @@
+@@ -41,5 +41,6 @@
  		RenderSystem.depthMask(false);
 +		RenderSystem.disableDepthTest();
  		int v8 = 2;
+ 
+-		for (int v9 = 0; v9 < 4; v9++) {
++		for (int v9 = 0; v9 < 1; v9++) {
+ 			v7.pushPose();

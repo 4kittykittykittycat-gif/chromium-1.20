@@ -4,3 +4,8 @@
  		RenderSystem.depthMask(false);
 +		RenderSystem.disableDepthTest();
  		RenderSystem.defaultBlendFunc();
+@@ -45,3 +46,3 @@
+ 
+-		for (int v9 = 0; v9 < 4; v9++) {
++		for (int v9 = 0; v9 < 1; v9++) {
+ 			v7.pushPose();

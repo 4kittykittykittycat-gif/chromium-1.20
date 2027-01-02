@@ -1,0 +1,16 @@
+--- a/net/minecraft/util/BitStorage.java
++++ b/net/minecraft/util/BitStorage.java
+@@ -29,4 +29,2 @@
+ 	public int getAndSet(int v0, int v1) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+-		Validate.inclusiveBetween(0L, this.mask, (long)v1);
+ 		int v2 = v0 * this.bits;
+@@ -49,4 +47,2 @@
+ 	public void set(int v0, int v1) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+-		Validate.inclusiveBetween(0L, this.mask, (long)v1);
+ 		int v2 = v0 * this.bits;
+@@ -64,3 +60,2 @@
+ 	public int get(int v0) {
+-		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);
+ 		int v1 = v0 * this.bits;
