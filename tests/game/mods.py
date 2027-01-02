@@ -43,7 +43,7 @@ def t_mods(g):
     g.menu()
     size(g)
     P.new_world(g, "Mods")  # a creative one: only there the commands below are allowed
-    ask(g, "/gamerule doMobSpawning false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill 4 98 4 12 98 12 stone", "/fill 4 99 4 12 103 12 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
+    ask(g, "/gamerule doMobSpawning false", "/gamerule fallDamage false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill -6 98 -6 22 98 22 stone", "/fill -6 99 -6 22 103 22 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
         "/item replace entity @s armor.feet with iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/item replace entity @s weapon.offhand with shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
         "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}", "/gamemode survival")  # survival last: there you fall and starve
     g.pg.wait_for_timeout(8500)
@@ -88,7 +88,7 @@ def t_mods(g):
     g.shot("freelook-after")
     g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(600); g.shot("sneaking"); g.pg.keyboard.press("ShiftLeft", delay=120); g.pg.wait_for_timeout(400)
     # a key: changed in the mods menu, and it is the same one in Minecraft's own Controls
-    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.pg.wait_for_timeout(300)
+    g.key("Escape"); g.click("Options..."); g.click("Controls..." if P.bot.PROTOCOL >= 757 else "Accessibility Settings..."); g.pg.wait_for_timeout(300)  # where they are before 1.18
     t = [w["text"] for w in g.state()["widgets"]]
     check("mods: Minecraft's own two options show the same", any(x.startswith("Sneak") and "Toggle" in x for x in t) and any(x.startswith("Sprint") and "Toggle" in x for x in t), t)
     g.click("Sneak"); g.pg.wait_for_timeout(300); check("mods: and change it", saved(g)["sneak"][0] == "0", saved(g)["sneak"]); g.click("Sneak"); g.pg.wait_for_timeout(300)
@@ -103,7 +103,7 @@ def t_mods(g):
     import numpy
     from PIL import Image
     part = lambda x0, y0, x1, y1: numpy.asarray(Image.open(sorted(P.OUT.glob("mods*-*.png"), key=lambda f: f.stat().st_mtime)[-1]).convert("RGB")).astype(float)[y0:y1, x0:x1]
-    stone = lambda: part(560, 420, 720, 560)
+    stone = lambda: part(580, 310, 700, 400)  # the side of the block
     was = {"stone": stone()}
     for m in ("Enchant Glint", "No Shading", "Old Animations", "Totem Pop", "Hurt Cam", "Low Fire", "Elytra Hitbox"):
         g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, m, True); g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(900); g.shot("with-" + m.split()[-1].lower())
@@ -119,10 +119,14 @@ def t_mods(g):
     for i in range(5): g.shot("totem")
     ask(g, "/effect give @s minecraft:fire_resistance 20", "/setblock 8 99 8 fire"); g.pg.wait_for_timeout(500); g.shot("fire"); ask(g, "/setblock 8 99 8 air", "/gamemode creative")
     g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Fullbright"); g.click("On/Off Key"); g.pg.wait_for_timeout(200); g.shot("key-asking"); g.pg.keyboard.press("k", delay=60); g.pg.wait_for_timeout(300)
-    check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
+    key = lambda: any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"])
+    for i in range(20):  # a slow picture shows it a moment later
+        if key(): break
+        g.pg.wait_for_timeout(250)
+    check("mods: the key shows in the menu", key(), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
     g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(300); was = saved(g)["fullbright"][0]; g.pg.keyboard.press("k", delay=80); g.pg.wait_for_timeout(500); g.shot("key-pressed")
     check("mods: the key turns it on and off in the game", saved(g)["fullbright"][0] != was, [was, saved(g)["fullbright"]])
-    g.key("Escape"); g.click("Options..."); g.click("Controls..."); g.click("Key Binds..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400)
+    g.key("Escape"); g.click("Options..."); g.click("Controls..."); P.bot.PROTOCOL >= 757 and g.click("Key Binds..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400)
     for _ in range(40): g.pg.mouse.wheel(0, 120); g.pg.wait_for_timeout(40)
     g.pg.wait_for_timeout(600); g.shot("controls")
     for _ in range(4):
