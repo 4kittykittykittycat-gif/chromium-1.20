@@ -1,0 +1,24 @@
+--- a/net/minecraft/world/level/lighting/SkyLightEngine.java
++++ b/net/minecraft/world/level/lighting/SkyLightEngine.java
+@@ -31,4 +31,7 @@
+ 			BlockState v4 = this.getStateAndOpacity(v1, v3);
+-			if (v3.getValue() >= 15) {
++			int thick = v3.intValue();
++			if (thick >= 15) {
+ 				return 15;
++			} else if (v4 == net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() && this.getStateAndOpacity(v0, null) == v4) {
++				return v2 == 0 && thick == 0 && (v0 == Long.MAX_VALUE || BlockPos.getY(v0) > BlockPos.getY(v1) && BlockPos.getX(v0) == BlockPos.getX(v1) && BlockPos.getZ(v0) == BlockPos.getZ(v1)) ? 0 : v2 + Math.max(1, thick);
+ 			} else {
+@@ -63,2 +66,7 @@
+ 	@Override
++	protected int eoLeast(long v0, long v1, int v2) {
++		return v2 == 0 && BlockPos.getY(v0) > BlockPos.getY(v1) && BlockPos.getX(v0) == BlockPos.getX(v1) && BlockPos.getZ(v0) == BlockPos.getZ(v1) ? 0 : v2 + 1;
++	}
++
++	@Override
+ 	protected void checkNeighborsAfterUpdate(long v0, int v1, boolean v2) {
+@@ -108,3 +116,3 @@
+ 				}
+-			} while (++v15 > v7 * 16);
++			} while (++v15 <= v7 * 16);  // like in Mojang's class: this line is turned around in the source we get
+ 		}

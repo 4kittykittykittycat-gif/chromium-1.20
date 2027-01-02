@@ -43,7 +43,7 @@ def t_mods(g):
     g.menu()
     size(g)
     P.new_world(g, "Mods")  # a creative one: only there the commands below are allowed
-    ask(g, "/gamerule doMobSpawning false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill -6 98 -6 22 98 22 stone", "/fill -6 99 -6 22 103 22 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
+    ask(g, "/gamerule doMobSpawning false", "/gamerule fallDamage false", "/time set midnight", "/tp @s 8 100 8 0 20", "/fill -6 98 -6 22 98 22 stone", "/fill -6 99 -6 22 103 22 air", "/tp @s 8 99 8 0 20", "/setblock 8 99 11 stone", "/item replace entity @s armor.chest with diamond_chestplate{Damage:400}",
         "/item replace entity @s armor.feet with iron_boots{Enchantments:[{id:unbreaking,lvl:1}]}", "/item replace entity @s weapon.offhand with shield", "/give @s diamond_sword{Enchantments:[{id:sharpness,lvl:5}]}", "/give @s cooked_beef 20", "/give @s totem_of_undying", "/give @s totem_of_undying",
         "/effect give @s hunger 5 130", "/effect give @s speed 300 1", "/effect give @s minecraft:strength 90", "/summon zombie 8 99 10 {NoAI:1b,Silent:1b,IsBaby:0b}", "/gamemode survival")  # survival last: there you fall and starve
     g.pg.wait_for_timeout(8500)
@@ -119,7 +119,11 @@ def t_mods(g):
     for i in range(5): g.shot("totem")
     ask(g, "/effect give @s minecraft:fire_resistance 20", "/setblock 8 99 8 fire"); g.pg.wait_for_timeout(500); g.shot("fire"); ask(g, "/setblock 8 99 8 air", "/gamemode creative")
     g.key("ShiftRight"); g.screen("ModsScreen", 10); pick(g, "Fullbright"); g.click("On/Off Key"); g.pg.wait_for_timeout(200); g.shot("key-asking"); g.pg.keyboard.press("k", delay=60); g.pg.wait_for_timeout(300)
-    check("mods: the key shows in the menu", any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"]), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
+    key = lambda: any(w["text"].upper() == "ON/OFF KEY: K" for w in g.state()["widgets"])
+    for i in range(20):  # a slow picture shows it a moment later
+        if key(): break
+        g.pg.wait_for_timeout(250)
+    check("mods: the key shows in the menu", key(), [w["text"] for w in g.state()["widgets"] if "Key" in w["text"]])
     g.click("Done"); g.screen("", 10); g.pg.wait_for_timeout(300); was = saved(g)["fullbright"][0]; g.pg.keyboard.press("k", delay=80); g.pg.wait_for_timeout(500); g.shot("key-pressed")
     check("mods: the key turns it on and off in the game", saved(g)["fullbright"][0] != was, [was, saved(g)["fullbright"]])
     g.key("Escape"); g.click("Options..."); g.click("Controls..."); P.bot.PROTOCOL >= 757 and g.click("Key Binds..."); g.pg.wait_for_timeout(500); g.pg.mouse.move(640, 400)

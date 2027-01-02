@@ -171,6 +171,7 @@ other("net/minecraft/client/model/geom/ModelPart", "	private final List<ModelPar
 for how, mod in (("toggleCrouch", "SNEAK"), ("toggleSprint", "SPRINT")):
     other("net/minecraft/client/Option", f"(v0, v1, v2) -> v0.{how} = v2", lambda o, n, how=how, mod=mod: (
         f"(v0, v1) -> v0.{how} = !v0.{how},\n", f"(v0, v1) -> {{\n			v0.{how} = !v0.{how};\n			{MODS}option({MODS}{mod}, v0.{how});\n		}},\n"))
+other("net/minecraft/world/level/lighting/SkyLightEngine", "			if (v3.getValue() >= 15) {", lambda o, n: (o.replace("\n\t", "\n\t\t").replace("\t\t\tif (v3", "\t\t\t\tif (v3", 1), n.replace("\n\t", "\n\t\t").replace("\t\t\tint thick", "\t\t\t\tint thick", 1)))
 other("net/minecraft/client/model/PlayerModel", "		this.ear.x = 0.0F;\n", swap(("this.ear.setRotation(0.0F, 0.0F, 0.0F);", "this.ear.xRot = this.ear.yRot = this.ear.zRot = 0.0F;")))
 base("1.17")
 edit("net/minecraft/client/Options", ('			v0.println("lastServer:" + this.lastMpIp);\n', '			v0.println("lastServer:" + this.lastMpIp);\n			v0.println("emoteSlices:" + this.emoteSlices);\n			v0.println("emotesMet:" + this.emotesMet);\n			v0.println("emoteFirstPerson:" + this.emoteFirstPerson);\n'))

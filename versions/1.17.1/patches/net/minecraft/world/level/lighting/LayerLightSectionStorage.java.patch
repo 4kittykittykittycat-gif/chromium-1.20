@@ -1,0 +1,32 @@
+--- a/net/minecraft/world/level/lighting/LayerLightSectionStorage.java
++++ b/net/minecraft/world/level/lighting/LayerLightSectionStorage.java
+@@ -39,2 +39,4 @@
+ 	protected volatile boolean hasToRemove;
++	private long eoSection = Long.MAX_VALUE;
++	private int eoSides;
+ 
+@@ -77,6 +79,12 @@
+ 
++	private static int eoSide(int v0) {
++		return (v0 & 15) == 0 ? 0 : (v0 & 15) == 15 ? 2 : 1;
++	}
++
+ 	protected void setStoredLevel(long v0, int v1) {
+ 		long v2 = SectionPos.blockToSection(v0);
+-		if (this.changedSections.add(v2)) {
+-			this.updatingSectionData.copyDataLayer(v2);
++		if (v2 != this.eoSection) {
++			this.eoSection = v2;
++			this.eoSides = 0;
++			if (this.changedSections.add(v2)) this.updatingSectionData.copyDataLayer(v2);
+ 		}
+@@ -85,2 +93,5 @@
+ 		v3.set(SectionPos.sectionRelative(BlockPos.getX(v0)), SectionPos.sectionRelative(BlockPos.getY(v0)), SectionPos.sectionRelative(BlockPos.getZ(v0)), v1);
++		int side = 1 << eoSide(BlockPos.getX(v0)) * 9 + eoSide(BlockPos.getY(v0)) * 3 + eoSide(BlockPos.getZ(v0));
++		if ((this.eoSides & side) != 0) return;
++		this.eoSides |= side;
+ 
+@@ -337,2 +348,3 @@
+ 	protected void swapSectionMap() {
++		this.eoSection = Long.MAX_VALUE;
+ 		if (!this.changedSections.isEmpty()) {

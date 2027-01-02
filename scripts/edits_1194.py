@@ -135,8 +135,38 @@ edit("net/minecraft/client/renderer/CubeMap", ("		RenderSystem.depthMask(false);
 
 # every section that gets light looked through the whole queue, also when nothing is in it
 edit("net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint",
-     ("	public void removeIf(LongPredicate v0) {\n", "	public void removeIf(LongPredicate v0) {\n		if (this.computedLevels.isEmpty()) return;\n"),
-     ("		this.computedLevels.keySet().forEach(v2 -> {\n", "		this.computedLevels.keySet().forEach((java.util.function.LongConsumer) v2 -> {\n"),
-     ("		v1.forEach(this::removeFromQueue);\n", "		v1.forEach((java.util.function.LongConsumer) this::removeFromQueue);\n"))
+     ("		this.computedLevels.keySet().forEach(v2 -> {\n			if (v0.test(v2)) {\n				v1.add(v2);\n			}\n		});\n		v1.forEach(this::removeFromQueue);\n",
+      "		// the queues hold the same places, and going through them takes as long as there are places. The table is always 16384 long\n"
+      "		for (LongLinkedOpenHashSet queue : this.queues) {\n			if (queue.isEmpty()) continue;\n			for (it.unimi.dsi.fastutil.longs.LongIterator i = queue.iterator(); i.hasNext();) {\n				long place = i.nextLong();\n				if (v0.test(place)) v1.add(place);\n			}\n		}\n"
+      "		for (int i = 0; i < v1.size(); ++i) this.removeFromQueue(v1.getLong(i));\n"))
+
+# --- making new land: half of the world's thread was working out light. The same light, with much less asking.
+# A place that is already as bright as its neighbour could make it has nothing to gain: skipped before its block is looked at
+edit("net/minecraft/world/level/lighting/DynamicGraphMinFixedPoint",
+     ("	protected final void checkNeighbor(long v0, long v1, int v2, boolean v3) {\n		int v4 = this.computedLevels.get(v1) & 255;\n",
+      "	/** The lowest level the second place can get from the first one, or -1: not known. */\n	protected int eoLeast(long v0, long v1, int v2) {\n		return -1;\n	}\n\n"
+      "	protected final void checkNeighbor(long v0, long v1, int v2, boolean v3) {\n		int v4 = this.computedLevels.get(v1) & 255;\n"
+      "		if (v3) {\n			int least = this.eoLeast(v0, v1, v2), now = Mth.clamp(this.getLevel(v1), 0, this.levelCount - 1);\n"
+      "			if ((v4 == 255 ? now : v4) <= least && now != v4) return;\n		}\n"))
+LIT = "BlockPos.getY(v0) > BlockPos.getY(v1) && BlockPos.getX(v0) == BlockPos.getX(v1) && BlockPos.getZ(v0) == BlockPos.getZ(v1)"
+NEXT = "	@Override\n	protected void checkNeighborsAfterUpdate(long v0, int v1, boolean v2) {\n"
+AIR = "net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()"
+edit("net/minecraft/world/level/lighting/SkyLightEngine",
+     ("			} while (++v15 > v7 * 16);\n", "			} while (++v15 <= v7 * 16);  // like in Mojang's class: this line is turned around in the source we get\n"),
+     (NEXT, "	@Override\n	protected int eoLeast(long v0, long v1, int v2) {\n		return v2 == 0 && " + LIT + " ? 0 : v2 + 1;\n	}\n\n" + NEXT),
+     ("			if (v3.getValue() >= 15) {\n				return 15;\n			} else {\n",
+      "			int thick = v3.intValue();\n			if (thick >= 15) {\n				return 15;\n			} else if (v4 == " + AIR + " && this.getStateAndOpacity(v0, null) == v4) {\n"
+      "				return v2 == 0 && thick == 0 && (v0 == Long.MAX_VALUE || " + LIT + ") ? 0 : v2 + Math.max(1, thick);\n			} else {\n"))
+edit("net/minecraft/world/level/lighting/BlockLightEngine",
+     (NEXT, "	@Override\n	protected int eoLeast(long v0, long v1, int v2) {\n		return v2 + 1;\n	}\n\n" + NEXT))
+# which sections changed: written down once per section (and side of it), not for every block
+edit("net/minecraft/world/level/lighting/LayerLightSectionStorage",
+     ("	protected volatile boolean hasToRemove;\n", "	protected volatile boolean hasToRemove;\n	private long eoSection = Long.MAX_VALUE;\n	private int eoSides;\n"),
+     ("		if (this.changedSections.add(v2)) {\n			this.updatingSectionData.copyDataLayer(v2);\n		}\n\n		DataLayer v3 = this.getDataLayer(v2, true);\n",
+      "		if (v2 != this.eoSection) {\n			this.eoSection = v2;\n			this.eoSides = 0;\n			if (this.changedSections.add(v2)) this.updatingSectionData.copyDataLayer(v2);\n		}\n\n		DataLayer v3 = this.getDataLayer(v2, true);\n"),
+     ("SectionPos.sectionRelative(BlockPos.getZ(v0)), v1);\n",
+      "SectionPos.sectionRelative(BlockPos.getZ(v0)), v1);\n		int side = 1 << eoSide(BlockPos.getX(v0)) * 9 + eoSide(BlockPos.getY(v0)) * 3 + eoSide(BlockPos.getZ(v0));\n		if ((this.eoSides & side) != 0) return;\n		this.eoSides |= side;\n"),
+     ("	protected void setStoredLevel(long v0, int v1) {\n", "	private static int eoSide(int v0) {\n		return (v0 & 15) == 0 ? 0 : (v0 & 15) == 15 ? 2 : 1;\n	}\n\n	protected void setStoredLevel(long v0, int v1) {\n"),
+     ("	protected void swapSectionMap() {\n", "	protected void swapSectionMap() {\n		this.eoSection = Long.MAX_VALUE;\n"))
 
 finish()

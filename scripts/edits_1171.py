@@ -94,7 +94,14 @@ other("net/minecraft/world/level/chunk/PalettedContainer", "	private volatile Pa
 other("net/minecraft/client/renderer/LevelRenderer", "				VertexConsumer v54 = v21.getBuffer(", swap(("v54 = v21.", "v62 = v29.")))
 other("net/minecraft/client/Options", "			this.keyTalk\n		}),", swap(("		}),", "		},")))
 other("net/minecraft/client/gui/Gui", "		if (!v1.isEmpty() && !(this.minecraft.screen instanceof", lambda o, n: ("		if (!v1.isEmpty()) {\n			RenderSystem.enableBlend();\n			int v2 = 0;\n", "		if (!eaglercraftonline.mods.Mods.EFFECTS.isOn() && !v1.isEmpty()) {\n			RenderSystem.enableBlend();\n			int v2 = 0;\n"))
+skip('edit("net/minecraft/util/SimpleBitStorage"')
 base("1.18")
+
+# every block that is read or written went through two checks that can't fail here (the arrays check themselves)
+edit("net/minecraft/util/BitStorage",
+     *[(a + "		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);\n" + b, a) for a, b in (
+         ("	public int getAndSet(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"), ("	public void set(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, this.mask, (long)v1);\n"),
+         ("	public int get(int v0) {\n", ""))])
 ours("eaglercraftonline/TerrainTables", ("		s.getStates().eoStorage().unpack(raw);\n", "		net.minecraft.util.BitStorage store = s.getStates().eoStorage();\n		for (int i = 0; i < 4096; ++i) raw[i] = store.get(i);\n"))
 rename("eaglercraftonline/Terrain", ("!s.hasOnlyAir()", "!s.isEmpty()"), ("c.getSections()[j].hasOnlyAir()", "LevelChunkSection.isEmpty(c.getSections()[j])"),
        (" || !level.getChunk(s.getOrigin().getX() >> 4, s.getOrigin().getZ() >> 4).isClientLightReady()", ""))

@@ -1,0 +1,10 @@
+--- a/net/minecraft/world/level/lighting/BlockLightEngine.java
++++ b/net/minecraft/world/level/lighting/BlockLightEngine.java
+@@ -61,2 +61,7 @@
+ 	@Override
++	protected int eoLeast(long v0, long v1, int v2) {
++		return v2 + 1;
++	}
++
++	@Override
+ 	protected void checkNeighborsAfterUpdate(long v0, int v1, boolean v2) {
