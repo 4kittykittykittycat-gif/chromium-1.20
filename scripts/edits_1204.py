@@ -1316,3 +1316,21 @@ edit("net/minecraft/util/SimpleBitStorage",
 
 # the picture behind the menu was drawn four times over the whole screen, each time a 500th of a block further. Nobody sees that; weak graphics cards feel it
 edit("net/minecraft/client/renderer/CubeMap", ("		for (int v9 = 0; v9 < 4; v9++) {\n", "		for (int v9 = 0; v9 < 1; v9++) {\n"))
+
+edit("net/minecraft/util/ZeroBitStorage",
+     *[(a + "		Validate.inclusiveBetween(0L, (long)(this.size - 1), (long)v0);\n" + b, a) for a, b in (
+         ("	public int getAndSet(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, 0L, (long)v1);\n"), ("	public void set(int v0, int v1) {\n", "		Validate.inclusiveBetween(0L, 0L, (long)v1);\n"),
+         ("	public int get(int v0) {\n", ""))])
+# land near a village: every block of it asked every house how far away it is. Mojang looks at one box around them all first since 1.21.9, and so do we
+edit("net/minecraft/world/level/levelgen/Beardifier",
+     ("		this.pieceIterator = v0;\n		this.junctionIterator = v1;\n	}\n",
+      "		this.pieceIterator = v0;\n		this.junctionIterator = v1;\n"
+      "		while (v0.hasNext()) {\n			Beardifier.Rigid r = v0.next();\n			BoundingBox b = r.box();\n			int ground = b.minY() + r.groundLevelDelta();\n"
+      "			this.eoAround(b.minX(), Math.min(ground, b.minY()), b.minZ(), b.maxX(), Math.max(ground, b.maxY()), b.maxZ());\n		}\n		v0.back(Integer.MAX_VALUE);\n"
+      "		while (v1.hasNext()) {\n			JigsawJunction j = v1.next();\n			this.eoAround(j.getSourceX(), j.getSourceGroundY(), j.getSourceZ(), j.getSourceX(), j.getSourceGroundY(), j.getSourceZ());\n		}\n		v1.back(Integer.MAX_VALUE);\n	}\n\n"
+      "	private int eoX0 = Integer.MAX_VALUE, eoY0 = Integer.MAX_VALUE, eoZ0 = Integer.MAX_VALUE, eoX1 = Integer.MIN_VALUE, eoY1 = Integer.MIN_VALUE, eoZ1 = Integer.MIN_VALUE;\n\n"
+      "	/** Nothing further than 12 blocks away from a piece feels it. */\n	private void eoAround(int x0, int y0, int z0, int x1, int y1, int z1) {\n"
+      "		this.eoX0 = Math.min(this.eoX0, x0 - 13);\n		this.eoY0 = Math.min(this.eoY0, y0 - 13);\n		this.eoZ0 = Math.min(this.eoZ0, z0 - 13);\n"
+      "		this.eoX1 = Math.max(this.eoX1, x1 + 13);\n		this.eoY1 = Math.max(this.eoY1, y1 + 13);\n		this.eoZ1 = Math.max(this.eoZ1, z1 + 13);\n	}\n"),
+     ("		int v3 = v0.blockZ();\n		double v4 = 0.0;\n",
+      "		int v3 = v0.blockZ();\n		if (v2 < this.eoY0 || v2 > this.eoY1 || v1 < this.eoX0 || v1 > this.eoX1 || v3 < this.eoZ0 || v3 > this.eoZ1) return 0.0;\n		double v4 = 0.0;\n"))
