@@ -30,9 +30,9 @@ public final class Glint extends Mod {
 		return this.isOn() && (this.much.value <= 0 || !(worn ? this.armor : this.items).on);
 	}
 
-	/** One part of its color, 0 to 1. part: 16 red, 8 green, 0 blue. */
+	/** One part of its color, 0 to 1. The game draws the shine times itself, so the root of it is what one sees as chosen. part: 16 red, 8 green, 0 blue. */
 	private float part(int part) {
-		return (this.color.rgb() >> part & 255) / 255.0F * (float) this.much.value / 100.0F;
+		return (float) Math.sqrt((this.color.rgb() >> part & 255) / 255.0F * this.much.value / 100.0F);
 	}
 
 	/** The game is about to draw a glint, its picture is chosen already. */
